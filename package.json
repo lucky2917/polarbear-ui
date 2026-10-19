@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "budget": "node scripts/check-budget.ts"
   },
   "dependencies": {
     "geist": "^1.8.1",
