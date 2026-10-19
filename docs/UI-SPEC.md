@@ -201,7 +201,8 @@ bottom dock.
 ### 6.3 Mobile (360 to 767 px)
 
 TopBar becomes 48 px with wordmark, account switcher (name only), PAPER badge, feed
-dot and a search icon. The index strip becomes a horizontally scrolling row under it
+dot, a search icon and the user menu (without it a phone could not change theme or
+sign out). The index strip becomes a horizontally scrolling row under it
 (32 px). The nav rail becomes a bottom tab bar (56 px): Terminal, Markets, Orders,
 Portfolio. Terminal shows the watchlist full width; tapping a row opens the symbol
 view with the chart (60% height), market depth (collapsed, tap to expand), and a
