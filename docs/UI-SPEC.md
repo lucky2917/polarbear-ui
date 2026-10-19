@@ -319,7 +319,7 @@ sends no depth for the symbol, the panel shows "Depth not available for this sym
 **Dock tabs.**
 
 Positions: Symbol, Product, Qty, Avg price, LTP, P&L (money, colored), P&L %, Day P&L,
-Stop, Target, a `Modify` button (edits stop and target, `PATCH /v0/positions/:symbol`)
+Stop, Target, a `Modify` button (edits stop and target, `PATCH /v0/accounts/:accountId/positions/:symbol`)
 and an `Exit` button (sends a market order for the full quantity after a confirm
 popover). Closed positions from today stay listed in `--text-muted` with their
 realised P&L. A totals row is pinned at the bottom. P&L is recomputed from each new LTP
@@ -446,7 +446,7 @@ EmptyState, ErrorState, Kbd.
 |---|---|---|---|
 | Live | Socket open and a message within 3 s while the market is open | Green dot, `Live 12 ms` | Normal |
 | Quiet | Socket open, market closed | Dim dot, `Closed` | Normal; last close values |
-| Stale | Socket open, no tick for a symbol for 10 s while open | Amber dot, `Stale` when over 20% of subscribed symbols are stale | That symbol's LTP in `--text-dim` with a small `stale` tag |
+| Stale | Socket open, and a symbol has no tick for 10 s while open or arrives with `delayed: true` | Amber dot, `Stale` when over 20% of subscribed symbols are stale | That symbol's LTP in `--text-dim` with a small `stale` tag |
 | Reconnecting | Socket closed, retrying | Pulsing amber dot, `Reconnecting` | All prices `--text-dim` |
 | Down | 5 failed retries | Red dot, `Engine unreachable` and a `Retry` button | All prices `--text-dim`; trading controls disabled |
 
@@ -461,9 +461,15 @@ shimmer under reduced motion), empty (one line of guidance, no illustration), er
 
 ## 10. Data contract (v0)
 
-The UI owns this v0 contract until polarbear-engine publishes the authoritative
-schema; then the UI conforms to the engine's. All types live in
-`src/data/contract.ts` and nowhere else.
+polarbear-engine owns the v0 contract. This section fixes the names and types the UI
+relies on; the engine keeps them unchanged and defines every shape left open here
+(order preview, `/v0/me`, `/v0/markets`, `/v0/stats`, `/v0/portfolio`, order
+lifecycle, watchlist and layout bodies, errors, paging) in its generated
+`contract/v0.schema.json`. The UI's types live in `src/data/contract.ts` and nowhere
+else, and are generated from or checked against that schema; the mock engine validates
+its responses against it. Milestones from M2 on start after the engine has published
+the schema (engine milestone E1). Errors arrive as `{ code, message }` with a status
+code; lists arrive as `{ items, next }` and continue with `cursor=`.
 
 ### 10.1 Transport
 
@@ -502,7 +508,8 @@ type Msg =
   | { type: "pong"; t: number; serverT: number }
   | { type: "quote"; symbol: string; ltp: number; open: number; high: number; low: number;
       prevClose: number; volume: number; bid?: number; ask?: number;
-      upperCircuit?: number; lowerCircuit?: number; exchT: number; engineT: number }
+      upperCircuit?: number; lowerCircuit?: number; exchT: number; engineT: number;
+      delayed?: boolean }   // true for REST-polled symbols beyond streaming capacity; shown as stale
   | { type: "depth"; symbol: string; bids: Level[]; asks: Level[];
       totalBidQty: number; totalAskQty: number; t: number }
   | { type: "candle"; symbol: string; interval: Interval; t: number; o: number; h: number;
@@ -556,7 +563,7 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | `GET/PUT /v0/layouts/:symbol` | Chart drawings and indicators |
 | `POST /v0/orders/preview`, `POST /v0/orders`, `PATCH /v0/orders/:id`, `DELETE /v0/orders/:id` | Paper orders |
 | `GET /v0/orders?account=&from=&to=&status=&symbol=&side=&page=`, `GET /v0/orders/:id`, `GET /v0/trades?account=&from=&to=&page=` | Order history, lifecycle, fills |
-| `PATCH /v0/positions/:symbol` | Change a position's stop and target (selected account) |
+| `PATCH /v0/accounts/:accountId/positions/:symbol` | Change a position's stop and target (selected account) |
 | `GET /v0/accounts`, `POST /v0/accounts`, `POST /v0/accounts/:id/reset`, `GET /v0/profiles` | Paper accounts and risk profiles |
 | `GET /v0/portfolio?account=&range=` | Equity curve, allocation, risk limits, trade history |
 | `GET /v0/news?symbol=&cursor=` | Announcement history |
