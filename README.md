@@ -1,7 +1,8 @@
 # polarbear-ui
 
-The user-facing PolarBear trading platform: live NSE prices, charts, paper trading,
-portfolio, news, and the brain's forecasts.
+The user-facing PolarBear trading platform. Phase 1 is a complete paper broker for
+NSE equities: live prices, charts, market depth, orders, positions, holdings, funds
+and news. The AI agent layer is built on top of it later.
 
 PolarBear is three repositories:
 

@@ -7,6 +7,8 @@ record the choice in the pull request description.
 
 ## Workflow
 
+0. Build Phase 1 only. Appendix A of the spec is context for the future, never scope:
+   do not build, stub or scaffold anything from it.
 1. Work one milestone at a time, in the order of spec section 14. Never start the next
    milestone before the current one is merged.
 2. Create a branch per change: `feat/<topic>`, `fix/<topic>` or `docs/<topic>`.
