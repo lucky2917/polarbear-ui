@@ -1,0 +1,26 @@
+import { BriefcaseBusiness, ChartCandlestick, LayoutGrid, ListOrdered } from 'lucide-react'
+import { NavLink } from 'react-router'
+import { Tooltip } from '../components/Tooltip.tsx'
+import styles from './NavRail.module.css'
+
+const ITEMS = [
+  { to: '/', label: 'Terminal', Icon: ChartCandlestick },
+  { to: '/markets', label: 'Markets', Icon: LayoutGrid },
+  { to: '/orders', label: 'Orders', Icon: ListOrdered },
+  { to: '/portfolio', label: 'Portfolio', Icon: BriefcaseBusiness },
+]
+
+export function NavRail() {
+  return (
+    <nav aria-label="Main" className={styles.nav}>
+      {ITEMS.map(({ to, label, Icon }) => (
+        <Tooltip key={to} label={label}>
+          <NavLink to={to} end aria-label={label} className={styles.item}>
+            <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+            <span className={styles.label}>{label}</span>
+          </NavLink>
+        </Tooltip>
+      ))}
+    </nav>
+  )
+}

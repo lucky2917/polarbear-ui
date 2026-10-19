@@ -1,0 +1,40 @@
+.shell {
+  display: grid;
+  grid-template:
+    "top top" 48px
+    "nav page" minmax(0, 1fr)
+    "status status" 24px
+    / 56px minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.page {
+  grid-area: page;
+  overflow: auto;
+}
+
+.status {
+  grid-area: status;
+  border-top: 1px solid var(--line);
+  background: var(--surface-1);
+  color: var(--text-dim);
+  font: 11px/22px var(--font-mono);
+}
+
+.error {
+  height: 100dvh;
+}
+
+@media (max-width: 767px) {
+  .shell {
+    grid-template:
+      "top" 48px
+      "page" minmax(0, 1fr)
+      "nav" 56px
+      / minmax(0, 1fr);
+  }
+
+  .status {
+    display: none;
+  }
+}

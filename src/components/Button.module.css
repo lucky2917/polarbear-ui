@@ -1,0 +1,40 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.size32 {
+  height: 32px;
+}
+
+.size40 {
+  height: 40px;
+  padding: 0 16px;
+}
+
+.secondary {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.secondary:hover {
+  background: var(--surface-3);
+}
+
+.ghost {
+  color: var(--text-muted);
+}
+
+.ghost:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
