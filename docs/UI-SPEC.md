@@ -1,6 +1,10 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision B, 2026-10-20. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision C, 2026-10-30. Owner: Gandreddi Ravi Sankar.
+
+Revision C rebuilds the predictions screen (7.9, 10.7) on polarbear-core's real outputs
+as served by the engine (ENGINE-SPEC rev B, 4.8 and 6.5), and makes every other screen
+plain until the engine is complete (D-12).
 
 ## 1. Purpose
 
@@ -15,7 +19,8 @@ PolarBear is built in two phases. This revision specifies Phase 1 only.
 **Phase 1, in scope: the paper broker.** A complete paper trading platform for NSE
 equities (cash segment) with index views: sign-in, live watchlists, charts, market
 depth, order entry, orders, positions, holdings, funds, several paper accounts,
-markets overview, symbol pages, corporate announcements, search. Also the design
+markets overview, symbol pages, corporate announcements, search, and our own models'
+outputs in shadow mode (7.9). Also the design
 system, the data contract with polarbear-engine (v0), a mock engine for development
 and tests, performance budgets, accessibility, and acceptance tests.
 
@@ -186,7 +191,7 @@ TopBar, left to right:
     (Comfortable, Compact), Keyboard shortcuts, Sign out.
 
 Nav rail, top to bottom (icon plus tooltip; active item shows a 2 px aurora bar on its
-left edge): Terminal, Markets, Orders, Portfolio.
+left edge): Terminal, Markets, Orders, Portfolio, Predictions.
 
 StatusBar, mono 11 px, `--text-dim`, left to right: engine build version, feed sources
 with their state dots (for example Fyers, Angel One, NSE news), message rate
@@ -204,8 +209,8 @@ TopBar becomes 48 px with wordmark, account switcher (name only), PAPER badge, f
 dot, a search icon and the user menu (without it a phone could not change theme or
 sign out). The index strip becomes a horizontally scrolling row under it
 (32 px). The nav rail becomes a bottom tab bar (56 px): Terminal, Markets, Orders,
-Portfolio. Terminal shows the watchlist full width; tapping a row opens the symbol
-view with the chart (60% height), market depth (collapsed, tap to expand), and a
+Portfolio, Predictions. Terminal shows the watchlist full width; tapping a row opens
+the symbol view with the chart (60% height), market depth (collapsed, tap to expand), and a
 sticky footer with `Buy` and `Sell` buttons that open the order ticket as a bottom
 sheet.
 
@@ -214,7 +219,8 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 ## 7. Screens
 
 Routes: `/signin`, `/` (Terminal), `/markets`, `/symbol/:symbol`, `/orders`,
-`/portfolio`. All routes except `/signin` require a session.
+`/portfolio`, `/predictions`, `/predictions/:symbol`. All routes except `/signin`
+require a session.
 
 ### 7.1 Sign in (`/signin`)
 
@@ -429,6 +435,77 @@ account, Switch theme). Arrow keys move, Enter runs, Esc closes.
 
 Shortcuts are disabled while typing in an input.
 
+### 7.9 Predictions (`/predictions`, `/predictions/:symbol`)
+
+polarbear-core's outputs, served by the engine (10.7): the Morning Edge basket, live
+alerts, the track record, and the analysis of one stock. They are in shadow mode: they
+place no orders. The header shows a `Shadow` chip and "Our models' calls. They place no
+orders. Forecast, not advice." When anything comes from the mock, an amber line says
+"Mock data from the development server. These numbers are invented." and every mock
+item carries a `Mock` chip.
+
+No forecast on this screen states a direction for the next 30 or 60 minutes: core has
+no edge there (CORE-SPEC section 1). ▲ and ▼ appear only on price moves that already
+happened. A chance always says what it is a chance of ("chance to beat the 500 today").
+
+**Overview (`/predictions`)**, top to bottom on desktop, with the alerts as a right rail
+(360 px) beside the first three sections:
+
+1. *Morning Edge header*: weekday and session date, a status chip and its line:
+   `Preview` ("08:50 lists; final at 09:06:15 after the gap check"), `Final` ("Final at
+   09:06:15 after the gap check"), `Final, not gap-checked` (core's reason, verbatim),
+   `No lists` ("No Morning Edge for this session"), `Unreadable` ("The lists could not be
+   read; nothing is shown"). Then the model, NSE data through, filings through, and the
+   count of fund units skipped. A session picker steps through earlier sessions.
+2. *Live score* (from engine E2; until then, and whenever no quote has arrived, the
+   card reads "Live score needs market data" with the missing-value glyph in every
+   field): net per trade after 7 bps in large type, coloured by sign; buys' move;
+   sells' move; the 500's average move; `16 of 25 buys beating`, `14 of 25 sells
+   lagging`; `unpriced` when above zero. Caption: "Unofficial, from live prices since
+   the open. The official score uses NSE's official open and close after 17:45." Once
+   the track record holds this session, the card shows the official net with an
+   `Official` chip instead.
+3. *Buy list and Sell list*, side by side (25 rows each, in the call's order): rank,
+   symbol, sector, chance to beat the 500 (1 decimal), money share of its side, today's
+   open, last price, move since the open (▲ or ▼ with colour), and `Right so far` (a buy
+   beating the 500's average, a sell lagging it). Price columns show the missing-value
+   glyph until the engine streams quotes. Below them, `Dropped by the gap check`:
+   symbol, side and its pre-open gap. A row opens the stock's analysis.
+4. *Track record*: sessions, average net per trade, t, winning sessions, buys beat, sells
+   lagged, and what the model said; a line of cumulative net bps by session (ECharts);
+   and the per-session table, losing days shown exactly like winning ones. Below 20
+   sessions the caption reads "Too few sessions to judge yet." The big-move record shows
+   calls, the chance said and the share that happened.
+
+*Alerts rail*: today's alerts, newest first: time, symbol, and either the filing's
+category and text or `Big-move risk 3.3%` in amber with core's text. Filters: `All`,
+`Risk`, `Filings`, and `Picks only` (today's 50 names). A symbol opens its analysis.
+
+**Analysis (`/predictions/:symbol`)**: symbol and name; its place in today's lists
+(`Buy list, 3 of 25, 6.2% of the buy money`, or "Not on today's lists"); then core's
+analysis, fetched when the page opens and on `Refresh` (disabled while a run is in
+progress, with "Running our models, usually under N s", N from the engine's measured
+time):
+- the 80% range of the next 30 and 60 minutes as a bar around zero, with its percentages
+  and, once quotes stream, the price levels they imply;
+- the big-move risk for the next 30 minutes;
+- the reasons in core's order, each with its kind; a `+` or `-` sign shows only as a
+  small tag, never as ▲ or ▼;
+- today's alerts for the symbol;
+- `Bar 10:25 IST, computed 10:32:05` and `Cached` when the engine served a stored run.
+
+States: `abstain_stale` reads "No analysis: the data is stale"; `abstain_no_data`
+"No analysis: not enough data"; a message that does not match 10.7 "Analysis
+unreadable"; `core_busy` "Our models are working on another stock. Try again in a
+minute."; `core_timeout` "Our models took too long. Try again."; `core_unavailable`
+"Our models are not available right now."; `unknown_symbol` "No analysis for this
+symbol." None of them shows a forecast number.
+
+Mobile: the sections stack; the two lists become `Buy` and `Sell` tabs; the alerts rail
+moves below the lists. Data refresh: until the stream client (M2) exists, the edge is
+polled every 30 s, alerts every 15 s and the track record every 10 minutes; from M2
+they come from the `edge`, `alerts` and `edge_score` topics.
+
 ## 8. Components
 
 Build these once, in `src/components`, and reuse them everywhere: Button (variants
@@ -568,6 +645,7 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | `GET /v0/accounts`, `POST /v0/accounts`, `POST /v0/accounts/:id/reset`, `GET /v0/profiles` | Paper accounts and risk profiles |
 | `GET /v0/portfolio?account=&range=` | Equity curve, allocation, risk limits, trade history |
 | `GET /v0/news?symbol=&cursor=` | Announcement history |
+| `GET /v0/edge?session=`, `GET /v0/alerts?session=`, `GET /v0/track-record`, `GET /v0/analyse/:symbol` | Our models' outputs (10.7) |
 
 Request and response shapes for REST follow the entities above; anything not covered
 is designed by the builder in `contract.ts` and listed in the pull request.
@@ -583,6 +661,38 @@ crosses). Flags: `--rate` (ticks per second, default 500), `--seed`, and `--symb
 states: feed stale, socket drop, engine down, order rejection, risk-limit block, day
 rollover (delivery positions become holdings), and a dev-only demo sign-in. The mock
 is development and test only and is never bundled into the production build.
+
+### 10.7 Model outputs
+
+The engine serves polarbear-core's outputs (ENGINE-SPEC 4.8 and 6.5) and owns their
+shapes in `contract/v0.schema.json`: the Morning Edge (`/v0/edge`, topic `edge`), alerts
+(`/v0/alerts`, topic `alerts`), the track record (`/v0/track-record`) and the live score
+(topic `edge_score`, `official: false`). The analysis is core's message in the
+contract's conventions, served by `GET /v0/analyse/:symbol`:
+
+```ts
+type Analysis = {
+  symbol: string;
+  status: "ok" | "abstain_stale" | "abstain_no_data";
+  asofT?: number;          // start of the latest 5-minute bar used
+  model?: string;          // for example "chronos2_v2+shock_v2"
+  horizons?: { minutes: number; lowPct: number; medianPct: number; highPct: number }[];
+                           // 30 and 60; low and high bound the 80% range
+  shockRisk30?: number;    // chance of a big move in the next 30 minutes
+  pBeatMarketToday?: number; // the stock's Morning Edge chance today
+  reasons?: { kind: string; text: string; sign?: "+" | "-"; t?: number }[];
+  computedT: number;       // when the engine ran it
+  cached: boolean;         // served from the engine's cache
+};
+```
+
+Core's direction fields are always null and the engine does not serve them.
+
+Only `src/data/` modules read these field names; anything that does not match becomes
+the screen's unreadable state. The mock serves every route and topic above from
+fixtures copied from real core output (a final session, a preview, a gap check that did
+not run, alerts of both kinds, a track record, an analysis and each abstain state),
+with `mock: true` and every free text starting with "Mock".
 
 ## 11. Client architecture
 
@@ -635,6 +745,10 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-13 | A delivery buy becomes a holding after the mock's day rollover |
 | E-14 | Orders page filters by date, status and symbol; a row opens the full lifecycle |
 | E-15 | Clicking a depth price fills the ticket's limit price |
+| E-16 | Predictions shows the session's lists with status, model and data times, the shadow and mock labels, and no direction for 30 or 60 minutes anywhere |
+| E-17 | Every edge status (preview, final, not gap-checked, none, unreadable) and every analysis state (abstain, unreadable, busy, timeout, unavailable, unknown symbol) shows its text and no forecast number |
+| E-18 | A list row and an alert open the stock's analysis with both ranges, the big-move risk and the reasons; Refresh is disabled while a run is in progress |
+| E-19 | The track record shows every session, losing days included, and the alerts filters narrow the rail |
 
 Visual snapshots: Terminal, Orders and Portfolio in both themes at both widths,
 compared in CI with a small threshold.
@@ -650,11 +764,17 @@ and in both themes; nothing is deferred to a later "responsive" pass.
 | # | Milestone | Done when |
 |---|---|---|
 | M1 | Shell | Tokens, fonts, both themes, TopBar, nav rail and mobile tab bar, StatusBar, routes, sign-in, mock engine skeleton, CI. E-1, E-8, E-10, E-11 pass |
+| MP | Model predictions (shadow) | Predictions overview and analysis (7.9) from the mock and from engine EC (10.7), every status and state, shadow and mock labels; the live score card waits for E2. E-16 to E-19 pass |
 | M2 | Live terminal | Tick store, watchlists, chart and header, market depth, connection states. E-2, E-6, E-7, P-2 pass |
 | M3 | Paper trading | Account switcher and New account, order ticket with preview and risk limits (bottom sheet on mobile), Positions, Orders and Holdings tabs, trade markers. E-3, E-4, E-5, E-12, E-15 pass |
 | M4 | Orders and Portfolio | Orders page, Portfolio page with accounts comparison, funds, risk limits and history. E-13, E-14 pass |
 | M5 | Markets and symbol | Markets, Symbol page, News tab, command palette. E-9 passes |
 | M6 | Budgets and polish | P-1 to P-6 met on every screen; visual snapshots baselined |
+
+Until engine E5 (D-12), M2 to M5 ship plain screens: the tokens, both themes, every
+width and every state, built from section 8's components, with no motion, no
+sparklines and no visual snapshots. M6 brings them to the full design. MP is built to
+its full design now.
 
 ## 15. Decisions log
 
@@ -670,6 +790,9 @@ and in both themes; nothing is deferred to a later "responsive" pass.
 | D-8 | Every milestone is responsive | Avoids rebuilding screens for small widths later |
 | D-9 | Phase 1 is the paper broker; the agent layer comes after it | Owner's direction: a complete broker base first, then agents on top |
 | D-10 | NSE equities only in Phase 1 | Futures and options need lot sizes, margins and expiries from the engine; they come later |
+| D-11 | Model predictions (MP) before the live terminal, in shadow mode | Owner's direction, 2026-10-20: see our own models' forecasts early, from the mock until the engine serves them |
+| D-12 | Plain screens until engine E5, except predictions | Owner's direction, 2026-10-30: build the backend fully first, then scale the UI |
+| D-13 | Predictions show core's real outputs and never a 30 or 60 minute direction | Core found no direction edge at those horizons; its products are the basket, ranges, big-move risk, alerts and the track record |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
@@ -681,8 +804,9 @@ it may live in this UI, in other surfaces, or both.
   account, and Advise-mode proposals to approve or reject.
 - A Journal: every brain decision streamed live with its reasons, sources, the risk
   limits it passed, and its outcome.
-- Brain views: forecast ranges on the chart, a brain card per symbol, a model
-  scoreboard, calibration, and a research desk of sourced bull and bear cases.
+- Brain views: forecast ranges on the chart, a model scoreboard, calibration, and a
+  research desk of sourced bull and bear cases. (The per-stock prediction list and
+  detail moved into Phase 1 as 7.9.)
 - Watchers (a swarm of small monitoring bots) and Pulse (live engine latency).
 - Rules carried into that revision: forecasts are ranges with calibration status,
   never a single target, labelled "Forecast, not advice"; any AI text shows its source
