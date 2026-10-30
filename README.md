@@ -16,7 +16,26 @@ All trading is paper trading. No real broker order is ever placed from PolarBear
 
 ## Status
 
-Specification only. The build follows [docs/UI-SPEC.md](docs/UI-SPEC.md).
+Milestone M1 (shell) is built: tokens, fonts, both themes, TopBar, nav rail and
+mobile tab bar, StatusBar, routes, sign-in and the mock engine's auth endpoints.
+The remaining milestones follow [docs/UI-SPEC.md](docs/UI-SPEC.md) section 14.
+
+## Development
+
+Needs Node 24 or later (the mock engine runs as TypeScript directly).
+
+```bash
+npm install
+npm run mock   # mock engine on 127.0.0.1:7400
+npm run dev    # UI on localhost:5173, proxies /v0 to the mock
+```
+
+Sign in with `Continue as demo user`. To use a local engine instead of the mock, set
+`VITE_ENGINE_URL` (for example `http://127.0.0.1:7300`) before `npm run dev`.
+
+Checks, all run in CI on every pull request: `npm run lint`, `npm run typecheck`,
+`npm test`, `npm run build && npm run budget`, and `npm run e2e` (starts the mock and
+the dev server itself).
 
 ## Working rules
 

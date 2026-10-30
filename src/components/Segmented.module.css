@@ -1,0 +1,47 @@
+.group {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+.segment {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 2px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.segment:hover {
+  color: var(--text);
+}
+
+.segment:has(:checked) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.segment:has(:focus-visible) {
+  outline: 2px solid var(--aurora-a);
+  outline-offset: 2px;
+}
+
+/* The radio covers its segment, so pointer and keyboard both reach the native control. */
+.input {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.input:focus-visible {
+  outline: none;
+}

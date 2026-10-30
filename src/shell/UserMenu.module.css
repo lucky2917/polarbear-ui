@@ -1,0 +1,42 @@
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.menu {
+  inset: 48px 8px auto auto;
+  width: 240px;
+}
+
+.label {
+  padding: 4px 4px 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.footer {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.signOut {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.error {
+  padding: 4px;
+  color: var(--down);
+  font-size: 12px;
+  line-height: 16px;
+}

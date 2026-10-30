@@ -1,0 +1,60 @@
+.page {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 0 16px;
+  overflow: hidden;
+}
+
+.aurora {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 33.333%;
+  filter: blur(32px);
+  pointer-events: none;
+}
+
+.column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+}
+
+.header,
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wordmark {
+  /* Letter-spacing trails the last letter; matching left padding keeps the word centered. */
+  padding-left: 0.32em;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.tagline {
+  color: var(--text-muted);
+}
+
+.error {
+  color: var(--down);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.note {
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 16px;
+}
