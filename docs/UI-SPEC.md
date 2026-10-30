@@ -667,27 +667,26 @@ is development and test only and is never bundled into the production build.
 The engine serves polarbear-core's outputs (ENGINE-SPEC 4.8 and 6.5) and owns their
 shapes in `contract/v0.schema.json`: the Morning Edge (`/v0/edge`, topic `edge`), alerts
 (`/v0/alerts`, topic `alerts`), the track record (`/v0/track-record`) and the live score
-(topic `edge_score`, `official: false`). The analysis is core's own message, passed
-through by `GET /v0/analyse/:symbol` with `computed_at` and `cached` added:
+(topic `edge_score`, `official: false`). The analysis is core's message in the
+contract's conventions, served by `GET /v0/analyse/:symbol`:
 
 ```ts
 type Analysis = {
   symbol: string;
   status: "ok" | "abstain_stale" | "abstain_no_data";
-  asof: string;            // ISO time with offset: start of the latest 5-minute bar used
-  model: string;           // for example "chronos2_v2+shock_v2"
-  horizons: { minutes: number; low_pct: number; median_pct: number; high_pct: number }[];
+  asofT?: number;          // start of the latest 5-minute bar used
+  model?: string;          // for example "chronos2_v2+shock_v2"
+  horizons?: { minutes: number; lowPct: number; medianPct: number; highPct: number }[];
                            // 30 and 60; low and high bound the 80% range
-  p_up_30: null;           // always null: no direction edge; never displayed
-  p_up_60: null;
-  shock_risk_30: number | null; // chance of a big move in the next 30 minutes
-  p_beat_market_today: number | null; // the stock's Morning Edge chance today
-  reasons: { kind: string; text: string; sign?: "+" | "-"; time?: string }[];
-  mock: boolean;
-  computed_at: string;     // added by the engine
-  cached: boolean;         // added by the engine
+  shockRisk30?: number;    // chance of a big move in the next 30 minutes
+  pBeatMarketToday?: number; // the stock's Morning Edge chance today
+  reasons?: { kind: string; text: string; sign?: "+" | "-"; t?: number }[];
+  computedT: number;       // when the engine ran it
+  cached: boolean;         // served from the engine's cache
 };
 ```
+
+Core's direction fields are always null and the engine does not serve them.
 
 Only `src/data/` modules read these field names; anything that does not match becomes
 the screen's unreadable state. The mock serves every route and topic above from
