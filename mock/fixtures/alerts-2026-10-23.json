@@ -1,0 +1,57 @@
+{
+ "items": [
+  {
+   "kind": "filing",
+   "symbol": "NEWGEN",
+   "t": 1792743640000,
+   "text": "Mock: deals filing at 13:49, read as neutral: Amalgamation/Merger",
+   "mock": true,
+   "category": "deals",
+   "mood": 0.046
+  },
+  {
+   "kind": "filing",
+   "symbol": "NEWGEN",
+   "t": 1792743640000,
+   "text": "Mock: results filing at 13:47, read as neutral: Outcome of Board Meeting",
+   "mock": true,
+   "category": "results",
+   "mood": -0.019
+  },
+  {
+   "kind": "filing",
+   "symbol": "PNBHOUSING",
+   "t": 1792740640000,
+   "text": "Mock: capital filing at 12:58, read as neutral: Allotment of Securities",
+   "mock": true,
+   "category": "capital",
+   "mood": 0.017
+  },
+  {
+   "kind": "risk",
+   "symbol": "LIQUIDBEES",
+   "t": 1792729840000,
+   "text": "Mock: big-move risk in the next 30 minutes 3.3%, 11 times normal. Most such warnings pass without one; it says nothing about direction.",
+   "mock": true,
+   "risk": 0.0334
+  },
+  {
+   "kind": "risk",
+   "symbol": "LIQUIDCASE",
+   "t": 1792729840000,
+   "text": "Mock: big-move risk in the next 30 minutes 3.9%, 13 times normal. Most such warnings pass without one; it says nothing about direction.",
+   "mock": true,
+   "risk": 0.0391
+  },
+  {
+   "kind": "filing",
+   "symbol": "WELCORP",
+   "t": 1792726840000,
+   "text": "Mock: orders filing at 09:09, read as positive: Bagging/Receiving of orders/contracts",
+   "mock": true,
+   "category": "orders",
+   "mood": 0.923
+  }
+ ],
+ "next": null
+}

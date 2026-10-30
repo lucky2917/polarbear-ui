@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, ChartCandlestick, LayoutGrid, ListOrdered } from 'lucide-react'
+import { BriefcaseBusiness, ChartCandlestick, LayoutGrid, ListOrdered, Telescope } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { Tooltip } from '../components/Tooltip.tsx'
 import styles from './NavRail.module.css'
@@ -8,6 +8,7 @@ const ITEMS = [
   { to: '/markets', label: 'Markets', Icon: LayoutGrid },
   { to: '/orders', label: 'Orders', Icon: ListOrdered },
   { to: '/portfolio', label: 'Portfolio', Icon: BriefcaseBusiness },
+  { to: '/predictions', label: 'Predictions', Icon: Telescope },
 ]
 
 export function NavRail() {

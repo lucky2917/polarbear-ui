@@ -1,5 +1,21 @@
 import { describe, expect, test } from 'vitest'
-import { formatTime } from './format.ts'
+import { formatPercent, formatTime } from './format.ts'
+
+describe('formatPercent', () => {
+  test('signs and rounds to 2 decimals by default (UI-SPEC 5.4)', () => {
+    expect(formatPercent(1.244)).toBe('+1.24%')
+    expect(formatPercent(-0.8)).toBe('-0.80%')
+  })
+
+  test('rounds to the requested decimals', () => {
+    expect(formatPercent(0.42, 1)).toBe('+0.4%')
+    expect(formatPercent(1.05, 1)).toBe('+1.1%')
+  })
+
+  test('drops the sign when the rounded value is zero', () => {
+    expect(formatPercent(-0.04, 1)).toBe('0.0%')
+  })
+})
 
 describe('formatTime', () => {
   test('shows IST as HH:mm:ss', () => {

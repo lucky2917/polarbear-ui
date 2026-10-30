@@ -1,5 +1,6 @@
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { parseAlerts, parseAnalysis, parseEdgeDay, parseTrackRecord } from '../src/data/models.ts'
 import { createMockServer } from './server.ts'
 
 const server = createMockServer()
@@ -67,5 +68,60 @@ describe('mock engine auth', () => {
     const res = await fetch(`${base}/v0/nope`)
     expect(res.status).toBe(404)
     expect(await res.json()).toMatchObject({ code: 'not_found' })
+  })
+})
+
+describe('mock engine model outputs', () => {
+  async function get(path: string) {
+    const { cookie } = await signIn()
+    const res = await fetch(`${base}${path}`, { headers: { cookie } })
+    return { status: res.status, body: await res.json() }
+  }
+
+  test('every model route needs a session', async () => {
+    for (const path of ['/v0/edge', '/v0/alerts', '/v0/track-record', '/v0/analyse/CIPLA']) {
+      expect((await fetch(`${base}${path}`)).status, path).toBe(401)
+    }
+  })
+
+  test('sessions cover every edge status and pass the parser', async () => {
+    const statuses: Record<string, string> = {
+      '2026-10-30': 'final',
+      '2026-10-29': 'preview',
+      '2026-10-28': 'final_unchecked',
+      '2026-10-27': 'unreadable',
+      '2026-10-26': 'none',
+    }
+    for (const [session, status] of Object.entries(statuses)) {
+      const { body } = await get(`/v0/edge?session=${session}`)
+      expect(parseEdgeDay(body)?.status, session).toBe(status)
+    }
+    expect((await get('/v0/edge')).body.session).toBe('2026-10-30')
+    expect((await get('/v0/edge?session=2026-02-30')).status).toBe(400)
+  })
+
+  test('alerts, the track record and analyses pass the parsers and are marked mock', async () => {
+    const alerts = parseAlerts((await get('/v0/alerts?session=2026-10-23')).body)!
+    expect(new Set(alerts.map((a) => a.kind))).toEqual(new Set(['filing', 'risk']))
+    expect(alerts.every((a) => a.mock && a.text.startsWith('Mock'))).toBe(true)
+    expect(parseTrackRecord((await get('/v0/track-record')).body)?.mock).toBe(true)
+    for (const symbol of ['CIPLA', 'HDFCBANK', 'SBIN']) {
+      const analysis = parseAnalysis((await get(`/v0/analyse/${symbol}`)).body)
+      expect(analysis?.mock, symbol).toBe(true)
+      expect(analysis?.reasons?.every((r) => r.text.startsWith('Mock')) ?? true, symbol).toBe(true)
+    }
+  })
+
+  test('analyse failures carry their codes', async () => {
+    const codes: Record<string, [number, string]> = {
+      TCS: [503, 'core_busy'],
+      INFY: [504, 'core_timeout'],
+      WIPRO: [503, 'core_unavailable'],
+      NOTASTOCK: [404, 'unknown_symbol'],
+    }
+    for (const [symbol, [status, code]] of Object.entries(codes)) {
+      const reply = await get(`/v0/analyse/${symbol}`)
+      expect([reply.status, reply.body.code], symbol).toEqual([status, code])
+    }
   })
 })

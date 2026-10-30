@@ -1,0 +1,318 @@
+{
+ "session": "2026-10-28",
+ "status": "final_unchecked",
+ "call": {
+  "madeT": 1793158575000,
+  "model": "edge-2026-10-21",
+  "dataThrough": "2026-10-27",
+  "filingsThroughT": 1793127602000,
+  "stocks": 500,
+  "buy": [
+   {
+    "symbol": "TCS",
+    "chance": 0.5523,
+    "weight": 0.032,
+    "sector": "NIFTY IT"
+   },
+   {
+    "symbol": "WIPRO",
+    "chance": 0.5523,
+    "weight": 0.0326,
+    "sector": "NIFTY IT"
+   },
+   {
+    "symbol": "DRREDDY",
+    "chance": 0.5523,
+    "weight": 0.0361,
+    "sector": "NIFTY PHARMA"
+   },
+   {
+    "symbol": "SRF",
+    "chance": 0.5523,
+    "weight": 0.0431,
+    "sector": "NIFTY MIDCAP 100"
+   },
+   {
+    "symbol": "COALINDIA",
+    "chance": 0.5523,
+    "weight": 0.0543,
+    "sector": "NIFTY ENERGY"
+   },
+   {
+    "symbol": "GAIL",
+    "chance": 0.5523,
+    "weight": 0.0506,
+    "sector": "NIFTY ENERGY"
+   },
+   {
+    "symbol": "PERSISTENT",
+    "chance": 0.5523,
+    "weight": 0.0331,
+    "sector": "NIFTY IT"
+   },
+   {
+    "symbol": "PIDILITIND",
+    "chance": 0.5523,
+    "weight": 0.0545,
+    "sector": "NIFTY MIDCAP 100"
+   },
+   {
+    "symbol": "PNBHOUSING",
+    "chance": 0.5523,
+    "weight": 0.0373,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "GMRAIRPORT",
+    "chance": 0.5523,
+    "weight": 0.032,
+    "sector": "NIFTY MIDCAP 100"
+   },
+   {
+    "symbol": "ADANIPORTS",
+    "chance": 0.5523,
+    "weight": 0.0351,
+    "sector": "NIFTY MIDCAP 100"
+   },
+   {
+    "symbol": "KEI",
+    "chance": 0.5523,
+    "weight": 0.0249,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "IREDA",
+    "chance": 0.5523,
+    "weight": 0.0404,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "BRITANNIA",
+    "chance": 0.5517,
+    "weight": 0.0524,
+    "sector": "NIFTY FMCG"
+   },
+   {
+    "symbol": "VEDL",
+    "chance": 0.5511,
+    "weight": 0.0327,
+    "sector": "NIFTY METAL"
+   },
+   {
+    "symbol": "HCLTECH",
+    "chance": 0.5505,
+    "weight": 0.0295,
+    "sector": "NIFTY IT"
+   },
+   {
+    "symbol": "GODREJCP",
+    "chance": 0.5499,
+    "weight": 0.0491,
+    "sector": "NIFTY FMCG"
+   },
+   {
+    "symbol": "ULTRACEMCO",
+    "chance": 0.5493,
+    "weight": 0.0475,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "ICICIGI",
+    "chance": 0.5488,
+    "weight": 0.0368,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "RECLTD",
+    "chance": 0.5482,
+    "weight": 0.0341,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "LUPIN",
+    "chance": 0.5476,
+    "weight": 0.054,
+    "sector": "NIFTY PHARMA"
+   },
+   {
+    "symbol": "JSWSTEEL",
+    "chance": 0.547,
+    "weight": 0.0323,
+    "sector": "NIFTY METAL"
+   },
+   {
+    "symbol": "SHREECEM",
+    "chance": 0.5464,
+    "weight": 0.0478,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "APOLLOHOSP",
+    "chance": 0.5458,
+    "weight": 0.0331,
+    "sector": "NIFTY PHARMA"
+   },
+   {
+    "symbol": "BAJFINANCE",
+    "chance": 0.5453,
+    "weight": 0.0445,
+    "sector": "NIFTY BANK"
+   }
+  ],
+  "sell": [
+   {
+    "symbol": "WSTCSTPAPR",
+    "chance": 0.3738,
+    "weight": 0.0182,
+    "sector": "other"
+   },
+   {
+    "symbol": "ABDL",
+    "chance": 0.3738,
+    "weight": 0.0469,
+    "sector": "NIFTY FMCG"
+   },
+   {
+    "symbol": "NETWEB",
+    "chance": 0.3738,
+    "weight": 0.0441,
+    "sector": "NIFTY IT"
+   },
+   {
+    "symbol": "ITCHOTELS",
+    "chance": 0.3738,
+    "weight": 0.0554,
+    "sector": "NIFTY CONSUMPTION"
+   },
+   {
+    "symbol": "FEDDERSHOL",
+    "chance": 0.3738,
+    "weight": 0.0454,
+    "sector": "other"
+   },
+   {
+    "symbol": "AUGMONT",
+    "chance": 0.3738,
+    "weight": 0.0232,
+    "sector": "other"
+   },
+   {
+    "symbol": "AVALON",
+    "chance": 0.3738,
+    "weight": 0.0283,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "CGCL",
+    "chance": 0.3738,
+    "weight": 0.0851,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "APOLLO",
+    "chance": 0.3738,
+    "weight": 0.0353,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "MOTISONS",
+    "chance": 0.3738,
+    "weight": 0.0492,
+    "sector": "other"
+   },
+   {
+    "symbol": "RAYMOND",
+    "chance": 0.3746,
+    "weight": 0.0407,
+    "sector": "other"
+   },
+   {
+    "symbol": "PPLPHARMA",
+    "chance": 0.3762,
+    "weight": 0.0667,
+    "sector": "NIFTY PHARMA"
+   },
+   {
+    "symbol": "TANLA",
+    "chance": 0.3778,
+    "weight": 0.0478,
+    "sector": "NIFTY IT"
+   },
+   {
+    "symbol": "RAYMONDREL",
+    "chance": 0.3794,
+    "weight": 0.0408,
+    "sector": "other"
+   },
+   {
+    "symbol": "DEEPA",
+    "chance": 0.381,
+    "weight": 0.0229,
+    "sector": "other"
+   },
+   {
+    "symbol": "TARIL",
+    "chance": 0.3826,
+    "weight": 0.0305,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "NIACL",
+    "chance": 0.3841,
+    "weight": 0.0306,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "NEOGEN",
+    "chance": 0.3857,
+    "weight": 0.0376,
+    "sector": "NIFTY MIDCAP 100"
+   },
+   {
+    "symbol": "WABAG",
+    "chance": 0.3873,
+    "weight": 0.0448,
+    "sector": "NIFTY ENERGY"
+   },
+   {
+    "symbol": "OLAELEC",
+    "chance": 0.3889,
+    "weight": 0.0287,
+    "sector": "NIFTY AUTO"
+   },
+   {
+    "symbol": "ESDS",
+    "chance": 0.3905,
+    "weight": 0.0277,
+    "sector": "other"
+   },
+   {
+    "symbol": "AEROFLEX",
+    "chance": 0.3921,
+    "weight": 0.0267,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "RRKABEL",
+    "chance": 0.3937,
+    "weight": 0.0387,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "GRSE",
+    "chance": 0.3953,
+    "weight": 0.0543,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "ELECON",
+    "chance": 0.3969,
+    "weight": 0.0302,
+    "sector": "NIFTY INFRA"
+   }
+  ],
+  "dropped": [],
+  "gapCheckNote": "Mock: not run: NSE pre-open unavailable (TimeoutError('timed out'))"
+ },
+ "mock": true
+}

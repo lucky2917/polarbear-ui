@@ -18,6 +18,10 @@ All trading is paper trading. No real broker order is ever placed from PolarBear
 
 Milestone M1 (shell) is built: tokens, fonts, both themes, TopBar, nav rail and
 mobile tab bar, StatusBar, routes, sign-in and the mock engine's auth endpoints.
+Milestone MP shows our models' outputs in shadow mode at `/predictions`: the Morning
+Edge lists, alerts, the track record, and a per-stock analysis at `/predictions/:symbol`.
+They come from the engine's core bridge (engine milestone EC), or from the mock, which
+serves real core output labelled as mock.
 The remaining milestones follow [docs/UI-SPEC.md](docs/UI-SPEC.md) section 14.
 
 ## Development

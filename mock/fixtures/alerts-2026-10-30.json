@@ -1,0 +1,41 @@
+{
+ "items": [
+  {
+   "kind": "filing",
+   "symbol": "POLYCAB",
+   "t": 1793343040000,
+   "text": "Mock: legal filing at 12:20, read as neutral: Corporate Insolvency Resolution Process",
+   "mock": true,
+   "category": "legal",
+   "mood": 0.008
+  },
+  {
+   "kind": "filing",
+   "symbol": "MAXHEALTH",
+   "t": 1793338540000,
+   "text": "Mock: capital filing at 11:01, read as neutral: Allotment of Securities",
+   "mock": true,
+   "category": "capital",
+   "mood": 0.008
+  },
+  {
+   "kind": "filing",
+   "symbol": "HEROMOTOCO",
+   "t": 1793338540000,
+   "text": "Mock: deals filing at 11:04, read as neutral: Acquisition",
+   "mock": true,
+   "category": "deals",
+   "mood": 0.027
+  },
+  {
+   "kind": "filing",
+   "symbol": "JIOFIN",
+   "t": 1793336440000,
+   "text": "Mock: capital filing at 10:27, read as neutral: Allotment of Securities",
+   "mock": true,
+   "category": "capital",
+   "mood": 0.02
+  }
+ ],
+ "next": null
+}

@@ -1,9 +1,17 @@
 import { randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { ApiErrorBody, Me } from '../src/data/contract.ts'
+import { LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
 
 const PORT = 7400
 const DEMO_USER: Me = { name: 'Demo User' }
+const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/alerts', 'GET /v0/track-record'])
+
+// Like the engine: a real calendar date, so 2026-02-30 is refused.
+function isSession(value: string): boolean {
+  const t = Date.parse(`${value}T00:00:00Z`)
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(t) && new Date(t).toISOString().startsWith(value)
+}
 
 function readCookies(req: IncomingMessage): Map<string, string> {
   const pairs = (req.headers.cookie ?? '').split(/;\s*/).filter(Boolean)
@@ -33,9 +41,22 @@ export function createMockServer(): Server {
   const sessions = new Map<string, Me>()
 
   return createServer((req, res) => {
-    const route = `${req.method} ${new URL(req.url ?? '/', 'http://mock').pathname}`
+    const url = new URL(req.url ?? '/', 'http://mock')
+    const route = `${req.method} ${url.pathname}`
     const cookies = readCookies(req)
     const sessionId = cookies.get('pb_session') ?? ''
+
+    if (MODEL_ROUTES.has(route) || route.startsWith('GET /v0/analyse/')) {
+      if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
+      const session = url.searchParams.get('session') ?? LATEST_SESSION
+      if (!isSession(session)) return fail(res, 400, 'bad_request', 'session must be a date like 2026-10-30')
+      if (route === 'GET /v0/edge') return send(res, 200, mockEdge(session))
+      if (route === 'GET /v0/alerts') return send(res, 200, mockAlerts(session))
+      if (route === 'GET /v0/track-record') return send(res, 200, mockTrackRecord())
+      const symbol = decodeURIComponent(url.pathname.slice('/v0/analyse/'.length)).toUpperCase()
+      const reply = mockAnalyse(symbol, Date.now())
+      return send(res, reply.status, reply.body)
+    }
 
     switch (route) {
       // The mock allowlist is empty: Google accounts are never invited, use demo sign-in.

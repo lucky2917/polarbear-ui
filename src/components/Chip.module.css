@@ -1,0 +1,23 @@
+.chip {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.warn {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+/* The aurora marks model output (UI-SPEC 3); border-image drops the radius. */
+.aurora {
+  border-image: var(--aurora) 1;
+  color: var(--text);
+}

@@ -1,0 +1,38 @@
+import { describe, expect, test } from 'vitest'
+import { istToday, sectorName, statusLine, stepSession } from './describe.ts'
+
+describe('stepSession', () => {
+  test('skips the weekend both ways', () => {
+    expect(stepSession('2026-10-30', 1)).toBe('2026-11-02')
+    expect(stepSession('2026-11-02', -1)).toBe('2026-10-30')
+    expect(stepSession('2026-10-29', 1)).toBe('2026-10-30')
+  })
+})
+
+test('istToday turns at IST midnight', () => {
+  const istMidnight = 1_793_298_600_000
+  expect(istToday(istMidnight - 1)).toBe('2026-10-29')
+  expect(istToday(istMidnight)).toBe('2026-10-30')
+})
+
+test('sectorName drops the index prefix', () => {
+  expect(sectorName('NIFTY PHARMA')).toBe('Pharma')
+  expect(sectorName('NIFTY FIN SERVICE')).toBe('Fin Service')
+  expect(sectorName('other')).toBe('Other')
+  expect(sectorName('NIFTY IT')).toBe('IT')
+  expect(sectorName('NIFTY PSU BANK')).toBe('PSU Bank')
+  expect(sectorName(undefined)).toBeUndefined()
+})
+
+describe('statusLine', () => {
+  const call = { madeT: 1_793_331_375_000, model: 'm', dataThrough: '2026-10-29', stocks: 500, buy: [], sell: [], dropped: [] }
+
+  test('gives the time the lists were made', () => {
+    expect(statusLine({ session: '2026-10-30', status: 'final', call })).toBe('Final at 09:06:15 after the gap check')
+  })
+
+  test("passes core's reason through when the gap check did not run", () => {
+    const note = 'not run: NSE pre-open unavailable'
+    expect(statusLine({ session: '2026-10-28', status: 'final_unchecked', call: { ...call, gapCheckNote: note } })).toBe(note)
+  })
+})
