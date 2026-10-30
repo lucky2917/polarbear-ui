@@ -1,0 +1,45 @@
+{
+ "symbol": "CIPLA",
+ "status": "ok",
+ "asofT": 1793338200000,
+ "model": "chronos2_v2+shock_v2",
+ "price": 136310,
+ "horizons": [
+  {
+   "minutes": 30,
+   "lowPct": -0.368,
+   "medianPct": 0.006,
+   "highPct": 0.385
+  },
+  {
+   "minutes": 60,
+   "lowPct": -0.538,
+   "medianPct": -0.001,
+   "highPct": 0.535
+  }
+ ],
+ "shockRisk30": 0.0014,
+ "pBeatMarketToday": 0.5523,
+ "reasons": [
+  {
+   "kind": "outlook",
+   "text": "Mock: Morning Edge: 55% chance to beat the average of the 500 most traded stocks today (rank 1 of 500). The edge is real across many stocks, weak for one.",
+   "sign": "+"
+  },
+  {
+   "kind": "direction",
+   "text": "Mock: No call on the next 30 or 60 minutes' direction: no model we tested beats a coin flip there after costs."
+  },
+  {
+   "kind": "risk",
+   "text": "Mock: Big-move risk in the next 30 minutes: 0.1%, 0.5 times a typical stock's 0.3%."
+  },
+  {
+   "kind": "positioning",
+   "text": "Mock: Yesterday: delivery 54% (-3 points against its 20-day average); futures open interest -2.1% on the day; +2.0% over the last 5 sessions."
+  }
+ ],
+ "computedT": 1793355088702,
+ "cached": false,
+ "mock": true
+}

@@ -1,0 +1,141 @@
+// The only code that reads the field names of our models' outputs (UI-SPEC 10.7).
+// Anything that does not match becomes null, which the screen shows as unreadable.
+
+import { ApiError, request } from './api.ts'
+import type { Alert, Analysis, EdgeDay, TrackRecord } from './contract.ts'
+
+type Fields = Record<string, unknown>
+
+const isFields = (v: unknown): v is Fields => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const isText = (v: unknown): v is string => typeof v === 'string'
+const isChance = (v: unknown): v is number => isNumber(v) && v >= 0 && v <= 1
+const optional = (v: unknown, is: (x: unknown) => boolean) => v === undefined || is(v)
+const listOf = (v: unknown, is: (x: unknown) => boolean) => Array.isArray(v) && v.every(is)
+const oneOf = <T extends string>(values: readonly T[]) => (v: unknown): v is T => values.includes(v as T)
+
+const isPick = (v: unknown) =>
+  isFields(v) && isText(v.symbol) && isChance(v.chance) && optional(v.weight, isChance) && optional(v.sector, isText)
+
+const isDrop = (v: unknown) => isFields(v) && isText(v.symbol) && oneOf(['buy', 'sell'])(v.side) && isNumber(v.gapPct)
+
+const isCall = (v: unknown) =>
+  isFields(v) &&
+  isNumber(v.madeT) &&
+  isText(v.model) &&
+  isText(v.dataThrough) &&
+  optional(v.filingsThroughT, isNumber) &&
+  isNumber(v.stocks) &&
+  listOf(v.buy, isPick) &&
+  listOf(v.sell, isPick) &&
+  listOf(v.dropped, isDrop) &&
+  optional(v.gapCheckNote, isText) &&
+  optional(v.fundsSkipped, isNumber)
+
+const WITH_LISTS = ['preview', 'final', 'final_unchecked'] as const
+const WITHOUT_LISTS = ['none', 'unreadable'] as const
+
+export function parseEdgeDay(v: unknown): EdgeDay | null {
+  if (!isFields(v) || !isText(v.session)) return null
+  if (oneOf(WITH_LISTS)(v.status) && isCall(v.call)) return v as EdgeDay
+  if (oneOf(WITHOUT_LISTS)(v.status) && v.call === undefined) return v as EdgeDay
+  return null
+}
+
+const isAlert = (v: unknown) =>
+  isFields(v) &&
+  oneOf(['filing', 'risk'])(v.kind) &&
+  isText(v.symbol) &&
+  isNumber(v.t) &&
+  isText(v.text) &&
+  optional(v.category, isText) &&
+  optional(v.mood, isNumber) &&
+  optional(v.risk, isChance)
+
+export function parseAlerts(v: unknown): Alert[] | null {
+  return isFields(v) && listOf(v.items, isAlert) ? (v.items as Alert[]) : null
+}
+
+const isScore = (v: unknown) =>
+  isFields(v) &&
+  isText(v.session) &&
+  isNumber(v.netBps) &&
+  isChance(v.buysBeat) &&
+  isChance(v.sellsLagged) &&
+  isChance(v.said)
+
+export function parseTrackRecord(v: unknown): TrackRecord | null {
+  if (!isFields(v) || !isFields(v.edge) || !optional(v.scoredT, isNumber)) return null
+  const e = v.edge
+  const summary = [e.netBpsPerTrade, e.t].every((x) => optional(x, isNumber)) &&
+    [e.winningSessions, e.buysBeat, e.sellsLagged, e.said].every((x) => optional(x, isChance))
+  const bigMove = v.bigMove === undefined ||
+    (isFields(v.bigMove) && isNumber(v.bigMove.calls) && optional(v.bigMove.said, isChance) && optional(v.bigMove.happened, isChance))
+  return isNumber(e.sessions) && summary && listOf(e.bySession, isScore) && bigMove ? (v as TrackRecord) : null
+}
+
+const isHorizon = (v: unknown) =>
+  isFields(v) &&
+  isNumber(v.minutes) &&
+  isNumber(v.lowPct) &&
+  isNumber(v.medianPct) &&
+  isNumber(v.highPct) &&
+  v.lowPct <= v.medianPct &&
+  v.medianPct <= v.highPct
+
+const isReason = (v: unknown) =>
+  isFields(v) && isText(v.kind) && isText(v.text) && optional(v.sign, oneOf(['+', '-'])) && optional(v.t, isNumber)
+
+export function parseAnalysis(v: unknown): Analysis | null {
+  if (!isFields(v) || !isText(v.symbol) || !isNumber(v.computedT) || typeof v.cached !== 'boolean') return null
+  const fields =
+    optional(v.asofT, isNumber) &&
+    optional(v.model, isText) &&
+    optional(v.price, isNumber) &&
+    optional(v.horizons, (h) => listOf(h, isHorizon)) &&
+    optional(v.shockRisk30, isChance) &&
+    optional(v.pBeatMarketToday, isChance) &&
+    optional(v.reasons, (r) => listOf(r, isReason))
+  if (!fields) return null
+  if (v.status === 'ok') return Array.isArray(v.horizons) && v.horizons.length > 0 ? (v as Analysis) : null
+  return oneOf(['abstain_stale', 'abstain_no_data'])(v.status) ? (v as Analysis) : null
+}
+
+const sessionQuery = (session: string | null) => (session ? `?session=${encodeURIComponent(session)}` : '')
+
+export async function fetchEdge(session: string | null): Promise<EdgeDay | null> {
+  return parseEdgeDay(await request<unknown>('GET', `/v0/edge${sessionQuery(session)}`))
+}
+
+export async function fetchAlerts(session: string | null): Promise<Alert[] | null> {
+  return parseAlerts(await request<unknown>('GET', `/v0/alerts${sessionQuery(session)}`))
+}
+
+const NO_RECORD: TrackRecord = { edge: { sessions: 0, bySession: [] } }
+
+export async function fetchTrackRecord(): Promise<TrackRecord | null> {
+  try {
+    return parseTrackRecord(await request<unknown>('GET', '/v0/track-record'))
+  } catch (error) {
+    // 404: core has scored nothing yet.
+    if (error instanceof ApiError && error.status === 404) return NO_RECORD
+    throw error
+  }
+}
+
+export const CORE_STATES = ['unknown_symbol', 'core_busy', 'core_timeout', 'core_unavailable'] as const
+
+export type AnalysisResult =
+  | { state: 'ready'; analysis: Analysis }
+  | { state: 'unreadable' }
+  | { state: (typeof CORE_STATES)[number] }
+
+export async function fetchAnalysis(symbol: string): Promise<AnalysisResult> {
+  try {
+    const analysis = parseAnalysis(await request<unknown>('GET', `/v0/analyse/${encodeURIComponent(symbol)}`))
+    return analysis ? { state: 'ready', analysis } : { state: 'unreadable' }
+  } catch (error) {
+    if (error instanceof ApiError && oneOf(CORE_STATES)(error.code)) return { state: error.code }
+    throw error
+  }
+}

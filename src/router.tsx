@@ -1,4 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router'
+import { AnalysisPage, analysisLoader } from './predictions/Analysis.tsx'
+import { Predictions, PredictionsError, predictionsLoader } from './predictions/Predictions.tsx'
 import { Shell, ShellError, shellLoader } from './shell/Shell.tsx'
 import { SignIn } from './signin/SignIn.tsx'
 
@@ -18,6 +20,8 @@ export const router = createBrowserRouter([
       { path: 'symbol/:symbol', element: null },
       { path: 'orders', element: null },
       { path: 'portfolio', element: null },
+      { path: 'predictions', Component: Predictions, loader: predictionsLoader, ErrorBoundary: PredictionsError },
+      { path: 'predictions/:symbol', Component: AnalysisPage, loader: analysisLoader, ErrorBoundary: PredictionsError },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

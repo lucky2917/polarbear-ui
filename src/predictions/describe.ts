@@ -1,0 +1,63 @@
+import type { EdgeDay, EdgeStatus } from '../data/contract.ts'
+import { formatTime } from '../format.ts'
+
+export const STATUS_CHIP: Record<EdgeStatus, { label: string; tone: 'aurora' | 'warn' }> = {
+  preview: { label: 'Preview', tone: 'warn' },
+  final: { label: 'Final', tone: 'aurora' },
+  final_unchecked: { label: 'Final, not gap-checked', tone: 'warn' },
+  none: { label: 'No lists', tone: 'warn' },
+  unreadable: { label: 'Unreadable', tone: 'warn' },
+}
+
+export function statusLine(day: EdgeDay): string {
+  const made = day.call ? formatTime(day.call.madeT) : ''
+  switch (day.status) {
+    case 'preview':
+      return `${made} lists; final at 09:06:15 after the gap check`
+    case 'final':
+      return `Final at ${made} after the gap check`
+    case 'final_unchecked':
+      return day.call?.gapCheckNote ?? `Made at ${made}, before the gap check existed`
+    case 'none':
+      return 'No Morning Edge for this session'
+    case 'unreadable':
+      return 'The lists could not be read; nothing is shown'
+  }
+}
+
+export const ANALYSIS_TEXT = {
+  abstain_stale: 'No analysis: the data is stale',
+  abstain_no_data: 'No analysis: not enough data',
+  unreadable: 'Analysis unreadable',
+  core_busy: 'Our models are working on another stock. Try again in a minute.',
+  core_timeout: 'Our models took too long. Try again.',
+  core_unavailable: 'Our models are not available right now.',
+  unknown_symbol: 'No analysis for this symbol.',
+} as const
+
+const SECTOR_ACRONYMS = new Set(['IT', 'FMCG', 'PSU', 'MNC', 'CPSE', 'PSE'])
+
+// Core names sectors by their NIFTY index ("NIFTY PHARMA"); the index name adds nothing here.
+export function sectorName(sector: string | undefined): string | undefined {
+  if (sector === undefined) return undefined
+  return sector
+    .replace(/^NIFTY\s+/i, '')
+    .split(/\s+/)
+    .map((word) => SECTOR_ACRONYMS.has(word.toUpperCase()) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ')
+}
+
+const DAY_MS = 86_400_000
+
+/** The nearest weekday before or after a session; holidays are not known here. */
+export function stepSession(session: string, step: -1 | 1): string {
+  let t = Date.parse(`${session}T00:00:00Z`) + step * DAY_MS
+  while ([0, 6].includes(new Date(t).getUTCDay())) t += step * DAY_MS
+  return new Date(t).toISOString().slice(0, 10)
+}
+
+export function istToday(now: number): string {
+  return new Date(now + 19_800_000).toISOString().slice(0, 10)
+}
+
+export const TOO_FEW_SESSIONS = 20

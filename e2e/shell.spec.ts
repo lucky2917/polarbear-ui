@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import { signIn, visit, watchConsole } from './helpers.ts'
 
-const ROUTES = ['/', '/markets', '/symbol/RELIANCE', '/orders', '/portfolio']
+const ROUTES = ['/', '/markets', '/symbol/RELIANCE', '/orders', '/portfolio', '/predictions', '/predictions/RELIANCE']
 
 // UI-SPEC 5.1 color tokens as [dark, light].
 const TOKENS: Record<string, [string, string]> = {
@@ -23,29 +24,6 @@ const TOKENS: Record<string, [string, string]> = {
 }
 // UI-SPEC 5.3 popover shadow colors as [dark, light].
 const SHADOW: [string, string] = ['rgba(0,0,0,.45)', 'rgba(10,18,32,.14)']
-
-function watchConsole(page: Page): string[] {
-  const errors: string[] = []
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text())
-  })
-  page.on('pageerror', (error) => errors.push(error.message))
-  return errors
-}
-
-async function visit(page: Page, path: string) {
-  await page.goto(path)
-  const ready = path === '/signin'
-    ? page.getByRole('link', { name: 'Continue with Google' })
-    : page.getByRole('navigation', { name: 'Main' })
-  await expect(ready).toBeVisible()
-}
-
-async function signIn(page: Page) {
-  await page.goto('/signin')
-  await page.getByRole('link', { name: 'Continue as demo user' }).click()
-  await expect(page).toHaveURL('/')
-}
 
 async function openUserMenu(page: Page) {
   await page.getByRole('button', { name: 'User menu' }).click()
@@ -130,6 +108,8 @@ test('E-10 theme switch covers every token', async ({ page }) => {
     await expectTheme(page, theme)
     await openUserMenu(page)
     await expectTheme(page, theme)
+    await visit(page, '/predictions/RELIANCE')
+    await expectTheme(page, theme)
     await visit(page, '/signin')
     await expectTheme(page, theme)
     await visit(page, '/')
@@ -184,7 +164,7 @@ test('signing out with an already expired session still lands on sign in', async
 
 test('the nav reaches every page and marks the active one', async ({ page }) => {
   await signIn(page)
-  for (const [name, path] of [['Markets', '/markets'], ['Orders', '/orders'], ['Portfolio', '/portfolio'], ['Terminal', '/']]) {
+  for (const [name, path] of [['Markets', '/markets'], ['Orders', '/orders'], ['Portfolio', '/portfolio'], ['Predictions', '/predictions'], ['Terminal', '/']]) {
     await page.getByRole('link', { name }).click()
     await expect(page).toHaveURL(path)
     await expect(page.getByRole('link', { name })).toHaveAttribute('aria-current', 'page')

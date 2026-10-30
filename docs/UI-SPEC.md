@@ -487,7 +487,7 @@ analysis, fetched when the page opens and on `Refresh` (disabled while a run is 
 progress, with "Running our models, usually under N s", N from the engine's measured
 time):
 - the 80% range of the next 30 and 60 minutes as a bar around zero, with its percentages
-  and, once quotes stream, the price levels they imply;
+  and the price levels they imply from the analysis's `price`;
 - the big-move risk for the next 30 minutes;
 - the reasons in core's order, each with its kind; a `+` or `-` sign shows only as a
   small tag, never as ▲ or ▼;
@@ -502,9 +502,11 @@ minute."; `core_timeout` "Our models took too long. Try again."; `core_unavailab
 symbol." None of them shows a forecast number.
 
 Mobile: the sections stack; the two lists become `Buy` and `Sell` tabs; the alerts rail
-moves below the lists. Data refresh: until the stream client (M2) exists, the edge is
-polled every 30 s, alerts every 15 s and the track record every 10 minutes; from M2
-they come from the `edge`, `alerts` and `edge_score` topics.
+moves below the lists; below 1600 px the Buy and Sell lists stack instead of sitting
+side by side, and below 1280 px the alerts rail moves under them. Data refresh: until
+the stream client (M2) exists, the overview polls the edge, alerts and track record
+together every 15 s; from M2 they come from the `edge`, `alerts` and `edge_score`
+topics.
 
 ## 8. Components
 
@@ -674,8 +676,9 @@ contract's conventions, served by `GET /v0/analyse/:symbol`:
 type Analysis = {
   symbol: string;
   status: "ok" | "abstain_stale" | "abstain_no_data";
-  asofT?: number;          // start of the latest 5-minute bar used
+  asofT?: number;          // close of the latest 5-minute bar used
   model?: string;          // for example "chronos2_v2+shock_v2"
+  price?: number;          // paise, at asofT; the ranges are relative to it
   horizons?: { minutes: number; lowPct: number; medianPct: number; highPct: number }[];
                            // 30 and 60; low and high bound the 80% range
   shockRisk30?: number;    // chance of a big move in the next 30 minutes

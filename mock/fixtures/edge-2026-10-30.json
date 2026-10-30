@@ -1,0 +1,329 @@
+{
+ "session": "2026-10-30",
+ "status": "final",
+ "call": {
+  "madeT": 1793331375000,
+  "model": "edge-2026-10-21",
+  "dataThrough": "2026-10-29",
+  "filingsThroughT": 1793330148000,
+  "stocks": 500,
+  "buy": [
+   {
+    "symbol": "CIPLA",
+    "chance": 0.5523,
+    "weight": 0.0622,
+    "sector": "NIFTY PHARMA"
+   },
+   {
+    "symbol": "HINDALCO",
+    "chance": 0.5523,
+    "weight": 0.0428,
+    "sector": "NIFTY METAL"
+   },
+   {
+    "symbol": "HDFCBANK",
+    "chance": 0.5523,
+    "weight": 0.0454,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "SONACOMS",
+    "chance": 0.5523,
+    "weight": 0.0229,
+    "sector": "NIFTY AUTO"
+   },
+   {
+    "symbol": "ONGC",
+    "chance": 0.5523,
+    "weight": 0.0591,
+    "sector": "NIFTY ENERGY"
+   },
+   {
+    "symbol": "ANANDRATHI",
+    "chance": 0.5523,
+    "weight": 0.0471,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "JUBLFOOD",
+    "chance": 0.5523,
+    "weight": 0.0274,
+    "sector": "NIFTY CONSUMPTION"
+   },
+   {
+    "symbol": "TECHM",
+    "chance": 0.5523,
+    "weight": 0.0235,
+    "sector": "NIFTY IT"
+   },
+   {
+    "symbol": "MAXHEALTH",
+    "chance": 0.5523,
+    "weight": 0.0347,
+    "sector": "NIFTY PHARMA"
+   },
+   {
+    "symbol": "AXISBANK",
+    "chance": 0.5523,
+    "weight": 0.0456,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "CUMMINSIND",
+    "chance": 0.5523,
+    "weight": 0.0333,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "GAIL",
+    "chance": 0.5523,
+    "weight": 0.0459,
+    "sector": "NIFTY ENERGY"
+   },
+   {
+    "symbol": "BAJAJFINSV",
+    "chance": 0.5523,
+    "weight": 0.055,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "POWERINDIA",
+    "chance": 0.5517,
+    "weight": 0.0259,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "EICHERMOT",
+    "chance": 0.5511,
+    "weight": 0.0364,
+    "sector": "NIFTY AUTO"
+   },
+   {
+    "symbol": "HCLTECH",
+    "chance": 0.5505,
+    "weight": 0.0271,
+    "sector": "NIFTY IT"
+   },
+   {
+    "symbol": "MFSL",
+    "chance": 0.5499,
+    "weight": 0.0422,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "TORNTPHARM",
+    "chance": 0.5493,
+    "weight": 0.0591,
+    "sector": "NIFTY PHARMA"
+   },
+   {
+    "symbol": "FEDERALBNK",
+    "chance": 0.5488,
+    "weight": 0.0422,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "BOSCHLTD",
+    "chance": 0.5482,
+    "weight": 0.034,
+    "sector": "NIFTY AUTO"
+   },
+   {
+    "symbol": "M&M",
+    "chance": 0.5476,
+    "weight": 0.0443,
+    "sector": "NIFTY AUTO"
+   },
+   {
+    "symbol": "MOTHERSON",
+    "chance": 0.547,
+    "weight": 0.0328,
+    "sector": "NIFTY AUTO"
+   },
+   {
+    "symbol": "GODREJPROP",
+    "chance": 0.5464,
+    "weight": 0.0314,
+    "sector": "NIFTY REALTY"
+   },
+   {
+    "symbol": "HDFCLIFE",
+    "chance": 0.5458,
+    "weight": 0.0457,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "HDFCAMC",
+    "chance": 0.5453,
+    "weight": 0.034,
+    "sector": "NIFTY BANK"
+   }
+  ],
+  "sell": [
+   {
+    "symbol": "WSTCSTPAPR",
+    "chance": 0.3738,
+    "weight": 0.0207,
+    "sector": "other"
+   },
+   {
+    "symbol": "SKYGOLD",
+    "chance": 0.3738,
+    "weight": 0.0361,
+    "sector": "NIFTY CONSUMPTION"
+   },
+   {
+    "symbol": "KISSHT",
+    "chance": 0.3738,
+    "weight": 0.0607,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "SHANTIGOLD",
+    "chance": 0.3738,
+    "weight": 0.0298,
+    "sector": "other"
+   },
+   {
+    "symbol": "ACMESOLAR",
+    "chance": 0.3738,
+    "weight": 0.0453,
+    "sector": "NIFTY ENERGY"
+   },
+   {
+    "symbol": "APARINDS",
+    "chance": 0.3738,
+    "weight": 0.0555,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "KROSS",
+    "chance": 0.3738,
+    "weight": 0.0296,
+    "sector": "other"
+   },
+   {
+    "symbol": "KANOHAR",
+    "chance": 0.3738,
+    "weight": 0.0222,
+    "sector": "other"
+   },
+   {
+    "symbol": "VGUARD",
+    "chance": 0.3738,
+    "weight": 0.0569,
+    "sector": "NIFTY CONSUMPTION"
+   },
+   {
+    "symbol": "WELCORP",
+    "chance": 0.3738,
+    "weight": 0.0381,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "VEDPOWER",
+    "chance": 0.3738,
+    "weight": 0.038,
+    "sector": "NIFTY ENERGY"
+   },
+   {
+    "symbol": "EMUDHRA",
+    "chance": 0.3738,
+    "weight": 0.0206,
+    "sector": "other"
+   },
+   {
+    "symbol": "CAMS",
+    "chance": 0.3746,
+    "weight": 0.0728,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "MOLBIO",
+    "chance": 0.3762,
+    "weight": 0.0259,
+    "sector": "other"
+   },
+   {
+    "symbol": "DELTACORP",
+    "chance": 0.3794,
+    "weight": 0.027,
+    "sector": "other"
+   },
+   {
+    "symbol": "PNBHOUSING",
+    "chance": 0.3826,
+    "weight": 0.0681,
+    "sector": "NIFTY BANK"
+   },
+   {
+    "symbol": "TITAGARH",
+    "chance": 0.3841,
+    "weight": 0.0641,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "MVELECTRO",
+    "chance": 0.3857,
+    "weight": 0.0279,
+    "sector": "other"
+   },
+   {
+    "symbol": "PCJEWELLER",
+    "chance": 0.3873,
+    "weight": 0.0279,
+    "sector": "NIFTY CONSUMPTION"
+   },
+   {
+    "symbol": "SMCGLOBAL",
+    "chance": 0.3889,
+    "weight": 0.0291,
+    "sector": "other"
+   },
+   {
+    "symbol": "SSRETAIL",
+    "chance": 0.3905,
+    "weight": 0.0355,
+    "sector": "other"
+   },
+   {
+    "symbol": "UNIMECH",
+    "chance": 0.3921,
+    "weight": 0.0424,
+    "sector": "NIFTY INFRA"
+   },
+   {
+    "symbol": "RENTOMOJO",
+    "chance": 0.3937,
+    "weight": 0.0335,
+    "sector": "other"
+   },
+   {
+    "symbol": "JAICORPLTD",
+    "chance": 0.3953,
+    "weight": 0.038,
+    "sector": "other"
+   },
+   {
+    "symbol": "PINELABS",
+    "chance": 0.3969,
+    "weight": 0.0542,
+    "sector": "NIFTY BANK"
+   }
+  ],
+  "dropped": [
+   {
+    "symbol": "GALLANTT",
+    "side": "sell",
+    "gapPct": -2.95
+   },
+   {
+    "symbol": "KRN",
+    "side": "sell",
+    "gapPct": -4.99
+   }
+  ],
+  "fundsSkipped": 18
+ },
+ "mock": true
+}

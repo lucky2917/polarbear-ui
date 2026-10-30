@@ -1,0 +1,62 @@
+{
+ "scoredT": 1793276163000,
+ "edge": {
+  "sessions": 6,
+  "netBpsPerTrade": 2.635385877510945,
+  "t": 0.08611031513783587,
+  "winningSessions": 0.6666666666666666,
+  "buysBeat": 0.5533333333333333,
+  "sellsLagged": 0.5266666666666667,
+  "said": 0.5845526666666667,
+  "bySession": [
+   {
+    "session": "2026-10-22",
+    "netBps": 96.52811561889986,
+    "buysBeat": 0.64,
+    "sellsLagged": 0.56,
+    "said": 0.58564
+   },
+   {
+    "session": "2026-10-23",
+    "netBps": 33.27807580438289,
+    "buysBeat": 0.68,
+    "sellsLagged": 0.56,
+    "said": 0.585172
+   },
+   {
+    "session": "2026-10-26",
+    "netBps": -61.29133380395534,
+    "buysBeat": 0.44,
+    "sellsLagged": 0.52,
+    "said": 0.584818
+   },
+   {
+    "session": "2026-10-27",
+    "netBps": -106.43169871333836,
+    "buysBeat": 0.28,
+    "sellsLagged": 0.44,
+    "said": 0.582336
+   },
+   {
+    "session": "2026-10-28",
+    "netBps": 2.4887049401877643,
+    "buysBeat": 0.64,
+    "sellsLagged": 0.52,
+    "said": 0.584748
+   },
+   {
+    "session": "2026-10-29",
+    "netBps": 51.24045141888887,
+    "buysBeat": 0.64,
+    "sellsLagged": 0.56,
+    "said": 0.5846020000000001
+   }
+  ]
+ },
+ "bigMove": {
+  "calls": 4,
+  "said": 0.044178292874794814,
+  "happened": 0.0
+ },
+ "mock": true
+}
