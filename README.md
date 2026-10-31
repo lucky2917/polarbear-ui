@@ -26,7 +26,9 @@ Milestones M2 to M5 are built on the engine's stream and REST routes: the live T
 (watchlists, chart, order ticket with the engine's preview and risk limits, depth, and the
 positions, orders, holdings and news dock), paper accounts, the Orders, Portfolio, Markets
 and Symbol pages and the command palette. `/models` shows the live data flow through the
-engine and our models (UI-SPEC 7.10). M6 (budgets and visual snapshots) remains.
+engine and our models (UI-SPEC 7.10). `/strategies` is the Strategy Builder: write a trading
+rule, read it back in plain English and backtest it on NSE data with every Indian charge, through
+the engine's strategy routes (UI-SPEC 7.11). M6 (budgets and visual snapshots) remains.
 
 ## Development
 

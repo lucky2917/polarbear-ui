@@ -1,6 +1,9 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision D, 2026-10-31. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision E, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+
+Revision E adds the Strategy Builder (7.11): a trading rule a person writes, read back and
+backtested by polarbear-core through the engine (D-18, D-19).
 
 Revision D builds M2 to M5 on the complete engine (E1 to E5, so D-12's plain-screen rule
 ends), adds the models view (7.10), and records how trading is tested (D-14) and what the
@@ -195,7 +198,7 @@ TopBar, left to right:
     (Comfortable, Compact), Keyboard shortcuts, Sign out.
 
 Nav rail, top to bottom (icon plus tooltip; active item shows a 2 px aurora bar on its
-left edge): Terminal, Markets, Orders, Portfolio, Predictions, Models.
+left edge): Terminal, Markets, Orders, Portfolio, Predictions, Models, Strategies.
 
 StatusBar, mono 11 px, `--text-dim`, left to right: engine build version, feed sources
 with their state dots (for example Fyers, Angel One, NSE news), message rate
@@ -212,8 +215,8 @@ bottom dock.
 TopBar becomes 48 px with wordmark, account switcher (name only), PAPER badge, feed
 dot, a search icon and the user menu (without it a phone could not change theme or
 sign out). The index strip becomes a horizontally scrolling row under it
-(32 px). The nav rail becomes a bottom tab bar (56 px): Terminal, Markets, Orders,
-Portfolio, Predictions. Terminal shows the watchlist full width; tapping a row opens
+(32 px). The nav rail becomes a bottom tab bar (56 px) with the rail's items.
+Terminal shows the watchlist full width; tapping a row opens
 the symbol view with the chart (60% height), market depth (collapsed, tap to expand), and a
 sticky footer with `Buy` and `Sell` buttons that open the order ticket as a bottom
 sheet.
@@ -223,8 +226,8 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 ## 7. Screens
 
 Routes: `/signin`, `/` (Terminal), `/markets`, `/symbol/:symbol`, `/orders`,
-`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`. All routes except `/signin`
-require a session.
+`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`. All routes
+except `/signin` require a session.
 
 ### 7.1 Sign in (`/signin`)
 
@@ -542,6 +545,46 @@ What happens inside the engine and polarbear-core, live, in shadow mode (the hea
 4. *The models and their evidence*: one card per model with what it does, how it is built
    and trained, and its test results, taken from CORE-SPEC sections 1 and 4.
 
+### 7.11 Strategy Builder (`/strategies`)
+
+A person writes a trading rule and gets an honest backtest of it from polarbear-core, through
+the engine (`POST /v0/strategies/check` and `POST /v0/strategies/backtest`). Nothing is saved
+and nothing trades: the rule lives in the form while the page is open.
+
+*Form* (left column, 420 px; full width above the results below 1280 px), opened on the
+contract's example rule so the page is useful on first load ("dip in an uptrend":
+`close > sma(close, 200) and rsi(2) < 10`, long, delivery, the 200 most traded stocks, 5 days,
+an 8% stop, 10 positions, ₹10 L, 2016 to 2026). Fields: name (up to 80 characters); entry
+condition (mono textarea, up to 500) with a hint listing the rule language's series and
+functions and that example; side `Long` or `Short`; product `Delivery` or `Intraday` (choosing
+Short sets Intraday and choosing Delivery sets Long: NSE cash shorts close the same day);
+universe top N; hold days; optional stop % and target % (two decimals); positions at a time;
+capital in rupees, sent as paise; the test period from and to. An empty optional field is left
+out so core uses its default (D-19).
+
+`Check rule` (also Enter) shows core's plain-English reading at the top of the results with an
+aurora edge, or core's reason with a `--down` edge when it refuses the rule (422 `rule_invalid`,
+or the engine's 400 `bad_request`). Either answers one exact rule and goes away when the form
+changes; the reading is not repeated above a report for the same rule, which leads with it. `Run backtest` takes about 15 s: both buttons are disabled, the button reads
+`Running backtest`, and the results show "Testing the rule over its whole period with every
+Indian charge. This usually takes about 15 s." over skeleton bars.
+
+*Report*, top to bottom: core's verdict line (20 px, 600), its plain reading and the data
+source; key numbers as tiles: net bps a trade after charges, t, hit rate, trades, total and
+annual return, Sharpe, max drawdown and deflated Sharpe (explained in a caption); the equity
+curve (ECharts line with a 10% fill, 320 px); the Periods table (shaped to 2024, checked 2025,
+unseen 2026), the Years table (trades, net bps a trade, net) and the Checks table (as tested,
+one session late, the more and the less traded half, and market up, sideways and down by the
+NIFTY 50's 20-day move), each period and check with trades, net, gross and cost bps, t, hit
+rate, average win and loss, and costs paid; the skipped signal counts (no free slot, too large,
+not traded, too small); and the recent trades, newest first, up to 200, scrolling inside a
+480 px panel. A stat core did not send is the missing-value glyph (C-2).
+
+States: `core_busy` "Another backtest is running. Try again in a few seconds."; `core_timeout`
+"The backtest took too long. Try again."; `core_unavailable` "The backtester is not available
+right now."; anything else "The engine could not answer. Try again.", or "Could not reach the
+engine." when nothing answered. Each is the 9.2 error state, and `Retry` repeats the last action.
+
 ## 8. Components
 
 Build these once, in `src/components`, and reuse them everywhere: Button (variants
@@ -684,6 +727,7 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | `GET /v0/news?symbol=&cursor=` | Announcement history |
 | `GET /v0/edge?session=`, `GET /v0/alerts?session=`, `GET /v0/track-record`, `GET /v0/analyse/:symbol` | Our models' outputs (10.7) |
 | `GET /v0/pipeline` | The engine's live timings and core's state, for the models view (7.10) |
+| `POST /v0/strategies/check`, `POST /v0/strategies/backtest` | Read a rule back in plain English; backtest it (7.11) |
 
 Request and response shapes for REST follow the entities above; anything not covered
 is designed by the builder in `contract.ts` and listed in the pull request.
@@ -704,6 +748,9 @@ From revision D (D-14) the mock serves the trading surface only far enough for e
 to render in CI: one demo account, empty books and history, canned order previews, and a
 stream that answers pings and snapshots. It fills no orders and moves no prices; the demo
 sign-in is at `/v0/auth/dev`, the engine's local sign-in route.
+
+The two strategy routes answer with a real core check and report for the example rule, whatever
+rule is sent, and refuse an entry containing `future` with 422 `rule_invalid` as core does.
 
 ### 10.7 Model outputs
 
@@ -793,6 +840,7 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-17 | Every edge status (preview, final, not gap-checked, none, unreadable) and every analysis state (abstain, unreadable, busy, timeout, unavailable, unknown symbol) shows its text and no forecast number |
 | E-18 | A list row and an alert open the stock's analysis with both ranges, the big-move risk and the reasons; Refresh is disabled while a run is in progress |
 | E-19 | The track record shows every session, losing days included, and the alerts filters narrow the rail |
+| E-20 | The Strategy Builder opens on the example rule and Short sets Intraday; Check rule shows core's reading, and a rule core refuses shows its reason; Run backtest disables both buttons while it runs, then shows the verdict, key numbers, equity curve and every table; `core_busy` shows its line and Retry recovers |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
 E-4, E-5, E-7, E-12 and E-15 on a dedicated `E2E` paper account reset before each test,
@@ -821,6 +869,7 @@ and in both themes; nothing is deferred to a later "responsive" pass.
 | M4 | Orders and Portfolio | Orders page, Portfolio page with accounts comparison, funds, risk limits and history. E-13, E-14 pass |
 | M5 | Markets and symbol | Markets, Symbol page, News tab, command palette. E-9 passes |
 | M6 | Budgets and polish | P-1 to P-6 met on every screen; visual snapshots baselined |
+| MS | Strategy Builder | 7.11 from the mock and the engine's strategy routes, every state, at every width and in both themes. E-20 passes |
 
 Until engine E5 (D-12), M2 to M5 ship plain screens: the tokens, both themes, every
 width and every state, built from section 8's components, with no motion, no
@@ -848,6 +897,8 @@ its full design now.
 | D-15 | Indicators: EMA, Bollinger Bands, RSI, MACD and Volume; drawings: trend line, horizontal line, ray, parallel channel and Fibonacci | KLineChart ships these; it has no VWAP or rectangle, and the UI does not compute indicators itself |
 | D-16 | Tablets keep the trade rail and open the watchlist as a drawer | Moving the ticket into a dock tab hid it behind the positions people watch while trading |
 | D-17 | The models view shows only measured numbers and core's documented evidence | The owner wants people to see the models working; motion follows real rates so it never pretends to be busy |
+| D-18 | The Strategy Builder shows core's report as core computed it, verdict first; the UI computes no statistic | Core owns the data, the charges, the periods and the tests; a second calculation in the browser could disagree with it |
+| D-19 | The form checks only that the name and entry are filled; the rule language and every range are core's, and its reason shows beside the form | One source of truth for the rule language and its limits, so the UI cannot drift from core |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
