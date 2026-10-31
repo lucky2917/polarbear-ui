@@ -31,7 +31,9 @@ rule, or describe an idea in English for core's research brain to write, read it
 English and backtest it on NSE data with every Indian charge, through the engine's strategy routes
 (UI-SPEC 7.11). `/research` is the Research Desk: ask about NSE stocks and get core's answer with
 every figure checked against the data, its sources and charts, or its reason for declining
-(UI-SPEC 7.12). M6 (budgets and visual snapshots) remains.
+(UI-SPEC 7.12). `/agent` is the trading agent's journal: each session it ran on its paper
+account, with its checks, every order and its outcome, what it left out and why, and the close
+(UI-SPEC 7.13). M6 (budgets and visual snapshots) remains.
 
 ## Development
 

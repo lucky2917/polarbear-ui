@@ -1,6 +1,9 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision F, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision G, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+
+Revision G adds the Agent page (7.13): the journal polarbear-core's trading agent writes for each
+session it runs on its paper account, as the engine serves it (D-24, D-25).
 
 Revision F adds the Research Desk (7.12), where polarbear-core's research brain answers questions
 from NSE data its tools can check, and the Strategy Builder's box that drafts a rule from an idea
@@ -202,7 +205,7 @@ TopBar, left to right:
     (Comfortable, Compact), Keyboard shortcuts, Sign out.
 
 Nav rail, top to bottom (icon plus tooltip; active item shows a 2 px aurora bar on its
-left edge): Terminal, Markets, Orders, Portfolio, Predictions, Models, Strategies, Research.
+left edge): Terminal, Markets, Orders, Portfolio, Predictions, Models, Strategies, Research, Agent.
 
 StatusBar, mono 11 px, `--text-dim`, left to right: engine build version, feed sources
 with their state dots (for example Fyers, Angel One, NSE news), message rate
@@ -220,7 +223,7 @@ TopBar becomes 48 px with wordmark, account switcher (name only), PAPER badge, f
 dot, a search icon and the user menu (without it a phone could not change theme or
 sign out). The index strip becomes a horizontally scrolling row under it
 (32 px). The nav rail becomes a bottom tab bar (56 px) with the rail's items, labelled at
-10 px so all eight fit at 360 px.
+10 px, and 9 px below 375 px so all nine fit at 360 px even before the web font loads (D-25).
 Terminal shows the watchlist full width; tapping a row opens
 the symbol view with the chart (60% height), market depth (collapsed, tap to expand), and a
 sticky footer with `Buy` and `Sell` buttons that open the order ticket as a bottom
@@ -231,7 +234,7 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 ## 7. Screens
 
 Routes: `/signin`, `/` (Terminal), `/markets`, `/symbol/:symbol`, `/orders`,
-`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`. All routes
+`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`, `/agent`. All routes
 except `/signin` require a session.
 
 ### 7.1 Sign in (`/signin`)
@@ -638,6 +641,41 @@ brain is not available right now."; anything else as in 7.11. Each is the 9.2 er
 `Retry` asks the same question again. A question the engine refuses (`bad_request`) shows its
 message under the box.
 
+### 7.13 Agent (`/agent`)
+
+polarbear-core's trading agent trades the Morning Edge long-short basket on its own paper account
+every session and writes a journal of the day: whether it traded or why it skipped, the safety and
+gap checks, every pick it sent with its rank, calibrated chance, weight and sector, why the other
+picks were left out, every order and its outcome, and the close. The page shows each day as the
+engine serves it (`GET /v0/agent/days`, `GET /v0/agent/days/:session`) and computes nothing (D-24).
+Nav icon: lucide `Bot`. The header line reads "It trades the Morning Edge long-short basket on its
+paper account under fixed risk rules, and every trade carries its reason."
+
+*Sessions* (left column, 260 px; a list up to 240 px tall above the day below 1280 px), newest
+first: the date, `Traded, 24 orders` or `Skipped`, and the day's P&L with signed colour when the
+engine sends it. The selected session is in the URL (`?session=2026-10-30`); without one the
+newest is shown.
+
+*The day*, top to bottom:
+- Header: weekday and date, the account's name, then equity, capital used, size (`Full`, `Half`
+  or `Stopped` for 1, 0.5 and 0) and the model as an aurora chip; the gap check line as core wrote
+  it; and core's `late` note when present.
+- Skipped: a calm panel with a `--line-strong` edge, not an error: "The agent did not trade this
+  session" and core's reason (the checks that failed).
+- Orders, in the order core wrote them: rank, symbol, side, quantity, the price it was sized at,
+  sector, chance and weight as percents, status, and the outcome's net (signed colour) and
+  charges. An order with an error shows core's error text in `--down` on a row under it.
+- Left out: each pick the agent did not trade and why.
+- Loss stop, when the day's loss limit was hit: the time (IST), the day's P&L then and the
+  positions closed.
+- Close: equity, the day's P&L with signed colour and the day's charges.
+
+A field the engine did not send is the missing-value glyph (C-2); a panel with nothing to show is
+left out. States: loading skeletons; no sessions "The agent has not run a session yet."; the list
+failing "Could not load the agent's journal."; a day not found "The agent wrote no journal for
+this session."; `core_unavailable` "This session's journal could not be read."; anything else as
+in 7.11. Each failure is the 9.2 error state with `Retry`.
+
 ## 8. Components
 
 Build these once, in `src/components`, and reuse them everywhere: Button (variants
@@ -782,6 +820,7 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | `GET /v0/pipeline` | The engine's live timings and core's state, for the models view (7.10) |
 | `POST /v0/strategies/check`, `POST /v0/strategies/backtest` | Read a rule back in plain English; backtest it (7.11) |
 | `POST /v0/strategies/draft`, `POST /v0/ask` | Draft a rule from an idea in English (7.11); answer a research question (7.12) |
+| `GET /v0/agent/days`, `GET /v0/agent/days/:session` | The trading agent's journal: its sessions, then one day (7.13) |
 
 Request and response shapes for REST follow the entities above; anything not covered
 is designed by the builder in `contract.ts` and listed in the pull request.
@@ -810,6 +849,9 @@ The draft route answers any idea with that same check, and refuses one containin
 real `symbol_history` result for RELIANCE in 2026 (one source, one chart), declines a question
 containing `predict` with the same source, and answers a question naming TCS, INFY or WIPRO with
 the same core error as their analysis.
+The agent routes serve the agent's real journal from a sim run (30 Oct 2026, unchanged) and a
+skipped day (29 Oct 2026), refuse a session that is not a date with 400 `bad_request` and answer
+any other session with 404 `not_found`, like the engine.
 
 ### 10.7 Model outputs
 
@@ -901,6 +943,7 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-19 | The track record shows every session, losing days included, and the alerts filters narrow the rail |
 | E-20 | The Strategy Builder opens on the example rule and Short sets Intraday; Check rule shows core's reading, and a rule core refuses shows its reason; Run backtest disables both buttons while it runs, then shows the verdict, key numbers, equity curve and every table; `core_busy` shows its line and Retry recovers; an idea fills the form with the brain's rule and core's reading while every button waits, a refused idea shows its reason, and a busy brain shows its line and Retry recovers |
 | E-21 | The Research Desk blocks a second ask while studying, then shows the answer, its chart, sources and data date; a declined answer shows its reason and sources, newest first above the earlier answer; `core_busy` shows its line and Retry asks the same question |
+| E-22 | The Agent page lists both sessions newest first; the traded day shows its header, every order with its outcome and the refused orders' errors, what was left out and the close; the skipped day shows its reason in a calm panel and no orders; an unreadable day shows its line and Retry recovers |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
 E-4, E-5, E-7, E-12 and E-15 on a dedicated `E2E` paper account reset before each test,
@@ -931,6 +974,7 @@ and in both themes; nothing is deferred to a later "responsive" pass.
 | M6 | Budgets and polish | P-1 to P-6 met on every screen; visual snapshots baselined |
 | MS | Strategy Builder | 7.11 from the mock and the engine's strategy routes, every state, at every width and in both themes. E-20 passes |
 | MR | Research Desk | 7.12 and 7.11's idea box from the mock and the engine's `ask` and `draft` routes, every state, at every width and in both themes. E-20 and E-21 pass |
+| MA | Agent | 7.13 from the mock and the engine's agent routes, every state, at every width and in both themes. E-22 passes |
 
 Until engine E5 (D-12), M2 to M5 ship plain screens: the tokens, both themes, every
 width and every state, built from section 8's components, with no motion, no
@@ -964,6 +1008,8 @@ its full design now.
 | D-21 | A drafted rule only fills the form; the person checks and runs it | The brain can misread an idea, so the person sees core's plain reading of the rule before any backtest |
 | D-22 | Research replies are kept for the visit only, the last five, newest first | Nothing to store or secure until there is a reason to keep them |
 | D-23 | Stress episodes show core's list as sent, with no line counting the episodes the rule made money in | Such a count is a statistic made in the browser (D-18); core can send one if it is worth showing |
+| D-24 | The Agent page shows the journal as core wrote it: no totals, win counts or returns made in the browser, and core's error and reason texts as sent | The owner trusts the agent by reading what it did; a figure made in the browser could disagree with the paper account (D-18) |
+| D-25 | Nav labels drop to 9 px below 375 px | The ninth item needs 365 px at 10 px in the fallback font, so a 360 px phone would scroll sideways until Geist loads |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
