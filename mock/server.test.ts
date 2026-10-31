@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { parseAlerts, parseAnalysis, parseEdgeDay, parseTrackRecord } from '../src/data/models.ts'
+import WebSocket from 'ws'
 import { createMockServer } from './server.ts'
 
 const server = createMockServer()
@@ -123,5 +124,43 @@ describe('mock engine model outputs', () => {
       const reply = await get(`/v0/analyse/${symbol}`)
       expect([reply.status, reply.body.code], symbol).toEqual([status, code])
     }
+  })
+})
+
+describe('mock engine trading surface', () => {
+  test('needs a session and serves the demo account', async () => {
+    expect((await fetch(`${base}/v0/accounts`)).status).toBe(401)
+    const { cookie } = await signIn()
+    const page = await (await fetch(`${base}/v0/accounts`, { headers: { cookie } })).json()
+    expect(page.items[0].id).toBe('demo-account')
+  })
+
+  test('looks up a list of symbols and previews an order by its quantity', async () => {
+    const { cookie, csrf } = await signIn()
+    const symbols = await (await fetch(`${base}/v0/symbols?list=INFY,TCS`, { headers: { cookie } })).json()
+    expect(symbols.items.map((i: { symbol: string }) => i.symbol)).toEqual(['INFY', 'TCS'])
+    const preview = await fetch(`${base}/v0/orders/preview`, {
+      method: 'POST',
+      headers: { cookie, 'x-pb-csrf': csrf, 'content-type': 'application/json' },
+      body: JSON.stringify({ qty: 3 }),
+    })
+    expect((await preview.json()).value).toBe(300_000)
+  })
+
+  test('the stream answers pings and snapshots for a signed-in session only', async () => {
+    const url = base.replace('http', 'ws') + '/v0/stream'
+    const refused = new WebSocket(url)
+    await new Promise((resolve) => refused.on('error', resolve))
+    const { cookie } = await signIn()
+    const ws = new WebSocket(url, { headers: { cookie } })
+    await new Promise((resolve) => ws.on('open', resolve))
+    const replies: { type: string; items?: { type: string }[] }[] = []
+    const two = new Promise((resolve) => ws.on('message', (data) => replies.push(JSON.parse(String(data))) === 2 && resolve(undefined)))
+    ws.send(JSON.stringify({ op: 'ping', t: 1 }))
+    ws.send(JSON.stringify({ op: 'snapshot', topics: ['accounts', 'session'] }))
+    await two
+    ws.close()
+    expect(replies[0].type).toBe('pong')
+    expect(replies[1].items?.map((i) => i.type)).toEqual(['account', 'session'])
   })
 })
