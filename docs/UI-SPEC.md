@@ -1,6 +1,10 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision C, 2026-10-30. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision D, 2026-10-31. Owner: Gandreddi Ravi Sankar.
+
+Revision D builds M2 to M5 on the complete engine (E1 to E5, so D-12's plain-screen rule
+ends), adds the models view (7.10), and records how trading is tested (D-14) and what the
+build settled (D-15 to D-17).
 
 Revision C rebuilds the predictions screen (7.9, 10.7) on polarbear-core's real outputs
 as served by the engine (ENGINE-SPEC rev B, 4.8 and 6.5), and makes every other screen
@@ -191,7 +195,7 @@ TopBar, left to right:
     (Comfortable, Compact), Keyboard shortcuts, Sign out.
 
 Nav rail, top to bottom (icon plus tooltip; active item shows a 2 px aurora bar on its
-left edge): Terminal, Markets, Orders, Portfolio, Predictions.
+left edge): Terminal, Markets, Orders, Portfolio, Predictions, Models.
 
 StatusBar, mono 11 px, `--text-dim`, left to right: engine build version, feed sources
 with their state dots (for example Fyers, Angel One, NSE news), message rate
@@ -219,7 +223,7 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 ## 7. Screens
 
 Routes: `/signin`, `/` (Terminal), `/markets`, `/symbol/:symbol`, `/orders`,
-`/portfolio`, `/predictions`, `/predictions/:symbol`. All routes except `/signin`
+`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`. All routes except `/signin`
 require a session.
 
 ### 7.1 Sign in (`/signin`)
@@ -508,6 +512,36 @@ the stream client (M2) exists, the overview polls the edge, alerts and track rec
 together every 15 s; from M2 they come from the `edge`, `alerts` and `edge_score`
 topics.
 
+### 7.10 Models (`/models`)
+
+What happens inside the engine and polarbear-core, live, in shadow mode (the header is the
+7.9 shadow header). Four sections:
+
+1. *Live data flow*: a diagram in five columns (Sources, Engine, Inputs, Models, Outputs)
+   with one row per product: market data (feed, hot loop, quotes and candles, the screen),
+   the analysis (5-minute bars into Chronos-2 and the big-move model, out to ranges and
+   risk), the Morning Edge (NSE evening files, 63 inputs, 3 LightGBM seeds, the two lists
+   and the live score), alerts (filings into FinBERT, the big-move model, out to alerts) and
+   the paper venue (orders, matching, the Postgres ledger). Each stage shows what the engine
+   measures now from `GET /v0/pipeline` (polled every second) and the `feeds`, `edge`,
+   `alerts` and `edge_score` topics: message and input rates, hot-loop and matching p99,
+   publisher flush and ledger write p99 (each the upper bound of its bucket, shown `≤`),
+   core's last analysis and its duration, today's alert counts. Dots in the aurora colours
+   move along an edge only while data moves there, as densely as its measured rate; model
+   stages light up while they run. With reduced motion the busy edges are lit instead.
+   Below 768 px the stages are a list.
+2. *Watch it think*: a symbol and `Run our models` (`GET /v0/analyse/:symbol`). Four steps
+   pulse while it runs (reads 512 bars, forecasts the 80% ranges, weighs big-move risk, says
+   why). The result is drawn over the last 60 five-minute bars: the 30 and 60 minute ranges
+   as a cone from the analysis price, its middle dashed, then the ranges in percent and
+   price, the big-move risk against the 3% alert line, the chance to beat the 500, the
+   reasons, and the model, bar time and computed time. Never a direction (D-13); the 7.9
+   states apply.
+3. *Morning Edge, ranked*: every pick's chance to beat the 500 as a bar from the 50% line,
+   buys right and sells left, with the live score when the market is open.
+4. *The models and their evidence*: one card per model with what it does, how it is built
+   and trained, and its test results, taken from CORE-SPEC sections 1 and 4.
+
 ## 8. Components
 
 Build these once, in `src/components`, and reuse them everywhere: Button (variants
@@ -598,6 +632,7 @@ type Msg =
   | { type: "position"; position: Position }
   | { type: "holding"; holding: Holding }
   | { type: "account"; account: Account }
+  | { type: "reset"; accountId: string }   // drop that account's orders, positions, holdings
   | { type: "news"; item: NewsItem }
   | { type: "feed"; feed: FeedStatus }
   | { type: "session"; phase: "preopen" | "open" | "closed" | "holiday"; nextChange: number }
@@ -635,7 +670,7 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | Method and path | Purpose |
 |---|---|
 | `GET /v0/auth/google/start`, `DELETE /v0/auth/session`, `GET /v0/me` | Sign in (engine-run OAuth), sign out, current user |
-| `GET /v0/symbols?q=` | Symbol search (symbol, name, sector, tick size) |
+| `GET /v0/symbols?q=`, `GET /v0/symbols?list=A,B` | Symbol search; exact lookup of up to 100 symbols (symbol, name, sector, tick size) |
 | `GET /v0/candles/:symbol?interval=&from=&to=` | Chart history |
 | `GET /v0/stats/:symbol` | Key stats grid |
 | `GET /v0/markets` | Index cards, breadth, sectors, top lists |
@@ -648,6 +683,7 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | `GET /v0/portfolio?account=&range=` | Equity curve, allocation, risk limits, trade history |
 | `GET /v0/news?symbol=&cursor=` | Announcement history |
 | `GET /v0/edge?session=`, `GET /v0/alerts?session=`, `GET /v0/track-record`, `GET /v0/analyse/:symbol` | Our models' outputs (10.7) |
+| `GET /v0/pipeline` | The engine's live timings and core's state, for the models view (7.10) |
 
 Request and response shapes for REST follow the entities above; anything not covered
 is designed by the builder in `contract.ts` and listed in the pull request.
@@ -663,6 +699,11 @@ crosses). Flags: `--rate` (ticks per second, default 500), `--seed`, and `--symb
 states: feed stale, socket drop, engine down, order rejection, risk-limit block, day
 rollover (delivery positions become holdings), and a dev-only demo sign-in. The mock
 is development and test only and is never bundled into the production build.
+
+From revision D (D-14) the mock serves the trading surface only far enough for every screen
+to render in CI: one demo account, empty books and history, canned order previews, and a
+stream that answers pings and snapshots. It fills no orders and moves no prices; the demo
+sign-in is at `/v0/auth/dev`, the engine's local sign-in route.
 
 ### 10.7 Model outputs
 
@@ -753,6 +794,13 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-18 | A list row and an alert open the stock's analysis with both ranges, the big-move risk and the reasons; Refresh is disabled while a run is in progress |
 | E-19 | The track record shows every session, losing days included, and the alerts filters narrow the rail |
 
+Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
+E-4, E-5, E-7, E-12 and E-15 on a dedicated `E2E` paper account reset before each test,
+and the latency budgets P-2, P-3 and P-4 measured in the browser, written to
+`test-results/latency.json`: tick arrival to price on screen, engine receipt to browser
+receipt, an order click to its fill on screen, first paint, and frame gaps with 500 symbols
+streaming.
+
 Visual snapshots: Terminal, Orders and Portfolio in both themes at both widths,
 compared in CI with a small threshold.
 
@@ -796,6 +844,10 @@ its full design now.
 | D-11 | Model predictions (MP) before the live terminal, in shadow mode | Owner's direction, 2026-10-20: see our own models' forecasts early, from the mock until the engine serves them |
 | D-12 | Plain screens until engine E5, except predictions | Owner's direction, 2026-10-30: build the backend fully first, then scale the UI |
 | D-13 | Predictions show core's real outputs and never a 30 or 60 minute direction | Core found no direction edge at those horizons; its products are the basket, ranges, big-move risk, alerts and the track record |
+| D-14 | Trading flows and latency are tested against the real engine in sim mode, not a mock fill model | One source of truth for fills, charges and risk limits; a second fill model in the mock would drift from the engine. CI keeps the mock for rendering, predictions and shell states |
+| D-15 | Indicators: EMA, Bollinger Bands, RSI, MACD and Volume; drawings: trend line, horizontal line, ray, parallel channel and Fibonacci | KLineChart ships these; it has no VWAP or rectangle, and the UI does not compute indicators itself |
+| D-16 | Tablets keep the trade rail and open the watchlist as a drawer | Moving the ticket into a dock tab hid it behind the positions people watch while trading |
+| D-17 | The models view shows only measured numbers and core's documented evidence | The owner wants people to see the models working; motion follows real rates so it never pretends to be busy |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

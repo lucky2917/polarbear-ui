@@ -1,0 +1,105 @@
+.ladder {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.head,
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.head {
+  grid-template-columns: repeat(6, 1fr);
+  padding: 4px 8px;
+  color: var(--text-dim);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
+.head span:nth-child(-n + 3) {
+  text-align: left;
+}
+
+.head span:nth-child(3),
+.head span:nth-child(n + 4) {
+  text-align: right;
+}
+
+.head span:nth-child(4) {
+  text-align: left;
+  padding-left: 8px;
+}
+
+.bid,
+.ask {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+}
+
+.bid {
+  background: linear-gradient(to left, var(--up-weak) calc(var(--share) * 100%), transparent 0);
+}
+
+.ask {
+  background: linear-gradient(to right, var(--down-weak) calc(var(--share) * 100%), transparent 0);
+}
+
+.bid > :nth-child(2),
+.ask > :nth-child(2),
+.ask > :nth-child(3) {
+  text-align: right;
+}
+
+button.bidPrice,
+button.askPrice {
+  cursor: pointer;
+}
+
+.bidPrice {
+  color: var(--up);
+  text-align: right;
+}
+
+.askPrice {
+  color: var(--down);
+  text-align: left;
+}
+
+button.bidPrice:hover,
+button.askPrice:hover {
+  text-decoration: underline;
+}
+
+.totals {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+}
+
+.split {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--down);
+  overflow: hidden;
+}
+
+.splitBid {
+  display: block;
+  height: 100%;
+  background: var(--up);
+}
+
+.empty {
+  padding: 16px;
+  color: var(--text-muted);
+}

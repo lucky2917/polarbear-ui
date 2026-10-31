@@ -7,7 +7,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
-      proxy: { '/v0': env.VITE_ENGINE_URL ?? 'http://127.0.0.1:7400' },
+      // The stream is a WebSocket under /v0 too.
+      proxy: { '/v0': { target: env.VITE_ENGINE_URL ?? 'http://127.0.0.1:7400', ws: true } },
     },
     test: {
       include: ['src/**/*.test.ts', 'mock/**/*.test.ts'],

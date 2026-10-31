@@ -1,0 +1,34 @@
+.pill {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.pill[data-status="working"] {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.pill[data-status="partial"] {
+  border-color: var(--warn);
+  background: var(--warn);
+  color: var(--bg);
+}
+
+.pill[data-status="filled"] {
+  border-color: var(--up);
+  color: var(--up);
+}
+
+.pill[data-status="cancelled"] {
+  color: var(--text-dim);
+}
+
+.pill[data-status="rejected"] {
+  border-color: var(--down);
+  color: var(--down);
+}

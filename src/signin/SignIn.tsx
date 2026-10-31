@@ -25,7 +25,7 @@ export function SignIn() {
           </LinkButton>
           {error && <p role="alert" className={styles.error}>{ERRORS.get(error) ?? 'Sign-in failed. Try again.'}</p>}
           {import.meta.env.DEV && (
-            <LinkButton variant="ghost" size={40} href="/v0/mock/signin">Continue as demo user</LinkButton>
+            <LinkButton variant="ghost" size={40} href="/v0/auth/dev">Continue as demo user</LinkButton>
           )}
         </div>
         <p className={styles.note}>PolarBear is a paper trading platform. No real orders are placed.</p>

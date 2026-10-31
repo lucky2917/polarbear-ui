@@ -2,9 +2,10 @@ import { randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { ApiErrorBody, Me } from '../src/data/contract.ts'
 import { LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
+import { attachStream, tradingRoute } from './trading.ts'
 
 const PORT = 7400
-const DEMO_USER: Me = { name: 'Demo User' }
+const DEMO_USER: Me = { id: 'demo', email: 'demo@polarbear.local', name: 'Demo User', engineVersion: 'mock' }
 const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/alerts', 'GET /v0/track-record'])
 
 // Like the engine: a real calendar date, so 2026-02-30 is refused.
@@ -33,6 +34,19 @@ function fail(res: ServerResponse, status: number, code: string, message: string
   send(res, status, { code, message } satisfies ApiErrorBody)
 }
 
+async function readBody(req: IncomingMessage): Promise<unknown> {
+  if (req.method === 'GET' || req.method === 'HEAD') return undefined
+  const chunks: Buffer[] = []
+  for await (const chunk of req) chunks.push(chunk as Buffer)
+  const text = Buffer.concat(chunks).toString('utf8')
+  if (!text) return undefined
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
 function redirect(res: ServerResponse, location: string): void {
   res.writeHead(302, { Location: location }).end()
 }
@@ -40,11 +54,17 @@ function redirect(res: ServerResponse, location: string): void {
 export function createMockServer(): Server {
   const sessions = new Map<string, Me>()
 
-  return createServer((req, res) => {
+  const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://mock')
     const route = `${req.method} ${url.pathname}`
     const cookies = readCookies(req)
     const sessionId = cookies.get('pb_session') ?? ''
+
+    const trading = tradingRoute(req.method ?? 'GET', url, await readBody(req))
+    if (trading) {
+      if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
+      return send(res, trading.status, trading.body)
+    }
 
     if (MODEL_ROUTES.has(route) || route.startsWith('GET /v0/analyse/')) {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
@@ -63,7 +83,7 @@ export function createMockServer(): Server {
       case 'GET /v0/auth/google/start':
         return redirect(res, '/signin?error=not_invited')
 
-      case 'GET /v0/mock/signin': {
+      case 'GET /v0/auth/dev': {
         const id = randomBytes(32).toString('hex')
         sessions.set(id, DEMO_USER)
         res.setHeader('Set-Cookie', [
@@ -90,6 +110,8 @@ export function createMockServer(): Server {
         return fail(res, 404, 'not_found', `No mock route for ${route}.`)
     }
   })
+  attachStream(server, (req) => sessions.has(readCookies(req).get('pb_session') ?? ''))
+  return server
 }
 
 if (import.meta.main) {

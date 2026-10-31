@@ -1,0 +1,85 @@
+/* Shared by every data table (UI-SPEC 8): sticky header, right-aligned numbers, signed colour. */
+
+.wrap {
+  min-height: 0;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 28px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.table td {
+  height: var(--row-height, 32px);
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.table tbody tr:hover {
+  background: var(--surface-3);
+}
+
+.table th.num,
+.table td.num {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.table tfoot td {
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  font-weight: 500;
+}
+
+[data-sign="1"] {
+  color: var(--up);
+}
+
+[data-sign="-1"] {
+  color: var(--down);
+}
+
+.muted td {
+  color: var(--text-muted);
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.empty {
+  padding: 16px;
+  color: var(--text-muted);
+}
+
+.buy {
+  color: var(--up);
+}
+
+.sell {
+  color: var(--down);
+}

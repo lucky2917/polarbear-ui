@@ -1,9 +1,9 @@
-// Provisional until polarbear-engine E1 publishes contract/v0.schema.json; then these
-// are generated from or checked against it (UI-SPEC section 10).
+// The shapes polarbear-engine publishes in contract/v0.schema.json (UI-SPEC section 10);
+// only modules under src/data read their field names.
 
 export type ApiErrorBody = { code: string; message: string }
 
-export type Me = { name: string }
+export type Me = { id: string; email: string; name: string; engineVersion: string }
 
 // Our models' outputs (UI-SPEC 10.7; engine schema EdgeDay, AlertPage, TrackRecord and
 // Analysis). `mock` is set only by the mock engine.
@@ -76,3 +76,297 @@ export type Analysis = {
   cached: boolean
   mock?: true
 }
+
+// Market data and paper trading (UI-SPEC 10.3, 10.4; engine schema v0). Prices and money are
+// integer paise, times milliseconds since the epoch, UTC.
+
+export type Interval = '1m' | '5m' | '15m' | '1h' | '1d' | '1w'
+
+export type Quote = {
+  symbol: string
+  ltp: number
+  open: number
+  high: number
+  low: number
+  prevClose: number
+  volume: number
+  bid?: number
+  ask?: number
+  upperCircuit?: number
+  lowerCircuit?: number
+  exchT: number
+  engineT: number
+  /** Not a live trade: a REST quote, or the previous close before the first trade. */
+  delayed?: boolean
+}
+
+export type Level = { price: number; qty: number; orders: number }
+
+export type Depth = { symbol: string; bids: Level[]; asks: Level[]; totalBidQty: number; totalAskQty: number; t: number }
+
+export type Bar = { t: number; o: number; h: number; l: number; c: number; v: number }
+
+export type Candle = Bar & { symbol: string; interval: Interval; final: boolean }
+
+export type CandleHistory = { symbol: string; interval: Interval; bars: Bar[] }
+
+export type SymbolInfo = { symbol: string; name: string; sector: string; tickSize: number; ltp?: number; prevClose?: number }
+
+export type Page<T> = { items: T[]; next: string | null }
+
+export type Side = 'buy' | 'sell'
+export type Product = 'intraday' | 'delivery'
+export type OrderKind = 'market' | 'limit' | 'sl' | 'sl-m'
+export type Validity = 'day' | 'ioc'
+export type OrderStatus = 'working' | 'partial' | 'filled' | 'cancelled' | 'rejected'
+
+export type Order = {
+  id: string
+  accountId: string
+  symbol: string
+  side: Side
+  product: Product
+  kind: OrderKind
+  qty: number
+  filledQty: number
+  price?: number
+  trigger?: number
+  avgFillPrice?: number
+  validity: Validity
+  stop?: number
+  target?: number
+  status: OrderStatus
+  reason?: string
+  createdT: number
+  updatedT: number
+}
+
+export type OrderEvent = {
+  t: number
+  kind: 'placed' | 'modified' | 'triggered' | 'partial' | 'filled' | 'cancelled' | 'rejected'
+  qty: number
+  filledQty: number
+  price?: number
+  trigger?: number
+  fillQty?: number
+  fillPrice?: number
+  reason?: string
+}
+
+export type OrderDetail = { order: Order; events: OrderEvent[] }
+
+export type Trade = {
+  id: string
+  orderId: string
+  accountId: string
+  symbol: string
+  side: Side
+  product: Product
+  qty: number
+  price: number
+  charges: number
+  realisedPnl: number
+  t: number
+  basis: 'live' | 'delayed_quote' | 'official_eod'
+}
+
+export type Position = {
+  accountId: string
+  symbol: string
+  product: Product
+  /** Signed: positive long, negative short; zero once closed. */
+  qty: number
+  avgPrice: number
+  ltp: number
+  pnl: number
+  dayPnl: number
+  realisedPnl: number
+  stop?: number
+  target?: number
+  sector?: string
+}
+
+export type Holding = {
+  accountId: string
+  symbol: string
+  qty: number
+  avgPrice: number
+  ltp: number
+  pnl: number
+  dayChange: number
+  sector?: string
+}
+
+export type Account = {
+  id: string
+  name: string
+  profile: string
+  startingCapital: number
+  equity: number
+  cash: number
+  usedMargin: number
+  availableMargin: number
+  dayPnl: number
+  totalPnl: number
+  realisedPnlToday: number
+  chargesToday: number
+  exposurePct: number
+  maxDrawdownPct: number
+  tradesTotal: number
+  winRatePct?: number
+  catchingUp: boolean
+}
+
+export type LimitId = 'max_order_value' | 'max_position_value' | 'max_open_positions' | 'daily_loss' | 'max_orders_per_minute'
+export type LimitUnit = 'percent' | 'count'
+
+export type RiskLimit = { id: LimitId; name: string; limit: number; unit: LimitUnit }
+
+export type Profile = { id: string; name: string; limits: RiskLimit[] }
+
+export type Charges = { brokerage: number; stt: number; exchange: number; sebi: number; stamp: number; gst: number; ipft: number; total: number }
+
+export type LimitCheck = { id: LimitId; name: string; limit: number; value: number; unit: LimitUnit; pass: boolean; reason?: string }
+
+export type OrderPreview = { value: number; charges: Charges; margin: number; availableCash: number; limits: LimitCheck[] }
+
+export type OrderRequest = {
+  accountId: string
+  symbol: string
+  side: Side
+  product: Product
+  kind: OrderKind
+  qty: number
+  price?: number
+  trigger?: number
+  validity: Validity
+  stop?: number
+  target?: number
+}
+
+export type NewsItem = { id: string; symbol: string; t: number; category: string; headline: string; url: string }
+
+export type FeedState = 'live' | 'stale' | 'reconnecting' | 'down'
+
+export type FeedStatus = { source: string; state: FeedState; lastMsgT: number; msgsPerSec: number; reconnectsToday: number; reason?: string }
+
+export type SessionPhase = 'preopen' | 'open' | 'closed' | 'holiday'
+
+export type Stats = {
+  symbol: string
+  open?: number
+  high?: number
+  low?: number
+  prevClose?: number
+  week52High?: number
+  week52Low?: number
+  volume?: number
+  avgVolume20d?: number
+  deliveryPct?: number
+  upperCircuit?: number
+  lowerCircuit?: number
+  marketCap?: number
+}
+
+export type Watchlist = { name: string; symbols: string[] }
+
+export type Watchlists = { lists: Watchlist[] }
+
+export type Indicator = { name: string; params: number[] }
+
+export type Layout = { indicators: Indicator[]; drawings: unknown[] }
+
+export type NewAccount = { name: string; startingCapital: number; profile: string }
+
+export type OrderModify = { qty?: number; price?: number; trigger?: number; stop?: number; target?: number }
+
+/** Sets both exits; an absent one is removed. */
+export type PositionModify = { product: Product; stop?: number; target?: number }
+
+export type Mover = { symbol: string; ltp: number; changePct: number; value: number }
+
+export type SectorTile = { sector: string; value: number; changePct: number; stocks: Mover[] }
+
+export type Breadth = { advances: number; declines: number; unchanged: number; week52Highs: number; week52Lows: number }
+
+export type Markets = {
+  t: number
+  /** Symbols the engine is streaming; every figure covers only them. */
+  universe: number
+  indices: Quote[]
+  breadth: Breadth
+  sectors: SectorTile[]
+  gainers: Mover[]
+  losers: Mover[]
+  mostActive: Mover[]
+}
+
+export type Point = { t: number; value: number }
+
+export type SectorWeight = { sector: string; pct: number }
+
+export type LimitState = 'ok' | 'near' | 'blocked'
+
+export type LimitUsage = { id: LimitId; name: string; limit: number; value: number; unit: LimitUnit; state: LimitState }
+
+export type PortfolioRange = '1w' | '1m' | '3m' | '1y' | 'all'
+
+export type Portfolio = {
+  accountId: string
+  range: PortfolioRange
+  equity: Point[]
+  /** NIFTY 50 closes over the same range, for the UI to rebase. */
+  nifty: Point[]
+  allocation: SectorWeight[]
+  limits: LimitUsage[]
+}
+
+/** Percentiles are the upper bound of a power-of-two bucket, in nanoseconds. */
+export type Latency = { count: number; p50Ns?: number; p99Ns?: number }
+
+export type CoreRun = { symbol: string; t: number; ms: number }
+
+/** The engine's live timings since it started, and core's state (engine `GET /v0/pipeline`). */
+export type Pipeline = {
+  t: number
+  inputs: number
+  clients: number
+  tick: Latency
+  order: Latency
+  feedLag: Latency
+  flush: Latency
+  ledger: Latency
+  core: { running: boolean; last?: CoreRun }
+}
+
+export type EdgeScore = {
+  session: string
+  t: number
+  official: false
+  netBps?: number
+  buysMovePct?: number
+  sellsMovePct?: number
+  averageMovePct?: number
+  buysBeat?: number
+  sellsLagged?: number
+  unpriced: number
+}
+
+export type Msg =
+  | { type: 'pong'; t: number; serverT: number }
+  | ({ type: 'quote' } & Quote)
+  | ({ type: 'depth' } & Depth)
+  | ({ type: 'candle' } & Candle)
+  | { type: 'order'; order: Order }
+  | { type: 'position'; position: Position }
+  | { type: 'holding'; holding: Holding }
+  | { type: 'account'; account: Account }
+  | { type: 'reset'; accountId: string }
+  | { type: 'news'; item: NewsItem }
+  | { type: 'feed'; feed: FeedStatus }
+  | { type: 'session'; phase: SessionPhase; nextChange: number }
+  | { type: 'edge'; edge: EdgeDay }
+  | { type: 'alert'; alert: Alert }
+  | { type: 'edge_score'; score: EdgeScore }
+  | { type: 'snapshot'; topics: string[]; items: Msg[] }
+  | { type: 'error'; code: string; message: string }

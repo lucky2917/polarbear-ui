@@ -22,7 +22,11 @@ Milestone MP shows our models' outputs in shadow mode at `/predictions`: the Mor
 Edge lists, alerts, the track record, and a per-stock analysis at `/predictions/:symbol`.
 They come from the engine's core bridge (engine milestone EC), or from the mock, which
 serves real core output labelled as mock.
-The remaining milestones follow [docs/UI-SPEC.md](docs/UI-SPEC.md) section 14.
+Milestones M2 to M5 are built on the engine's stream and REST routes: the live Terminal
+(watchlists, chart, order ticket with the engine's preview and risk limits, depth, and the
+positions, orders, holdings and news dock), paper accounts, the Orders, Portfolio, Markets
+and Symbol pages and the command palette. `/models` shows the live data flow through the
+engine and our models (UI-SPEC 7.10). M6 (budgets and visual snapshots) remains.
 
 ## Development
 
@@ -40,6 +44,10 @@ Sign in with `Continue as demo user`. To use a local engine instead of the mock,
 Checks, all run in CI on every pull request: `npm run lint`, `npm run typecheck`,
 `npm test`, `npm run build && npm run budget`, and `npm run e2e` (starts the mock and
 the dev server itself).
+
+Trading flows and latency run against a real engine (UI-SPEC D-14). Start polarbear-engine
+in sim mode with local sign-in (its README), then `npm run e2e:engine`; latency results go
+to `test-results/latency.json`.
 
 ## Working rules
 

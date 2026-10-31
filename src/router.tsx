@@ -1,11 +1,15 @@
 import { createBrowserRouter, Navigate } from 'react-router'
+import { Markets } from './markets/Markets.tsx'
+import { Models } from './models/Models.tsx'
+import { Orders } from './orders/Orders.tsx'
+import { Portfolio } from './portfolio/Portfolio.tsx'
 import { AnalysisPage, analysisLoader } from './predictions/Analysis.tsx'
 import { Predictions, PredictionsError, predictionsLoader } from './predictions/Predictions.tsx'
 import { Shell, ShellError, shellLoader } from './shell/Shell.tsx'
 import { SignIn } from './signin/SignIn.tsx'
+import { SymbolPage } from './symbol/SymbolPage.tsx'
+import { Terminal } from './terminal/Terminal.tsx'
 
-// Page bodies arrive with their milestones (UI-SPEC section 14); until then each
-// route renders the shell alone.
 export const router = createBrowserRouter([
   { path: '/signin', Component: SignIn },
   {
@@ -15,13 +19,14 @@ export const router = createBrowserRouter([
     ErrorBoundary: ShellError,
     HydrateFallback: () => null,
     children: [
-      { index: true, element: null },
-      { path: 'markets', element: null },
-      { path: 'symbol/:symbol', element: null },
-      { path: 'orders', element: null },
-      { path: 'portfolio', element: null },
+      { index: true, Component: Terminal },
+      { path: 'markets', Component: Markets },
+      { path: 'symbol/:symbol', Component: SymbolPage },
+      { path: 'orders', Component: Orders },
+      { path: 'portfolio', Component: Portfolio },
       { path: 'predictions', Component: Predictions, loader: predictionsLoader, ErrorBoundary: PredictionsError },
       { path: 'predictions/:symbol', Component: AnalysisPage, loader: analysisLoader, ErrorBoundary: PredictionsError },
+      { path: 'models', Component: Models },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
