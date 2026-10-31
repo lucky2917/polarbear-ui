@@ -56,8 +56,8 @@
   text-align: right;
 }
 
-.bidPrice,
-.askPrice {
+button.bidPrice,
+button.askPrice {
   cursor: pointer;
 }
 
@@ -71,8 +71,8 @@
   text-align: left;
 }
 
-.bidPrice:hover,
-.askPrice:hover {
+button.bidPrice:hover,
+button.askPrice:hover {
   text-decoration: underline;
 }
 

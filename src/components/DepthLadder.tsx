@@ -15,6 +15,13 @@ export function barShares(bids: Level[], asks: Level[]): { bids: number[]; asks:
 
 const bar = (share: number | undefined) => ({ '--share': share ?? 0 }) as CSSProperties
 
+/** A price that fills the ticket when there is one to fill; plain text otherwise. */
+function Price({ level, className, onPrice }: { level: Level | undefined; className: string; onPrice?: (price: number) => void }) {
+  if (!level) return <span />
+  if (!onPrice) return <span className={className}>{formatPrice(level.price)}</span>
+  return <button type="button" className={className} onClick={() => onPrice(level.price)}>{formatPrice(level.price)}</button>
+}
+
 /** Five best bids and asks; clicking a price hands it to the order ticket. */
 export function DepthLadder({ symbol, onPrice }: { symbol: string; onPrice?: (price: number) => void }) {
   const depth = useDepth(symbol)
@@ -44,10 +51,10 @@ export function DepthLadder({ symbol, onPrice }: { symbol: string; onPrice?: (pr
             <div className={styles.bid} style={bar(shares.bids[i])}>
               <span>{bid ? formatQty(bid.orders) : ''}</span>
               <span>{bid ? formatQty(bid.qty) : ''}</span>
-              {bid ? <button type="button" className={styles.bidPrice} onClick={() => onPrice?.(bid.price)}>{formatPrice(bid.price)}</button> : <span />}
+              <Price level={bid} className={styles.bidPrice} onPrice={onPrice} />
             </div>
             <div className={styles.ask} style={bar(shares.asks[i])}>
-              {ask ? <button type="button" className={styles.askPrice} onClick={() => onPrice?.(ask.price)}>{formatPrice(ask.price)}</button> : <span />}
+              <Price level={ask} className={styles.askPrice} onPrice={onPrice} />
               <span>{ask ? formatQty(ask.qty) : ''}</span>
               <span>{ask ? formatQty(ask.orders) : ''}</span>
             </div>
