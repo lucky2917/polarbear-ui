@@ -208,7 +208,8 @@
   height: 320px;
 }
 
-.trades {
+.trades,
+.stress {
   max-height: 480px;
 }
 

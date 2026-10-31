@@ -591,7 +591,11 @@ curve (ECharts line with a 10% fill, 320 px); the Periods table (shaped to 2024,
 unseen 2026), the Years table (trades, net bps a trade, net) and the Checks table (as tested,
 one session late, the more and the less traded half, and market up, sideways and down by the
 NIFTY 50's 20-day move), each period and check with trades, net, gross and cost bps, t, hit
-rate, average win and loss, and costs paid; the skipped signal counts (no free slot, too large,
+rate, average win and loss, and costs paid; the stress episodes, every market fall of 10% or
+more in the data (NIFTY 50, Nasdaq, Hang Seng or S&P 500) from its peak to its low, oldest first,
+with the market, from, to, the market's fall, the NIFTY 50's move over the same days, the
+strategy's return on its account with signed colour, and trades entered, scrolling inside a 480 px
+panel and with no count or summary under it (D-23); the skipped signal counts (no free slot, too large,
 not traded, too small); and the recent trades, newest first, up to 200, scrolling inside a
 480 px panel. A stat core did not send is the missing-value glyph (C-2).
 
@@ -959,6 +963,7 @@ its full design now.
 | D-20 | The Research Desk shows only what core returned: its checked text, the charts from its tool results, its sources and the data date; a declined answer shows the reason and no figure | Core's checker traces every figure to the data; any text or number written in the browser would bypass it |
 | D-21 | A drafted rule only fills the form; the person checks and runs it | The brain can misread an idea, so the person sees core's plain reading of the rule before any backtest |
 | D-22 | Research replies are kept for the visit only, the last five, newest first | Nothing to store or secure until there is a reason to keep them |
+| D-23 | Stress episodes show core's list as sent, with no line counting the episodes the rule made money in | Such a count is a statistic made in the browser (D-18); core can send one if it is worth showing |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

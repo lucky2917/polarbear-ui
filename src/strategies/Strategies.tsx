@@ -10,7 +10,7 @@ import { NumberInput } from '../components/NumberInput.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
-import type { StrategyReport, StrategyRule, StrategyTrade, StrategyYear, TradeStats } from '../data/contract.ts'
+import type { StrategyReport, StrategyRule, StrategyTrade, StrategyYear, StressEpisode, TradeStats } from '../data/contract.ts'
 import { backtestStrategy, checkStrategy, draftStrategy } from '../data/trading.ts'
 import { formatBps, formatMoney, formatMoneyChange, formatPercent, formatPrice, formatQty, formatSession, formatShare, MISSING } from '../format.ts'
 import forms from '../trading/forms.module.css'
@@ -104,6 +104,40 @@ function YearsTable({ years }: { years: StrategyYear[] }) {
               <td className={table.num}>{formatQty(y.trades)}</td>
               <td className={table.num} data-sign={sign(y.netBps)}>{show(y.netBps, formatBps)}</td>
               <td className={table.num} data-sign={Math.sign(y.net)}>{formatMoneyChange(y.net)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function StressTable({ episodes }: { episodes: StressEpisode[] }) {
+  if (episodes.length === 0) return <p className={table.empty}>No market fell 10% or more in the test period.</p>
+  return (
+    <div className={`${table.wrap} ${styles.stress}`}>
+      <table className={table.table} aria-label="Stress episodes">
+        <thead>
+          <tr>
+            <th>Market</th>
+            <th>From</th>
+            <th>To</th>
+            <th className={table.num}>Market fall</th>
+            <th className={table.num}>NIFTY 50</th>
+            <th className={table.num}>Strategy</th>
+            <th className={table.num}>Trades</th>
+          </tr>
+        </thead>
+        <tbody>
+          {episodes.map((e) => (
+            <tr key={`${e.market}|${e.from}`}>
+              <td>{e.market}</td>
+              <td>{formatSession(e.from)}</td>
+              <td>{formatSession(e.to)}</td>
+              <td className={table.num}>{formatPercent(e.marketFallPct)}</td>
+              <td className={table.num}>{show(e.niftyPct, formatPercent)}</td>
+              <td className={table.num} data-sign={Math.sign(e.strategyReturnPct)}>{formatPercent(e.strategyReturnPct)}</td>
+              <td className={table.num}>{formatQty(e.trades)}</td>
             </tr>
           ))}
         </tbody>
@@ -223,6 +257,12 @@ function Report({ report: r }: { report: StrategyReport }) {
             ['Market down', checks.mood?.down],
           ]}
         />
+      </Panel>
+      <Panel
+        title="Stress episodes"
+        caption="Market falls of 10% or more in the data, peak to low, with the strategy's return on its account during each and the NIFTY 50's move for comparison."
+      >
+        <StressTable episodes={r.stress} />
       </Panel>
       <Panel title="Skipped signals" caption="Signals the backtest could not take.">
         <dl className={styles.skipped}>

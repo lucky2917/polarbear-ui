@@ -193,29 +193,463 @@
     "costsPaid": 14886479
    },
    "sideways": {
-    "trades": 2334,
-    "netBps": -0.638936032809376,
-    "grossBps": 21.631778893245546,
-    "costBps": 22.27071492605492,
-    "t": -0.06435661776158133,
-    "hitRate": 0.49271636675235647,
-    "avgWinBps": 353.94638695275734,
-    "avgLossBps": -345.04191021642566,
-    "costsPaid": 27673332
+    "trades": 2331,
+    "netBps": -0.6997636835960679,
+    "grossBps": 21.570888055822326,
+    "costBps": 22.270651739418394,
+    "t": -0.07046767593267318,
+    "hitRate": 0.4924924924924925,
+    "avgWinBps": 353.72565654851326,
+    "avgLossBps": -344.63922473724057,
+    "costsPaid": 27645693
    },
    "down": {
-    "trades": 588,
-    "netBps": -78.52759408683966,
-    "grossBps": -56.337434559812316,
-    "costBps": 22.190159527027372,
-    "t": -3.4770490775666794,
-    "hitRate": 0.44727891156462585,
-    "avgWinBps": 395.5878546698646,
-    "avgLossBps": -462.1964033884188,
-    "costsPaid": 6378588
+    "trades": 591,
+    "netBps": -77.8923060527519,
+    "grossBps": -55.701488396711305,
+    "costBps": 22.190817656040608,
+    "t": -3.4549788324046635,
+    "hitRate": 0.44839255499153974,
+    "avgWinBps": 396.22980021189505,
+    "avgLossBps": -463.298312678922,
+    "costsPaid": 6406227
    }
   }
  },
+ "stress": [
+  {
+   "market": "NIFTY 50",
+   "from": "2016-09-08",
+   "to": "2016-12-26",
+   "marketFallPct": -11.664339569952531,
+   "strategyReturnPct": -18.585575199999987,
+   "trades": 84,
+   "niftyPct": -11.664339569952531
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2016-09-09",
+   "to": "2016-12-27",
+   "marketFallPct": -10.50490255065416,
+   "strategyReturnPct": -16.949044199999985,
+   "trades": 87,
+   "niftyPct": -9.40428795380469
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2018-01-26",
+   "to": "2018-10-30",
+   "marketFallPct": -25.844721561000572,
+   "strategyReturnPct": -26.282593437467067,
+   "trades": 343,
+   "niftyPct": -8.373463667073954
+  },
+  {
+   "market": "S&P 500",
+   "from": "2018-01-26",
+   "to": "2018-02-08",
+   "marketFallPct": -10.159526884265556,
+   "strategyReturnPct": -8.919184435324947,
+   "trades": 19,
+   "niftyPct": -4.973316322863508
+  },
+  {
+   "market": "NIFTY 50",
+   "from": "2018-01-29",
+   "to": "2018-03-23",
+   "marketFallPct": -10.173488823402577,
+   "strategyReturnPct": -12.834938097434112,
+   "trades": 75,
+   "niftyPct": -10.173488823402577
+  },
+  {
+   "market": "NIFTY 50",
+   "from": "2018-08-28",
+   "to": "2018-10-26",
+   "marketFallPct": -14.554670528602465,
+   "strategyReturnPct": -18.184470447671824,
+   "trades": 77,
+   "niftyPct": -14.554670528602465
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2018-08-29",
+   "to": "2018-12-24",
+   "marketFallPct": -23.63553611871827,
+   "strategyReturnPct": -16.507682272247507,
+   "trades": 124,
+   "niftyPct": -8.795833012598465
+  },
+  {
+   "market": "S&P 500",
+   "from": "2018-09-20",
+   "to": "2018-12-24",
+   "marketFallPct": -19.778213767806875,
+   "strategyReturnPct": -10.247063827902572,
+   "trades": 93,
+   "niftyPct": -4.304008758783462
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2019-04-09",
+   "to": "2019-08-13",
+   "marketFallPct": -16.169084363453333,
+   "strategyReturnPct": -16.68507632461686,
+   "trades": 167,
+   "niftyPct": -6.392248081940033
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2019-05-03",
+   "to": "2019-06-03",
+   "marketFallPct": -10.178557167347947,
+   "strategyReturnPct": -1.2019507659877608,
+   "trades": 41,
+   "niftyPct": 3.2128754082264344
+  },
+  {
+   "market": "NIFTY 50",
+   "from": "2019-06-03",
+   "to": "2019-09-19",
+   "marketFallPct": -11.446782285716651,
+   "strategyReturnPct": -13.218428615642816,
+   "trades": 144,
+   "niftyPct": -11.446782285716651
+  },
+  {
+   "market": "NIFTY 50",
+   "from": "2020-01-14",
+   "to": "2020-03-23",
+   "marketFallPct": -38.43985342533347,
+   "strategyReturnPct": -35.38923827365179,
+   "trades": 110,
+   "niftyPct": -38.43985342533347
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2020-01-17",
+   "to": "2020-03-23",
+   "marketFallPct": -25.331028392348397,
+   "strategyReturnPct": -37.85617105511243,
+   "trades": 105,
+   "niftyPct": -38.39026581986423
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2020-02-19",
+   "to": "2020-03-23",
+   "marketFallPct": -30.11563402117513,
+   "strategyReturnPct": -35.29586962240519,
+   "trades": 59,
+   "niftyPct": -37.239710042141205
+  },
+  {
+   "market": "S&P 500",
+   "from": "2020-02-19",
+   "to": "2020-03-23",
+   "marketFallPct": -33.924959024260595,
+   "strategyReturnPct": -35.29586962240519,
+   "trades": 59,
+   "niftyPct": -37.239710042141205
+  },
+  {
+   "market": "NIFTY 50",
+   "from": "2020-04-30",
+   "to": "2020-05-18",
+   "marketFallPct": -10.513798314384527,
+   "strategyReturnPct": -2.435178289822931,
+   "trades": 23,
+   "niftyPct": -10.513798314384527
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2020-07-06",
+   "to": "2020-09-25",
+   "marketFallPct": -11.783747089884422,
+   "strategyReturnPct": 4.007846438696796,
+   "trades": 108,
+   "niftyPct": 2.6626655456095216
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2020-09-02",
+   "to": "2020-09-23",
+   "marketFallPct": -11.805248032110294,
+   "strategyReturnPct": -4.189001697199771,
+   "trades": 30,
+   "niftyPct": -3.49501517121803
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2021-02-12",
+   "to": "2021-03-08",
+   "marketFallPct": -10.544593404831481,
+   "strategyReturnPct": -1.5847823415098616,
+   "trades": 29,
+   "niftyPct": -1.3657976825624973
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2021-02-17",
+   "to": "2022-03-15",
+   "marketFallPct": -40.75883691588273,
+   "strategyReturnPct": -13.8240513373853,
+   "trades": 463,
+   "niftyPct": 9.560849239589974
+  },
+  {
+   "market": "NIFTY 50",
+   "from": "2021-10-18",
+   "to": "2021-12-20",
+   "marketFallPct": -10.081966547690236,
+   "strategyReturnPct": -11.186902245055547,
+   "trades": 73,
+   "niftyPct": -10.081966547690236
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2021-11-19",
+   "to": "2022-03-14",
+   "marketFallPct": -21.64864168546948,
+   "strategyReturnPct": -4.742227716708681,
+   "trades": 130,
+   "niftyPct": -3.1306429803836022
+  },
+  {
+   "market": "S&P 500",
+   "from": "2022-01-03",
+   "to": "2022-03-08",
+   "marketFallPct": -13.048101139149736,
+   "strategyReturnPct": -6.975212630914605,
+   "trades": 80,
+   "niftyPct": -9.147154439256312
+  },
+  {
+   "market": "NIFTY 50",
+   "from": "2022-01-17",
+   "to": "2022-03-07",
+   "marketFallPct": -13.354471518071232,
+   "strategyReturnPct": -9.869844142298977,
+   "trades": 60,
+   "niftyPct": -13.354471518071232
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2022-03-29",
+   "to": "2022-06-16",
+   "marketFallPct": -27.179452347513987,
+   "strategyReturnPct": -5.5127933438532235,
+   "trades": 87,
+   "niftyPct": -11.340063375525954
+  },
+  {
+   "market": "S&P 500",
+   "from": "2022-03-29",
+   "to": "2022-06-16",
+   "marketFallPct": -20.831462129717604,
+   "strategyReturnPct": -5.5127933438532235,
+   "trades": 87,
+   "niftyPct": -11.340063375525954
+  },
+  {
+   "market": "NIFTY 50",
+   "from": "2022-04-04",
+   "to": "2022-06-17",
+   "marketFallPct": -15.287425083363804,
+   "strategyReturnPct": -8.850878922285531,
+   "trades": 88,
+   "niftyPct": -15.287425083363804
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2022-04-04",
+   "to": "2022-05-12",
+   "marketFallPct": -13.873997825112184,
+   "strategyReturnPct": -13.128897444634232,
+   "trades": 50,
+   "niftyPct": -12.437546390153663
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2022-06-28",
+   "to": "2022-10-31",
+   "marketFallPct": -34.48842654234339,
+   "strategyReturnPct": 0.9976619501385435,
+   "trades": 127,
+   "niftyPct": 13.640206432726409
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2022-08-15",
+   "to": "2022-10-14",
+   "marketFallPct": -21.379141293838465,
+   "strategyReturnPct": -6.969104028926173,
+   "trades": 74,
+   "niftyPct": -3.5878879679106856
+  },
+  {
+   "market": "S&P 500",
+   "from": "2022-08-16",
+   "to": "2022-10-12",
+   "marketFallPct": -16.913732230790668,
+   "strategyReturnPct": -5.330179927685914,
+   "trades": 73,
+   "niftyPct": -3.936270178538881
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2022-12-01",
+   "to": "2022-12-28",
+   "marketFallPct": -11.053051487535459,
+   "strategyReturnPct": -3.1823660020522144,
+   "trades": 37,
+   "niftyPct": -3.667774086378739
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2023-01-27",
+   "to": "2023-06-01",
+   "marketFallPct": -19.710034422118305,
+   "strategyReturnPct": 1.7240140853418569,
+   "trades": 142,
+   "niftyPct": 5.018077918241803
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2023-07-19",
+   "to": "2023-10-26",
+   "marketFallPct": -12.274765221773654,
+   "strategyReturnPct": 7.280489408820944,
+   "trades": 111,
+   "niftyPct": -4.9205496857534055
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2023-07-31",
+   "to": "2024-01-22",
+   "marketFallPct": -25.488198082169667,
+   "strategyReturnPct": 13.364088737214248,
+   "trades": 188,
+   "niftyPct": 9.459445777521292
+  },
+  {
+   "market": "S&P 500",
+   "from": "2023-07-31",
+   "to": "2023-10-27",
+   "marketFallPct": -10.276620410724869,
+   "strategyReturnPct": 6.823091721984216,
+   "trades": 99,
+   "niftyPct": -3.576780163816573
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2024-05-20",
+   "to": "2024-08-06",
+   "marketFallPct": -15.221259488842565,
+   "strategyReturnPct": 0.21600512818395332,
+   "trades": 84,
+   "niftyPct": 6.496057312669645
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2024-07-10",
+   "to": "2024-08-07",
+   "marketFallPct": -13.14733254652326,
+   "strategyReturnPct": -0.5830135874876884,
+   "trades": 35,
+   "niftyPct": -0.11079387200944035
+  },
+  {
+   "market": "NIFTY 50",
+   "from": "2024-09-26",
+   "to": "2025-03-04",
+   "marketFallPct": -15.766677283572461,
+   "strategyReturnPct": -12.571320863672678,
+   "trades": 167,
+   "niftyPct": -15.766677283572461
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2024-10-07",
+   "to": "2025-01-13",
+   "marketFallPct": -18.292988071747875,
+   "strategyReturnPct": -10.164034203716213,
+   "trades": 105,
+   "niftyPct": -6.895536533478519
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2024-12-16",
+   "to": "2025-04-08",
+   "marketFallPct": -24.318452003136127,
+   "strategyReturnPct": -6.080156258207447,
+   "trades": 108,
+   "niftyPct": -8.644309993615284
+  },
+  {
+   "market": "S&P 500",
+   "from": "2025-02-19",
+   "to": "2025-04-08",
+   "marketFallPct": -18.902207791150914,
+   "strategyReturnPct": -2.6330300595924347,
+   "trades": 40,
+   "niftyPct": -1.7313553889826583
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2025-03-19",
+   "to": "2025-04-07",
+   "marketFallPct": -19.954027146106313,
+   "strategyReturnPct": -4.6619321465798595,
+   "trades": 11,
+   "niftyPct": -3.256561141280623
+  },
+  {
+   "market": "Nasdaq",
+   "from": "2025-10-29",
+   "to": "2026-03-30",
+   "marketFallPct": -13.205482669951474,
+   "strategyReturnPct": -11.97431246228481,
+   "trades": 161,
+   "niftyPct": -14.287688215583849
+  },
+  {
+   "market": "NIFTY 50",
+   "from": "2026-01-02",
+   "to": "2026-03-30",
+   "marketFallPct": -15.181808341135373,
+   "strategyReturnPct": -13.593236438470214,
+   "trades": 91,
+   "niftyPct": -15.181808341135373
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2026-01-29",
+   "to": "2026-06-26",
+   "marketFallPct": -18.936688204307117,
+   "strategyReturnPct": -7.707913791010533,
+   "trades": 149,
+   "niftyPct": -5.361758376641013
+  },
+  {
+   "market": "NIFTY 50",
+   "from": "2026-08-03",
+   "to": "2026-10-08",
+   "marketFallPct": -10.26265121517056,
+   "strategyReturnPct": -2.1317036073031725,
+   "trades": 74,
+   "niftyPct": -10.26265121517056
+  },
+  {
+   "market": "Hang Seng",
+   "from": "2026-08-21",
+   "to": "2026-10-22",
+   "marketFallPct": -11.821775615487596,
+   "strategyReturnPct": -4.893200142588961,
+   "trades": 67,
+   "niftyPct": -6.450395843641754
+  }
+ ],
  "equityCurve": [
   {
    "day": "2016-06-01",
