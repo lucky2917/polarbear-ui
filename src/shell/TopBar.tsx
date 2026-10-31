@@ -1,6 +1,10 @@
+import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Chip } from '../components/Chip.tsx'
 import { formatTime } from '../format.ts'
+import { AccountSwitcher } from './AccountSwitcher.tsx'
+import { FeedPill, IndexStrip, SessionPill } from './Indicators.tsx'
+import { paletteOpen } from './palette.ts'
 import { UserMenu } from './UserMenu.tsx'
 import styles from './TopBar.module.css'
 
@@ -28,8 +32,20 @@ export function TopBar({ name }: { name: string }) {
   return (
     <header className={styles.bar}>
       <span className={styles.wordmark}>PolarBear</span>
+      <AccountSwitcher />
       <Chip tone="warn">Paper</Chip>
+      <div className={styles.indices}>
+        <IndexStrip />
+      </div>
       <span className={styles.spacer} />
+      <button type="button" className={styles.search} aria-label="Search symbols" onClick={() => paletteOpen.set(true)}>
+        <Search size={16} strokeWidth={1.5} aria-hidden="true" />
+        <span className={styles.searchText}>Search symbols</span>
+        <kbd className={styles.kbd}>/</kbd>
+      </button>
+      <span className={styles.session}><SessionPill /></span>
+      <span className={styles.feed}><FeedPill /></span>
+      <span className={styles.feedCompact}><FeedPill compact /></span>
       <Clock />
       <UserMenu name={name} />
     </header>

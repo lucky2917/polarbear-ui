@@ -1,0 +1,297 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface-1);
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 0 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  scrollbar-width: none;
+}
+
+.tab {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--aurora-a);
+}
+
+.rename {
+  width: 120px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-3);
+  font-size: 12px;
+}
+
+.tabAdd {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.tabAdd:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.add {
+  position: relative;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.filter {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+
+.suggestions {
+  position: absolute;
+  inset: 40px 8px auto;
+  z-index: 3;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-pop);
+}
+
+.suggestions button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 6px;
+  border-radius: 4px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestions button:hover {
+  background: var(--surface-3);
+}
+
+.rows {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 76px;
+  gap: 8px;
+  align-items: center;
+  height: 44px;
+  padding: 0 8px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.row:hover {
+  background: var(--surface-3);
+}
+
+.row[aria-selected="true"] {
+  background: var(--surface-3);
+  box-shadow: inset 2px 0 0 var(--aurora-a);
+}
+
+.row[data-flash="up"] {
+  animation: flash-up 450ms ease-out;
+}
+
+.row[data-flash="down"] {
+  animation: flash-down 450ms ease-out;
+}
+
+@keyframes flash-up {
+  from {
+    background: var(--up-weak);
+  }
+}
+
+@keyframes flash-down {
+  from {
+    background: var(--down-weak);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row[data-flash] {
+    animation: none;
+  }
+
+  .row[data-flash="up"] {
+    box-shadow: inset 2px 0 0 var(--up);
+  }
+
+  .row[data-flash="down"] {
+    box-shadow: inset 2px 0 0 var(--down);
+  }
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.symbol {
+  font-weight: 500;
+}
+
+.name {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ltp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.ltp[data-stale="true"] {
+  color: var(--text-dim);
+}
+
+.staleTag {
+  color: var(--warn);
+  font: 10px/12px var(--font-sans);
+}
+
+.change {
+  font: 12px/16px var(--font-mono);
+  text-align: right;
+}
+
+.change[data-sign="1"] {
+  color: var(--up);
+}
+
+.change[data-sign="-1"] {
+  color: var(--down);
+}
+
+.hover {
+  position: absolute;
+  inset: 0 8px 0 auto;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  background: var(--surface-3);
+}
+
+@media (hover: hover) {
+  .row:hover .hover,
+  .row:focus-within .hover {
+    display: flex;
+  }
+}
+
+.b,
+.s,
+.more {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.b {
+  background: var(--up);
+  color: var(--bg);
+}
+
+.s {
+  background: var(--down);
+  color: var(--bg);
+}
+
+.more {
+  color: var(--text-muted);
+}
+
+.more:hover {
+  background: var(--surface-2);
+}
+
+.menu {
+  min-width: 180px;
+}
+
+/* Beside its button where anchor positioning exists; centred otherwise. */
+@supports (position-area: bottom) {
+  .menu {
+    inset: auto;
+    margin: 4px 0 0;
+    position-area: bottom span-left;
+  }
+}
+
+.menuItem {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 4px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem:hover {
+  background: var(--surface-3);
+}
+
+.empty {
+  padding: 16px;
+  color: var(--text-muted);
+}

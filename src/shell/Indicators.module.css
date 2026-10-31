@@ -1,0 +1,100 @@
+.strip {
+  display: flex;
+  gap: 16px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.index {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.index:hover .indexName {
+  color: var(--text);
+}
+
+.indexName {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.indexValue,
+.indexChange,
+.rtt {
+  font-family: var(--font-mono);
+}
+
+.indexChange {
+  font-size: 12px;
+}
+
+.indexChange[data-sign="1"] {
+  color: var(--up);
+}
+
+.indexChange[data-sign="-1"] {
+  color: var(--down);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+
+.dot[data-tone="up"] {
+  background: var(--up);
+}
+
+.dot[data-tone="down"] {
+  background: var(--down);
+}
+
+.dot[data-tone="warn"] {
+  background: var(--warn);
+}
+
+.dot[data-pulse] {
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot[data-pulse] {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .strip {
+    grid-area: strip;
+    height: 32px;
+    align-items: center;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-1);
+  }
+}

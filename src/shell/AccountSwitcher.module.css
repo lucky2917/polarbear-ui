@@ -1,0 +1,149 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 4px;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trigger:hover {
+  background: var(--surface-3);
+}
+
+.name {
+  font-weight: 500;
+}
+
+.capital {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.menu {
+  inset: 48px auto auto 140px;
+  width: 300px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 4px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover,
+.row[aria-current="true"] {
+  background: var(--surface-3);
+}
+
+.row[aria-current="true"] {
+  box-shadow: inset 2px 0 0 var(--aurora-a);
+}
+
+.rowName {
+  font-weight: 500;
+}
+
+.equity {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.day {
+  grid-column: 2;
+  font: 12px/16px var(--font-mono);
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.day[data-sign="1"] {
+  color: var(--up);
+}
+
+.day[data-sign="-1"] {
+  color: var(--down);
+}
+
+.new {
+  justify-content: flex-start;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.input {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+
+.limits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.limits div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.limits dt {
+  color: var(--text-muted);
+}
+
+.limits dd {
+  font-family: var(--font-mono);
+}
+
+.error {
+  color: var(--down);
+}
+
+@media (max-width: 767px) {
+  .capital {
+    display: none;
+  }
+
+  .menu {
+    inset: 48px 8px auto 8px;
+    width: auto;
+  }
+}

@@ -13,6 +13,13 @@ export function formatTime(ms: number): string {
   return istTime.format(ms)
 }
 
+const istDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' })
+
+/** `20 Oct 2026`, the IST date of an instant. */
+export function formatDate(ms: number): string {
+  return istDate.format(ms)
+}
+
 export function formatPercent(pct: number, decimals = 2): string {
   const number = new Intl.NumberFormat('en-IN', {
     minimumFractionDigits: decimals,
@@ -53,4 +60,53 @@ export function formatSession(session: string): string {
 
 export function sessionWeekday(session: string): string {
   return sessionDay.format(Date.parse(`${session}T00:00:00Z`))
+}
+
+const money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** `₹1,23,456.78`; negative money keeps its sign before the symbol. */
+export function formatMoney(paise: number): string {
+  const sign = paise < 0 ? '-' : ''
+  return `${sign}₹${money.format(Math.abs(paise) / 100)}`
+}
+
+/** `+₹1,234.50` or `-₹12.00`: money that is a change. */
+export function formatMoneyChange(paise: number): string {
+  return paise > 0 ? `+${formatMoney(paise)}` : formatMoney(paise)
+}
+
+const LAKH = 1e5
+const CRORE = 1e7
+
+/** Rupees in lakh or crore from one lakh up: `₹12.40 L`, `₹1.24 Cr`. */
+export function formatMoneyCompact(paise: number): string {
+  const rupees = Math.abs(paise) / 100
+  const sign = paise < 0 ? '-' : ''
+  if (rupees >= CRORE) return `${sign}₹${(rupees / CRORE).toFixed(2)} Cr`
+  if (rupees >= LAKH) return `${sign}₹${(rupees / LAKH).toFixed(2)} L`
+  return formatMoney(paise)
+}
+
+/** A price move with its sign, in rupees: `+12.35`. */
+export function formatChange(paise: number): string {
+  const text = money.format(Math.abs(paise) / 100)
+  return paise > 0 ? `+${text}` : paise < 0 ? `-${text}` : text
+}
+
+const whole = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 })
+
+/** Shares or volume: `45,210`, compact from one lakh: `1.84 Cr`. */
+export function formatVolume(n: number): string {
+  if (n >= CRORE) return `${(n / CRORE).toFixed(2)} Cr`
+  if (n >= LAKH) return `${(n / LAKH).toFixed(2)} L`
+  return whole.format(n)
+}
+
+export function formatQty(n: number): string {
+  return whole.format(n)
+}
+
+/** ▲ or ▼ by the sign; nothing for no change (UI-SPEC 5.1: never colour alone). */
+export function arrow(n: number): string {
+  return n > 0 ? '▲' : n < 0 ? '▼' : ''
 }

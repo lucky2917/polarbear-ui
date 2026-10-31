@@ -4,7 +4,7 @@ import type { ApiErrorBody, Me } from '../src/data/contract.ts'
 import { LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
 
 const PORT = 7400
-const DEMO_USER: Me = { name: 'Demo User' }
+const DEMO_USER: Me = { id: 'demo', email: 'demo@polarbear.local', name: 'Demo User', engineVersion: 'mock' }
 const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/alerts', 'GET /v0/track-record'])
 
 // Like the engine: a real calendar date, so 2026-02-30 is refused.
@@ -63,7 +63,7 @@ export function createMockServer(): Server {
       case 'GET /v0/auth/google/start':
         return redirect(res, '/signin?error=not_invited')
 
-      case 'GET /v0/mock/signin': {
+      case 'GET /v0/auth/dev': {
         const id = randomBytes(32).toString('hex')
         sessions.set(id, DEMO_USER)
         res.setHeader('Set-Cookie', [

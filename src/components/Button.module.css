@@ -11,6 +11,12 @@
   cursor: pointer;
 }
 
+.size28 {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
 .size32 {
   height: 32px;
 }
@@ -37,4 +43,34 @@
 .ghost:hover {
   background: var(--surface-3);
   color: var(--text);
+}
+
+.buy {
+  background: var(--up);
+  color: var(--bg);
+}
+
+.sell {
+  background: var(--down);
+  color: var(--bg);
+}
+
+.buy:hover,
+.sell:hover {
+  filter: brightness(1.08);
+}
+
+.danger {
+  border-color: var(--down);
+  color: var(--down);
+}
+
+.danger:hover {
+  background: var(--down-weak);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: none;
 }

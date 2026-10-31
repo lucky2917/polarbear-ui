@@ -1,0 +1,170 @@
+.terminal {
+  display: grid;
+  grid-template:
+    "watch chart rail" minmax(0, 1fr)
+    "dock dock dock" auto
+    / 296px minmax(0, 1fr) 344px;
+  height: 100%;
+  background: var(--line);
+  gap: 1px;
+}
+
+.watchlist {
+  grid-area: watch;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface-1);
+}
+
+.watchlist > * {
+  flex: 1;
+}
+
+.chart {
+  grid-area: chart;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chart > * {
+  flex: 1;
+}
+
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--surface-1);
+}
+
+.depth {
+  border-top: 1px solid var(--line);
+}
+
+.panelTitle {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dock {
+  grid-area: dock;
+  min-width: 0;
+}
+
+.drawerButton,
+.scrim {
+  display: none;
+}
+
+/* UI-SPEC 6.2: below 1280 px the watchlist opens as a drawer from the chart header. */
+@media (max-width: 1279px) {
+  .terminal {
+    grid-template:
+      "chart rail" minmax(0, 1fr)
+      "dock dock" auto
+      / minmax(0, 1fr) 320px;
+  }
+
+  .watchlist {
+    position: fixed;
+    inset: 48px auto 24px 56px;
+    z-index: 5;
+    width: 296px;
+    border-right: 1px solid var(--line-strong);
+    box-shadow: var(--shadow-pop);
+    transform: translateX(-120%);
+  }
+
+  .watchlist[data-open="true"] {
+    transform: none;
+  }
+
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    background: rgba(0, 0, 0, 0.3);
+  }
+
+  .drawerButton {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .drawerButton:hover {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+}
+
+.phoneList {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.phoneList > * {
+  flex: 1;
+}
+
+.phoneSymbol {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--surface-1);
+}
+
+.back {
+  align-self: flex-start;
+  margin: 4px 8px;
+}
+
+.phoneChart {
+  display: flex;
+  height: 60vh;
+  min-height: 320px;
+}
+
+.phoneChart > * {
+  flex: 1;
+}
+
+.phoneDepth {
+  border-top: 1px solid var(--line);
+}
+
+.phoneDepth summary {
+  padding: 10px 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.phoneFooter {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-1);
+}

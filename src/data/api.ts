@@ -18,11 +18,12 @@ function readCookie(name: string): string {
   return match ? decodeURIComponent(match[1]) : ''
 }
 
-export async function request<T>(method: string, path: string): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {}
   if (MUTATING.has(method)) headers['X-PB-CSRF'] = readCookie('pb_csrf')
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
 
-  const res = await fetch(path, { method, headers })
+  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
   if (!res.ok) {
     // A proxy or crashed engine can answer with a non-JSON body.
     const body: ApiErrorBody = await res.json().catch(() => ({ code: 'unknown', message: res.statusText }))

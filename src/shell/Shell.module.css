@@ -10,15 +10,12 @@
 
 .page {
   grid-area: page;
+  min-width: 0;
   overflow: auto;
 }
 
-.status {
-  grid-area: status;
-  border-top: 1px solid var(--line);
-  background: var(--surface-1);
-  color: var(--text-dim);
-  font: 11px/22px var(--font-mono);
+.mobileStrip {
+  display: none;
 }
 
 .error {
@@ -29,12 +26,15 @@
   .shell {
     grid-template:
       "top" 48px
+      "strip" 32px
       "page" minmax(0, 1fr)
       "nav" 56px
       / minmax(0, 1fr);
   }
 
-  .status {
-    display: none;
+  .mobileStrip {
+    display: block;
+    grid-area: strip;
+    min-width: 0;
   }
 }

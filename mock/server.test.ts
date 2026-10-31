@@ -16,7 +16,7 @@ afterAll(() => {
 })
 
 async function signIn(): Promise<{ cookie: string; csrf: string }> {
-  const res = await fetch(`${base}/v0/mock/signin`, { redirect: 'manual' })
+  const res = await fetch(`${base}/v0/auth/dev`, { redirect: 'manual' })
   const pairs = res.headers.getSetCookie().map((c) => c.split(';')[0])
   const csrf = pairs.find((p) => p.startsWith('pb_csrf='))!.slice('pb_csrf='.length)
   return { cookie: pairs.join('; '), csrf }
@@ -30,7 +30,7 @@ describe('mock engine auth', () => {
   })
 
   test('demo sign-in sets an httpOnly session and a readable csrf cookie, then goes home', async () => {
-    const res = await fetch(`${base}/v0/mock/signin`, { redirect: 'manual' })
+    const res = await fetch(`${base}/v0/auth/dev`, { redirect: 'manual' })
     expect(res.status).toBe(302)
     expect(res.headers.get('location')).toBe('/')
     const [session, csrf] = res.headers.getSetCookie()
@@ -47,7 +47,7 @@ describe('mock engine auth', () => {
   test('/v0/me with a session returns the user', async () => {
     const { cookie } = await signIn()
     const res = await fetch(`${base}/v0/me`, { headers: { cookie } })
-    expect(await res.json()).toEqual({ name: 'Demo User' })
+    expect(await res.json()).toEqual({ id: 'demo', email: 'demo@polarbear.local', name: 'Demo User', engineVersion: 'mock' })
   })
 
   test('sign-out without the matching csrf header is refused', async () => {
