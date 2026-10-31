@@ -441,6 +441,22 @@ export type StrategyTrade = {
   reason: ExitReason
 }
 
+/** A market fall of 10% or more, from its peak to its low. */
+export type StressEpisode = {
+  market: 'NIFTY 50' | 'Nasdaq' | 'Hang Seng' | 'S&P 500'
+  /** The peak. */
+  from: string
+  /** The low. */
+  to: string
+  marketFallPct: number
+  /** The NIFTY 50's move over the same days. */
+  niftyPct?: number
+  /** On the account's value at the start of the episode. */
+  strategyReturnPct: number
+  /** Entered during the episode. */
+  trades: number
+}
+
 export type StrategyReport = {
   rule: StrategyRule
   plain: string
@@ -460,6 +476,8 @@ export type StrategyReport = {
     /** By the NIFTY 50's 20-day move: above +3%, between, below -3%. */
     mood?: { up: TradeStats; sideways: TradeStats; down: TradeStats }
   }
+  /** Every market fall of 10% or more since 2016 in the data, oldest first. */
+  stress: StressEpisode[]
   equityCurve: { day: string; equity: number }[]
   /** Newest first. */
   recentTrades: StrategyTrade[]
