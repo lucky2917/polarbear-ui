@@ -505,3 +505,58 @@ export type AskAnswer = {
   /** The latest NSE session in the data. */
   dataThrough: string
 }
+
+// polarbear-core's trading agent (engine `/v0/agent/days`): its journal of each session it ran, as
+// core wrote it. Money is paise; every field but session and account may be absent.
+
+export type AgentDaySummary = {
+  session: string
+  /** Why the agent did not trade that day. */
+  skipped?: string
+  /** How many orders the agent sent. */
+  orders: number
+  dayPnl?: number
+}
+
+/** An order that never filled has only `fills` in its outcome. */
+export type AgentOrder = {
+  symbol: string
+  side: Side
+  qty: number
+  /** The price the order was sized at. */
+  price: number
+  sector: string
+  /** The Morning Edge's calibrated chance, 0 to 1. */
+  chance: number
+  /** Share of its side's money. */
+  weight: number
+  /** Place on its side's list, from 1. */
+  rank: number
+  orderId?: string
+  status?: string
+  /** Why the order was not placed. */
+  error?: string
+  outcome?: { fills: number; realisedPnl?: number; charges?: number; net?: number }
+}
+
+export type AgentDay = {
+  session: string
+  account: string
+  accountId?: string
+  skipped?: string
+  equity?: number
+  peak?: number
+  capital?: number
+  /** 1 full, 0.5 half, 0 stopped. */
+  size?: number
+  maxNames?: number
+  edgeModel?: string
+  gapCheck?: string
+  /** Why each pick was not traded, by symbol. */
+  leftOut?: Record<string, string>
+  late?: string
+  orders?: AgentOrder[]
+  /** The day's loss limit was hit and these positions were closed; `at` is as core wrote it. */
+  lossStop?: { at: string; dayPnl: number; closed: string[] }
+  close?: { equity: number; dayPnl: number; chargesToday: number }
+}

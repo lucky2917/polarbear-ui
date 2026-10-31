@@ -255,3 +255,43 @@ describe('mock engine research desk', () => {
     for (const question of ['', '   ', 'x'.repeat(1001), undefined]) expect((await post('/v0/ask', { question })).body.code).toBe('bad_request')
   })
 })
+
+describe('mock engine agent journal', () => {
+  async function get(path: string) {
+    const { cookie } = await signIn()
+    const res = await fetch(`${base}${path}`, { headers: { cookie } })
+    return { status: res.status, body: await res.json() }
+  }
+
+  test('every route needs a session', async () => {
+    for (const path of ['/v0/agent/days', '/v0/agent/days/2026-10-30']) expect((await fetch(`${base}${path}`)).status, path).toBe(401)
+  })
+
+  test('lists the traded day and the skipped day, newest first, like the engine', async () => {
+    const { status, body } = await get('/v0/agent/days')
+    expect(status).toBe(200)
+    expect(body).toEqual({
+      items: [
+        { session: '2026-10-30', orders: 24, dayPnl: -138_341 },
+        { session: '2026-10-29', skipped: 'the morning edge file was not ready before 09:14', orders: 0 },
+      ],
+      next: null,
+    })
+  })
+
+  test('serves each day as core wrote it, and refuses a bad or missing session like the engine', async () => {
+    const traded = await get('/v0/agent/days/2026-10-30')
+    expect(traded.status).toBe(200)
+    expect(traded.body.orders).toHaveLength(24)
+    expect(traded.body.close).toEqual({ equity: 99_861_659, dayPnl: -138_341, chargesToday: 92_155 })
+    expect((await get('/v0/agent/days/2026-10-29')).body).toEqual({
+      session: '2026-10-29',
+      account: 'Morning Edge agent',
+      skipped: 'the morning edge file was not ready before 09:14',
+    })
+    expect([(await get('/v0/agent/days/2026-02-30')).body.code, (await get('/v0/agent/days/2026-10-28')).body.code]).toEqual([
+      'bad_request',
+      'not_found',
+    ])
+  })
+})

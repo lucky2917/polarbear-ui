@@ -3,6 +3,8 @@
 
 import type {
   Account,
+  AgentDay,
+  AgentDaySummary,
   AskAnswer,
   AskRequest,
   Layout,
@@ -75,3 +77,6 @@ export const backtestStrategy = (body: StrategyRequest) => request<StrategyRepor
 export const draftStrategy = (body: StrategyDraftRequest) => request<StrategyCheck>('POST', '/v0/strategies/draft', body)
 
 export const askQuestion = (body: AskRequest) => request<AskAnswer>('POST', '/v0/ask', body)
+
+export const fetchAgentDays = () => request<Page<AgentDaySummary>>('GET', '/v0/agent/days')
+export const fetchAgentDay = (session: string) => request<AgentDay>('GET', `/v0/agent/days/${encodeURIComponent(session)}`)

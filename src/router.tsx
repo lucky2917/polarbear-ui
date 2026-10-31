@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router'
+import { Agent } from './agent/Agent.tsx'
 import { Markets } from './markets/Markets.tsx'
 import { Models } from './models/Models.tsx'
 import { Orders } from './orders/Orders.tsx'
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
       { path: 'models', Component: Models },
       { path: 'strategies', Component: Strategies },
       { path: 'research', Component: Research },
+      { path: 'agent', Component: Agent },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

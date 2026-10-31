@@ -6,6 +6,13 @@ import type { Analysis, ApiErrorBody, EdgeDay } from '../src/data/contract.ts'
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'))
 
 export const LATEST_SESSION = '2026-10-30'
+
+// Like the engine: a real calendar date, so 2026-02-30 is refused.
+export function isSession(value: string): boolean {
+  const t = Date.parse(`${value}T00:00:00Z`)
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(t) && new Date(t).toISOString().startsWith(value)
+}
+
 const EDGE_SESSIONS = new Set(['2026-10-30', '2026-10-29', '2026-10-28'])
 const ALERT_SESSIONS = new Set(['2026-10-30', '2026-10-23'])
 
