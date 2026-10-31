@@ -660,6 +660,10 @@ newest is shown.
 - Header: weekday and date, the account's name, then equity, capital used, size (`Full`, `Half`
   or `Stopped` for 1, 0.5 and 0) and the model as an aurora chip; the gap check line as core wrote
   it; and core's `late` note when present.
+- The brain's note, when core sends `brainNote`: a calm panel titled "The brain's note" with the
+  AI brain's pre-open note as sent (every figure in it checked by core) and one line under it:
+  "Advisory only: the note cannot change the agent's plan." When there is only
+  `brainNoteSkipped`, nothing is shown.
 - Skipped: a calm panel with a `--line-strong` edge, not an error: "The agent did not trade this
   session" and core's reason (the checks that failed).
 - Orders, in the order core wrote them: rank, symbol, side, quantity, the price it was sized at,
@@ -849,8 +853,8 @@ The draft route answers any idea with that same check, and refuses one containin
 real `symbol_history` result for RELIANCE in 2026 (one source, one chart), declines a question
 containing `predict` with the same source, and answers a question naming TCS, INFY or WIPRO with
 the same core error as their analysis.
-The agent routes serve the agent's real journal from a sim run (30 Oct 2026, unchanged) and a
-skipped day (29 Oct 2026), refuse a session that is not a date with 400 `bad_request` and answer
+The agent routes serve the agent's real journal from a sim run (30 Oct 2026, with a brain note
+added) and a skipped day (29 Oct 2026), refuse a session that is not a date with 400 `bad_request` and answer
 any other session with 404 `not_found`, like the engine.
 
 ### 10.7 Model outputs
@@ -943,7 +947,7 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-19 | The track record shows every session, losing days included, and the alerts filters narrow the rail |
 | E-20 | The Strategy Builder opens on the example rule and Short sets Intraday; Check rule shows core's reading, and a rule core refuses shows its reason; Run backtest disables both buttons while it runs, then shows the verdict, key numbers, equity curve and every table; `core_busy` shows its line and Retry recovers; an idea fills the form with the brain's rule and core's reading while every button waits, a refused idea shows its reason, and a busy brain shows its line and Retry recovers |
 | E-21 | The Research Desk blocks a second ask while studying, then shows the answer, its chart, sources and data date; a declined answer shows its reason and sources, newest first above the earlier answer; `core_busy` shows its line and Retry asks the same question |
-| E-22 | The Agent page lists both sessions newest first; the traded day shows its header, every order with its outcome and the refused orders' errors, what was left out and the close; the skipped day shows its reason in a calm panel and no orders; an unreadable day shows its line and Retry recovers |
+| E-22 | The Agent page lists both sessions newest first; the traded day shows its header, the brain's note, every order with its outcome and the refused orders' errors, what was left out and the close; the skipped day shows its reason in a calm panel, no orders and no note when only the note's skip reason is sent; an unreadable day shows its line and Retry recovers |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
 E-4, E-5, E-7, E-12 and E-15 on a dedicated `E2E` paper account reset before each test,
