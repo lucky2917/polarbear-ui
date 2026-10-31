@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { ApiErrorBody, Me } from '../src/data/contract.ts'
 import { LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
+import { strategyRoute } from './strategies.ts'
 import { attachStream, tradingRoute } from './trading.ts'
 
 const PORT = 7400
@@ -60,10 +61,11 @@ export function createMockServer(): Server {
     const cookies = readCookies(req)
     const sessionId = cookies.get('pb_session') ?? ''
 
-    const trading = tradingRoute(req.method ?? 'GET', url, await readBody(req))
-    if (trading) {
+    const body = await readBody(req)
+    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body)
+    if (routed) {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
-      return send(res, trading.status, trading.body)
+      return send(res, routed.status, routed.body)
     }
 
     if (MODEL_ROUTES.has(route) || route.startsWith('GET /v0/analyse/')) {

@@ -20,6 +20,9 @@ import type {
   PositionModify,
   Profile,
   Stats,
+  StrategyCheck,
+  StrategyReport,
+  StrategyRequest,
   Trade,
 } from './contract.ts'
 import { request } from './api.ts'
@@ -63,3 +66,6 @@ export const fetchPipeline = () => request<Pipeline>('GET', '/v0/pipeline')
 
 export const fetchLayout = (symbol: string) => request<Layout>('GET', `/v0/layouts/${encodeURIComponent(symbol)}`)
 export const saveLayout = (symbol: string, layout: Layout) => request<Layout>('PUT', `/v0/layouts/${encodeURIComponent(symbol)}`, layout)
+
+export const checkStrategy = (body: StrategyRequest) => request<StrategyCheck>('POST', '/v0/strategies/check', body)
+export const backtestStrategy = (body: StrategyRequest) => request<StrategyReport>('POST', '/v0/strategies/backtest', body)

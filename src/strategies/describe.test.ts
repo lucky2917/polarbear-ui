@@ -1,0 +1,33 @@
+import { describe, expect, test } from 'vitest'
+import { ApiError } from '../data/api.ts'
+import { describeFailure, fromHundredths, toHundredths } from './describe.ts'
+
+const apiError = (status: number, code: string, message = 'from the engine') => new ApiError(status, { code, message })
+
+describe('describeFailure', () => {
+  test("shows core's reason for a rule it refused, beside the form", () => {
+    const message = "'future' is not in the function library: sma, ema"
+    expect(describeFailure(apiError(422, 'rule_invalid', message))).toEqual({ reason: message })
+    expect(describeFailure(apiError(400, 'bad_request', 'name is too long'))).toEqual({ reason: 'name is too long' })
+  })
+
+  test('turns core being busy, slow or away into a plain line to retry', () => {
+    expect(describeFailure(apiError(503, 'core_busy'))).toEqual({ retry: 'Another backtest is running. Try again in a few seconds.' })
+    expect(describeFailure(apiError(504, 'core_timeout'))).toEqual({ retry: 'The backtest took too long. Try again.' })
+    expect(describeFailure(apiError(503, 'core_unavailable'))).toEqual({ retry: 'The backtester is not available right now.' })
+  })
+
+  test('never shows an unknown error text', () => {
+    expect(describeFailure(apiError(500, 'internal', 'panic at engine.rs:12'))).toEqual({ retry: 'The engine could not answer. Try again.' })
+    expect(describeFailure(apiError(500, 'constructor'))).toEqual({ retry: 'The engine could not answer. Try again.' })
+    expect(describeFailure(new TypeError('Failed to fetch'))).toEqual({ retry: 'Could not reach the engine.' })
+  })
+})
+
+test('stop and target percents round-trip through hundredths without float drift', () => {
+  expect(toHundredths(1.1)).toBe(110)
+  expect(fromHundredths(toHundredths(1.1))).toBe(1.1)
+  expect(fromHundredths(150)).toBe(1.5)
+  expect(toHundredths(undefined)).toBeUndefined()
+  expect(fromHundredths(undefined)).toBeUndefined()
+})
