@@ -27,6 +27,13 @@ export const positionKey = (p: Pick<Position, 'accountId' | 'symbol' | 'product'
 export const holdingKey = (h: Pick<Holding, 'accountId' | 'symbol'>) => `${h.accountId}|${h.symbol}`
 export const candleKey = (symbol: string, interval: string) => `${symbol}|${interval}`
 
+/** An account reset clears everything it held; its new balance arrives as an account message. */
+function forget(accountId: string): void {
+  for (const o of orders.list()) if (o.accountId === accountId) orders.delete(o.id)
+  for (const p of positions.list()) if (p.accountId === accountId) positions.delete(positionKey(p))
+  for (const h of holdings.list()) if (h.accountId === accountId) holdings.delete(holdingKey(h))
+}
+
 export function apply(msg: Msg): void {
   switch (msg.type) {
     case 'quote':
@@ -51,6 +58,9 @@ export function apply(msg: Msg): void {
       break
     case 'account':
       accounts.set(msg.account.id, msg.account)
+      break
+    case 'reset':
+      forget(msg.accountId)
       break
     case 'feed':
       feeds.set(msg.feed.source, msg.feed)

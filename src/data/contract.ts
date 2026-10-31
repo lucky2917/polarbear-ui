@@ -361,6 +361,7 @@ export type Msg =
   | { type: 'position'; position: Position }
   | { type: 'holding'; holding: Holding }
   | { type: 'account'; account: Account }
+  | { type: 'reset'; accountId: string }
   | { type: 'news'; item: NewsItem }
   | { type: 'feed'; feed: FeedStatus }
   | { type: 'session'; phase: SessionPhase; nextChange: number }

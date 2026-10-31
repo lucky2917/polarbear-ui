@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { isStale } from './live.ts'
+import { apply, holdings, isStale, orders, positions } from './live.ts'
 import { KeyedStore } from './store.ts'
 import { backoffMs, DOWN_AFTER } from './stream.ts'
 import type { Quote } from './contract.ts'
@@ -41,5 +41,22 @@ describe('stale prices', () => {
     expect(isStale(q(0), 'open', 10_001)).toBe(true)
     expect(isStale(q(0), 'open', 9_999)).toBe(false)
     expect(isStale(q(0), 'closed', 1e9)).toBe(false)
+  })
+})
+
+describe('an account reset', () => {
+  test('drops only that account from orders, positions and holdings', () => {
+    const order = (id: string, accountId: string) =>
+      ({ id, accountId, symbol: 'INFY', side: 'buy', product: 'intraday', kind: 'market', qty: 1, filledQty: 1, validity: 'day', status: 'filled', createdT: 1, updatedT: 1 }) as const
+    const position = (accountId: string) => ({ accountId, symbol: 'INFY', product: 'intraday', qty: 1, avgPrice: 100, ltp: 100, pnl: 0, dayPnl: 0, realisedPnl: 0 }) as const
+    apply({ type: 'order', order: order('1', 'a') })
+    apply({ type: 'order', order: order('2', 'b') })
+    apply({ type: 'position', position: position('a') })
+    apply({ type: 'position', position: position('b') })
+    apply({ type: 'holding', holding: { accountId: 'a', symbol: 'TCS', qty: 2, avgPrice: 100, ltp: 100, pnl: 0, dayChange: 0 } })
+    apply({ type: 'reset', accountId: 'a' })
+    expect(orders.list().map((o) => o.id)).toEqual(['2'])
+    expect(positions.list().map((p) => p.accountId)).toEqual(['b'])
+    expect(holdings.list()).toEqual([])
   })
 })

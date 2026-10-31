@@ -12,7 +12,7 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['mock/**', 'e2e/**', 'scripts/**', '*.config.ts'],
+    files: ['mock/**', 'e2e/**', 'e2e-engine/**', 'scripts/**', '*.config.ts'],
     languageOptions: { globals: globals.node },
   },
 ])
