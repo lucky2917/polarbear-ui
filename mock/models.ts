@@ -24,7 +24,7 @@ export function mockTrackRecord() {
 
 type AnalyseReply = { status: 200; body: Analysis } | { status: number; body: ApiErrorBody }
 
-const CORE_ERRORS: Record<string, [number, ApiErrorBody]> = {
+export const CORE_ERRORS: Record<string, [number, ApiErrorBody]> = {
   TCS: [503, { code: 'core_busy', message: 'Mock: core is analysing other stocks.' }],
   INFY: [504, { code: 'core_timeout', message: 'Mock: core took too long.' }],
   WIPRO: [503, { code: 'core_unavailable', message: 'Mock: core could not analyse this stock.' }],

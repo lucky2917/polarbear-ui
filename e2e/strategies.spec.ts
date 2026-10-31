@@ -91,3 +91,50 @@ test('E-20 a busy backtester says so and Retry runs it again', async ({ page }) 
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(page.getByText(VERDICT)).toBeVisible()
 })
+
+test("E-20 an idea in English fills the form with the brain's rule and core's reading", async ({ page }) => {
+  const errors = watchConsole(page)
+  await entry(page).fill('close > sma(close, 50)')
+  await page.getByRole('textbox', { name: 'Describe your idea' }).fill('buy dips in stocks above their 200-day average')
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('/v0/strategies/draft', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.getByRole('button', { name: 'Write the rule' }).click()
+  await expect(page.getByRole('button', { name: 'Writing the rule' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Check rule' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Run backtest' })).toBeDisabled()
+  await expect(page.getByText('This can take up to a minute.')).toBeVisible()
+  release()
+
+  await expect(entry(page)).toHaveValue('close > sma(close, 200) and rsi(2) < 10')
+  await expect(page.getByLabel('From')).toHaveValue('2016-06-01')
+  await expect(page.getByRole('region', { name: 'Rule check' })).toContainText('Among the 200 most traded NSE stocks at the time')
+  await expect(page.getByRole('button', { name: 'Run backtest' })).toBeEnabled()
+  expect(errors).toEqual([])
+})
+
+test("E-20 an idea the brain refuses shows its reason and leaves the form as it was", async ({ page }) => {
+  const idea = page.getByRole('textbox', { name: 'Describe your idea' })
+  await idea.fill('buy what will rise tomorrow')
+  await page.getByRole('button', { name: 'Write the rule' }).click()
+  await expect(page.getByRole('alert')).toHaveText("it needs tomorrow's price")
+  await expect(page.getByLabel('From')).toHaveValue('2016-01-01')
+  await expect(page.getByRole('region', { name: 'Rule check' })).toHaveCount(0)
+  await idea.fill('buy what rose today')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('E-20 a busy research brain says so and Retry writes the rule', async ({ page }) => {
+  await page.route('/v0/strategies/draft', (route) =>
+    route.fulfill({ status: 503, json: { code: 'core_busy', message: 'the brain is busy with another request; try again in a few seconds' } }),
+  )
+  await page.getByRole('textbox', { name: 'Describe your idea' }).fill('buy dips in an uptrend')
+  await page.getByRole('button', { name: 'Write the rule' }).click()
+  await expect(page.getByRole('alert')).toContainText('The research brain is busy with another request. Try again in a minute.')
+  await page.unroute('/v0/strategies/draft')
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByLabel('From')).toHaveValue('2016-06-01')
+})

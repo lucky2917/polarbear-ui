@@ -16,19 +16,26 @@ export const EXAMPLE_RULE: StrategyRule = {
   until: '2026-12-31',
 }
 
-const CORE_TEXT = new Map([
+const BACKTESTER_TEXT = new Map([
   ['core_busy', 'Another backtest is running. Try again in a few seconds.'],
   ['core_timeout', 'The backtest took too long. Try again.'],
   ['core_unavailable', 'The backtester is not available right now.'],
 ])
 
-/** A reason about the rule, shown beside the form, or a failure worth retrying. */
+/** For the research brain, which drafts rules and answers the Research Desk one request at a time. */
+export const BRAIN_TEXT = new Map([
+  ['core_busy', 'The research brain is busy with another request. Try again in a minute.'],
+  ['core_timeout', 'The research brain took too long. Try again.'],
+  ['core_unavailable', 'The research brain is not available right now.'],
+])
+
+/** A reason about the rule, idea or question, shown beside it, or a failure worth retrying. */
 export type Failure = { reason: string } | { retry: string }
 
-export function describeFailure(error: unknown): Failure {
+export function describeFailure(error: unknown, coreText = BACKTESTER_TEXT): Failure {
   if (!(error instanceof ApiError)) return { retry: 'Could not reach the engine.' }
   if (error.code === 'rule_invalid' || error.code === 'bad_request') return { reason: error.message }
-  return { retry: CORE_TEXT.get(error.code) ?? 'The engine could not answer. Try again.' }
+  return { retry: coreText.get(error.code) ?? 'The engine could not answer. Try again.' }
 }
 
 /** NumberInput's paise mode is fixed point in hundredths, so a 1.5% stop stays exact. */

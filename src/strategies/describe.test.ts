@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { ApiError } from '../data/api.ts'
-import { describeFailure, fromHundredths, toHundredths } from './describe.ts'
+import { BRAIN_TEXT, describeFailure, fromHundredths, toHundredths } from './describe.ts'
 
 const apiError = (status: number, code: string, message = 'from the engine') => new ApiError(status, { code, message })
 
@@ -15,6 +15,15 @@ describe('describeFailure', () => {
     expect(describeFailure(apiError(503, 'core_busy'))).toEqual({ retry: 'Another backtest is running. Try again in a few seconds.' })
     expect(describeFailure(apiError(504, 'core_timeout'))).toEqual({ retry: 'The backtest took too long. Try again.' })
     expect(describeFailure(apiError(503, 'core_unavailable'))).toEqual({ retry: 'The backtester is not available right now.' })
+  })
+
+  test('speaks of the research brain for a draft or a question', () => {
+    expect(describeFailure(apiError(503, 'core_busy'), BRAIN_TEXT)).toEqual({ retry: 'The research brain is busy with another request. Try again in a minute.' })
+    expect(describeFailure(apiError(504, 'core_timeout'), BRAIN_TEXT)).toEqual({ retry: 'The research brain took too long. Try again.' })
+    expect(describeFailure(apiError(503, 'core_unavailable', 'the research brain is not reachable'), BRAIN_TEXT)).toEqual({
+      retry: 'The research brain is not available right now.',
+    })
+    expect(describeFailure(apiError(422, 'rule_invalid', "it needs tomorrow's price"), BRAIN_TEXT)).toEqual({ reason: "it needs tomorrow's price" })
   })
 
   test('never shows an unknown error text', () => {

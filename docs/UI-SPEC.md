@@ -1,6 +1,10 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision E, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision F, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+
+Revision F adds the Research Desk (7.12), where polarbear-core's research brain answers questions
+from NSE data its tools can check, and the Strategy Builder's box that drafts a rule from an idea
+in English (7.11), both through the engine (D-20 to D-22).
 
 Revision E adds the Strategy Builder (7.11): a trading rule a person writes, read back and
 backtested by polarbear-core through the engine (D-18, D-19).
@@ -198,7 +202,7 @@ TopBar, left to right:
     (Comfortable, Compact), Keyboard shortcuts, Sign out.
 
 Nav rail, top to bottom (icon plus tooltip; active item shows a 2 px aurora bar on its
-left edge): Terminal, Markets, Orders, Portfolio, Predictions, Models, Strategies.
+left edge): Terminal, Markets, Orders, Portfolio, Predictions, Models, Strategies, Research.
 
 StatusBar, mono 11 px, `--text-dim`, left to right: engine build version, feed sources
 with their state dots (for example Fyers, Angel One, NSE news), message rate
@@ -215,7 +219,8 @@ bottom dock.
 TopBar becomes 48 px with wordmark, account switcher (name only), PAPER badge, feed
 dot, a search icon and the user menu (without it a phone could not change theme or
 sign out). The index strip becomes a horizontally scrolling row under it
-(32 px). The nav rail becomes a bottom tab bar (56 px) with the rail's items.
+(32 px). The nav rail becomes a bottom tab bar (56 px) with the rail's items, labelled at
+10 px so all eight fit at 360 px.
 Terminal shows the watchlist full width; tapping a row opens
 the symbol view with the chart (60% height), market depth (collapsed, tap to expand), and a
 sticky footer with `Buy` and `Sell` buttons that open the order ticket as a bottom
@@ -226,7 +231,7 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 ## 7. Screens
 
 Routes: `/signin`, `/` (Terminal), `/markets`, `/symbol/:symbol`, `/orders`,
-`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`. All routes
+`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`. All routes
 except `/signin` require a session.
 
 ### 7.1 Sign in (`/signin`)
@@ -562,6 +567,16 @@ universe top N; hold days; optional stop % and target % (two decimals); position
 capital in rupees, sent as paise; the test period from and to. An empty optional field is left
 out so core uses its default (D-19).
 
+*Describe your idea* sits above the form (textarea, up to 1000 characters): `Write the rule`
+sends it to core's research brain (`POST /v0/strategies/draft`). It can take up to a minute: every
+button is disabled, the button reads `Writing the rule`, and a line under it says "Writing a rule
+from your idea. This can take up to a minute." The brain's rule fills the whole form and core's
+plain reading shows exactly as `Check rule` shows it; nothing runs until the person checks or
+backtests it (D-21). When the brain refuses the idea or cannot write a rule that runs (422
+`rule_invalid`), its reason shows under the box with a `--down` edge and the form is left as it
+was; the reason goes away when the idea changes. A hint under the box says the brain writes the
+rule into the form and the person checks and runs it.
+
 `Check rule` (also Enter) shows core's plain-English reading at the top of the results with an
 aurora edge, or core's reason with a `--down` edge when it refuses the rule (422 `rule_invalid`,
 or the engine's 400 `bad_request`). Either answers one exact rule and goes away when the form
@@ -584,6 +599,40 @@ States: `core_busy` "Another backtest is running. Try again in a few seconds."; 
 "The backtest took too long. Try again."; `core_unavailable` "The backtester is not available
 right now."; anything else "The engine could not answer. Try again.", or "Could not reach the
 engine." when nothing answered. Each is the 9.2 error state, and `Retry` repeats the last action.
+For `Write the rule` the core states speak of the research brain, as on the Research Desk (7.12).
+
+### 7.12 Research Desk (`/research`)
+
+A person asks a question about NSE stocks and polarbear-core's research brain answers it through
+the engine (`POST /v0/ask`), using only figures its tools found in the data and its checker
+traced; when it cannot verify every figure, it declines and says why. The screen shows what core
+sent and writes nothing about the market itself (D-20). Nav icon: lucide `Microscope`.
+
+*Question* panel: a textarea (up to 1000 characters), the `Ask` button, and a line under the box:
+"Answers come only from NSE data its tools can check. The desk never predicts prices, and it says
+so when the data cannot answer." An answer can take up to five minutes: `Ask` is disabled and
+reads `Studying`, and a panel says "Studying the data to answer your question. This can take up
+to five minutes." over skeleton bars.
+
+Each reply is a panel headed by its question:
+- *Answer*: core's text with an aurora edge; each chart core sent as a 200 px ECharts line (the
+  house chart pattern, loaded lazily) under its title, values shown as core sent them, since the
+  title carries the unit; then the sources and `Data through 30 Oct 2026`.
+- *Declined*: a calm panel with a `--line-strong` edge, not an error: `No answer shown`, core's
+  reason, and "The desk never shows a figure it could not check against the data." The sources
+  core used, if any, and `Data through` follow as for an answer. No chart.
+- *Sources*: one line each: the tool's name in words (`symbol_history` reads "Symbol history"),
+  its source, and the sessions it covers (`01 Jan 2026 to 30 Oct 2026`, or one session).
+
+The last five replies of this visit stay on screen, newest first; nothing is saved (D-22). With
+none yet, the panel reads "Answers show here, newest first. Nothing is kept after you leave the
+page."
+
+States: `core_busy` "The research brain is busy with another request. Try again in a minute.";
+`core_timeout` "The research brain took too long. Try again."; `core_unavailable` "The research
+brain is not available right now."; anything else as in 7.11. Each is the 9.2 error state, and
+`Retry` asks the same question again. A question the engine refuses (`bad_request`) shows its
+message under the box.
 
 ## 8. Components
 
@@ -728,6 +777,7 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | `GET /v0/edge?session=`, `GET /v0/alerts?session=`, `GET /v0/track-record`, `GET /v0/analyse/:symbol` | Our models' outputs (10.7) |
 | `GET /v0/pipeline` | The engine's live timings and core's state, for the models view (7.10) |
 | `POST /v0/strategies/check`, `POST /v0/strategies/backtest` | Read a rule back in plain English; backtest it (7.11) |
+| `POST /v0/strategies/draft`, `POST /v0/ask` | Draft a rule from an idea in English (7.11); answer a research question (7.12) |
 
 Request and response shapes for REST follow the entities above; anything not covered
 is designed by the builder in `contract.ts` and listed in the pull request.
@@ -751,6 +801,11 @@ sign-in is at `/v0/auth/dev`, the engine's local sign-in route.
 
 The two strategy routes answer with a real core check and report for the example rule, whatever
 rule is sent, and refuse an entry containing `future` with 422 `rule_invalid` as core does.
+The draft route answers any idea with that same check, and refuses one containing `tomorrow` with
+422 `rule_invalid` "it needs tomorrow's price". The ask route answers any question with core's
+real `symbol_history` result for RELIANCE in 2026 (one source, one chart), declines a question
+containing `predict` with the same source, and answers a question naming TCS, INFY or WIPRO with
+the same core error as their analysis.
 
 ### 10.7 Model outputs
 
@@ -840,7 +895,8 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-17 | Every edge status (preview, final, not gap-checked, none, unreadable) and every analysis state (abstain, unreadable, busy, timeout, unavailable, unknown symbol) shows its text and no forecast number |
 | E-18 | A list row and an alert open the stock's analysis with both ranges, the big-move risk and the reasons; Refresh is disabled while a run is in progress |
 | E-19 | The track record shows every session, losing days included, and the alerts filters narrow the rail |
-| E-20 | The Strategy Builder opens on the example rule and Short sets Intraday; Check rule shows core's reading, and a rule core refuses shows its reason; Run backtest disables both buttons while it runs, then shows the verdict, key numbers, equity curve and every table; `core_busy` shows its line and Retry recovers |
+| E-20 | The Strategy Builder opens on the example rule and Short sets Intraday; Check rule shows core's reading, and a rule core refuses shows its reason; Run backtest disables both buttons while it runs, then shows the verdict, key numbers, equity curve and every table; `core_busy` shows its line and Retry recovers; an idea fills the form with the brain's rule and core's reading while every button waits, a refused idea shows its reason, and a busy brain shows its line and Retry recovers |
+| E-21 | The Research Desk blocks a second ask while studying, then shows the answer, its chart, sources and data date; a declined answer shows its reason and sources, newest first above the earlier answer; `core_busy` shows its line and Retry asks the same question |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
 E-4, E-5, E-7, E-12 and E-15 on a dedicated `E2E` paper account reset before each test,
@@ -870,6 +926,7 @@ and in both themes; nothing is deferred to a later "responsive" pass.
 | M5 | Markets and symbol | Markets, Symbol page, News tab, command palette. E-9 passes |
 | M6 | Budgets and polish | P-1 to P-6 met on every screen; visual snapshots baselined |
 | MS | Strategy Builder | 7.11 from the mock and the engine's strategy routes, every state, at every width and in both themes. E-20 passes |
+| MR | Research Desk | 7.12 and 7.11's idea box from the mock and the engine's `ask` and `draft` routes, every state, at every width and in both themes. E-20 and E-21 pass |
 
 Until engine E5 (D-12), M2 to M5 ship plain screens: the tokens, both themes, every
 width and every state, built from section 8's components, with no motion, no
@@ -899,6 +956,9 @@ its full design now.
 | D-17 | The models view shows only measured numbers and core's documented evidence | The owner wants people to see the models working; motion follows real rates so it never pretends to be busy |
 | D-18 | The Strategy Builder shows core's report as core computed it, verdict first; the UI computes no statistic | Core owns the data, the charges, the periods and the tests; a second calculation in the browser could disagree with it |
 | D-19 | The form checks only that the name and entry are filled; the rule language and every range are core's, and its reason shows beside the form | One source of truth for the rule language and its limits, so the UI cannot drift from core |
+| D-20 | The Research Desk shows only what core returned: its checked text, the charts from its tool results, its sources and the data date; a declined answer shows the reason and no figure | Core's checker traces every figure to the data; any text or number written in the browser would bypass it |
+| D-21 | A drafted rule only fills the form; the person checks and runs it | The brain can misread an idea, so the person sees core's plain reading of the rule before any backtest |
+| D-22 | Research replies are kept for the visit only, the last five, newest first | Nothing to store or secure until there is a reason to keep them |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

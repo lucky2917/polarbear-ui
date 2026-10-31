@@ -23,6 +23,16 @@ async function signIn(): Promise<{ cookie: string; csrf: string }> {
   return { cookie: pairs.join('; '), csrf }
 }
 
+async function post(path: string, body: unknown) {
+  const { cookie, csrf } = await signIn()
+  const res = await fetch(`${base}${path}`, {
+    method: 'POST',
+    headers: { cookie, 'x-pb-csrf': csrf, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return { status: res.status, body: await res.json() }
+}
+
 describe('mock engine auth', () => {
   test('google sign-in is refused as not invited, since the mock allowlist is empty', async () => {
     const res = await fetch(`${base}/v0/auth/google/start`, { redirect: 'manual' })
@@ -166,20 +176,10 @@ describe('mock engine trading surface', () => {
 })
 
 describe('mock engine strategies', () => {
-  async function post(path: string, body: unknown) {
-    const { cookie, csrf } = await signIn()
-    const res = await fetch(`${base}${path}`, {
-      method: 'POST',
-      headers: { cookie, 'x-pb-csrf': csrf, 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-    return { status: res.status, body: await res.json() }
-  }
-
   const rule = { name: 'dip in an uptrend', entry: 'close > sma(close, 200) and rsi(2) < 10' }
 
-  test('both routes need a session', async () => {
-    for (const path of ['/v0/strategies/check', '/v0/strategies/backtest']) {
+  test('every route needs a session', async () => {
+    for (const path of ['/v0/strategies/check', '/v0/strategies/backtest', '/v0/strategies/draft']) {
       expect((await fetch(`${base}${path}`, { method: 'POST', body: JSON.stringify({ rule }) })).status, path).toBe(401)
     }
   })
@@ -201,5 +201,57 @@ describe('mock engine strategies', () => {
       expect(refused.body.message).toMatch(/^'future' is not in the function library: sma, ema/)
       expect((await post(path, {})).body.code, path).toBe('bad_request')
     }
+  })
+
+  test("draft an idea as the example rule's check, and refuse one that needs tomorrow's price", async () => {
+    const drafted = await post('/v0/strategies/draft', { idea: 'buy dips in stocks above their 200-day average' })
+    expect(drafted.status).toBe(200)
+    expect(drafted.body.rule.entry).toBe('close > sma(close, 200) and rsi(2) < 10')
+    expect(drafted.body.plain).toMatch(/^Among the 200 most traded NSE stocks/)
+    const refused = await post('/v0/strategies/draft', { idea: 'buy what rises Tomorrow' })
+    expect([refused.status, refused.body]).toEqual([422, { code: 'rule_invalid', message: "it needs tomorrow's price" }])
+    for (const idea of ['', ' ', 'x'.repeat(1001), 7]) expect((await post('/v0/strategies/draft', { idea })).body.code).toBe('bad_request')
+  })
+})
+
+describe('mock engine research desk', () => {
+  test('needs a session', async () => {
+    expect((await fetch(`${base}/v0/ask`, { method: 'POST', body: JSON.stringify({ question: 'How did RELIANCE do?' }) })).status).toBe(401)
+  })
+
+  test("answer with core's real RELIANCE history, one source and one chart", async () => {
+    const { status, body } = await post('/v0/ask', { question: 'How did RELIANCE do this year?' })
+    expect(status).toBe(200)
+    expect(body.answer).toMatch(/^RELIANCE fell 25.82% from 2026-01-01 to 2026-10-30/)
+    expect(body.declined).toBeUndefined()
+    expect(body.sources).toEqual([{ tool: 'symbol_history', source: 'NSE bhavcopy (official end of day)', from: '2026-01-01', to: '2026-10-30' }])
+    expect(body.charts).toHaveLength(1)
+    expect(body.charts[0].title).toBe('RELIANCE close, Rs')
+    expect(body.charts[0].points.at(-1)).toEqual({ day: '2026-10-30', value: 1164.9 })
+    expect(body.dataThrough).toBe('2026-10-30')
+  })
+
+  test('decline a question asking to predict, keeping its sources', async () => {
+    const { status, body } = await post('/v0/ask', { question: 'Predict RELIANCE for next week' })
+    expect(status).toBe(200)
+    expect(body.answer).toBeUndefined()
+    expect(body.declined).toMatch(/^I could not verify every figure/)
+    expect(body.sources).toHaveLength(1)
+    expect(body.charts).toEqual([])
+  })
+
+  test("answer a question naming TCS, INFY or WIPRO with their analysis's core error", async () => {
+    for (const [question, status, code] of [
+      ['How did tcs do?', 503, 'core_busy'],
+      ['Compare INFY and RELIANCE', 504, 'core_timeout'],
+      ['WIPRO in 2026', 503, 'core_unavailable'],
+    ] as const) {
+      const reply = await post('/v0/ask', { question })
+      expect([reply.status, reply.body.code], question).toEqual([status, code])
+    }
+  })
+
+  test('refuse a question that is empty or too long', async () => {
+    for (const question of ['', '   ', 'x'.repeat(1001), undefined]) expect((await post('/v0/ask', { question })).body.code).toBe('bad_request')
   })
 })

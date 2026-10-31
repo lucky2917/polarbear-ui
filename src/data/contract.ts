@@ -464,3 +464,26 @@ export type StrategyReport = {
   /** Newest first. */
   recentTrades: StrategyTrade[]
 }
+
+// polarbear-core's research brain (engine `/v0/strategies/draft` and `/v0/ask`): it writes a rule from
+// an idea in English, and answers questions only from NSE data its tools can check.
+
+export type StrategyDraftRequest = { idea: string }
+
+export type AskRequest = { question: string }
+
+export type AskSource = { tool: string; source: string; from?: string; to?: string }
+
+export type AskChart = { title: string; points: { day: string; value: number }[] }
+
+/** Exactly one of answer or declined is sent. */
+export type AskAnswer = {
+  /** Every figure in it was checked against the data. */
+  answer?: string
+  /** Why the answer is not shown. */
+  declined?: string
+  sources: AskSource[]
+  charts: AskChart[]
+  /** The latest NSE session in the data. */
+  dataThrough: string
+}
