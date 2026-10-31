@@ -1,0 +1,272 @@
+/* Panels butt against each other with hairlines (UI-SPEC 3): the gaps show the line colour. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 100%;
+  background: var(--line);
+}
+
+.page > :last-child {
+  flex: 1;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface-1);
+}
+
+.header h1 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.subtitle {
+  color: var(--text-muted);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface-1);
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.panelTitle {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.accounts tr[aria-current="true"] {
+  background: var(--surface-3);
+}
+
+.accounts tr[aria-current="true"] td:first-child {
+  box-shadow: inset 2px 0 0 var(--aurora-a);
+  font-weight: 500;
+}
+
+.profile {
+  text-transform: capitalize;
+}
+
+.spark {
+  display: block;
+}
+
+.spark polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+}
+
+.tile {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  background: var(--surface-1);
+}
+
+.tile dt {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* UI-SPEC 5.2 big metric, shrunk when a narrow tile could not hold the exact amount. */
+.tile dd {
+  font: 500 min(40px, 11cqi) / 1.1 var(--font-mono);
+  white-space: nowrap;
+}
+
+.curveRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 1px;
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.legend::before {
+  content: "";
+  width: 12px;
+  height: 2px;
+  background: var(--text);
+}
+
+.legend[data-series="nifty"]::before {
+  background: var(--text-dim);
+}
+
+.range {
+  margin-left: auto;
+}
+
+.curve {
+  min-height: 320px;
+}
+
+.chart {
+  height: 320px;
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  list-style: none;
+}
+
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+}
+
+.barName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barValue {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.track {
+  grid-column: 1 / -1;
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--text-muted);
+}
+
+.track[data-state="near"] .fill {
+  background: var(--warn);
+}
+
+.track[data-state="blocked"] .fill {
+  background: var(--down);
+}
+
+.usage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.usage .track {
+  width: 120px;
+}
+
+.tabs {
+  padding: 0 4px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.funds {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px;
+}
+
+.fundList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+
+.fundList div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fundList dt {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.fundList dd {
+  font: 500 16px/24px var(--font-mono);
+}
+
+.reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+}
+
+@media (max-width: 1279px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .curveRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fundList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .range {
+    margin-left: 0;
+  }
+}
