@@ -1,0 +1,229 @@
+/* Panels butt against each other with hairlines (UI-SPEC 3): the gaps show the line colour. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 100%;
+  background: var(--line);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 12px 16px;
+  background: var(--surface-1);
+}
+
+.header h1 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.subtitle {
+  color: var(--text-muted);
+}
+
+.layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 420px minmax(0, 1fr);
+  gap: 1px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--surface-1);
+}
+
+.entry {
+  height: auto;
+  padding: 6px 8px;
+  font: 13px/20px var(--font-mono);
+  resize: vertical;
+}
+
+.date {
+  font: 13px var(--font-mono);
+  color-scheme: inherit;
+}
+
+.hint,
+.caption,
+.source {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.hint code {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plain {
+  padding: 12px 16px;
+  border-left: 2px solid var(--aurora-a);
+}
+
+.plain[role="alert"] {
+  border-left-color: var(--down);
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.results > :last-child {
+  flex: 1;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface-1);
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.panelTitle {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.panel > .caption {
+  padding: 8px 12px 0;
+}
+
+.running {
+  padding: 16px 16px 0;
+  color: var(--text-muted);
+}
+
+.verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.verdictLine {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+/* Flex rather than grid so the last row stretches instead of leaving empty line-coloured cells. */
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--line);
+}
+
+.tile {
+  flex: 1 1 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  background: var(--surface-1);
+}
+
+.tile dt {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.tile dd {
+  font: 500 20px/28px var(--font-mono);
+  white-space: nowrap;
+}
+
+.verdict + .tiles + .caption {
+  padding: 8px 16px 12px;
+}
+
+.chart {
+  height: 320px;
+}
+
+.trades {
+  max-height: 480px;
+}
+
+.skipped {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 24px;
+  padding: 12px 16px 16px;
+}
+
+.skipped div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.skipped dt {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.skipped dd {
+  font: 500 16px/24px var(--font-mono);
+}
+
+@media (max-width: 1279px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .skipped {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

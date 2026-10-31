@@ -370,3 +370,97 @@ export type Msg =
   | { type: 'edge_score'; score: EdgeScore }
   | { type: 'snapshot'; topics: string[]; items: Msg[] }
   | { type: 'error'; code: string; message: string }
+
+// The Strategy Builder (engine `/v0/strategies/check` and `/v0/strategies/backtest`): a rule a
+// person writes, explained and backtested by polarbear-core. Days are "YYYY-MM-DD".
+
+export type StrategySide = 'long' | 'short'
+
+/** All but name and entry are optional on input; core fills its defaults and echoes the full rule. */
+export type StrategyRule = {
+  name: string
+  /** The rule language, e.g. "close > sma(close, 200) and rsi(2) < 10". */
+  entry: string
+  side?: StrategySide
+  product?: Product
+  /** The N most traded stocks at the time. */
+  universeTop?: number
+  holdDays?: number
+  stopPct?: number
+  targetPct?: number
+  rank?: string
+  /** Positions at a time. */
+  slots?: number
+  capital?: number
+  since?: string
+  until?: string
+}
+
+export type StrategyRequest = { rule: StrategyRule }
+
+export type StrategyCheck = { plain: string; rule: StrategyRule }
+
+/** With no trades only `trades` is sent; any stat that cannot be computed is left out. */
+export type TradeStats = {
+  trades: number
+  netBps?: number
+  grossBps?: number
+  costBps?: number
+  t?: number
+  /** 0 to 1. */
+  hitRate?: number
+  avgWinBps?: number
+  avgLossBps?: number
+  costsPaid?: number
+}
+
+export type EquityStats = {
+  totalReturnPct?: number
+  annualReturnPct?: number
+  sharpe?: number
+  maxDrawdownPct?: number
+  longestDrawdownSessions?: number
+  sessions?: number
+}
+
+export type StrategyYear = { year: number; trades: number; netBps?: number; net: number }
+
+export type ExitReason = 'stop' | 'stop gap' | 'target' | 'target gap' | 'close' | 'before corporate event' | 'end of test'
+
+export type StrategyTrade = {
+  symbol: string
+  entryDay: string
+  exitDay: string
+  side: StrategySide
+  qty: number
+  entry: number
+  exit: number
+  costs: number
+  net: number
+  netBps: number
+  reason: ExitReason
+}
+
+export type StrategyReport = {
+  rule: StrategyRule
+  plain: string
+  verdict: string
+  source: string
+  overall: TradeStats
+  equity: EquityStats
+  /** 0 to 1: the chance the Sharpe is real after the number of rules tried. */
+  deflatedSharpe?: number
+  /** Shaped to 2024, checked on 2025, unseen 2026. */
+  periods: { shaped: TradeStats; checked: TradeStats; unseen: TradeStats }
+  years: StrategyYear[]
+  skipped: { noSlot: number; tooLarge: number; notTraded: number; tooSmall: number }
+  checks: {
+    oneSessionLate: TradeStats
+    liquidity?: { moreTraded: TradeStats; lessTraded: TradeStats }
+    /** By the NIFTY 50's 20-day move: above +3%, between, below -3%. */
+    mood?: { up: TradeStats; sideways: TradeStats; down: TradeStats }
+  }
+  equityCurve: { day: string; equity: number }[]
+  /** Newest first. */
+  recentTrades: StrategyTrade[]
+}

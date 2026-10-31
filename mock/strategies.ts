@@ -1,0 +1,22 @@
+import { readFileSync } from 'node:fs'
+import type { ApiErrorBody, StrategyCheck, StrategyReport } from '../src/data/contract.ts'
+
+// Real polarbear-core answers for the contract's example rule, served whatever rule is sent.
+const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'))
+const CHECK: StrategyCheck = fixture('strategy-check.json')
+const REPORT: StrategyReport = fixture('strategy-report.json')
+
+const FUNCTIONS = 'sma, ema, highest, lowest, std, ref, ret, rsi, atr, macd_hist, bb_upper, bb_lower, gap, volume_ratio'
+
+type Reply = { status: number; body: StrategyCheck | StrategyReport | ApiErrorBody }
+
+const fail = (status: number, code: string, message: string): Reply => ({ status, body: { code, message } })
+
+/** The reply for a strategy route, or undefined when the route is not one of them. */
+export function strategyRoute(route: string, body: unknown): Reply | undefined {
+  if (route !== 'POST /v0/strategies/check' && route !== 'POST /v0/strategies/backtest') return undefined
+  const rule = (body as { rule?: { name?: unknown; entry?: unknown } } | undefined)?.rule
+  if (typeof rule?.name !== 'string' || typeof rule.entry !== 'string') return fail(400, 'bad_request', 'rule needs a name and an entry')
+  if (rule.entry.includes('future')) return fail(422, 'rule_invalid', `'future' is not in the function library: ${FUNCTIONS}`)
+  return { status: 200, body: route.endsWith('/check') ? CHECK : REPORT }
+}

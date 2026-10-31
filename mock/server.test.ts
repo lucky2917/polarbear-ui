@@ -164,3 +164,42 @@ describe('mock engine trading surface', () => {
     expect(replies[1].items?.map((i) => i.type)).toEqual(['account', 'session'])
   })
 })
+
+describe('mock engine strategies', () => {
+  async function post(path: string, body: unknown) {
+    const { cookie, csrf } = await signIn()
+    const res = await fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { cookie, 'x-pb-csrf': csrf, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    return { status: res.status, body: await res.json() }
+  }
+
+  const rule = { name: 'dip in an uptrend', entry: 'close > sma(close, 200) and rsi(2) < 10' }
+
+  test('both routes need a session', async () => {
+    for (const path of ['/v0/strategies/check', '/v0/strategies/backtest']) {
+      expect((await fetch(`${base}${path}`, { method: 'POST', body: JSON.stringify({ rule }) })).status, path).toBe(401)
+    }
+  })
+
+  test("serve core's real check and report", async () => {
+    const check = await post('/v0/strategies/check', { rule })
+    expect(check.status).toBe(200)
+    expect(check.body.plain).toMatch(/^Among the 200 most traded NSE stocks/)
+    const report = await post('/v0/strategies/backtest', { rule })
+    expect(report.status).toBe(200)
+    expect(report.body.verdict).toBe('Does not work: it loses money after charges.')
+    expect(report.body.recentTrades).toHaveLength(200)
+  })
+
+  test('refuse a rule naming future as core does, and a body without a rule', async () => {
+    for (const path of ['/v0/strategies/check', '/v0/strategies/backtest']) {
+      const refused = await post(path, { rule: { ...rule, entry: 'close > future(close, 1)' } })
+      expect([refused.status, refused.body.code], path).toEqual([422, 'rule_invalid'])
+      expect(refused.body.message).toMatch(/^'future' is not in the function library: sma, ema/)
+      expect((await post(path, {})).body.code, path).toBe('bad_request')
+    }
+  })
+})

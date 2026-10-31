@@ -1,0 +1,17 @@
+{
+ "plain": "Among the 200 most traded NSE stocks at the time, when the close is above the 200-day average of the close and the 2-day RSI is below 10 at a session's close, Buy at the next session's open; hold up to 5 sessions, a stop 8% below the entry. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+ "rule": {
+  "name": "dip in an uptrend",
+  "entry": "close > sma(close, 200) and rsi(2) < 10",
+  "side": "long",
+  "product": "delivery",
+  "universeTop": 200,
+  "holdDays": 5,
+  "stopPct": 8,
+  "rank": "turnover",
+  "slots": 10,
+  "capital": 100000000,
+  "since": "2016-06-01",
+  "until": "2026-10-30"
+ }
+}

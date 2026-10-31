@@ -25,6 +25,7 @@ const PAGES = [
   ['Portfolio', '/portfolio'],
   ['Predictions', '/predictions'],
   ['Models', '/models'],
+  ['Strategies', '/strategies'],
 ] as const
 
 function SymbolRow({ info }: { info: SymbolInfo }) {
