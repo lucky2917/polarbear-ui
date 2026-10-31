@@ -1,0 +1,16 @@
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.bar {
+  height: 12px;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+
+.bar:nth-child(even) {
+  width: 70%;
+}

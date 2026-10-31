@@ -16,6 +16,16 @@
   color: var(--warn);
 }
 
+.down {
+  border-color: var(--down);
+  color: var(--down);
+}
+
+.muted {
+  border-color: var(--line-strong);
+  color: var(--text-muted);
+}
+
 /* The aurora marks model output (UI-SPEC 3); border-image drops the radius. */
 .aurora {
   border-image: var(--aurora) 1;

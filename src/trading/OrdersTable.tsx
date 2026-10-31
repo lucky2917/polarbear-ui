@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { Button } from '../components/Button.tsx'
 import { Modal } from '../components/Modal.tsx'
 import { NumberInput } from '../components/NumberInput.tsx'
@@ -10,12 +10,28 @@ import type { Order, OrderKind } from '../data/contract.ts'
 import { istDayStart, orders, useAll } from '../data/live.ts'
 import { useSymbolInfo } from '../data/symbols.ts'
 import { cancelOrder, modifyOrder } from '../data/trading.ts'
-import { formatPrice, formatQty, formatTime, MISSING } from '../format.ts'
+import { formatPrice, formatQty, formatStamp, MISSING } from '../format.ts'
 import forms from './forms.module.css'
 
 export const KIND_LABEL: Record<OrderKind, string> = { market: 'Market', limit: 'Limit', sl: 'SL', 'sl-m': 'SL-M' }
 
 export const isOpen = (o: Order) => o.status === 'working' || o.status === 'partial'
+
+/** A table row that opens on click, or on Enter while the row itself has focus. */
+export function openable(open: (() => void) | undefined) {
+  if (!open) return {}
+  return {
+    className: table.clickable,
+    tabIndex: 0,
+    onClick: open,
+    onKeyDown: (event: KeyboardEvent<HTMLTableRowElement>) => {
+      if (event.key !== 'Enter' || event.target !== event.currentTarget) return
+      // Otherwise the same Enter would press the first button of a dialog this opens.
+      event.preventDefault()
+      open()
+    },
+  }
+}
 
 function ModifyForm({ order, onDone }: { order: Order; onDone: () => void }) {
   const step = useSymbolInfo(order.symbol)?.tickSize ?? 5
@@ -45,7 +61,9 @@ function ModifyForm({ order, onDone }: { order: Order; onDone: () => void }) {
   )
 }
 
-export function OrderRow({ o, onOpen, showProduct = false }: { o: Order; onOpen?: (o: Order) => void; showProduct?: boolean }) {
+type RowProps = { o: Order; today: number; onOpen?: (o: Order) => void; showProduct?: boolean }
+
+export function OrderRow({ o, today, onOpen, showProduct = false }: RowProps) {
   const [editing, setEditing] = useState(false)
   async function cancel() {
     try {
@@ -56,8 +74,8 @@ export function OrderRow({ o, onOpen, showProduct = false }: { o: Order; onOpen?
     }
   }
   return (
-    <tr className={onOpen ? table.clickable : undefined} onClick={onOpen && (() => onOpen(o))}>
-      <td className={table.num}>{formatTime(o.createdT)}</td>
+    <tr {...openable(onOpen && (() => onOpen(o)))}>
+      <td className={table.num}>{formatStamp(o.createdT, today)}</td>
       <td>{o.symbol}</td>
       <td className={o.side === 'buy' ? table.buy : table.sell}>{o.side === 'buy' ? 'Buy' : 'Sell'}</td>
       <td>{KIND_LABEL[o.kind]}</td>
@@ -114,7 +132,7 @@ export function TodaysOrders({ accountId, now }: { accountId: string | undefined
       <table className={table.table} aria-label="Orders">
         <OrderHead />
         <tbody>
-          {mine.map((o) => <OrderRow key={o.id} o={o} />)}
+          {mine.map((o) => <OrderRow key={o.id} o={o} today={from} />)}
         </tbody>
       </table>
     </div>

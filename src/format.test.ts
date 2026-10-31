@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { arrow, formatChange, formatMoney, formatMoneyChange, formatMoneyCompact, formatPercent, formatTime, formatVolume } from './format.ts'
+import { arrow, formatChange, formatMoney, formatMoneyChange, formatMoneyCompact, formatPercent, formatStamp, formatTime, formatVolume } from './format.ts'
 
 describe('formatPercent', () => {
   test('signs and rounds to 2 decimals by default (UI-SPEC 5.4)', () => {
@@ -24,6 +24,12 @@ describe('formatTime', () => {
 
   test('shows IST midnight as 00, not 24', () => {
     expect(formatTime(Date.UTC(2026, 9, 19, 18, 30, 0))).toBe('00:00:00')
+  })
+
+  test('adds the date to instants before today', () => {
+    const istMidnight = Date.UTC(2026, 9, 19, 18, 30, 0)
+    expect(formatStamp(istMidnight, istMidnight)).toBe('00:00:00')
+    expect(formatStamp(istMidnight - 1_000, istMidnight)).toBe('19 Oct 2026 23:59:59')
   })
 })
 

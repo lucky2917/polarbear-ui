@@ -1,0 +1,148 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--surface-1);
+}
+
+.header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.header h1 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.bar {
+  padding: 0 4px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.symbol {
+  width: 144px;
+  text-transform: uppercase;
+}
+
+.symbol::placeholder {
+  color: var(--text-dim);
+  text-transform: none;
+}
+
+.select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.lifecycle {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.facts dt {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.panelTitle {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.events {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.events li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0 8px 12px;
+  border-left: 2px solid var(--line-strong);
+}
+
+.events li[data-kind="filled"] {
+  border-left-color: var(--up);
+}
+
+.events li[data-kind="rejected"] {
+  border-left-color: var(--down);
+}
+
+.events li[data-kind="partial"] {
+  border-left-color: var(--warn);
+}
+
+.eventHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.eventKind {
+  font-weight: 500;
+}
+
+.eventValues {
+  color: var(--text-muted);
+  font: 12px/18px var(--font-mono);
+}
+
+.reason {
+  color: var(--text-muted);
+}
+
+.events li[data-kind="rejected"] .reason {
+  color: var(--down);
+}

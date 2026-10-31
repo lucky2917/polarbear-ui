@@ -8,6 +8,16 @@
   box-shadow: var(--shadow-pop);
 }
 
+.modal[data-side] {
+  width: min(420px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+
 .modal::backdrop {
   background: rgba(0, 0, 0, 0.5);
 }

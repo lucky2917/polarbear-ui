@@ -20,6 +20,11 @@ export function formatDate(ms: number): string {
   return istDate.format(ms)
 }
 
+/** The time for an instant on or after `todayStart`, the date and time for an older one. */
+export function formatStamp(ms: number, todayStart: number): string {
+  return ms >= todayStart ? formatTime(ms) : `${formatDate(ms)} ${formatTime(ms)}`
+}
+
 export function formatPercent(pct: number, decimals = 2): string {
   const number = new Intl.NumberFormat('en-IN', {
     minimumFractionDigits: decimals,
@@ -104,6 +109,11 @@ export function formatVolume(n: number): string {
 
 export function formatQty(n: number): string {
   return whole.format(n)
+}
+
+/** A risk limit or its current value, in the limit's unit. */
+export function formatLimit(value: number, unit: 'percent' | 'count'): string {
+  return unit === 'percent' ? `${value.toFixed(1)}%` : formatQty(value)
 }
 
 /** ▲ or ▼ by the sign; nothing for no change (UI-SPEC 5.1: never colour alone). */

@@ -13,7 +13,7 @@ import { positionKey, positions, useKey, useValue } from '../data/live.ts'
 import { stream } from '../data/stream.ts'
 import { useSymbolInfo } from '../data/symbols.ts'
 import { placeOrder, previewOrder } from '../data/trading.ts'
-import { formatMoney, formatQty, MISSING } from '../format.ts'
+import { formatLimit, formatMoney, formatQty, MISSING } from '../format.ts'
 import styles from './OrderTicket.module.css'
 
 const PREVIEW_DEBOUNCE_MS = 150
@@ -44,10 +44,6 @@ type Props = {
   /** Changes when B or S is pressed, to focus the quantity. */
   focusN: number
   onPlaced?: () => void
-}
-
-function limitValue(value: number, unit: 'percent' | 'count'): string {
-  return unit === 'percent' ? `${value.toFixed(1)}%` : formatQty(value)
 }
 
 export function OrderTicket({ symbol, account, side, onSide, pickedPrice, focusN, onPlaced }: Props) {
@@ -222,7 +218,7 @@ export function OrderTicket({ symbol, account, side, onSide, pickedPrice, focusN
             <li key={l.id} data-pass={l.pass}>
               {l.pass ? <Check size={14} aria-label="Pass" /> : <X size={14} aria-label="Blocked" />}
               <span className={styles.limitName}>{l.name}</span>
-              <span className={styles.limitValue}>{limitValue(l.value, l.unit)} / {limitValue(l.limit, l.unit)}</span>
+              <span className={styles.limitValue}>{formatLimit(l.value, l.unit)} / {formatLimit(l.limit, l.unit)}</span>
             </li>
           ))}
         </ul>
