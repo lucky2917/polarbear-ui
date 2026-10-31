@@ -99,12 +99,14 @@ test('order click to fill on screen', async ({ page }) => {
     const timing = await page.evaluate(async (name) => {
       const button = [...document.querySelectorAll('form[aria-label="Order ticket"] button[type="submit"]')].find((b) => b.textContent?.startsWith(name)) as HTMLButtonElement
       const filledBefore = document.querySelectorAll('table[aria-label="Orders"] [data-status="filled"]').length
+      // Earlier toasts stay up for 4 s; only a new one counts.
+      const toastsBefore = new Set([...document.querySelectorAll('[role="status"] p')].map((p) => p.textContent))
       return new Promise<{ toast: number; filled: number }>((resolve) => {
         const start = performance.now()
         const seen: { toast?: number; filled?: number } = {}
         const observer = new MutationObserver(() => {
           const now = performance.now()
-          if (seen.toast === undefined && [...document.querySelectorAll('[role="status"] p')].some((p) => p.textContent?.startsWith('Order placed'))) seen.toast = now - start
+          if (seen.toast === undefined && [...document.querySelectorAll('[role="status"] p')].some((p) => p.textContent?.startsWith('Order placed') && !toastsBefore.has(p.textContent))) seen.toast = now - start
           if (seen.filled === undefined && document.querySelectorAll('table[aria-label="Orders"] [data-status="filled"]').length > filledBefore) seen.filled = now - start
           if (seen.toast !== undefined && seen.filled !== undefined) {
             observer.disconnect()

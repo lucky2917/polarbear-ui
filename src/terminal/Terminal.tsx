@@ -9,9 +9,9 @@ import { Button } from '../components/Button.tsx'
 import { DepthLadder } from '../components/DepthLadder.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Modal } from '../components/Modal.tsx'
-import { useSelectedAccount } from '../data/accounts.ts'
+import { useSelectedAccountId } from '../data/accounts.ts'
 import type { Side } from '../data/contract.ts'
-import { holdings, positions, useAll, useTopics, useValue } from '../data/live.ts'
+import { holdings, positions, useDerived, useTopics, useValue } from '../data/live.ts'
 import { loadWatchlists, watchlists } from '../data/watchlists.ts'
 import { isTyping } from '../shell/shortcuts.tsx'
 import { ChartPanel } from './ChartPanel.tsx'
@@ -46,9 +46,10 @@ export function Terminal() {
   const [sheet, setSheet] = useState(false)
   const [depthOpen, setDepthOpen] = useState(false)
   const phone = useMedia('(max-width: 767px)')
-  const account = useSelectedAccount()
-  const myPositions = useAll(positions).filter((p) => p.accountId === account?.id)
-  const myHoldings = useAll(holdings).filter((h) => h.accountId === account?.id)
+  const accountId = useSelectedAccountId()
+  // Positions and holdings change on every tick; only their symbols matter here.
+  const held = useDerived(positions, (list) => list.filter((p) => p.accountId === accountId).map((p) => p.symbol).join(','))
+  const carried = useDerived(holdings, (list) => list.filter((h) => h.accountId === accountId).map((h) => h.symbol).join(','))
 
   const fromUrl = params.get('s')
   const symbol = fromUrl ?? lists?.[activeList]?.symbols[0] ?? FALLBACK_SYMBOL
@@ -73,8 +74,8 @@ export function Terminal() {
 
   // UI-SPEC 11: quotes for every list, position and holding, so switching lists is instant.
   const watched = useMemo(
-    () => new Set([...(lists ?? []).flatMap((l) => l.symbols), ...myPositions.map((p) => p.symbol), ...myHoldings.map((h) => h.symbol), symbol]),
-    [lists, myPositions, myHoldings, symbol],
+    () => new Set([...(lists ?? []).flatMap((l) => l.symbols), ...held.split(','), ...carried.split(','), symbol].filter(Boolean)),
+    [lists, held, carried, symbol],
   )
   useTopics([...[...watched].sort().map((s) => `quote:${s}`), `depth:${symbol}`, 'news'])
 
@@ -114,7 +115,6 @@ export function Terminal() {
     <OrderTicket
       key={symbol}
       symbol={symbol}
-      account={account}
       side={side}
       onSide={setSide}
       pickedPrice={picked}
@@ -136,7 +136,7 @@ export function Terminal() {
           Watchlist
         </Button>
         <div className={styles.phoneChart}>
-          <ChartPanel symbol={symbol} accountId={account?.id} />
+          <ChartPanel symbol={symbol} accountId={accountId} />
         </div>
         <details className={styles.phoneDepth} open={depthOpen} onToggle={(e) => setDepthOpen(e.currentTarget.open)}>
           <summary>Market depth</summary>
@@ -160,7 +160,7 @@ export function Terminal() {
       <div className={styles.chart}>
         <ChartPanel
           symbol={symbol}
-          accountId={account?.id}
+          accountId={accountId}
           toolbarExtra={
             <button type="button" className={styles.drawerButton} aria-label="Watchlist" onClick={() => setDrawer(true)}>
               <List size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -176,7 +176,7 @@ export function Terminal() {
         </div>
       </aside>
       <div className={styles.dock}>
-        <Dock accountId={account?.id} tab={dockTab} onTab={setDockTab} watched={watched} />
+        <Dock accountId={accountId} tab={dockTab} onTab={setDockTab} watched={watched} />
       </div>
     </div>
   )

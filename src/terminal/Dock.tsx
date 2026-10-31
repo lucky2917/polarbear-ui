@@ -4,7 +4,7 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router'
 import { Tabs } from '../components/Tabs.tsx'
-import { holdings, news, orders, positions, useAll, useNow, useValue } from '../data/live.ts'
+import { holdings, news, orders, positions, useDerived, useNow, useValue } from '../data/live.ts'
 import { HoldingsTable } from '../trading/HoldingsTable.tsx'
 import { NewsList } from '../trading/NewsList.tsx'
 import { isOpen, TodaysOrders } from '../trading/OrdersTable.tsx'
@@ -34,9 +34,9 @@ export function Dock({ accountId, tab, onTab, watched }: Props) {
   const [mineOnly, setMineOnly] = useState(false)
   const now = useNow()
   const drag = useRef<{ y: number; h: number }>(undefined)
-  const open = useAll(positions).filter((p) => p.accountId === accountId && p.qty !== 0).length
-  const working = useAll(orders).filter((o) => o.accountId === accountId && isOpen(o)).length
-  const held = useAll(holdings).filter((h) => h.accountId === accountId).length
+  const open = useDerived(positions, (list) => list.filter((p) => p.accountId === accountId && p.qty !== 0).length)
+  const working = useDerived(orders, (list) => list.filter((o) => o.accountId === accountId && isOpen(o)).length)
+  const held = useDerived(holdings, (list) => list.filter((h) => h.accountId === accountId).length)
   const items = useValue(news)
 
   function start(event: ReactPointerEvent) {

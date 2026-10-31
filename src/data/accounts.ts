@@ -2,7 +2,7 @@
 // portfolio always show this account; the choice is remembered in this browser.
 
 import type { Account } from './contract.ts'
-import { accounts, useAll, useValue } from './live.ts'
+import { accounts, useAll, useDerived, useValue } from './live.ts'
 import { ValueStore } from './store.ts'
 
 const KEY = 'pb-account'
@@ -31,4 +31,13 @@ export function useSelectedAccount(): Account | undefined {
   const id = useValue(selectedAccountId)
   const list = useAll(accounts)
   return list.find((a) => a.id === id) ?? list[0]
+}
+
+/**
+ * Only the chosen account's id: equity changes on every tick, so screens that need just the id
+ * use this and do not re-render with it.
+ */
+export function useSelectedAccountId(): string | undefined {
+  const id = useValue(selectedAccountId)
+  return useDerived(accounts, (list) => (list.find((a) => a.id === id) ?? list[0])?.id)
 }

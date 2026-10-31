@@ -7,8 +7,9 @@ import { Button } from '../components/Button.tsx'
 import { NumberInput } from '../components/NumberInput.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { toast } from '../components/Toast.tsx'
+import { useSelectedAccount } from '../data/accounts.ts'
 import { ApiError } from '../data/api.ts'
-import type { Account, OrderKind, OrderPreview, OrderRequest, Product, Side, Validity } from '../data/contract.ts'
+import type { OrderKind, OrderPreview, OrderRequest, Product, Side, Validity } from '../data/contract.ts'
 import { positionKey, positions, useKey, useValue } from '../data/live.ts'
 import { stream } from '../data/stream.ts'
 import { useSymbolInfo } from '../data/symbols.ts'
@@ -36,7 +37,6 @@ const CHARGE_NAMES = [
 
 type Props = {
   symbol: string
-  account: Account | undefined
   side: Side
   onSide: (side: Side) => void
   /** A price chosen in the depth ladder; `n` changes on every click. */
@@ -46,7 +46,8 @@ type Props = {
   onPlaced?: () => void
 }
 
-export function OrderTicket({ symbol, account, side, onSide, pickedPrice, focusN, onPlaced }: Props) {
+export function OrderTicket({ symbol, side, onSide, pickedPrice, focusN, onPlaced }: Props) {
+  const account = useSelectedAccount()
   const info = useSymbolInfo(symbol)
   const tick = info?.tickSize ?? DEFAULT_TICK
   const connection = useValue(stream.connection)

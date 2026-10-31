@@ -116,6 +116,12 @@ export function useAll<T>(store: KeyedStore<T>): T[] {
   return useSyncExternalStore(subscribe, read)
 }
 
+/** A string or number worked out from a whole store; re-renders only when it changes. */
+export function useDerived<T, R extends string | number | undefined>(store: KeyedStore<T>, select: (list: T[]) => R): R {
+  const subscribe = useCallback((l: () => void) => store.subscribeAll(l), [store])
+  return useSyncExternalStore(subscribe, () => select(store.list()))
+}
+
 export function useValue<T>(store: ValueStore<T>): T {
   return useSyncExternalStore(store.subscribe, store.get)
 }

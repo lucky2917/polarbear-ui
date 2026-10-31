@@ -13,7 +13,7 @@ import { toast } from '../components/Toast.tsx'
 import { selectAccount, useSelectedAccount } from '../data/accounts.ts'
 import { ApiError } from '../data/api.ts'
 import type { Account, LimitState, LimitUsage, PortfolioRange, SectorWeight } from '../data/contract.ts'
-import { accounts, holdings, istDayStart, positions, useAll, useNow, useTopics } from '../data/live.ts'
+import { accounts, holdings, istDayStart, positions, useAll, useDerived, useNow, useTopics } from '../data/live.ts'
 import { fetchPortfolio, fetchTrades, resetAccount } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { formatLimit, formatMoney, formatMoneyChange, formatMoneyCompact, formatPercent, formatQty, formatShare, MISSING } from '../format.ts'
@@ -281,8 +281,9 @@ function Body({ account }: { account: Account }) {
   const [tab, setTab] = useState<Tab>('holdings')
   const portfolio = useRequest(`${account.id}|${range}`, () => fetchPortfolio(account.id, range))
   // Live prices for what the account holds, so P&L and weights move with the market.
-  const held = [...useAll(positions), ...useAll(holdings)].filter((x) => x.accountId === account.id).map((x) => x.symbol)
-  useTopics([...new Set(held)].sort().map((s) => `quote:${s}`))
+  const ofAccount = (list: { accountId: string; symbol: string }[]) => list.filter((x) => x.accountId === account.id).map((x) => x.symbol).join(',')
+  const held = `${useDerived(positions, ofAccount)},${useDerived(holdings, ofAccount)}`
+  useTopics([...new Set(held.split(',').filter(Boolean))].sort().map((s) => `quote:${s}`))
 
   return (
     <>

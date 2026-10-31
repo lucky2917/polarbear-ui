@@ -92,9 +92,12 @@ test('E-12 a new account joins the switcher and switching changes the positions'
 test('E-15 clicking a depth price fills the ticket as a limit price', async ({ page }) => {
   await page.goto('/?s=HDFCBANK')
   const depth = page.getByRole('group', { name: 'Market depth for HDFCBANK' })
-  const price = depth.getByRole('button').first()
-  const text = (await price.textContent())!.replace(/,/g, '')
-  await price.click()
+  // Prices move several times a second, so the price is read in the same step as the click.
+  const text = (await depth.getByRole('button').first().evaluate((el: HTMLElement) => {
+    const shown = el.textContent
+    el.click()
+    return shown
+  }))!.replace(/,/g, '')
   await expect(ticket(page).getByRole('radio', { name: 'Limit' })).toBeChecked()
   await expect(ticket(page).getByLabel('Price', { exact: true })).toHaveValue(text)
 })
