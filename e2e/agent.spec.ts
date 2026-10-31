@@ -28,6 +28,11 @@ test('a traded day shows the header, every order with its outcome, what was left
   await expect(header).toContainText('edge-2026-10-21')
   await expect(header).toContainText('Gap check: ran at 09:06:15 on 488 stocks; dropped GALLANTT -2.9%, KRN -5.0%')
 
+  const note = page.getByRole('region', { name: "The brain's note" })
+  await expect(note).toContainText('World markets were mixed overnight and foreign investors sold over the past month.')
+  await expect(note).toContainText('Watch for a broad selloff, which the 1.5% day loss stop would cut.')
+  await expect(note).toContainText("Advisory only: the note cannot change the agent's plan.")
+
   const orders = page.getByRole('table', { name: 'Orders' })
   const cipla = orders.getByRole('row').filter({ hasText: 'CIPLA' })
   await expect(cipla.getByRole('cell')).toHaveText(['1', 'CIPLA', 'Buy', '36', '1,364.00', 'Pharma', '55.2%', '6.2%', 'filled', '-₹15.56', '₹15.56'])
@@ -50,6 +55,10 @@ test('a traded day shows the header, every order with its outcome, what was left
 
 test('a skipped day shows why in a calm panel and no orders', async ({ page }) => {
   const errors = watchConsole(page)
+  await page.route('/v0/agent/days/2026-10-29', async (route) => {
+    const day = await (await route.fetch()).json()
+    await route.fulfill({ json: { ...day, brainNoteSkipped: 'the brain was not reachable (URLError)' } })
+  })
   await visit(page, '/agent')
   await page.getByRole('link', { name: /29 Oct 2026/ }).click()
   await expect(page).toHaveURL('/agent?session=2026-10-29')
@@ -64,6 +73,8 @@ test('a skipped day shows why in a calm panel and no orders', async ({ page }) =
   await expect(header).toContainText(`Gap check: ${MISSING}`)
   await expect(page.getByRole('table', { name: 'Orders' })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Close' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: "The brain's note" })).toHaveCount(0)
+  await expect(page.getByText('URLError')).toHaveCount(0)
   expect(errors).toEqual([])
 })
 

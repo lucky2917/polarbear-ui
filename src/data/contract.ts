@@ -552,6 +552,10 @@ export type AgentDay = {
   maxNames?: number
   edgeModel?: string
   gapCheck?: string
+  /** The AI brain's pre-open note, every figure checked by core; advisory, it cannot change the plan. */
+  brainNote?: string
+  /** Why there is no brain note. */
+  brainNoteSkipped?: string
   /** Why each pick was not traded, by symbol. */
   leftOut?: Record<string, string>
   late?: string

@@ -37,6 +37,7 @@
  "peak": 99920860,
  "capital": 99920860,
  "gapCheck": "ran at 09:06:15 on 488 stocks; dropped GALLANTT -2.9%, KRN -5.0%",
+ "brainNote": "World markets were mixed overnight and foreign investors sold over the past month. The agent buys 12 stocks and sells 12 with about Rs 10 lakh, led by banks and pharma on the buy side. It left out 26 picks, mostly beyond the account's position limit. Watch for a broad selloff, which the 1.5% day loss stop would cut.",
  "orders": [
   {
    "symbol": "CIPLA",

@@ -284,6 +284,7 @@ describe('mock engine agent journal', () => {
     expect(traded.status).toBe(200)
     expect(traded.body.orders).toHaveLength(24)
     expect(traded.body.close).toEqual({ equity: 99_861_659, dayPnl: -138_341, chargesToday: 92_155 })
+    expect(traded.body.brainNote).toMatch(/^World markets were mixed overnight/)
     expect((await get('/v0/agent/days/2026-10-29')).body).toEqual({
       session: '2026-10-29',
       account: 'Morning Edge agent',

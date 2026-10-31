@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import type { AgentDay, AgentDaySummary, ApiErrorBody, Page } from '../src/data/contract.ts'
 import { isSession } from './models.ts'
 
-// The agent's real journal from a sim run and a hand-made skipped day, served unchanged, newest first.
+// The agent's real journal from a sim run, with a brain note added, and a hand-made skipped day, newest first.
 const fixture = (name: string): AgentDay => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'))
 const DAYS = [fixture('agent-2026-10-30.json'), fixture('agent-2026-10-29.json')]
 const DAY_ROUTE = 'GET /v0/agent/days/'

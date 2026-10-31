@@ -126,6 +126,14 @@ function Day({ day: d }: { day: AgentDay }) {
         <p className={styles.line}>Gap check: {d.gapCheck ?? MISSING}</p>
         {d.late !== undefined && <p className={styles.line}>Late: {d.late}</p>}
       </section>
+      {d.brainNote !== undefined && (
+        <Panel title="The brain's note">
+          <div className={styles.note}>
+            <p>{d.brainNote}</p>
+            <p className={styles.caption}>Advisory only: the note cannot change the agent's plan.</p>
+          </div>
+        </Panel>
+      )}
       {d.skipped !== undefined && (
         <section className={styles.panel} aria-label="Skipped">
           <div className={styles.skipped}>
