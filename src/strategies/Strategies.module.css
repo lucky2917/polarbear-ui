@@ -33,6 +33,14 @@
   gap: 1px;
 }
 
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.idea,
 .form {
   display: flex;
   flex-direction: column;
@@ -40,6 +48,17 @@
   min-width: 0;
   padding: 16px;
   background: var(--surface-1);
+}
+
+.form {
+  flex: 1;
+}
+
+.ideaText {
+  height: auto;
+  padding: 6px 8px;
+  font: inherit;
+  resize: vertical;
 }
 
 .entry {

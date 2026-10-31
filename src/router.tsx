@@ -5,6 +5,7 @@ import { Orders } from './orders/Orders.tsx'
 import { Portfolio } from './portfolio/Portfolio.tsx'
 import { AnalysisPage, analysisLoader } from './predictions/Analysis.tsx'
 import { Predictions, PredictionsError, predictionsLoader } from './predictions/Predictions.tsx'
+import { Research } from './research/Research.tsx'
 import { Shell, ShellError, shellLoader } from './shell/Shell.tsx'
 import { SignIn } from './signin/SignIn.tsx'
 import { Strategies } from './strategies/Strategies.tsx'
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
       { path: 'predictions/:symbol', Component: AnalysisPage, loader: analysisLoader, ErrorBoundary: PredictionsError },
       { path: 'models', Component: Models },
       { path: 'strategies', Component: Strategies },
+      { path: 'research', Component: Research },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

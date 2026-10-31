@@ -61,9 +61,10 @@
     height: 2px;
   }
 
+  /* 10 px so eight labels fit 360 px with room to spare, even before the web font loads. */
   .label {
     display: block;
-    font-size: 11px;
+    font-size: 10px;
     line-height: 16px;
   }
 }

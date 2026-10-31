@@ -3,6 +3,8 @@
 
 import type {
   Account,
+  AskAnswer,
+  AskRequest,
   Layout,
   Markets,
   NewAccount,
@@ -21,6 +23,7 @@ import type {
   Profile,
   Stats,
   StrategyCheck,
+  StrategyDraftRequest,
   StrategyReport,
   StrategyRequest,
   Trade,
@@ -69,3 +72,6 @@ export const saveLayout = (symbol: string, layout: Layout) => request<Layout>('P
 
 export const checkStrategy = (body: StrategyRequest) => request<StrategyCheck>('POST', '/v0/strategies/check', body)
 export const backtestStrategy = (body: StrategyRequest) => request<StrategyReport>('POST', '/v0/strategies/backtest', body)
+export const draftStrategy = (body: StrategyDraftRequest) => request<StrategyCheck>('POST', '/v0/strategies/draft', body)
+
+export const askQuestion = (body: AskRequest) => request<AskAnswer>('POST', '/v0/ask', body)
