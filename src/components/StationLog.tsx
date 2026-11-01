@@ -79,8 +79,8 @@ export function StationLog({ log, outcome, waiting }: Props) {
   const live = steps.findIndex((s) => s.state === 'running')
   const total = log ? (log.steps.at(-1)?.endedT ?? now) - log.startedT : 0
   const look = live < 0 ? { x: 1, y: 0 } : { x: 1, y: steps.length > 1 ? (live / (steps.length - 1)) * 1.6 - 0.8 : 0 }
-  // A finished answer folds to one line; a failure or a pause keeps every line in view, said plainly.
-  const folded = (outcome === 'found' || outcome === 'unsure') && !open
+  // A finished answer folds to one line; a failure, a refused step or a pause keeps every line in view, said plainly.
+  const folded = (outcome === 'found' || outcome === 'unsure') && !steps.some((s) => s.state === 'failed') && !open
   const checks = log?.checks ?? []
 
   return (
