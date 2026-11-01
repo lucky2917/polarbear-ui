@@ -27,9 +27,9 @@ Milestones M2 to M5 are built on the engine's stream and REST routes: the live T
 positions, orders, holdings and news dock), paper accounts, the Orders, Portfolio, Markets
 and Symbol pages and the command palette. `/models` shows the live data flow through the
 engine and our models (UI-SPEC 7.10). `/strategies` is the Strategy Builder: write a trading
-rule, or describe an idea in English for core's research brain to write, read it back in plain
-English and backtest it on NSE data with every Indian charge, through the engine's strategy routes
-(UI-SPEC 7.11). `/research` is the Research Desk: ask about NSE stocks and get core's answer with
+rule, describe an idea in English for core's research brain to write, or open a tested setup from
+core's playbook, read it back in plain English and backtest it on NSE data with every Indian charge,
+through the engine's strategy routes (UI-SPEC 7.11). `/research` is the Research Desk: ask about NSE stocks and get core's answer with
 every figure checked against the data, its sources and charts, or its reason for declining
 (UI-SPEC 7.12). `/agent` is the trading agent's journal: each session it ran on its paper
 account, with its checks, every order and its outcome, what it left out and why, and the close

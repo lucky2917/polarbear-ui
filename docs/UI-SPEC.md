@@ -608,6 +608,25 @@ right now."; anything else "The engine could not answer. Try again.", or "Could 
 engine." when nothing answered. Each is the 9.2 error state, and `Retry` repeats the last action.
 For `Write the rule` the core states speak of the research brain, as on the Research Desk (7.12).
 
+*Playbook*: tabs under the page header switch between `Builder` (the form and results above) and
+`Playbook`, core's strategy library (`GET /v0/strategies/library`): classic setups core tested on
+10 years of NSE data with every charge. The builder stays as it was while the playbook is open. The
+playbook shows one line explaining the test (every setup tested from 2016 to 2026 with every Indian
+charge; it survives only if it passes a false discovery test, at the `fdr` core sent, on 2016 to
+2024 and makes money in 2025 and in 2026, a year it never saw); the counts as tiles (`Tried`,
+`Found`, `Survive`); a caption saying net is bps a trade after every charge and max fall is the
+account's largest drop from a peak; and a table with one row per setup: the setup's name over core's
+plain reading of it (names repeat, and the reading is what tells two setups apart), net a trade to
+2024, t to 2024, net in 2025, net in 2026 (signed colour), max fall, a status chip (`Survives`
+aurora, `Found, fails later` warn, `Not found` muted) and `Open in builder`. Survivors come first,
+then the rest, each in core's order (strongest first by the shaped years' t). `Open in builder`
+fills the form with the setup's whole rule, period included, and shows core's plain reading exactly
+as a drafted rule does, switches to `Builder` and scrolls to the top; nothing runs until the person
+checks or backtests it (D-21, D-26). It is disabled while a request runs. A number core did not send
+is the missing-value glyph. States: loading shows skeleton rows; 404 "Core has not built the playbook
+yet."; `core_unavailable` "The playbook could not be read."; otherwise the texts above, each the 9.2
+error state with `Retry`.
+
 ### 7.12 Research Desk (`/research`)
 
 A person asks a question about NSE stocks and polarbear-core's research brain answers it through
@@ -824,6 +843,7 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | `GET /v0/pipeline` | The engine's live timings and core's state, for the models view (7.10) |
 | `POST /v0/strategies/check`, `POST /v0/strategies/backtest` | Read a rule back in plain English; backtest it (7.11) |
 | `POST /v0/strategies/draft`, `POST /v0/ask` | Draft a rule from an idea in English (7.11); answer a research question (7.12) |
+| `GET /v0/strategies/library` | Core's strategy library, the playbook (7.11) |
 | `GET /v0/agent/days`, `GET /v0/agent/days/:session` | The trading agent's journal: its sessions, then one day (7.13) |
 
 Request and response shapes for REST follow the entities above; anything not covered
@@ -849,7 +869,8 @@ sign-in is at `/v0/auth/dev`, the engine's local sign-in route.
 The two strategy routes answer with a real core check and report for the example rule, whatever
 rule is sent, and refuse an entry containing `future` with 422 `rule_invalid` as core does.
 The draft route answers any idea with that same check, and refuses one containing `tomorrow` with
-422 `rule_invalid` "it needs tomorrow's price". The ask route answers any question with core's
+422 `rule_invalid` "it needs tomorrow's price". The library route serves core's real library run
+(47 setups, 12 survivors). The ask route answers any question with core's
 real `symbol_history` result for RELIANCE in 2026 (one source, one chart), declines a question
 containing `predict` with the same source, and answers a question naming TCS, INFY or WIPRO with
 the same core error as their analysis.
@@ -945,7 +966,7 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-17 | Every edge status (preview, final, not gap-checked, none, unreadable) and every analysis state (abstain, unreadable, busy, timeout, unavailable, unknown symbol) shows its text and no forecast number |
 | E-18 | A list row and an alert open the stock's analysis with both ranges, the big-move risk and the reasons; Refresh is disabled while a run is in progress |
 | E-19 | The track record shows every session, losing days included, and the alerts filters narrow the rail |
-| E-20 | The Strategy Builder opens on the example rule and Short sets Intraday; Check rule shows core's reading, and a rule core refuses shows its reason; Run backtest disables both buttons while it runs, then shows the verdict, key numbers, equity curve and every table; `core_busy` shows its line and Retry recovers; an idea fills the form with the brain's rule and core's reading while every button waits, a refused idea shows its reason, and a busy brain shows its line and Retry recovers |
+| E-20 | The Strategy Builder opens on the example rule and Short sets Intraday; Check rule shows core's reading, and a rule core refuses shows its reason; Run backtest disables both buttons while it runs, then shows the verdict, key numbers, equity curve and every table; `core_busy` shows its line and Retry recovers; an idea fills the form with the brain's rule and core's reading while every button waits, a refused idea shows its reason, and a busy brain shows its line and Retry recovers; the Playbook shows the counts and every setup, survivors first, with their status; `Open in builder` fills the form with the setup's rule and core's reading and the backtest sends that rule; an unreadable playbook shows its line and Retry recovers |
 | E-21 | The Research Desk blocks a second ask while studying, then shows the answer, its chart, sources and data date; a declined answer shows its reason and sources, newest first above the earlier answer; `core_busy` shows its line and Retry asks the same question |
 | E-22 | The Agent page lists both sessions newest first; the traded day shows its header, the brain's note, every order with its outcome and the refused orders' errors, what was left out and the close; the skipped day shows its reason in a calm panel, no orders and no note when only the note's skip reason is sent; an unreadable day shows its line and Retry recovers |
 
@@ -1014,6 +1035,7 @@ its full design now.
 | D-23 | Stress episodes show core's list as sent, with no line counting the episodes the rule made money in | Such a count is a statistic made in the browser (D-18); core can send one if it is worth showing |
 | D-24 | The Agent page shows the journal as core wrote it: no totals, win counts or returns made in the browser, and core's error and reason texts as sent | The owner trusts the agent by reading what it did; a figure made in the browser could disagree with the paper account (D-18) |
 | D-25 | Nav labels drop to 9 px below 375 px | The ninth item needs 365 px at 10 px in the fallback font, so a 360 px phone would scroll sideways until Geist loads |
+| D-26 | The playbook is a tab inside the Strategy Builder, shown as core sent it apart from putting survivors first; `Open in builder` only fills the form, like a drafted rule | One click from a tested setup to the builder, with no second form or route to keep in step; ordering is not a statistic (D-18), and the person still checks and runs the rule (D-21) |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
