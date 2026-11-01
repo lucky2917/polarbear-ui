@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { Chip } from '../components/Chip.tsx'
 import { reducedMotion, useSeen } from '../components/motion.ts'
 import { Polar } from '../components/Polar.tsx'
+import { StationLog } from '../components/StationLog.tsx'
+import type { Log } from '../data/steps.ts'
 import type { CreditCosts } from '../data/contract.ts'
 import { formatBps, formatCreditRange, formatCredits, formatMoney, formatMoneyChange, formatQty, formatShare, MISSING } from '../format.ts'
 import { PREDICTIONS, RESEARCH, STRATEGY, TRADE_CHECK } from './examples.ts'
@@ -75,14 +77,28 @@ function StrategyStage({ t }: { t: number }) {
   )
 }
 
+/** The example's steps played on the scroll: each opens at its share of the scene and closes at the next one's. */
+function replayedLog(k: number): { log: Log; at: number } {
+  const ms = k * 6_000
+  const steps = RESEARCH.steps
+    .map((s, i) => ({ s, start: i * 1_200, end: (i + 1) * 1_200 }))
+    .filter(({ start }) => ms >= start)
+    .map(({ s, start, end }) => ({ id: s.id, label: s.label, detail: ms >= end ? s.detail : undefined, state: ms >= end ? ('done' as const) : ('running' as const), startedT: start, endedT: ms >= end ? end : undefined }))
+  const checks = ms >= RESEARCH.steps.length * 1_200 ? [RESEARCH.check] : []
+  return { log: { startedT: 0, steps, checks }, at: ms }
+}
+
 function ResearchStage({ t }: { t: number }) {
-  const asked = span(t, 0, 0.25)
-  const answer = span(t, 0.35, 0.7)
-  const chart = span(t, 0.55, 0.95)
+  const asked = span(t, 0, 0.15)
+  const working = span(t, 0.15, 0.55)
+  const answer = span(t, 0.6, 0.85)
+  const chart = span(t, 0.7, 0.98)
+  const replay = replayedLog(working)
   return (
     <div className={styles.stack}>
       <div className={styles.box}><span className={styles.boxLabel}>Your question</span>{typed(RESEARCH.question, asked)}<span className={styles.caret} /></div>
-      <article className={styles.answer} data-shown={t >= 0.33 || undefined}>
+      {t >= 0.15 && <StationLog log={replay.log} at={replay.at} outcome={t >= 0.58 ? 'found' : undefined} waiting="Studying the data" />}
+      <article className={styles.answer} data-shown={t >= 0.6 || undefined}>
         <p>{typed(RESEARCH.answer, answer)}</p>
         <Line values={RESEARCH.close} k={chart} label="RELIANCE close, 2026" />
         <p className={styles.caption}>{RESEARCH.source}</p>

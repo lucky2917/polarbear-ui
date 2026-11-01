@@ -70,10 +70,13 @@ type Props = {
   outcome?: Outcome
   /** What is being worked on, shown before the first line arrives. */
   waiting: string
+  /** A replay's own clock (the landing's example); live logs use the real one. */
+  at?: number
 }
 
-export function StationLog({ log, outcome, waiting }: Props) {
-  const now = useTicker(outcome === undefined)
+export function StationLog({ log, outcome, waiting, at }: Props) {
+  const ticking = useTicker(outcome === undefined && at === undefined)
+  const now = at ?? ticking
   const [open, setOpen] = useState(false)
   const steps = log?.steps ?? []
   const live = steps.findIndex((s) => s.state === 'running')
