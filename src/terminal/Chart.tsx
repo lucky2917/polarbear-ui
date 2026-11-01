@@ -29,7 +29,7 @@ function token(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
-// D-58: VWAP from the engine's own bars, drawn as KLineChart draws its indicators.
+// D-60: VWAP from the engine's own bars, drawn as KLineChart draws its indicators.
 registerIndicator<{ vwap?: number }>({
   name: 'PB_VWAP',
   shortName: 'VWAP',
@@ -59,7 +59,7 @@ registerOverlay<LevelData>({
   },
 })
 
-/** D-59: core's next-hour 80% range as a shaded zone across the pane, named for its horizon. */
+/** D-61: core's next-hour 80% range as a shaded zone across the pane, named for its horizon. */
 registerOverlay<LevelData>({
   name: 'pbBand',
   totalStep: 3,

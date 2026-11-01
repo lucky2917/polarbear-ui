@@ -24,5 +24,5 @@ export type ChartHandle = {
 /** The chart's data: loading, drawn, no history, or history that could not be read (UI-SPEC 7.2a). */
 export type ChartState = 'loading' | 'ready' | 'empty' | 'error'
 
-/** Levels drawn on the candle pane: the previous session and core's next-hour range (D-59). */
+/** Levels drawn on the candle pane: the previous session and core's next-hour range (D-61). */
 export type Levels = { previous?: { high: number; low: number; close: number }; band?: { low: number; high: number } }

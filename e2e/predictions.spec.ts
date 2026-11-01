@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { signIn, visit } from './helpers.ts'
+import { MISSING } from '../src/format.ts'
+import { signIn, visit, watchConsole } from './helpers.ts'
 
 const lists = (page: Page) => page.getByRole('region', { name: 'Morning Edge' })
 const table = (page: Page, name: 'Likely leaders' | 'Likely laggards') => page.getByRole('table', { name: new RegExp(`^${name}`) })
@@ -25,7 +26,13 @@ test('E-16 the session shows its lists, labels and no short-term direction', asy
   await expect(table(page, 'Likely laggards')).toHaveAccessibleName('Likely laggards may do worse than the market today')
   await expect(table(page, 'Likely laggards').locator('tbody tr')).toHaveCount(25)
   await expect(page.getByRole('region', { name: 'Dropped by the gap check' })).toContainText('GALLANTT')
-  await expect(page.locator('main')).not.toContainText(/chance up|[▲▼]/)
+  await expect(page.locator('main')).not.toContainText(/chance up/)
+  const arrowsOutsideMoves = await page.locator('main').evaluate((main) => {
+    const copy = main.cloneNode(true) as HTMLElement
+    copy.querySelectorAll('[data-move]').forEach((cell) => cell.remove())
+    return /[▲▼]/.test(copy.textContent ?? '')
+  })
+  expect(arrowsOutsideMoves, 'arrows mark only moves since the open, which already happened').toBe(false)
   await expect(page.locator('main'), 'the lists are predictions, not calls').not.toContainText(/\b(Buys?|Sells?)\b/)
 })
 
@@ -112,4 +119,73 @@ test('E-16 the models view names the Morning Edge lists likely leaders and lagga
   await expect(ladder.getByRole('columnheader')).toHaveText(['Likely laggards', 'Likely leaders'])
   await expect(page.getByText('Leaders and laggards', { exact: true }).filter({ visible: true })).toHaveCount(1)
   await expect(page.locator('main')).not.toContainText(/\b(Buy|Sell) list|Buy and sell/)
+})
+
+const LIVE_ROUTE = '**/v0/edge/live?*'
+const liveScore = (page: Page) => page.getByRole('region', { name: 'Live score' })
+const net = (page: Page) => liveScore(page).getByText(/^[+-]?\d+\.\d bps net per trade after 7 bps$/)
+const sinceOpen = (page: Page, symbol: string) => table(page, 'Likely leaders').getByRole('row').filter({ hasText: symbol }).getByRole('cell').nth(7)
+
+test("E-32 the live score shows today's net, moves, shares and coverage, each pick's move, and refreshes every 30 s", async ({ page }) => {
+  const errors = watchConsole(page)
+  await page.clock.install()
+  const first = page.waitForResponse((r) => r.url().includes('/v0/edge/live?session=2026-10-30'))
+  await visit(page, '/predictions')
+  await first
+  const card = liveScore(page)
+  await expect(net(page)).toBeVisible()
+  await expect(card).toContainText(/Priced 48 of 50, as of \d{2}:\d{2}:\d{2}/)
+  for (const label of ["Leaders' move", "Laggards' move", "The 500's average"]) await expect(card).toContainText(new RegExp(`${label}[+-]?\\d+\\.\\d{2}%`))
+  await expect(card).toContainText(/Leaders beating\d+%/)
+  await expect(card).toContainText(/Laggards lagging\d+%/)
+  await expect(card).toContainText("Unofficial, from live prices since the open. The official score uses NSE's official open and close after 17:45.")
+  await expect(sinceOpen(page, 'CIPLA')).toHaveText(/^[▲▼] [+-]\d+\.\d{2}%$/)
+  await expect(sinceOpen(page, 'CIPLA')).toHaveAttribute('data-sign', /^-?1$/)
+  const before = { net: await net(page).textContent(), move: await sinceOpen(page, 'CIPLA').textContent() }
+
+  const second = page.waitForResponse((r) => r.url().includes('/v0/edge/live?session=2026-10-30'))
+  await page.clock.fastForward(30_000)
+  await second
+  await expect.poll(async () => ({ net: await net(page).textContent(), move: await sinceOpen(page, 'CIPLA').textContent() })).not.toEqual(before)
+  expect(errors).toEqual([])
+})
+
+test('E-32 before the open the live score gives its reason and no figures', async ({ page }) => {
+  await page.route(LIVE_ROUTE, (route) =>
+    route.fulfill({ json: { session: '2026-10-30', asOfT: Date.now(), waiting: 'The market opens at 09:15.', byPick: [] } }),
+  )
+  await visit(page, '/predictions')
+  await expect(liveScore(page)).toContainText('The market opens at 09:15.')
+  await expect(liveScore(page)).not.toContainText('net per trade')
+  await expect(liveScore(page)).toContainText(/as of \d{2}:\d{2}:\d{2}/)
+  await expect(sinceOpen(page, 'CIPLA')).toHaveText(MISSING)
+})
+
+test('E-32 an engine without the live score says so quietly, and the official score replaces it once scored', async ({ page }) => {
+  await page.route(LIVE_ROUTE, (route) => route.fulfill({ status: 404, json: { code: 'not_found', message: 'no route' } }))
+  await visit(page, '/predictions')
+  await expect(liveScore(page)).toContainText('Live score is not available yet')
+  await expect(liveScore(page).getByRole('alert')).toHaveCount(0)
+  await page.unroute(LIVE_ROUTE)
+
+  const asked: string[] = []
+  page.on('request', (r) => r.url().includes('/v0/edge/live') && asked.push(r.url()))
+  await visit(page, '/predictions?session=2026-10-28')
+  await expect(page.getByRole('region', { name: 'Score' })).toContainText('Official')
+  await expect(liveScore(page)).toHaveCount(0)
+  expect(asked, 'no live score is asked for once the official one exists').toEqual([])
+})
+
+test('E-32 a free plan sees the top 5 of each list with one line for the rest, and the whole live score', async ({ page }) => {
+  await signIn(page, { guest: true })
+  await visit(page, '/predictions')
+  await expect(table(page, 'Likely leaders').locator('tbody tr')).toHaveCount(5)
+  const leaders = page.getByText('20 more likely leaders with Pro')
+  await expect(leaders).toBeVisible()
+  await expect(leaders.getByRole('link', { name: 'Pro' })).toHaveAttribute('href', '/pricing')
+  if (isMobile(page)) await page.getByRole('radio', { name: 'Laggards' }).check()
+  await expect(table(page, 'Likely laggards').locator('tbody tr')).toHaveCount(5)
+  await expect(page.getByText('20 more likely laggards with Pro')).toBeVisible()
+  await expect(liveScore(page)).toContainText('Priced 48 of 50')
+  await expect(net(page)).toBeVisible()
 })

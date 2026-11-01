@@ -27,7 +27,7 @@ export function useCockpitAi() {
 
 const sparks = new Map<string, Promise<number[]>>()
 
-/** Today's 5-minute closes for a sparkline (D-63), asked once per symbol and shared by every row that shows it. */
+/** Today's 5-minute closes for a sparkline (D-65), asked once per symbol and shared by every row that shows it. */
 export function fetchSpark(symbol: string): Promise<number[]> {
   let found = sparks.get(symbol)
   if (!found) {

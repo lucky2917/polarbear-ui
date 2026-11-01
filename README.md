@@ -33,8 +33,9 @@ through the engine's strategy routes (UI-SPEC 7.11). `/research` is the Research
 every figure checked against the data, its sources and charts, or its reason for declining
 (UI-SPEC 7.12). `/agent` is the trading agent's journal: each session it ran on its paper
 account, with its checks, every order and its outcome, what it left out and why, and the close
-(UI-SPEC 7.13), one card per budget the agent trades at, each on its own paper account; for now only its
-owner sees it, and everyone else sees a "Coming soon" panel. `/trades` is Trade
+(UI-SPEC 7.13), one card per budget the agent trades at, each on its own paper account with its day live;
+for now only its owner sees it, everyone sees it read-only when the engine makes the agents public, and
+otherwise people see a "Coming soon" panel. `/predictions` scores today's Morning Edge live every 30 s. `/trades` is Trade
 check: drop a broker's tradebook CSV and core reports what the trades made after standard Indian charges, with
 plain findings, P&L by symbol and every round trip; the file is read in memory and not stored (UI-SPEC 7.14).
 Every signed-in person accepts the day's disclaimer before any page, and its footer line sits under every
@@ -58,11 +59,12 @@ npm run mock   # mock engine on 127.0.0.1:7400
 npm run dev    # UI on localhost:5173, proxies /v0 to the mock
 ```
 
-Sign in with `Continue as demo user`, who owns the platform, `Continue as a new user` to go through
-onboarding, or open `/v0/auth/dev?user=guest` to see it as someone who does not own it. `MOCK_PORT`
-moves the mock off 7400 (point `VITE_ENGINE_URL` at it). The mock's sign-in takes test hooks: `market=open` or
-`market=closed` for a synthetic market in the cockpit, `plan=free` or `plan=pro`, `credits=N` and `brain=asleep`
-(for example `/v0/auth/dev?market=open&plan=free`). To use a local engine instead of the mock, set
+Sign in with `Continue as demo user`, who owns the platform on Pro, `Continue as a new user` to go through
+onboarding, or `Look around as a guest`, a new free-plan user each time (`/v0/auth/dev?user=guest` is one fixed
+guest who does not own it). Add `public=1` to a dev sign-in address to watch the agents as when the engine makes
+them public. `MOCK_PORT` moves the mock off 7400 (point `VITE_ENGINE_URL` at it). The mock's sign-in takes test
+hooks: `market=open` or `market=closed` for a synthetic market in the cockpit, `plan=free` or `plan=pro`,
+`credits=N` and `brain=asleep` (for example `/v0/auth/dev?market=open&plan=free`). To use a local engine instead of the mock, set
 `VITE_ENGINE_URL` (for example `http://127.0.0.1:7300`) before `npm run dev`.
 
 Checks, all run in CI on every pull request: `npm run lint`, `npm run typecheck`,

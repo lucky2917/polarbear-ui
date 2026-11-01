@@ -1,4 +1,4 @@
-/* A drawer over the cockpit's right side that never blocks it (D-67): prices keep moving behind it. */
+/* A drawer over the cockpit's right side that never blocks it (D-69): prices keep moving behind it. */
 .drawer {
   position: absolute;
   inset: 0 0 0 auto;

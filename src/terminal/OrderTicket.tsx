@@ -41,7 +41,7 @@ export function limitWords({ name, value, limit, unit }: Pick<LimitCheck, 'name'
   return unit === 'percent' ? `${name} ${value.toFixed(1)}% of capital, limit ${limit}%` : `${name} ${formatQty(value)}, limit ${formatQty(limit)}`
 }
 
-/** The round trip at the order's price, as the engine prices it (D-60). */
+/** The round trip at the order's price, as the engine prices it (D-62). */
 export function roundTripWords(quote: Pick<ChargesQuote, 'charges' | 'breakevenPct'>): string {
   return `A round trip costs ${formatMoney(quote.charges)} in charges; the price must move ${quote.breakevenPct.toFixed(2)}% to break even.`
 }

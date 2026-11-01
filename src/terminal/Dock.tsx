@@ -24,7 +24,7 @@ export type DockTab = 'positions' | 'orders' | 'holdings' | 'trades' | 'alerts' 
 const LIMITS_MS = 15_000
 const LIMIT_WORDS: Record<LimitUsage['state'], string> = { ok: 'OK', near: 'Near', blocked: 'Blocked' }
 
-/** UI-SPEC 7.2a, D-62: the day's P&L, charges and the engine's loss budget, beside the tabs. */
+/** UI-SPEC 7.2a, D-64: the day's P&L, charges and the engine's loss budget, beside the tabs. */
 function DaySummary({ accountId }: { accountId: string | undefined }) {
   const account = useSelectedAccount()
   const usage = useRequest(accountId && `loss-budget|${accountId}`, () => fetchPortfolio(accountId!, '1w'), LIMITS_MS)
@@ -111,7 +111,7 @@ export function Dock({ accountId, tab, onTab, watched, alerts, delayedMinutes }:
   const held = useDerived(holdings, (list) => list.filter((h) => h.accountId === accountId).length)
   const items = useValue(news)
   const today = istDayStart(now)
-  // Today's fills, read again whenever an order fills, for the Trades tab and each position's charges (D-61).
+  // Today's fills, read again whenever an order fills, for the Trades tab and each position's charges (D-63).
   const filled = useDerived(orders, (list) => list.filter((o) => o.accountId === accountId).reduce((n, o) => n + o.filledQty, 0))
   const fills = useRequest(accountId && `dock-trades|${accountId}|${filled}|${today}`, () => fetchTrades({ account: accountId!, from: today }))
   const charges = useMemo(() => {

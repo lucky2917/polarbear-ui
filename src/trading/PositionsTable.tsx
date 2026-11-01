@@ -105,7 +105,7 @@ function PositionRow({ p, charges }: { p: Position; charges?: Map<string, number
   )
 }
 
-/** UI-SPEC 7.2a, D-61: the charges paid on today's fills of this position, and the P&L after them. */
+/** UI-SPEC 7.2a, D-63: the charges paid on today's fills of this position, and the P&L after them. */
 function ChargesCells({ pnl, paid }: { pnl: number; paid: number | undefined }) {
   if (paid === undefined) return <><td className={table.num}>{MISSING}</td><td className={table.num}>{MISSING}</td></>
   return (

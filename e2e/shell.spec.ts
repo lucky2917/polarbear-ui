@@ -48,6 +48,16 @@ test('E-11 no horizontal page scroll at 360, 768, 1280 and 1440 px', async ({ pa
   }
 })
 
+test('a visitor can look around as a guest, who sees the agent as coming soon', async ({ page }) => {
+  await visit(page, '/signin')
+  await page.getByRole('link', { name: 'Look around as a guest' }).click()
+  await expect(page).toHaveURL('/')
+  await page.getByRole('dialog', { name: 'Before you continue' }).getByRole('button', { name: 'I accept' }).click()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  await visit(page, '/agent')
+  await expect(page.getByRole('heading', { name: 'AI trading agent' })).toBeVisible()
+})
+
 test('signed-out visitors are sent to sign in', async ({ page }) => {
   await page.goto('/orders')
   await expect(page).toHaveURL('/signin')

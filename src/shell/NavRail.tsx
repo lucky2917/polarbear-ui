@@ -5,7 +5,7 @@ import { Modal } from '../components/Modal.tsx'
 import { Tooltip } from '../components/Tooltip.tsx'
 import styles from './NavRail.module.css'
 
-// `primary` items stay in a phone's tab bar; the rest open from More (D-73).
+// `primary` items stay in a phone's tab bar; the rest open from More (D-75).
 const ITEMS = [
   { to: '/', label: 'Cockpit', Icon: ChartCandlestick, primary: true },
   { to: '/markets', label: 'Markets', Icon: LayoutGrid },

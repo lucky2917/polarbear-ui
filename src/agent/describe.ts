@@ -1,5 +1,6 @@
 import { ApiError } from '../data/api.ts'
-import type { AgentConfig, AgentDaySummary } from '../data/contract.ts'
+import type { Account, AgentAccount, AgentConfig, AgentDay, AgentDaySummary, Order, Point, Position } from '../data/contract.ts'
+import { istDayStart } from '../data/live.ts'
 import { MAIN_AGENT } from '../data/trading.ts'
 import { formatQty, formatSession, formatShare, formatTime } from '../format.ts'
 
@@ -69,4 +70,61 @@ export function agentHref(agent: string, session?: string): string {
 export function agentStatus(latest: AgentDaySummary | undefined): string {
   if (latest === undefined) return 'Not run yet'
   return `${latest.skipped === undefined ? 'Traded' : 'Skipped'} ${formatSession(latest.session)}`
+}
+
+/** The main agent trades the account core opens under this name; every other agent's account carries the agent's name. */
+export const MAIN_ACCOUNT = 'Morning Edge agent'
+
+/**
+ * The agents' accounts today worked out from the owner's own accounts, positions and orders, for an engine without
+ * `GET /v0/agent/accounts`. An agent whose account is not there is left out.
+ */
+export function agentAccountsFrom(agents: AgentConfig[], accounts: Account[], positions: Position[], orders: Order[], dayStart: number): AgentAccount[] {
+  return agents.flatMap((agent) => {
+    const name = agent.id === MAIN_AGENT ? MAIN_ACCOUNT : agent.name
+    const account = accounts.find((a) => a.name === name)
+    if (!account) return []
+    const open = positions.filter((p) => p.accountId === account.id && p.qty !== 0)
+    const placed = orders.filter((o) => o.accountId === account.id && o.createdT >= dayStart)
+    return [{
+      agentId: agent.id,
+      name: agent.name,
+      capital: agent.capital,
+      accountId: account.id,
+      equity: account.equity,
+      dayPnl: account.dayPnl,
+      chargesToday: account.chargesToday,
+      openPositions: open.length,
+      ordersPlaced: placed.length,
+      ordersFilled: placed.filter((o) => o.status === 'filled').length,
+      positions: open.map(({ symbol, qty, avgPrice, ltp, pnl }) => ({ symbol, qty, avgPrice, ltp, pnl })),
+    }]
+  })
+}
+
+const SQUARE_OFF_MINUTE = 15 * 60 + 15
+
+/** What an agent is doing today, from its account and its journal for the day; the engine squares off at 15:15. */
+export function liveState(account: AgentAccount | undefined, journal: AgentDay | null | undefined, asOfT: number): string | undefined {
+  if (journal?.lossStop) return `Stopped by its loss limit at ${istClock(journal.lossStop.at)}`
+  if (journal?.skipped !== undefined) return 'Skipped today'
+  if (account === undefined) return undefined
+  if (account.ordersPlaced === 0) return 'Not traded yet today'
+  if ((asOfT - istDayStart(asOfT)) / 60_000 >= SQUARE_OFF_MINUTE) return account.openPositions === 0 ? 'Squared off at 15:15' : 'Squaring off at 15:15'
+  return 'Trading'
+}
+
+/** Sparkline samples stay at least this far apart; the newest one follows the latest value. */
+export const SAMPLE_MS = 15_000
+// A whole session at one sample each 15 s.
+const MAX_SAMPLES = 1_500
+
+/** The day's samples with a new one added; an older or repeated answer changes nothing, and a new day starts afresh. */
+export function addSample(points: Point[], t: number, value: number): Point[] {
+  const last = points.at(-1)
+  if (last && t <= last.t) return points
+  if (last && istDayStart(last.t) !== istDayStart(t)) return [{ t, value }]
+  const beforeLast = points.at(-2)
+  const kept = beforeLast && t - beforeLast.t < SAMPLE_MS ? points.slice(0, -1) : points
+  return [...kept, { t, value }].slice(-MAX_SAMPLES)
 }

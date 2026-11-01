@@ -28,7 +28,7 @@ function useSpark(symbol: string, ltp: number | undefined, row: RefObject<HTMLEl
     const el = row.current
     if (!el) return
     let alive = true
-    // Asked only once the row is in view, so a long list does not ask for every symbol at once (D-63).
+    // Asked only once the row is in view, so a long list does not ask for every symbol at once (D-65).
     const seen = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       seen.disconnect()
@@ -80,7 +80,7 @@ async function save(lists: List[]) {
 
 function Row({ symbol, first, selected, lists, active, ai, editable, onSelect, onTrade, onDragStart, onDrop }: {
   symbol: string
-  /** The first row is the coach marks' first stop (D-66). */
+  /** The first row is the coach marks' first stop (D-68). */
   first: boolean
   selected: boolean
   lists: List[]

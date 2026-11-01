@@ -5,7 +5,7 @@ import type { ApiErrorBody, Disclaimer, DisclaimerAccept, DisclaimerAccepted, Me
 import { agentRoute } from './agent.ts'
 import { createCockpit } from './cockpit.ts'
 import { Brain, scriptFor, stream, type Meter, type Script, type Streamed } from './live.ts'
-import { gateAlerts, gateEdge, isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
+import { gateAlerts, isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockEdgeLive, mockTrackRecord } from './models.ts'
 import { chargesQuote, createPlatform, publicPlans, type SpendAction } from './platform.ts'
 import { researchRoute } from './research.ts'
 import { strategyRoute } from './strategies.ts'
@@ -19,9 +19,15 @@ const GUEST_USER: Me = { id: 'guest', email: 'guest@polarbear.local', name: 'Gue
 // Signs in with `/v0/auth/dev?user=new`: someone on their first sign-in, who has not been through onboarding.
 const NEW_USER: Me = { id: 'new', email: 'new@polarbear.local', name: 'New User', engineVersion: 'mock' }
 const DEV_USERS = new Map([['guest', GUEST_USER], ['new', NEW_USER]])
+
+/** `/v0/auth/dev?guest=1` makes a new guest each time, as the engine does with PB_DEV_GUESTS. */
+function newGuest(): Me {
+  const id = randomBytes(4).toString('hex')
+  return { id: `guest-${id}`, email: `guest-${id}@guest.polarbear`, name: 'Guest', engineVersion: 'mock' }
+}
 // The wording in the engine's config/disclaimer.toml.
 const DISCLAIMER: Omit<Disclaimer, 'acceptedToday'> = JSON.parse(readFileSync(new URL('./fixtures/disclaimer.json', import.meta.url), 'utf8'))
-const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/alerts', 'GET /v0/track-record'])
+const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/edge/live', 'GET /v0/alerts', 'GET /v0/track-record'])
 // The routes that spend credits, and what each is (design section 10).
 const SPENDING: Record<string, SpendAction> = {
   'POST /v0/ask': 'ask',
@@ -90,6 +96,8 @@ export function createMockServer(): Server {
       },
     }
   }
+  // Sign-ins made with `public=1` see the agents as with the engine's PB_AGENT_PUBLIC, so parallel tests never share the flag.
+  const shared = new Set<string>()
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://mock')
@@ -138,7 +146,7 @@ export function createMockServer(): Server {
     const marketReply = signedIn ? cockpit.route(req.method ?? 'GET', url, body, sessionId, (feature) => platform.has(sessionId, feature)) : undefined
     if (marketReply) return send(res, marketReply.status, marketReply.body)
 
-    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, sessions.get(sessionId) === DEMO_USER) ?? tradesRoute(route, body)
+    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, sessions.get(sessionId) === DEMO_USER, shared.has(sessionId)) ?? tradesRoute(route, body)
     if (routed) {
       if (!signedIn) {
         if (streamed) return stream(res, [{ pause: 0, line: { type: 'error', status: 401, code: 'unauthenticated', error: 'Sign in required.' } }])
@@ -163,7 +171,12 @@ export function createMockServer(): Server {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
       const session = url.searchParams.get('session') ?? LATEST_SESSION
       if (!isSession(session)) return fail(res, 400, 'bad_request', 'session must be a date like 2026-10-30')
-      if (route === 'GET /v0/edge') return send(res, 200, gateEdge(mockEdge(session), platform.has(sessionId, 'fullPredictions')))
+      const full = platform.has(sessionId, 'fullPredictions')
+      if (route === 'GET /v0/edge') return send(res, 200, mockEdge(session, !full))
+      if (route === 'GET /v0/edge/live') {
+        const live = mockEdgeLive(session, Date.now(), !full)
+        return send(res, live.status, live.body)
+      }
       if (route === 'GET /v0/alerts') return send(res, 200, gateAlerts(mockAlerts(session), platform.has(sessionId, 'liveAlerts'), Date.now()))
       if (route === 'GET /v0/track-record') return send(res, 200, mockTrackRecord())
       const symbol = decodeURIComponent(url.pathname.slice('/v0/analyse/'.length)).toUpperCase()
@@ -179,7 +192,7 @@ export function createMockServer(): Server {
       case 'GET /v0/auth/dev': {
         const id = randomBytes(32).toString('hex')
         const params = url.searchParams
-        const user = DEV_USERS.get(params.get('user') ?? '') ?? DEMO_USER
+        const user = params.get('guest') === '1' ? newGuest() : DEV_USERS.get(params.get('user') ?? '') ?? DEMO_USER
         sessions.set(id, user)
         // Test and screenshot hooks: a starting balance, a Pro plan, a market to watch, a sleeping research engine.
         const credits = Number(params.get('credits') ?? NaN)
@@ -190,6 +203,7 @@ export function createMockServer(): Server {
         if (market === 'open' || market === 'closed') cockpit.open(id, market)
         const brainState = params.get('brain') ?? 'ready'
         brains.set(id, new Brain(BRAIN_STATES.has(brainState) ? (brainState as 'asleep' | 'ready' | 'unavailable') : 'ready'))
+        if (params.get('public') === '1') shared.add(id)
         res.setHeader('Set-Cookie', [
           `pb_session=${id}; Path=/; HttpOnly; SameSite=Lax`,
           `pb_csrf=${randomBytes(32).toString('hex')}; Path=/; SameSite=Lax`,
@@ -220,6 +234,7 @@ export function createMockServer(): Server {
         platform.forget(sessionId)
         cockpit.forget(sessionId)
         brains.delete(sessionId)
+        shared.delete(sessionId)
         res.setHeader('Set-Cookie', ['pb_session=; Path=/; Max-Age=0', 'pb_csrf=; Path=/; Max-Age=0'])
         return send(res, 204)
       }

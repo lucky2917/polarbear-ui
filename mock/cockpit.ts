@@ -1,11 +1,11 @@
-// The cockpit's market for sign-ins with `?market=open` or `?market=closed` (UI-SPEC D-65): the synthetic market's
+// The cockpit's market for sign-ins with `?market=open` or `?market=closed` (UI-SPEC D-67): the synthetic market's
 // quotes, depth, candles and indices on the stream, the market routes, and a minimal paper desk that fills market
 // orders at the touch so the order ticket's status can be seen. Every other session keeps the quiet mock.
 
 import type { WebSocket } from 'ws'
 import type { Account, Alert, Bar, EdgeDay, Interval, LimitCheck, LimitUsage, Msg, Order, OrderPreview, OrderRequest, Position, SymbolInfo, Trade } from '../src/data/contract.ts'
 import { Market, type MarketMode } from './market.ts'
-import { gateAlerts, gateEdge, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge } from './models.ts'
+import { gateAlerts, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge } from './models.ts'
 import { leg } from './platform.ts'
 import { DEMO_ACCOUNT } from './trading.ts'
 
@@ -250,7 +250,7 @@ export function createCockpit() {
     if (route === 'GET /v0/portfolio') {
       return { status: 200, body: { accountId: desk.account.id, range: url.searchParams.get('range') ?? '1m', equity: [], nifty: [], allocation: [], limits: limitUsage(desk) } }
     }
-    if (route === 'GET /v0/edge' && !url.searchParams.has('session')) return { status: 200, body: gateEdge(today(mockEdge(LATEST_SESSION), Date.now()), has('fullPredictions')) }
+    if (route === 'GET /v0/edge' && !url.searchParams.has('session')) return { status: 200, body: today(mockEdge(LATEST_SESSION, !has('fullPredictions')), Date.now()) }
     if (route === 'GET /v0/alerts' && !url.searchParams.has('session')) return { status: 200, body: gateAlerts(today(mockAlerts(LATEST_SESSION), Date.now()), has('liveAlerts'), Date.now()) }
     return undefined
   }
