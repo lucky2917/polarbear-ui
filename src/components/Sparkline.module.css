@@ -1,0 +1,21 @@
+.spark {
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.spark[data-sign="1"] {
+  stroke: var(--up);
+}
+
+.spark[data-sign="-1"] {
+  stroke: var(--down);
+}
+
+.empty {
+  display: inline-block;
+  flex: none;
+}

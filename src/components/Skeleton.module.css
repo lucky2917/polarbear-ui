@@ -5,12 +5,19 @@
   padding: 16px;
 }
 
+/* UI-SPEC 9.2: a slow light passes over the bars while data loads; under reduced motion they stay still. */
 .bar {
   height: 12px;
   border-radius: 2px;
-  background: var(--surface-3);
+  background: linear-gradient(90deg, var(--surface-3) 0%, var(--surface-2) 45%, var(--surface-3) 90%) 0 0 / 300% 100%;
+  animation: shimmer 1.6s linear infinite;
 }
 
 .bar:nth-child(even) {
   width: 70%;
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -50% 0; }
 }

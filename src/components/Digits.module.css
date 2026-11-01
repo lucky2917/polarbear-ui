@@ -1,0 +1,25 @@
+.digits {
+  display: inline-flex;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.char {
+  display: inline-block;
+}
+
+.char[data-roll="up"] {
+  animation: roll-up var(--dur-state) var(--ease-out);
+}
+
+.char[data-roll="down"] {
+  animation: roll-down var(--dur-state) var(--ease-out);
+}
+
+@keyframes roll-up {
+  from { transform: translateY(70%); opacity: 0; }
+}
+
+@keyframes roll-down {
+  from { transform: translateY(-70%); opacity: 0; }
+}
