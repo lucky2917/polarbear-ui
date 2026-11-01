@@ -91,3 +91,10 @@
   font-family: var(--font-mono);
   font-size: 11px;
 }
+
+.clear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}

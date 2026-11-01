@@ -51,7 +51,8 @@ questions and opens the chosen screen with a one-time tour of the shell (7.17, 7
 claims the free credits with a code first. The Research Desk, the strategy draft and backtest and Trade check stream
 their real steps into the live log too. The balance opens a wallet with the plan, every credit change and the packs;
 each button shows what it costs, a short balance or a Pro feature opens a calm plan sheet, and `/pricing` lays out
-the plans (8b, 8c). `/you` shows what PolarBear remembers about you (7.19). Polar, the AI's face, is
+the plans (8b, 8c). Once the engine opens payments, plans and packs are bought through Zoho Payments, whose script
+loads only when a buy button is pressed (8d). `/you` shows what PolarBear remembers about you (7.19). Polar, the AI's face, is
 an SVG component in `src/components/Polar.tsx`.
 M6 (budgets and visual snapshots) remains.
 
@@ -70,7 +71,8 @@ onboarding, or `Look around as a guest`, a new free-plan user each time (`/v0/au
 guest who does not own it). Add `public=1` to a dev sign-in address to watch the agents as when the engine makes
 them public. `MOCK_PORT` moves the mock off 7400 (point `VITE_ENGINE_URL` at it). The mock's sign-in takes test
 hooks: `market=open` or `market=closed` for a synthetic market in the cockpit, `plan=free` or `plan=pro`,
-`credits=N`, `brain=asleep` and `sms=1` for the phone trial (code `246810`) (for example `/v0/auth/dev?market=open&plan=free`). To use a local engine instead of the mock, set
+`credits=N`, `brain=asleep`, `sms=1` for the phone trial (code `246810`), and `payments=1` (with `halted=1` for a
+failed renewal) to open payments (for example `/v0/auth/dev?market=open&plan=free`). To use a local engine instead of the mock, set
 `VITE_ENGINE_URL` (for example `http://127.0.0.1:7300`) before `npm run dev`.
 
 Checks, all run in CI on every pull request: `npm run lint`, `npm run typecheck`,

@@ -4,8 +4,9 @@ Document PB-UI-001, revision M, 2026-11-02. Owner: Gandreddi Ravi Sankar.
 
 Revision M streams the Research Desk, the strategy draft and backtest and Trade check into the live log (8a),
 turns the models view into the Track record (7.10), opens a wallet from the balance (8c), claims the free credits
-with a phone check (7.17), shows what PolarBear remembers (7.19), removes model ids from every member screen, and
-explains each AI chip from its figures (D-80 to D-93).
+with a phone check (7.17), shows what PolarBear remembers (7.19), takes payments through Zoho (8d), puts the market
+pulse on every page and the agents' mind in the cockpit's dock, removes model ids from every member screen, and
+explains each AI chip from its figures (D-80 to D-96).
 
 Revision L rebuilds the Terminal as the cockpit (7.2a): a market pulse, AI chips and smart lists in the
 watchlist, chart overlays from the engine and core, a ticket that shows the round trip's charges and the
@@ -1107,7 +1108,8 @@ the engine's public routes (`GET /v0/public/charges`, `GET /v0/public/plans`). L
 - *Pricing*: from `GET /v0/public/plans`: Free with its signup and monthly credits, Pro monthly and
   yearly, the founding price with Pro monthly's price struck through and the founding seats left while
   any remain, marked `Best value` with its features in one line each (D-68), and the credit packs with each one's
-  rupees a credit beside Pro's; a plan or pack that is not `available` reads `Payments open soon`. Then what each
+  rupees a credit beside Pro's; a plan or pack that is not `available` reads `Payments open soon`, and once they
+  are, signed out, `Sign in to get Pro` and `Sign in to buy credits` (8d). Then what each
   action costs from `costs`: questions and drafts as their usual range ("Usually 8 to 12 credits"), backtests and
   Trade checks as their price and what Pro changes. One action: `Start free with 15 credits` (the number from
   the free plan's `signupCredits`). Without the plans it reads "Plans are being updated. Check back
@@ -1145,10 +1147,14 @@ follows, then the chosen screen.
 
 ### 7.19 Your PolarBear (`/you`)
 
-What PolarBear remembers about the person, in full (contract section 10): their style (the onboarding answers in the
-words they chose), their watchlist, saved strategies, recent question topics and Trade check summaries, under one
-line, "Polar knows your style, your watchlist and your strategies.", and the promise that name, phone, balances and
-holdings are never part of it. `Clear topics` sends `DELETE /v0/me/memory`. It opens from the user menu and the palette.
+What PolarBear remembers about the person, in full and newest first (`GET /v0/me/memory`, contract section 10): their
+style (the onboarding answers in the words they chose), up to 30 watchlist symbols, `Rules you tested` (the last 5
+backtested rules in plain words), `Recent questions` (each question's topic, the question itself on hover) and
+`Trade checks` (broker, span, round trips, net after charges and the share won; never the file), under one line,
+"Polar knows your style, your watchlist and your strategies.", and the promise that name, phone, balances and holdings
+are never part of it. `Clear history` sends `DELETE /v0/me/memory` (204), which clears the questions, rules and
+checks; the style and watchlist stay, and the line beside the button says so. It opens from the user menu and the
+palette.
 
 ### 7.18 Shell tour
 
@@ -1204,15 +1210,30 @@ A calm sheet, never an error, for a short balance (402) and for a Pro feature (4
 switch): what happened in the engine's words, the balance, Pro marked `Best value` with its price (the founding
 price with Pro's struck through while seats remain), the packs, and one link to `/pricing`. While `paymentsOpen`
 is false the sheet says "We are choosing a payment provider. Until then, everything runs on free credits." No
-countdown, no guilt. `/pricing` in the app shows the person's plan and balance above the landing's plan table.
+countdown, no guilt. `/pricing` in the app shows the person's plan and balance above the landing's plan table, with
+`Take a founding seat` (or `Get Pro`), `Pay yearly` and each pack's `Buy` once payments open (8d).
 
 ### 8c The wallet
 
 The TopBar's balance opens the wallet, a side panel: the balance counting up, when the next credits come, `Manage plan`
 (the plan in one line with its renewal or end, `See Pro` on a free plan, `Cancel plan` on Pro, disabled with its reason
 until payments open, D-83), the credit packs (`Payments open soon`, disabled with the reason while `paymentsOpen` is
-false), the free credits' phone claim while it waits (7.17), and every change to the balance, newest first, with
-`Show more` from `GET /v0/billing/history`. The user menu's `Manage plan` opens it too.
+false, `Add · ₹99` once it is), the free credits' phone claim while it waits (7.17), and every change to the balance,
+newest first, with `Show more` from `GET /v0/billing/history`. The user menu's `Manage plan` opens it too.
+
+### 8d Payments
+
+Payments go through Zoho Payments. A buy button sends `POST /v0/billing/checkout` (`{plan}` or `{pack}`); only then
+does the page load Zoho's script (`static.zohocdn.com/zpay/zpay-js/v1/zpayments.js`, once), open its widget with the
+checkout's `widget` settings and ask it for the checkout's amount and payments session (D-94). The widget's
+`payment_id` and `signature` go to `POST /v0/billing/verify`, whose fresh wallet replaces the old one; the stream then
+reopens so the new plan's gates apply. A toast says `You are on Pro now.` or `60 credits added.`; a closed window says
+nothing; the engine's refusals (`Payments open soon.`, `You already have Pro.`, `The founding offer is full.`, `The
+payment could not be confirmed.`, `Payments are not reachable right now; try again in a minute.`) show as they are.
+`Cancel plan` is one step, `POST /v0/billing/cancel`, and then the wallet says "Your plan ends on <date>; you can also
+revoke the AutoPay mandate in your UPI app." (D-95). A wallet whose `status` is `halted` (four renewal debits failed)
+shows "Your Pro renewal could not be collected." with `Pay again`, a fresh checkout for the same plan, in the wallet
+and on `/pricing` (D-96).
 
 ## 9. States
 
@@ -1638,7 +1659,7 @@ its full design now.
 | D-82 | Every spending button shows what this caller pays now: a range for questions and drafts, a number for backtests, "your first check is free" on Trade check | The price before the click (design 13); the engine's costs already reflect the plan |
 | D-83 | `Cancel plan` is disabled with its reason until payments open | There is no cancel route yet and nothing is charged; the one-step promise is stated, not faked |
 | D-84 | The phone claim shows only while the wallet says `trialPending`, steps aside on any 503, and is in the wallet too | The engine grants at signup without an SMS provider; a skipped claim must stay one tap away |
-| D-85 | Your PolarBear shows the memory read-only, with `Clear topics` the only change | The contract offers only that delete; seeing it all is the point |
+| D-85 | Your PolarBear shows the memory read-only, with `Clear history` the only change | The engine offers only that delete; seeing it all, and what a clear keeps, is the point |
 | D-86 | No model id shows in member screens: the Morning Edge header, the analysis and the agent's day lose theirs | Design section 11; the ids are internal version names |
 | D-87 | The chart and the sparklines share each symbol's candle history for a minute | A symbol whose row drew its sparkline opens its chart at once instead of behind skeleton bars |
 | D-88 | Each leader and laggard chip explains itself from the Morning Edge's figures: its place, its chance and its share of the money, on hover and on the selected symbol's chart | Glass box (owner, 2026-11-02): every AI mark says how it was worked out |
@@ -1647,6 +1668,9 @@ its full design now.
 | D-91 | A watchlist row's chips sit on its second line before the company name, which shortens first | Beside a long symbol the chip was cut to `Leader` without its place |
 | D-92 | The market pulse sits under the TopBar on every signed-in page; the TopBar loses its index strip and session pill, and phones their 32 px index row | One index strip on every page: the old strip was truncated beside the search (`S` for SENSEX) and duplicated the session (review of main, 2026-11-02); this replaces D-58's Terminal-only pulse |
 | D-93 | The cockpit's dock gains an `Agents` tab with today's compact Agent Mind, shown only to whoever may watch the agents | Glass box (owner, 2026-11-02): the agents' live thinking beside the market, without leaving the cockpit; others would only see a refusal |
+| D-94 | Zoho's payment script loads only when a buy button is pressed, once per page, and never on any other path | No page pays for a third-party script it does not use, and the bundle budget holds |
+| D-95 | `Cancel plan` is one step; afterwards the wallet names the end date and the UPI AutoPay mandate | No questions asked; Pro lasts the paid period, and a UPI mandate is the one thing a person may also want to revoke themselves |
+| D-96 | A `halted` renewal shows its plain line with `Pay again` in the wallet and on `/pricing` | Four failed debits leave Pro waiting; the way back is one press, not a support mail |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

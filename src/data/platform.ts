@@ -40,4 +40,4 @@ export const claimPhone = (phone: string) => request<PhoneCodeSent>('POST', '/v0
 export const verifyPhone = (code: string) => request<PhoneVerified>('POST', '/v0/me/phone/verify', { code })
 
 export const fetchMemory = () => request<Memory>('GET', '/v0/me/memory')
-export const clearTopics = () => request<void>('DELETE', '/v0/me/memory')
+export const clearHistory = () => request<void>('DELETE', '/v0/me/memory')

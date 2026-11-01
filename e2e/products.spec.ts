@@ -137,15 +137,75 @@ test('E-35 with a phone check on, a new person claims the free credits with a co
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('15 free credits are yours.')
 })
 
-test('E-36 Your PolarBear shows what it remembers, and clearing the topics clears them', async ({ page }) => {
+test('E-36 Your PolarBear shows what it remembers, and Clear history keeps the style and watchlist', async ({ page }) => {
   await signIn(page)
   await page.getByRole('button', { name: 'User menu' }).click()
   await page.getByRole('button', { name: 'Your PolarBear' }).click()
   await expect(page).toHaveURL('/you')
   await expect(page.getByText('Polar knows your style, your watchlist and your strategies.')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Your style' })).toContainText('Some experience')
-  const topics = page.getByRole('region', { name: 'Recent topics' })
-  await expect(topics).toContainText('RELIANCE this year')
-  await topics.getByRole('button', { name: 'Clear topics' }).click()
-  await expect(topics).toContainText('Nothing yet.')
+  await expect(page.getByRole('region', { name: 'Your watchlist' })).toContainText('RELIANCE, HDFCBANK')
+  await expect(page.getByRole('region', { name: 'Rules you tested' })).toContainText('2-day RSI is below 10')
+  const questions = page.getByRole('region', { name: 'Recent questions' })
+  await expect(questions).toContainText('RELIANCE this year')
+  await expect(page.getByRole('region', { name: 'Trade checks' })).toContainText('Zerodha · 01 Oct 2026 to 30 Oct 2026 · 69 round trips')
+  await page.getByRole('button', { name: 'Clear history' }).click()
+  await expect(questions).toContainText('Nothing yet.')
+  await expect(page.getByRole('region', { name: 'Rules you tested' })).toContainText('No rules yet.')
+  await expect(page.getByRole('region', { name: 'Trade checks' })).toContainText('No checks yet.')
+  await expect(page.getByRole('region', { name: 'Your watchlist' })).toContainText('RELIANCE, HDFCBANK')
+  await expect(page.getByRole('button', { name: 'Clear history' })).toHaveCount(0)
+})
+
+const FAKE_WIDGET = `window.ZPayments = class {
+  constructor(options) { window.__zpay = options }
+  requestPaymentMethod(request) { window.__zpayRequest = request; return window.__zpayClose ? Promise.reject({ code: 'widget_closed' }) : Promise.resolve({ payment_id: 'pay_e2e', signature: 'mock-signature' }) }
+  close() {}
+}`
+
+test('E-37 buying opens Zoho only on the press, pays the checkout and applies Pro, a pack, a cancel and a halted renewal', async ({ page }) => {
+  const zoho: string[] = []
+  page.on('request', (r) => r.url().includes('zohocdn.com') && zoho.push(r.url()))
+  await page.route('https://static.zohocdn.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: FAKE_WIDGET }))
+  const errors = watchConsole(page)
+  await signIn(page, { query: 'plan=free&payments=1' })
+  await visit(page, '/pricing')
+  await expect(page.getByRole('button', { name: 'Payments open soon' })).toHaveCount(0)
+  expect(zoho).toEqual([])
+
+  await page.evaluate(() => Object.assign(window, { __zpayClose: true }))
+  await page.getByRole('button', { name: 'Take a founding seat' }).click()
+  await expect(page.getByRole('button', { name: 'Take a founding seat' })).toBeEnabled()
+  await expect(page.getByRole('status').filter({ hasText: 'could not' })).toHaveCount(0)
+  await page.evaluate(() => Object.assign(window, { __zpayClose: false }))
+
+  await page.getByRole('button', { name: 'Take a founding seat' }).click()
+  await expect(page.getByText('You are on Pro now.')).toBeVisible()
+  expect(zoho).toHaveLength(1)
+  expect(await page.evaluate(() => (window as unknown as { __zpayRequest: unknown }).__zpayRequest)).toMatchObject({ currency_code: 'INR', payments_session_id: 'ps_chk_2' })
+  await expect(page.getByText('You are on Pro.')).toBeVisible()
+
+  await page.getByRole('button', { name: /^Credits: / }).click()
+  const wallet = page.getByRole('dialog', { name: 'Your wallet' })
+  await wallet.getByRole('button', { name: 'Add · ₹99' }).click()
+  await expect(page.getByText('60 credits added.')).toBeVisible()
+  await wallet.getByRole('button', { name: 'Cancel plan' }).click()
+  await expect(wallet).toContainText(/Your plan ends on .+; you can also revoke the AutoPay mandate in your UPI app\./)
+  expect(errors).toEqual([])
+})
+
+test('E-37 a halted Pro renewal says so and pays again; closed payments keep their reason', async ({ page }) => {
+  await page.route('https://static.zohocdn.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: FAKE_WIDGET }))
+  await signIn(page, { query: 'plan=pro&halted=1&payments=1' })
+  await visit(page, '/pricing')
+  const halted = page.getByRole('alert').filter({ hasText: 'Your Pro renewal could not be collected.' })
+  await expect(halted).toBeVisible()
+  await halted.getByRole('button', { name: 'Pay again' }).click()
+  await expect(page.getByText('You are on Pro now.')).toBeVisible()
+  await expect(halted).toHaveCount(0)
+
+  await page.context().clearCookies()
+  await signIn(page, { query: 'plan=free' })
+  await visit(page, '/pricing')
+  for (const button of await page.getByRole('button', { name: 'Payments open soon' }).all()) await expect(button).toBeDisabled()
 })

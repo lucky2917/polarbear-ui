@@ -2,9 +2,9 @@
 // contract section 9): the UI never holds a price, a cost or a feature list.
 
 import type { ReactNode } from 'react'
-import { Button } from '../components/Button.tsx'
+import { Button, LinkButton } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
-import type { CreditCosts, CreditPack, Plan } from '../data/contract.ts'
+import type { CheckoutItem, CreditCosts, CreditPack, Plan, PlanId } from '../data/contract.ts'
 import { formatCreditRange, formatCredits, formatMoney, formatQty, formatRupees } from '../format.ts'
 import styles from './PlanTable.module.css'
 
@@ -41,17 +41,28 @@ function Unavailable() {
   return <Button variant="secondary" size={40} disabled title={CLOSED_REASON}>Payments open soon</Button>
 }
 
-type Props = { plans: Plan[]; packs: CreditPack[]; costs: CreditCosts; freeAction: ReactNode }
+type Props = {
+  plans: Plan[]
+  packs: CreditPack[]
+  costs: CreditCosts
+  freeAction: ReactNode
+  paymentsOpen: boolean
+  /** The signed-in person's plan; without it (the landing) a buy button asks them to sign in. */
+  current?: PlanId
+  onBuy?: (item: CheckoutItem) => void
+  /** The plan or pack whose payment is opening. */
+  busy?: string
+}
 
-export function PlanTable({ plans, packs, costs, freeAction }: Props) {
+export function PlanTable({ plans, packs, costs, freeAction, paymentsOpen, current, onBuy, busy }: Props) {
   const byId = new Map(plans.map((p) => [p.id, p]))
   const free = byId.get('free')
   const monthly = byId.get('pro_monthly')
   const yearly = byId.get('pro_yearly')
   const founding = byId.get('founding')
   const foundingOpen = founding && (founding.seatsLeft ?? 0) > 0
-  // Packs carry no availability of their own: they open with payments, as the paid plans do.
-  const paymentsOpen = monthly?.available ?? false
+  const onPro = current !== undefined && current !== 'free'
+  const opening = (id: string) => (busy === id ? 'Opening payment' : undefined)
   const proPrice = foundingOpen ? founding.pricePaise : monthly?.pricePaise
   return (
     <div className={styles.wrap}>
@@ -102,7 +113,24 @@ export function PlanTable({ plans, packs, costs, freeAction }: Props) {
               {monthly.features.filter((f) => FEATURE_LINES[f]).map((f) => <li key={f}>{FEATURE_LINES[f]}</li>)}
               <li>{formatQty(monthly.limits.watchlists)} watchlists of {formatQty(monthly.limits.symbolsPerList)} symbols</li>
             </ul>
-            {!paymentsOpen && <div className={styles.action}><Unavailable /></div>}
+            {!paymentsOpen ? (
+              <div className={styles.action}><Unavailable /></div>
+            ) : onPro ? (
+              <p className={styles.note}>You are on Pro.</p>
+            ) : onBuy ? (
+              <div className={styles.action}>
+                <Button variant="primary" size={40} disabled={busy !== undefined} onClick={() => onBuy({ plan: foundingOpen ? 'founding' : 'pro_monthly' })}>
+                  {opening(foundingOpen ? 'founding' : 'pro_monthly') ?? (foundingOpen ? 'Take a founding seat' : 'Get Pro')}
+                </Button>
+                {yearly && (
+                  <Button variant="secondary" size={40} disabled={busy !== undefined} onClick={() => onBuy({ plan: 'pro_yearly' })}>
+                    {opening('pro_yearly') ?? 'Pay yearly'}
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className={styles.action}><LinkButton variant="primary" size={40} href="/signin">Sign in to get Pro</LinkButton></div>
+            )}
           </section>
         )}
         {packs.length > 0 && (
@@ -114,11 +142,20 @@ export function PlanTable({ plans, packs, costs, freeAction }: Props) {
                   <span className={styles.packPrice}>{formatRupees(pack.pricePaise)}</span>
                   <span>{formatQty(pack.credits)} credits</span>
                   <span className={styles.rate}>{perCredit(pack.pricePaise, pack.credits)}</span>
+                  {paymentsOpen && onBuy && (
+                    <Button variant="secondary" size={28} disabled={busy !== undefined} onClick={() => onBuy({ pack: pack.id })}>
+                      {opening(pack.id) ?? 'Buy'}
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
             <p className={styles.note}>Credits from a pack never expire. Pro gives more for less, with its features.</p>
-            {!paymentsOpen && <div className={styles.action}><Unavailable /></div>}
+            {!paymentsOpen ? (
+              <div className={styles.action}><Unavailable /></div>
+            ) : !onBuy && (
+              <div className={styles.action}><LinkButton variant="secondary" size={40} href="/signin">Sign in to buy credits</LinkButton></div>
+            )}
           </section>
         )}
       </div>

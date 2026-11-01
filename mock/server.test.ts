@@ -732,6 +732,18 @@ describe('mock engine plans and gates (contract section 9)', () => {
     expect([without.status, JSON.parse(without.text).code]).toEqual([503, 'unavailable'])
   })
 
+  test('memory lists the history newest first, and clearing it keeps the profile and watchlist', async () => {
+    const session = await signIn()
+    const read = async () => (await fetch(`${base}/v0/me/memory`, { headers: { cookie: session.cookie } })).json()
+    const before = await read()
+    expect(Object.keys(before).sort()).toEqual(['profile', 'questions', 'strategies', 'tradeChecks', 'watchlist'])
+    expect(before.questions[0].t).toBeGreaterThan(before.questions[1].t)
+    expect(before.tradeChecks[0]).toMatchObject({ broker: 'Zerodha', roundTrips: 69 })
+    const cleared = await fetch(`${base}/v0/me/memory`, { method: 'DELETE', headers: { cookie: session.cookie, 'x-pb-csrf': session.csrf } })
+    expect(cleared.status).toBe(204)
+    expect(await read()).toEqual({ ...before, questions: [], strategies: [], tradeChecks: [] })
+  })
+
   test('one question at a time: a second while the first streams is refused with 409, then admitted', async () => {
     const session = await signIn()
     const headers = { cookie: session.cookie, 'x-pb-csrf': session.csrf, 'content-type': 'application/json', accept: 'application/x-ndjson' }

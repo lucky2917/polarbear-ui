@@ -7,14 +7,17 @@ import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { CountUp } from '../components/CountUp.tsx'
 import { Modal } from '../components/Modal.tsx'
-import { request } from '../data/api.ts'
+import { toast } from '../components/Toast.tsx'
+import { ApiError, request } from '../data/api.ts'
 import type { Billing, CreditItem, Page } from '../data/contract.ts'
 import { useIstDay, useValue } from '../data/live.ts'
 import { billing } from '../data/platform.ts'
 import { ValueStore } from '../data/store.ts'
 import { formatDate, formatQty, formatRupees, formatSession, formatStamp, MISSING } from '../format.ts'
 import { ClaimCredits } from '../onboarding/ClaimCredits.tsx'
+import { cancelPlan } from './checkout.ts'
 import { CLOSED_REASON } from './PlanTable.tsx'
+import { RenewalHalted, usePurchase } from './usePurchase.tsx'
 import styles from './Wallet.module.css'
 
 /** Whether the wallet is open; the TopBar's balance and the user menu's Manage plan open it. */
@@ -40,6 +43,39 @@ export function planLine(b: Pick<Billing, 'plan' | 'status' | 'periodEndT' | 'ca
   if (b.cancelAtPeriodEnd || b.status === 'cancelled') return `${name}, ends ${formatDate(b.periodEndT)}`
   if (b.status === 'halted') return `${name}, paused: the last payment did not go through`
   return `${name}, renews ${formatDate(b.periodEndT)}`
+}
+
+/** After a cancel: Pro lasts the paid period, and the UPI mandate can go too. */
+export const endsLine = (periodEndT: number) => `Your plan ends on ${formatDate(periodEndT)}; you can also revoke the AutoPay mandate in your UPI app.`
+
+/** The plan's own control: cancel it in one step once payments open, or say when it ends. */
+function PlanControl({ wallet }: { wallet: Billing }) {
+  const [cancelling, setCancelling] = useState(false)
+  if (wallet.cancelAtPeriodEnd && wallet.periodEndT !== null) return <p className={styles.note}>{endsLine(wallet.periodEndT)}</p>
+  if (!wallet.paymentsOpen) {
+    return (
+      <>
+        <Button variant="secondary" disabled title={CLOSED_REASON}>Cancel plan</Button>
+        <p className={styles.note}>Cancelling takes one step, with no questions asked, once payments open. Nothing is charged until then.</p>
+      </>
+    )
+  }
+  async function cancel() {
+    setCancelling(true)
+    try {
+      await cancelPlan()
+    } catch (error) {
+      toast(error instanceof ApiError ? error.message : 'Could not reach the engine.', 'error')
+    } finally {
+      setCancelling(false)
+    }
+  }
+  return (
+    <>
+      <Button variant="secondary" disabled={cancelling} onClick={() => void cancel()}>{cancelling ? 'Cancelling' : 'Cancel plan'}</Button>
+      <p className={styles.note}>One step, no questions asked. Pro stays until the end of the period you paid for.</p>
+    </>
+  )
 }
 
 function History({ first }: { first: Page<CreditItem> }) {
@@ -83,6 +119,7 @@ function History({ first }: { first: Page<CreditItem> }) {
 export function Wallet() {
   const open = useValue(walletOpen)
   const wallet = useValue(billing)
+  const { busy: purchasing, purchase } = usePurchase()
   const close = () => walletOpen.set(false)
   return (
     <Modal open={open} title="Your wallet" side onClose={close}>
@@ -114,19 +151,23 @@ export function Wallet() {
                 <Chip tone="aurora">Best value</Chip>
               </span>
             ) : (
-              <>
-                <Button variant="secondary" disabled title={CLOSED_REASON}>Cancel plan</Button>
-                <p className={styles.note}>Cancelling takes one step, with no questions asked, once payments open. Nothing is charged until then.</p>
-              </>
+              <PlanControl wallet={wallet} />
             )}
+            <RenewalHalted wallet={wallet} />
           </section>
           <section className={styles.section} aria-label="Credit packs">
             <h3 className={styles.label}>Credit packs</h3>
             {wallet.packs.map((pack) => (
               <div key={pack.id} className={styles.pack}>
                 <span>{formatQty(pack.credits)} credits, never expiring</span>
-                <Button variant="secondary" size={28} disabled={!wallet.paymentsOpen} title={wallet.paymentsOpen ? undefined : CLOSED_REASON}>
-                  {wallet.paymentsOpen ? `Add · ${formatRupees(pack.pricePaise)}` : 'Payments open soon'}
+                <Button
+                  variant="secondary"
+                  size={28}
+                  disabled={!wallet.paymentsOpen || purchasing !== undefined}
+                  title={wallet.paymentsOpen ? undefined : CLOSED_REASON}
+                  onClick={() => void purchase({ pack: pack.id })}
+                >
+                  {!wallet.paymentsOpen ? 'Payments open soon' : purchasing === pack.id ? 'Opening payment' : `Add · ${formatRupees(pack.pricePaise)}`}
                 </Button>
               </div>
             ))}

@@ -213,7 +213,7 @@ export function createMockServer(): Server {
         const credits = Number(params.get('credits') ?? NaN)
         // The demo user owns the platform and is on Pro; everyone else starts free.
         const plan = params.get('plan') ?? (user === DEMO_USER ? 'pro' : 'free')
-        platform.signIn(id, { fresh: user === NEW_USER, credits: Number.isInteger(credits) ? credits : undefined, pro: plan === 'pro', sms: params.get('sms') === '1' })
+        platform.signIn(id, { fresh: user === NEW_USER, credits: Number.isInteger(credits) ? credits : undefined, pro: plan === 'pro', sms: params.get('sms') === '1', payments: params.get('payments') === '1', halted: params.get('halted') === '1' })
         const market = params.get('market')
         if (market === 'open' || market === 'closed') cockpit.open(id, market)
         const brainState = params.get('brain') ?? 'ready'

@@ -72,6 +72,8 @@
 
 .action {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: auto;
   padding-top: 12px;
 }
@@ -176,7 +178,7 @@
 
 .packs li {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr auto auto;
   align-items: baseline;
   gap: 12px;
   padding: 10px 0;

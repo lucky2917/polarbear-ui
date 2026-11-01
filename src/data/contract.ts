@@ -786,6 +786,21 @@ export type Billing = {
   trialPending?: boolean
 }
 
+/** `POST /v0/billing/checkout`: a paid plan, or a credit pack. */
+export type CheckoutItem = { plan: Exclude<PlanId, 'free'> } | { pack: string }
+
+/** The checkout's answer: what the Zoho Payments widget needs to take the payment (or set up the plan's mandate). */
+export type Checkout = {
+  checkoutId: string
+  kind: 'payment' | 'mandate'
+  paymentsSessionId: string
+  /** Rupees as a decimal string, `"699.00"`, as the widget takes it. */
+  amount: string
+  currency: string
+  description: string
+  widget: { accountId: string; apiKey: string; domain: string; testMode: boolean }
+}
+
 /** `POST /v0/me/phone`'s 202: how long the code lasts and when a new one may be asked for. */
 export type PhoneCodeSent = { expiresInSeconds: number; resendInSeconds: number }
 /** `POST /v0/me/phone/verify`'s 200: the credits granted and the balance after. */
@@ -824,16 +839,22 @@ export type ChargesQuote = {
 }
 
 /** One question the person asked lately, as PolarBear remembers it (contract section 10). */
-export type MemoryTopic = { t: number; question: string; topic: string }
+export type MemoryQuestion = { t: number; question: string; topic: string }
+
+/** A Trade check as remembered: never the file, only its span and result. Money is paise; `winRate` 0 to 1. */
+export type MemoryTradeCheck = { t: number; broker: string | null; from: string; to: string; roundTrips: number; netPnl: number; winRate: number }
 
 /**
- * Engine `GET /v0/me/memory`: what PolarBear remembers about the person, so they can see it. Only non-identifying
- * facts; `DELETE /v0/me/memory` clears the recent topics.
+ * Engine `GET /v0/me/memory`: what PolarBear remembers about the person, so they can see it, each list newest first.
+ * Only non-identifying facts. `DELETE /v0/me/memory` (204) clears the questions, strategies and trade checks; the
+ * profile and watchlists stay.
  */
 export type Memory = {
   profile: Pick<MeProfile, 'trades' | 'experience' | 'firstWant'>
+  /** Up to 30 symbols from the watchlists. */
   watchlist: string[]
-  strategies: { name: string; plain: string }[]
-  topics: MemoryTopic[]
-  tradeChecks: { t: number; summary: string }[]
+  /** The last 5 rules the person backtested, in plain words. */
+  strategies: { t: number; plain: string }[]
+  questions: MemoryQuestion[]
+  tradeChecks: MemoryTradeCheck[]
 }
