@@ -435,7 +435,8 @@ export type StrategyRule = {
 
 export type StrategyRequest = { rule: StrategyRule }
 
-export type StrategyCheck = { plain: string; rule: StrategyRule }
+/** `spent`: the credits a drafted rule cost, on a draft (contract section 10). */
+export type StrategyCheck = { plain: string; rule: StrategyRule; spent?: number }
 
 /** With no trades only `trades` is sent; any stat that cannot be computed is left out. */
 export type TradeStats = {
@@ -569,6 +570,8 @@ export type AskAnswer = {
   charts: AskChart[]
   /** The latest NSE session in the data. */
   dataThrough: string
+  /** The credits the question cost (contract section 10). */
+  spent?: number
 }
 
 // polarbear-core's trading agent (engine `/v0/agent/days`): its journal of each session it ran, as
@@ -779,7 +782,14 @@ export type Billing = {
   features: string[]
   limits: PlanLimits
   history: Page<CreditItem>
+  /** The signup credits wait for a verified phone (engine with an SMS provider); the balance is 0 meanwhile. */
+  trialPending?: boolean
 }
+
+/** `POST /v0/me/phone`'s 202: how long the code lasts and when a new one may be asked for. */
+export type PhoneCodeSent = { expiresInSeconds: number; resendInSeconds: number }
+/** `POST /v0/me/phone/verify`'s 200: the credits granted and the balance after. */
+export type PhoneVerified = { credits: number; balance: number }
 
 /** A Pro feature asked for on a free plan (contract section 8). */
 export type PlanRequired = ApiErrorBody & { code: 'plan_required'; feature: string }

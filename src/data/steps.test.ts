@@ -166,6 +166,10 @@ describe('posting with a streamed answer', () => {
   test('an engine that does not stream answers as JSON, read as before', async () => {
     respond(['{"answer":"plain"}'], 'application/json')
     expect(await postStreamed('/v0/ask', {}, () => {})).toEqual({ answer: 'plain' })
+    respond(['{"answer":"plain","spent":9}'], 'application/json')
+    let log: Log | undefined
+    await postStreamed('/v0/ask', {}, (l) => (log = l))
+    expect(log?.spent).toBe(9)
     respond(['{"code":"core_busy","message":"busy"}'], 'application/json', 503)
     await expect(postStreamed('/v0/ask', {}, () => {})).rejects.toMatchObject({ status: 503, code: 'core_busy' })
   })

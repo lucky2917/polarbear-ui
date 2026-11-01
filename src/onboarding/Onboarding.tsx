@@ -18,8 +18,6 @@ const ADVANCE_MS = 220
 
 type Phase = { step: number } | { saving: true } | { failed: true } | { claim: true } | { done: true }
 
-/** Free credits that wait for a verified phone: an engine with SMS sends no signup grant until then (contract section 10). */
-const waitingForPhone = (history: { reason: string }[] | undefined) => history !== undefined && !history.some((i) => i.reason === 'signup')
 
 export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
   const [answers, setAnswers] = useState<MeProfile>(NO_ANSWERS)
@@ -30,7 +28,7 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
     setPhase({ saving: true })
     try {
       await saveProfile({ ...final, onboarded: true })
-      setPhase(waitingForPhone(billing.get()?.history.items) ? { claim: true } : { done: true })
+      setPhase(billing.get()?.trialPending ? { claim: true } : { done: true })
     } catch {
       setPhase({ failed: true })
     }
@@ -52,7 +50,7 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
 
   if ('done' in phase || 'failed' in phase || 'saving' in phase) {
     const screen = firstScreen(answers.firstWant)
-    const claimed = !waitingForPhone(wallet?.history.items)
+    const claimed = !wallet?.trialPending
     const signup = claimed ? wallet?.plans.find((p) => p.id === 'free')?.signupCredits : undefined
     const costs = wallet?.costs
     return (

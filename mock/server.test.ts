@@ -715,6 +715,34 @@ describe('mock engine plans and gates (contract section 9)', () => {
     expect(resumed.at(-1)).toMatchObject({ type: 'paused', spent: 3 })
   })
 
+  test('with a phone check on, the trial waits for a verified number and is granted once', async () => {
+    const session = await signIn('?user=new&sms=1')
+    const wallet = async () => (await fetch(`${base}/v0/billing`, { headers: { cookie: session.cookie } })).json()
+    expect(await wallet()).toMatchObject({ trialPending: true, balance: 0 })
+    expect((await postAs(session, '/v0/me/phone/verify', { code: '246810' })).status).toBe(404)
+    const sent = await postAs(session, '/v0/me/phone', { phone: '+91 98765-43210' })
+    expect([sent.status, JSON.parse(sent.text)]).toEqual([202, { expiresInSeconds: 600, resendInSeconds: 60 }])
+    const wrong = await postAs(session, '/v0/me/phone/verify', { code: '111111' })
+    expect([wrong.status, JSON.parse(wrong.text).message]).toEqual([400, 'That code is not right; 4 tries left.'])
+    const right = await postAs(session, '/v0/me/phone/verify', { code: '246810' })
+    expect([right.status, JSON.parse(right.text)]).toEqual([200, { credits: 15, balance: 15 }])
+    expect(await wallet()).toMatchObject({ trialPending: false, balance: 15 })
+    expect((await postAs(session, '/v0/me/phone/verify', { code: '246810' })).status).toBe(409)
+    const without = await postAs(await signIn('?user=new'), '/v0/me/phone', { phone: '9876543210' })
+    expect([without.status, JSON.parse(without.text).code]).toEqual([503, 'unavailable'])
+  })
+
+  test('one question at a time: a second while the first streams is refused with 409, then admitted', async () => {
+    const session = await signIn()
+    const headers = { cookie: session.cookie, 'x-pb-csrf': session.csrf, 'content-type': 'application/json', accept: 'application/x-ndjson' }
+    const first = await fetch(`${base}/v0/ask`, { method: 'POST', headers, body: JSON.stringify({ question: 'How did RELIANCE do?' }) })
+    const second = await postAs(session, '/v0/ask', { question: 'How did RELIANCE do this year?' })
+    expect(second.status).toBe(409)
+    expect(JSON.parse(second.text)).toMatchObject({ code: 'conflict', message: 'a question is already running; it will finish first' })
+    await first.text()
+    expect((await postAs(session, '/v0/ask', { question: 'How did RELIANCE do this year?' })).status).toBe(200)
+  })
+
   test('resuming with no credits is refused calmly and keeps the question saved', async () => {
     const session = await signIn('?plan=free&credits=3')
     const pause = lines((await postAs(session, '/v0/ask', { question: 'How did RELIANCE do?' }, 'application/x-ndjson')).text).at(-1)

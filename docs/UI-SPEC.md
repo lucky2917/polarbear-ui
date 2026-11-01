@@ -5,7 +5,7 @@ Document PB-UI-001, revision M, 2026-11-02. Owner: Gandreddi Ravi Sankar.
 Revision M streams the Research Desk, the strategy draft and backtest and Trade check into the live log (8a),
 turns the models view into the Track record (7.10), opens a wallet from the balance (8c), claims the free credits
 with a phone check (7.17), shows what PolarBear remembers (7.19), removes model ids from every member screen, and
-explains each AI chip from its figures (D-78 to D-89).
+explains each AI chip from its figures (D-78 to D-90).
 
 Revision L rebuilds the Terminal as the cockpit (7.2a): a market pulse, AI chips and smart lists in the
 watchlist, chart overlays from the engine and core, a ticket that shows the round trip's charges and the
@@ -293,18 +293,17 @@ TopBar, left to right:
    account made at sign-in, such as a new guest's, so the stream starts carrying it; when none of the
    accounts is chosen, it chooses the first and remembers it in this browser (D-77).
 3. `PAPER` badge: amber 1 px border, amber text, 11 px uppercase.
-4. Index strip: NIFTY 50, NIFTY BANK, SENSEX, INDIA VIX. Each: name (label), value
-   (mono), percent change (signed, colored). Clicking opens that index's symbol page.
+4. The indices and the market session are not in the TopBar: they live in the market pulse, a row
+   under it on every page (7.2a, D-90).
 5. Spacer.
 6. Search field, 280 px, placeholder "Search symbols  /". Opens the command palette.
 6a. Credits: the wallet balance from `GET /v0/billing` (`15 credits`, mono number), refreshed after
     every action that spends credits; the missing-value glyph while it loads or fails (D-49), and no
     meter at all when the engine has no credits (`GET /v0/billing` answers 404).
 6b. Help (lucide `CircleHelp`): a menu with Keyboard shortcuts and Show the tour again (7.18).
-7. Market session pill: `Pre-open` (amber dot), `Open` (green dot), `Closed`
-   (dim dot), `Holiday` (dim dot). Value from the engine, never from the browser clock.
-8. Feed pill: dot plus round-trip latency to the engine, for example `Live 12 ms`.
-   States per section 9.
+7. (The market session moved to the pulse's session clock, D-90.)
+8. Feed pill, the TopBar's one status: dot plus round-trip latency to the engine, for example
+   `Live 12 ms`, or `Feed idle` while the market is closed. States per section 9.
 9. IST clock, `HH:mm:ss`, mono.
 10. User menu: initials avatar; menu has Theme (Dark, Light, System), Density
     (Comfortable, Compact), Keyboard shortcuts, Sign out.
@@ -330,8 +329,8 @@ bottom dock.
 
 TopBar becomes 48 px with wordmark, account switcher (name only), PAPER badge, feed
 dot, a search icon and the user menu (without it a phone could not change theme or
-sign out). The index strip becomes a horizontally scrolling row under it
-(32 px). The nav rail becomes a bottom tab bar (56 px) with five pages, Cockpit, Predictions, Research, Trades and Agent,
+sign out). The market pulse becomes a horizontally scrolling row under it
+(40 px). The nav rail becomes a bottom tab bar (56 px) with five pages, Cockpit, Predictions, Research, Trades and Agent,
 labelled at 11 px, and `More`, a sheet with the other pages (D-75); Agent's label is the lock and `Soon`.
 The footer line sits above the tab bar and wraps to two lines on a phone (D-35).
 Terminal shows the watchlist full width; tapping a row opens
@@ -366,7 +365,8 @@ creates the user and their first paper account. In development and tests only, t
 mock adds a `Continue as demo user` button that signs in without Google, `Continue as a new user`,
 who has not been through onboarding (7.17), and `Look around as a guest` (`/v0/auth/dev?guest=1`), which signs
 in a new guest user each time when the engine runs with `PB_DEV_GUESTS=1`. `error=session_ended` shows "Your
-session ended. Sign in again.".
+session ended. Sign in again.", and `error=too_many_signups` (the engine's limit on new free accounts a day from one
+network) shows "Too many new accounts from this network today. Try again tomorrow."
 
 ### 7.2 Terminal (`/`)
 
@@ -499,7 +499,8 @@ and depth, dock) and adds, top to bottom:
   /v0/candles/:index?interval=5m`, extended by the `indices` topic), the breadth bar of advances against
   declines from `GET /v0/markets` (refreshed every 30 s while open), the session clock from the `session`
   topic (`Pre-open · opens in 4m 10s`, `Open · 2h 14m left`, `Closed · opens Mon 09:15`, `Holiday · opens Tue 09:15`).
-  On the Terminal the TopBar's index strip and session pill give way to it; the feed state stays in the TopBar.
+  It sits under the TopBar on every signed-in page, not only the Terminal, and replaces the TopBar's old index
+  strip and session pill (D-90); the feed state stays in the TopBar.
 - *Watchlist*: rows add a 56 x 20 px sparkline of today's 5-minute closes (fetched once per symbol in
   view, extended by its quotes) and quiet AI chips: `Leader 3` or `Laggard 7` from today's Morning Edge
   (never Buy or Sell), and `Move risk` in amber when today's alerts carry a big-move warning for the
@@ -1091,10 +1092,12 @@ arrow keys move, Enter or a click chooses and moves on):
 3. "What do you want to see first?": Trade check, Strategy Builder, Research Desk, Predictions.
 
 Each step shows `Step 1 of 3`, `Back` from step 2, and `Skip`, which leaves that answer empty and moves on.
-After step 3 the answers go to `PUT /v0/me/profile` with `onboarded: true`. When the billing history holds no signup
-grant yet (an engine with an SMS provider, contract section 10), a step "Claim your 15 free credits" asks for a mobile
-number (`POST /v0/me/phone`) and the 6-digit code (`POST /v0/me/phone/verify`), with `Skip for now`; a 503
-`sms_unavailable` steps aside (D-82). Then the last screen says
+After step 3 the answers go to `PUT /v0/me/profile` with `onboarded: true`. While `GET /v0/billing` says
+`trialPending` (an engine with an SMS provider, contract section 10; the balance is 0 meanwhile), a step "Verify your
+phone to get 15 free credits" asks for a mobile number as typed (`POST /v0/me/phone`; +91, 91, 0, spaces and dashes
+are fine) and the 6-digit code (`POST /v0/me/phone/verify`), with `Send a new code` once the 202's `resendInSeconds`
+have passed and `Skip for now`. The engine's 400, 404, 409 and 429 messages show as they are; a 503 steps aside
+(D-82). Then the last screen says
 "15 free credits are yours." (the free plan's `signupCredits` from `GET /v0/billing`, or "Your free credits
 are in your wallet." when it cannot be read), with what each action costs and one button that opens the
 chosen first screen (`Open Trade check`; D-44). A save the engine refuses shows "Could not save your answers."
@@ -1179,7 +1182,7 @@ false), the free credits' phone claim while it waits (7.17), and every change to
 | State | Condition | Feed pill | Prices |
 |---|---|---|---|
 | Live | Socket open and a message within 3 s while the market is open | Green dot, `Live 12 ms` | Normal |
-| Quiet | Socket open, market closed | Dim dot, `Connected` (the session pill says the market is closed, D-87) | Normal; last close values |
+| Quiet | Socket open, market closed | Dim dot, `Feed idle` (the pulse's session clock says the market is closed, D-87) | Normal; last close values |
 | Stale | Socket open, and a symbol has no tick for 10 s while open or arrives with `delayed: true` | Amber dot, `Stale` when over 20% of subscribed symbols are stale | That symbol's LTP in `--text-dim` with a small `stale` tag |
 | Reconnecting | Socket closed, retrying | Pulsing amber dot, `Reconnecting` | All prices `--text-dim` |
 | Down | 5 failed retries | Red dot, `Engine unreachable` and a `Retry` button | All prices `--text-dim`; trading controls disabled |
@@ -1587,14 +1590,15 @@ its full design now.
 | D-79 | Each page keeps its live log after the answer, folded to one line that opens again | Glass box: anyone can see how an answer was worked out, after it arrives as well as while it runs |
 | D-80 | Every spending button shows what this caller pays now: a range for questions and drafts, a number for backtests, "your first check is free" on Trade check | The price before the click (design 13); the engine's costs already reflect the plan |
 | D-81 | `Cancel plan` is disabled with its reason until payments open | There is no cancel route yet and nothing is charged; the one-step promise is stated, not faked |
-| D-82 | The phone claim shows only when the billing history has no signup grant, steps aside on 503 `sms_unavailable`, and is in the wallet too | The engine grants at signup without an SMS provider; a skipped claim must stay one tap away |
+| D-82 | The phone claim shows only while the wallet says `trialPending`, steps aside on any 503, and is in the wallet too | The engine grants at signup without an SMS provider; a skipped claim must stay one tap away |
 | D-83 | Your PolarBear shows the memory read-only, with `Clear topics` the only change | The contract offers only that delete; seeing it all is the point |
 | D-84 | No model id shows in member screens: the Morning Edge header, the analysis and the agent's day lose theirs | Design section 11; the ids are internal version names |
 | D-85 | The chart and the sparklines share each symbol's candle history for a minute | A symbol whose row drew its sparkline opens its chart at once instead of behind skeleton bars |
 | D-86 | Each leader and laggard chip explains itself from the Morning Edge's figures: its place, its chance and its share of the money, on hover and on the selected symbol's chart | Glass box (owner, 2026-11-02): every AI mark says how it was worked out |
-| D-87 | A quiet feed reads `Connected`, not `Closed` | The session pill beside it already says `Closed`; two pills saying it read as a mistake |
+| D-87 | A quiet feed reads `Feed idle`, not `Closed` | The session clock already says `Closed`; two unlabelled `Closed` chips side by side read as a mistake (review of main, 2026-11-02) |
 | D-88 | A refusal that opens a plan sheet leaves no failed log or red reason behind it, and a resume refused for credits stays paused | 8b: a short balance is a calm sheet, never an error; the saved question must still be one tap from going on |
 | D-89 | A watchlist row's chips sit on its second line before the company name, which shortens first | Beside a long symbol the chip was cut to `Leader` without its place |
+| D-90 | The market pulse sits under the TopBar on every signed-in page; the TopBar loses its index strip and session pill, and phones their 32 px index row | One index strip on every page: the old strip was truncated beside the search (`S` for SENSEX) and duplicated the session (review of main, 2026-11-02); this replaces D-58's Terminal-only pulse |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

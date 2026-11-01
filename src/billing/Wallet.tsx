@@ -97,7 +97,7 @@ export function Wallet() {
               <p className={styles.note}>+{formatQty(wallet.monthlyGrant)} more on {formatSession(wallet.nextGrantAt)}.</p>
             )}
           </section>
-          {!wallet.history.items.some((i) => i.reason === 'signup') && wallet.history.next === null && (
+          {wallet.trialPending && (
             <section className={styles.section} aria-label="Free credits">
               <ClaimCredits credits={wallet.plans.find((p) => p.id === 'free')?.signupCredits ?? undefined} onDone={() => undefined} skippable={false} />
             </section>

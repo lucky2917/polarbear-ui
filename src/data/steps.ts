@@ -141,7 +141,11 @@ async function readStream<T>(path: string, body: unknown, onLog: (log: Log) => v
   })
   if (!(res.headers.get('Content-Type') ?? '').includes('application/x-ndjson')) {
     try {
-      return await readJson<T>(res)
+      const body = await readJson<T>(res)
+      // Not streamed, the answer carries what it cost, so the log can still say it.
+      const spent = (body as { spent?: unknown } | null)?.spent
+      if (typeof spent === 'number') onLog({ ...(from ?? emptyLog(Date.now())), spent })
+      return body
     } catch (error) {
       // Not streamed, a question that ran out of credits answers 402 `answer_paused` with what a paused line carries.
       const body = error instanceof ApiError && error.code === 'answer_paused' ? error.body : undefined

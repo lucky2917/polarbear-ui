@@ -135,7 +135,7 @@ type Account = {
   pro: boolean
   checkedTrades: boolean
   /** Contract section 10: with an SMS provider the signup credits wait for a verified phone. */
-  phone?: { number?: string; verified: boolean }
+  phone?: { number?: string; verified: boolean; tries?: number }
   topics: MemoryTopic[]
 }
 
@@ -162,7 +162,7 @@ export function createPlatform() {
     const history: CreditItem[] = waiting ? [] : [{ t: Date.now(), delta: credits, reason: 'signup', detail: 'Signup credits' }]
     if (pro) history.unshift({ t: Date.now(), delta: MONTHLY_PRO, reason: 'subscription', detail: 'Pro, this month' })
     const topics = fresh ? [] : FAKE_TOPICS.map((t, i) => ({ ...t, t: Date.now() - (i + 1) * 3_600_000 }))
-    accounts.set(sessionId, { profile: fresh ? FRESH : ONBOARDED, history, pro, checkedTrades: false, phone: sms ? { verified: false } : undefined, topics })
+    accounts.set(sessionId, { profile: fresh ? FRESH : ONBOARDED, history, pro, checkedTrades: false, phone: sms ? { verified: !waiting } : undefined, topics })
   }
 
   /** A fixed-price action's cost now: the first Trade check ever is free. Questions and drafts are paid by effort. */
@@ -238,6 +238,7 @@ export function createPlatform() {
       packs: PACKS,
       paymentsOpen: false,
       history: { items, next },
+      trialPending: account.phone !== undefined && !account.phone.verified,
     }
   }
 
@@ -263,20 +264,27 @@ export function createPlatform() {
       }
       case 'POST /v0/me/phone': {
         if (!account) return undefined
-        if (!account.phone) return fail(503, 'sms_unavailable', 'Phone checks are not switched on here; your free credits came with your account.')
-        const number = String((body as { phone?: unknown } | undefined)?.phone ?? '').replace(/\s/g, '')
+        if (!account.phone) return fail(503, 'unavailable', 'Phone checks are not set up.')
+        if (account.phone.verified) return fail(409, 'conflict', 'Your free credits are already yours.')
+        // As the engine does: the number as typed, with +91, 91, 0, spaces or dashes.
+        const number = String((body as { phone?: unknown } | undefined)?.phone ?? '').replace(/[\s-]/g, '').replace(/^(\+91|91|0)(?=\d{10}$)/, '')
         if (!PHONE.test(number)) return fail(400, 'bad_request', 'Enter a 10-digit Indian mobile number.')
-        if (number.endsWith(CLAIMED)) return fail(409, 'phone_used', 'This number has already claimed its free credits.')
-        account.phone = { number, verified: false }
-        return { status: 202, body: {} }
+        if (number === CLAIMED) return fail(409, 'conflict', 'This number has already had its free trial.')
+        account.phone = { number, verified: false, tries: 5 }
+        return { status: 202, body: { expiresInSeconds: 600, resendInSeconds: 60 } }
       }
       case 'POST /v0/me/phone/verify': {
         if (!account) return undefined
-        if (!account.phone?.number) return fail(400, 'bad_request', 'Ask for a code first.')
-        if ((body as { code?: unknown } | undefined)?.code !== MOCK_CODE) return fail(400, 'bad_code', 'That code does not match. Check the SMS and try again.')
-        if (!account.phone.verified) account.history.unshift({ t: Date.now(), delta: SIGNUP_CREDITS, reason: 'signup', detail: 'Signup credits' })
+        if (!account.phone?.number) return fail(404, 'not_found', 'No code is waiting; ask for a new one.')
+        if (account.phone.verified) return fail(409, 'conflict', 'Your free credits are already yours.')
+        if ((body as { code?: unknown } | undefined)?.code !== MOCK_CODE) {
+          account.phone.tries = (account.phone.tries ?? 5) - 1
+          if (account.phone.tries <= 0) return fail(429, 'too_many_requests', 'Too many tries; ask for a new code in a minute.')
+          return fail(400, 'bad_request', `That code is not right; ${account.phone.tries} tries left.`)
+        }
+        account.history.unshift({ t: Date.now(), delta: SIGNUP_CREDITS, reason: 'signup', detail: 'Signup credits' })
         account.phone.verified = true
-        return { status: 200, body: { granted: SIGNUP_CREDITS } }
+        return { status: 200, body: { credits: SIGNUP_CREDITS, balance: balanceOf(account) } }
       }
       case 'GET /v0/me/memory': {
         if (!account) return undefined
