@@ -35,6 +35,16 @@ export function ViewSwitch() {
   )
 }
 
+/** Today's tree in the cockpit's dock, smaller and without the story line (UI-SPEC 7.2a). */
+export function CompactMind() {
+  const [today] = useState(() => istToday(Date.now()))
+  return (
+    <Suspense fallback={<Skeleton rows={4} />}>
+      <AgentMind session={today} compact />
+    </Suspense>
+  )
+}
+
 /** The selected session's tree, or today's followed live. */
 export function MindView() {
   const [params] = useSearchParams()

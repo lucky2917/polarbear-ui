@@ -1,15 +1,16 @@
-// UI-SPEC 7.2 bottom dock: Positions, Orders, Holdings and News, resizable from its top edge,
-// height remembered in this browser.
+// UI-SPEC 7.2 bottom dock: Positions, Orders, Holdings, Trades, Alerts, News and, for whoever may watch the agents,
+// their thinking live; resizable from its top edge, height remembered in this browser.
 
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router'
+import { CompactMind } from '../agent/mind/MindView.tsx'
 import { Chip } from '../components/Chip.tsx'
 import table from '../components/Table.module.css'
 import { Tabs } from '../components/Tabs.tsx'
 import { useSelectedAccount } from '../data/accounts.ts'
 import type { Alert, LimitUsage } from '../data/contract.ts'
 import { holdings, istDayStart, news, orders, positionKey, positions, useDerived, useNow, useValue } from '../data/live.ts'
-import { fetchPortfolio, fetchTrades } from '../data/trading.ts'
+import { fetchAgents, fetchPortfolio, fetchTrades } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { formatMoney, formatMoneyChange, formatStamp, formatTime, MISSING } from '../format.ts'
 import { HoldingsTable } from '../trading/HoldingsTable.tsx'
@@ -19,7 +20,7 @@ import { PositionsTable } from '../trading/PositionsTable.tsx'
 import { TradesTable } from '../trading/TradesTable.tsx'
 import styles from './Dock.module.css'
 
-export type DockTab = 'positions' | 'orders' | 'holdings' | 'trades' | 'alerts' | 'news'
+export type DockTab = 'positions' | 'orders' | 'holdings' | 'trades' | 'alerts' | 'news' | 'agents'
 
 const LIMITS_MS = 15_000
 const LIMIT_WORDS: Record<LimitUsage['state'], string> = { ok: 'OK', near: 'Near', blocked: 'Blocked' }
@@ -111,6 +112,9 @@ export function Dock({ accountId, tab, onTab, watched, alerts, delayedMinutes }:
   const held = useDerived(holdings, (list) => list.filter((h) => h.accountId === accountId).length)
   const items = useValue(news)
   const today = istDayStart(now)
+  // The agents' thinking is the owner's, or everyone's once the engine makes the agents public (7.13).
+  const agentList = useRequest('dock-agents', fetchAgents)
+  const watchAgents = agentList.data !== undefined && (agentList.data.editable || agentList.data.public)
   // Today's fills, read again whenever an order fills, for the Trades tab and each position's charges (D-63).
   const filled = useDerived(orders, (list) => list.filter((o) => o.accountId === accountId).reduce((n, o) => n + o.filledQty, 0))
   const fills = useRequest(accountId && `dock-trades|${accountId}|${filled}|${today}`, () => fetchTrades({ account: accountId!, from: today }))
@@ -168,9 +172,11 @@ export function Dock({ accountId, tab, onTab, watched, alerts, delayedMinutes }:
             { value: 'trades', label: 'Trades', count: fills.data?.items.length },
             { value: 'alerts', label: 'Alerts', count: alerts.length },
             { value: 'news', label: 'News' },
+            ...(watchAgents ? [{ value: 'agents' as const, label: 'Agents' }] : []),
           ]}
         />
         {tab === 'orders' && <Link to="/orders" className={styles.link}>All orders</Link>}
+        {tab === 'agents' && <Link to="/agent?view=mind" className={styles.link}>Open the full view</Link>}
         {tab === 'news' && (
           <label className={styles.toggle}>
             <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />
@@ -186,6 +192,7 @@ export function Dock({ accountId, tab, onTab, watched, alerts, delayedMinutes }:
         {tab === 'trades' && (fills.data ? (fills.data.items.length > 0 ? <TradesTable trades={fills.data.items} today={today} /> : <p className={table.empty}>No fills today.</p>) : fills.failed ? <p className={table.empty}>Today's fills could not be loaded.</p> : null)}
         {tab === 'alerts' && <AlertsList items={alerts} delayedMinutes={delayedMinutes} today={today} />}
         {tab === 'news' && <NewsList items={shownNews} empty="No announcements yet." />}
+        {tab === 'agents' && watchAgents && <CompactMind />}
       </div>
     </section>
   )

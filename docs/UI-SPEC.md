@@ -5,7 +5,7 @@ Document PB-UI-001, revision M, 2026-11-02. Owner: Gandreddi Ravi Sankar.
 Revision M streams the Research Desk, the strategy draft and backtest and Trade check into the live log (8a),
 turns the models view into the Track record (7.10), opens a wallet from the balance (8c), claims the free credits
 with a phone check (7.17), shows what PolarBear remembers (7.19), removes model ids from every member screen, and
-explains each AI chip from its figures (D-80 to D-92).
+explains each AI chip from its figures (D-80 to D-93).
 
 Revision L rebuilds the Terminal as the cockpit (7.2a): a market pulse, AI chips and smart lists in the
 watchlist, chart overlays from the engine and core, a ticket that shows the round trip's charges and the
@@ -523,7 +523,9 @@ and depth, dock) and adds, top to bottom:
   and filing alerts from `GET /v0/alerts` and the `alerts` topic), and a day summary at the right of its
   bar: day P&L (signed), charges today, and a loss-budget meter, the engine's `daily_loss` usage from
   `GET /v0/portfolio` (OK, Near, Blocked). Positions add `Charges` (today's fills on that position) and
-  `Net` (live P&L less those charges).
+  `Net` (live P&L less those charges). For whoever may watch the agents (`GET /v0/agent/agents` says
+  `editable` or `public`, 7.13) a last tab, `Agents`, holds today's Agent Mind in its compact frame (the Mind view, 7.13),
+  with `Open the full view` linking to `/agent?view=mind` (D-93).
 - *Ask PolarBear*: a drawer from the right (440 px; a full-height sheet on a phone) holding the Research
   Desk for the selected symbol: the research engine's status line (7.12a), three suggested questions for
   the symbol, the question box, a `Deep thinking` switch with a `Pro` badge (locked on a free plan, where it
@@ -1644,6 +1646,7 @@ its full design now.
 | D-90 | A refusal that opens a plan sheet leaves no failed log or red reason behind it, and a resume refused for credits stays paused | 8b: a short balance is a calm sheet, never an error; the saved question must still be one tap from going on |
 | D-91 | A watchlist row's chips sit on its second line before the company name, which shortens first | Beside a long symbol the chip was cut to `Leader` without its place |
 | D-92 | The market pulse sits under the TopBar on every signed-in page; the TopBar loses its index strip and session pill, and phones their 32 px index row | One index strip on every page: the old strip was truncated beside the search (`S` for SENSEX) and duplicated the session (review of main, 2026-11-02); this replaces D-58's Terminal-only pulse |
+| D-93 | The cockpit's dock gains an `Agents` tab with today's compact Agent Mind, shown only to whoever may watch the agents | Glass box (owner, 2026-11-02): the agents' live thinking beside the market, without leaving the cockpit; others would only see a refusal |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
