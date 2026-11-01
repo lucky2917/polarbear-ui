@@ -3,6 +3,7 @@ import { disclaimer, watchConsole } from './helpers.ts'
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const question = (page: Page) => page.getByRole('heading', { level: 1 })
+const tour = (page: Page) => page.getByRole('dialog', { name: 'Tour' })
 
 async function newPerson(page: Page) {
   await page.goto('/signin')
@@ -40,6 +41,7 @@ test('E-28 a new person answers onboarding, gets their credits, accepts the boar
   await disclaimer(page).getByRole('button', { name: 'I accept' }).click()
   await expect(page).toHaveURL('/trades')
   await expect(page.getByRole('heading', { name: 'Trade check' })).toBeVisible()
+  await expect(page.getByRole('status', { name: 'Credits: 50' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -72,3 +74,29 @@ test('E-28 someone already onboarded never sees it, and an unreadable profile le
   await expect(disclaimer(page)).toBeVisible()
 })
 
+test('E-29 the tour follows onboarding once, Esc ends it, and Help replays it', async ({ page }) => {
+  await newPerson(page)
+  await answer(page)
+  await page.getByRole('button', { name: 'Open Trade check' }).click()
+  await disclaimer(page).getByRole('button', { name: 'I accept' }).click()
+
+  // The Help stop is left out on a phone, where Help is hidden.
+  const stops = (page.viewportSize()?.width ?? 1440) < 768 ? 2 : 3
+  await expect(tour(page)).toContainText(`1 of ${stops}`)
+  await expect(tour(page).getByRole('heading')).toHaveText('Search anything')
+  await tour(page).getByRole('button', { name: 'Next' }).click()
+  await expect(tour(page).getByRole('heading')).toHaveText('Your credits')
+  await page.keyboard.press('Escape')
+  await expect(tour(page)).toHaveCount(0)
+
+  await page.reload()
+  await expect(nav(page)).toBeVisible()
+  await expect(tour(page)).toHaveCount(0)
+  if (stops === 3) {
+    await page.getByRole('button', { name: 'Help' }).click()
+    await page.getByRole('button', { name: 'Show the tour again' }).click()
+    await expect(tour(page).getByRole('heading')).toHaveText('Search anything')
+    await tour(page).getByRole('button', { name: 'Skip tour' }).click()
+    await expect(tour(page)).toHaveCount(0)
+  }
+})

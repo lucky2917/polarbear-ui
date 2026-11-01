@@ -57,6 +57,54 @@
   font-family: var(--font-mono);
 }
 
+.credits {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.coins {
+  color: var(--aurora-a);
+}
+
+.balance {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color var(--dur-state) var(--ease-out), color var(--dur-state) var(--ease-out);
+}
+
+.icon:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.helpMenu {
+  inset: 48px 44px auto auto;
+  width: 220px;
+}
+
+.menuItem {
+  justify-content: flex-start;
+  width: 100%;
+}
+
 .feedCompact {
   display: none;
 }
@@ -77,6 +125,10 @@
 @media (max-width: 1023px) {
   .bar {
     gap: 12px;
+  }
+
+  .creditsWord {
+    display: none;
   }
 
   .searchText,
@@ -110,8 +162,13 @@
   }
 
   .session,
-  .feed {
+  .feed,
+  .help {
     display: none;
+  }
+
+  .credits {
+    padding: 0 8px;
   }
 
   .feedCompact {

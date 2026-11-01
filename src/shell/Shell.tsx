@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Outlet, redirect, useLoaderData, useNavigate, useRevalidator, type LoaderFunctionArgs } from 'react-router'
+import { Outlet, redirect, useLoaderData, useLocation, useNavigate, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Toasts } from '../components/Toast.tsx'
 import { ApiError, request } from '../data/api.ts'
@@ -16,6 +16,7 @@ import { NavRail } from './NavRail.tsx'
 import { ShortcutHelp, useGlobalShortcuts } from './shortcuts.tsx'
 import { StatusBar } from './StatusBar.tsx'
 import { TopBar } from './TopBar.tsx'
+import { startTour, Tour } from './Tour.tsx'
 import styles from './Shell.module.css'
 
 const Landing = lazy(() => import('../landing/Landing.tsx'))
@@ -75,7 +76,7 @@ function Onboarded({ me }: { me: Me }) {
       />
     )
   }
-  return <Board me={me} />
+  return <Board me={me} tour={finished} />
 }
 
 /**
@@ -83,7 +84,7 @@ function Onboarded({ me }: { me: Me }) {
  * shortcut runs behind the board. It is asked for again when the IST day turns, so a tab left open overnight
  * shows the board before it is used the next day.
  */
-function Board({ me }: { me: Me }) {
+function Board({ me, tour }: { me: Me; tour: boolean }) {
   const today = useIstDay()
   const disclaimer = useRequest(`disclaimer|${today}`, fetchDisclaimer)
   const [acceptedOn, setAcceptedOn] = useState<number>()
@@ -97,7 +98,7 @@ function Board({ me }: { me: Me }) {
     )
   }
   if (!disclaimer.data) return null
-  if (disclaimer.data.acceptedToday || acceptedOn === today) return <SignedIn me={me} footer={disclaimer.data.footer} />
+  if (disclaimer.data.acceptedToday || acceptedOn === today) return <SignedIn me={me} footer={disclaimer.data.footer} tour={tour} />
   return (
     <DisclaimerBoard
       disclaimer={disclaimer.data}
@@ -114,9 +115,13 @@ function Board({ me }: { me: Me }) {
   )
 }
 
-function SignedIn({ me, footer }: { me: Me; footer: string }) {
+function SignedIn({ me, footer, tour }: { me: Me; footer: string; tour: boolean }) {
+  const { pathname } = useLocation()
   useTopics(GLOBAL_TOPICS)
   useGlobalShortcuts()
+  useEffect(() => {
+    if (tour) startTour({ once: true })
+  }, [tour])
   return (
     <div className={styles.shell}>
       <TopBar name={me.name} />
@@ -125,12 +130,15 @@ function SignedIn({ me, footer }: { me: Me; footer: string }) {
       </div>
       <NavRail />
       <main className={styles.page}>
-        <Outlet />
+        <div key={pathname} className={styles.route}>
+          <Outlet />
+        </div>
       </main>
       <p className={styles.footer}>{footer}</p>
       <StatusBar version={me.engineVersion} />
       <CommandPalette />
       <ShortcutHelp />
+      <Tour />
       <Toasts />
     </div>
   )
