@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import type { ApiErrorBody, Me } from '../src/data/contract.ts'
+import type { ApiErrorBody, Disclaimer, DisclaimerAccept, DisclaimerAccepted, Me } from '../src/data/contract.ts'
 import { agentRoute } from './agent.ts'
 import { isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
 import { researchRoute } from './research.ts'
@@ -10,6 +11,10 @@ import { tradesRoute } from './trades.ts'
 
 const PORT = 7400
 const DEMO_USER: Me = { id: 'demo', email: 'demo@polarbear.local', name: 'Demo User', engineVersion: 'mock' }
+// Signs in with `/v0/auth/dev?user=guest`, so tests and screens can see the platform as someone who does not own it.
+const GUEST_USER: Me = { id: 'guest', email: 'guest@polarbear.local', name: 'Guest User', engineVersion: 'mock' }
+// The wording in the engine's config/disclaimer.toml.
+const DISCLAIMER: Omit<Disclaimer, 'acceptedToday'> = JSON.parse(readFileSync(new URL('./fixtures/disclaimer.json', import.meta.url), 'utf8'))
 const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/alerts', 'GET /v0/track-record'])
 
 function readCookies(req: IncomingMessage): Map<string, string> {
@@ -51,6 +56,8 @@ function redirect(res: ServerResponse, location: string): void {
 
 export function createMockServer(): Server {
   const sessions = new Map<string, Me>()
+  // Kept per sign-in rather than per user and day, so each test's fresh sign-in sees the board and parallel tests never share one.
+  const accepted = new Set<string>()
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://mock')
@@ -59,7 +66,7 @@ export function createMockServer(): Server {
     const sessionId = cookies.get('pb_session') ?? ''
 
     const body = await readBody(req)
-    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body) ?? tradesRoute(route, body)
+    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, sessions.get(sessionId) === DEMO_USER) ?? tradesRoute(route, body)
     if (routed) {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
       return send(res, routed.status, routed.body)
@@ -84,7 +91,7 @@ export function createMockServer(): Server {
 
       case 'GET /v0/auth/dev': {
         const id = randomBytes(32).toString('hex')
-        sessions.set(id, DEMO_USER)
+        sessions.set(id, url.searchParams.get('user') === 'guest' ? GUEST_USER : DEMO_USER)
         res.setHeader('Set-Cookie', [
           `pb_session=${id}; Path=/; HttpOnly; SameSite=Lax`,
           `pb_csrf=${randomBytes(32).toString('hex')}; Path=/; SameSite=Lax`,
@@ -97,10 +104,21 @@ export function createMockServer(): Server {
         return user ? send(res, 200, user) : fail(res, 401, 'unauthenticated', 'Sign in required.')
       }
 
+      case 'GET /v0/disclaimer':
+        if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
+        return send(res, 200, { ...DISCLAIMER, acceptedToday: accepted.has(sessionId) } satisfies Disclaimer)
+
+      case 'POST /v0/disclaimer/accept':
+        if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
+        if ((body as Partial<DisclaimerAccept> | undefined)?.version !== DISCLAIMER.version) return fail(res, 409, 'conflict', 'the disclaimer changed; read it again')
+        accepted.add(sessionId)
+        return send(res, 200, { acceptedToday: true } satisfies DisclaimerAccepted)
+
       case 'DELETE /v0/auth/session': {
         const csrf = cookies.get('pb_csrf')
         if (!csrf || req.headers['x-pb-csrf'] !== csrf) return fail(res, 403, 'csrf', 'Missing or wrong CSRF header.')
         sessions.delete(sessionId)
+        accepted.delete(sessionId)
         res.setHeader('Set-Cookie', ['pb_session=; Path=/; Max-Age=0', 'pb_csrf=; Path=/; Max-Age=0'])
         return send(res, 204)
       }

@@ -5,6 +5,13 @@ export type ApiErrorBody = { code: string; message: string }
 
 export type Me = { id: string; email: string; name: string; engineVersion: string }
 
+/** The day's disclaimer board (engine `GET /v0/disclaimer`); the wording is the engine's config, and a new version needs a new acceptance. */
+export type Disclaimer = { version: string; title: string; points: string[]; accept: string; footer: string; acceptedToday: boolean }
+
+export type DisclaimerAccept = { version: string }
+
+export type DisclaimerAccepted = { acceptedToday: true }
+
 // Our models' outputs (UI-SPEC 10.7; engine schema EdgeDay, AlertPage, TrackRecord and
 // Analysis). `mock` is set only by the mock engine.
 
