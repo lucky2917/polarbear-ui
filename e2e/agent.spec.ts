@@ -180,18 +180,31 @@ test("E-23 removing an agent sends the list without it, and the engine's refusal
   await expect(page, 'the removed agent was open, so the main agent opens').toHaveURL('/agent')
 })
 
-test('E-23 a user who may not change the list sees the cards read-only and who sets the budgets', async ({ page }) => {
-  await page.route(AGENTS_ROUTE, async (route) => {
-    if (route.request().method() === 'PUT') return route.fulfill({ status: 403, json: { code: 'forbidden', message: 'Only the owner can change the agents.' } })
-    const list = await (await route.fetch()).json()
-    await route.fulfill({ json: { ...list, editable: false } })
-  })
+test('E-26 someone who does not own the agent sees a calm coming soon panel and nothing of its trading', async ({ page }) => {
+  const errors = watchConsole(page)
+  const journal: string[] = []
+  page.on('request', (r) => r.url().includes('/v0/agent/days') && journal.push(r.url()))
+  await signIn(page, { guest: true })
+  await page.getByRole('link', { name: 'Agent, coming soon' }).click()
+  await expect(page).toHaveURL('/agent')
+  await expect(page.getByRole('heading', { name: 'AI trading agent', level: 1 })).toBeVisible()
+  await expect(page.locator('main')).toHaveText('AI trading agentThe agent is being tested on paper money and opens once it has a verified track record.')
+  await expect(page.getByRole('region', { name: 'Agents' })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Sessions' })).toHaveCount(0)
+  await visit(page, '/agent?agent=inr-25000&session=2026-10-30')
+  await expect(page.getByRole('heading', { name: 'AI trading agent' })).toBeVisible()
+  expect(journal, 'no journal is asked for').toEqual([])
+  expect(errors).toEqual([])
+})
+
+test('E-26 the owner sees the full agent page and no coming soon panel, and the nav says soon to everyone', async ({ page }) => {
   await visit(page, '/agent')
-  const agents = page.getByRole('region', { name: 'Agents' })
-  await expect(agents).toContainText('Budgets are set by PolarBear; every agent trades the same Morning Edge picks on its own paper account.')
+  await expect(page.getByRole('heading', { name: 'Agent', exact: true, level: 1 })).toBeVisible()
   await expect(cards(page)).toHaveCount(8)
-  await expect(agents.getByRole('button')).toHaveCount(0)
-  await expect(budget(page)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'AI trading agent' })).toHaveCount(0)
+  const nav = page.getByRole('link', { name: 'Agent, coming soon' })
+  await expect(nav).toHaveAttribute('aria-current', 'page')
+  await expect(nav).toHaveText(/soon/i)
 })
 
 test('E-23 an owner refused by the engine anyway sees its message', async ({ page }) => {
@@ -210,10 +223,12 @@ test('E-23 twelve agents is the most, and a list that fails to load offers Retry
   const twelve = Array.from({ length: 12 }, (_, i) => ({ id: `inr-${(i + 1) * 10_000}`, name: `Agent ${i + 1}`, capital: (i + 1) * 1_000_000 }))
   await page.route(AGENTS_ROUTE, (route) => route.fulfill({ status: 500, json: { code: 'internal', message: 'x' } }))
   await visit(page, '/agent')
-  await expect(page.getByRole('region', { name: 'Agents' }).getByRole('alert')).toContainText('Could not load the agents.')
+  await expect(page.getByRole('alert')).toContainText('Could not load the agents.')
+  await expect(page.getByRole('heading', { name: 'AI trading agent' }), 'until the list says who owns the agent, neither view shows').toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Sessions' })).toHaveCount(0)
   await page.unroute(AGENTS_ROUTE)
   await page.route(AGENTS_ROUTE, (route) => route.fulfill({ json: { items: twelve, editable: true } }))
-  await page.getByRole('region', { name: 'Agents' }).getByRole('button', { name: 'Retry' }).click()
+  await page.getByRole('button', { name: 'Retry' }).click()
   await expect(cards(page)).toHaveCount(12)
   await budget(page).fill('7000')
   await page.getByRole('button', { name: 'Add an agent' }).click()
