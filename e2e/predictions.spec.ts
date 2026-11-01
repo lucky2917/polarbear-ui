@@ -125,10 +125,12 @@ const LIVE_ROUTE = '**/v0/edge/live?*'
 const liveScore = (page: Page) => page.getByRole('region', { name: 'Live score' })
 const net = (page: Page) => liveScore(page).getByText(/^[+-]?\d+\.\d bps net per trade after 7 bps$/)
 const sinceOpen = (page: Page, symbol: string) => table(page, 'Likely leaders').getByRole('row').filter({ hasText: symbol }).getByRole('cell').nth(7)
+// The mock's latest session; the lists show live prices only while the browser's clock is on that day.
+const SESSION_MORNING = new Date('2026-10-30T11:00:00+05:30')
 
 test("E-32 the live score shows today's net, moves, shares and coverage, each pick's move, and refreshes every 30 s", async ({ page }) => {
   const errors = watchConsole(page)
-  await page.clock.install()
+  await page.clock.install({ time: SESSION_MORNING })
   const first = page.waitForResponse((r) => r.url().includes('/v0/edge/live?session=2026-10-30'))
   await visit(page, '/predictions')
   await first
@@ -154,6 +156,7 @@ test('E-32 before the open the live score gives its reason and no figures', asyn
   await page.route(LIVE_ROUTE, (route) =>
     route.fulfill({ json: { session: '2026-10-30', asOfT: Date.now(), waiting: 'The market opens at 09:15.', byPick: [] } }),
   )
+  await page.clock.install({ time: SESSION_MORNING })
   await visit(page, '/predictions')
   await expect(liveScore(page)).toContainText('The market opens at 09:15.')
   await expect(liveScore(page)).not.toContainText('net per trade')
@@ -188,4 +191,27 @@ test('E-32 a free plan sees the top 5 of each list with one line for the rest, a
   await expect(page.getByText('20 more likely laggards with Pro')).toBeVisible()
   await expect(liveScore(page)).toContainText('Priced 48 of 50')
   await expect(net(page)).toBeVisible()
+})
+
+test("the lists show live columns on today's session only, never on a past or officially scored one", async ({ page }) => {
+  const errors = watchConsole(page)
+  const headers = () => table(page, 'Likely leaders').getByRole('columnheader')
+  const firstRow = () => table(page, 'Likely leaders').locator('tbody tr').first().getByRole('cell')
+  await page.clock.install({ time: new Date('2026-11-02T11:00:00+05:30') })
+
+  await visit(page, '/predictions?session=2026-10-28')
+  await expect(page.getByRole('region', { name: 'Score' })).toContainText('Official')
+  await expect(headers()).toHaveText(['#', 'Symbol', 'Sector', 'Chance', 'Money'])
+  await expect(firstRow()).toHaveCount(5)
+
+  await visit(page, '/predictions')
+  await expect(lists(page).getByRole('heading', { name: 'Friday 30 Oct 2026' })).toBeVisible()
+  await expect(headers(), 'a past session not yet scored').toHaveText(['#', 'Symbol', 'Sector', 'Chance', 'Money'])
+  await expect(firstRow()).toHaveCount(5)
+
+  await page.clock.setSystemTime(SESSION_MORNING)
+  await visit(page, '/predictions')
+  await expect(headers()).toHaveText(['#', 'Symbol', 'Sector', 'Chance', 'Money', 'Open', 'Last', 'Since open', 'Right so far'])
+  await expect(firstRow()).toHaveCount(9)
+  expect(errors).toEqual([])
 })

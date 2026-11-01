@@ -9,7 +9,7 @@ import type { Alert, EdgeDay, EdgeLive, EdgeLivePick, EdgePick, SessionScore, Tr
 import { fetchAlerts, fetchEdge, fetchEdgeLive, fetchTrackRecord, type EdgeLiveResult } from '../data/models.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { arrow, formatBps, formatPercent, formatPrice, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
-import { EDGE_LISTS, istToday, lockedLine, sectorName, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
+import { EDGE_LISTS, istToday, lockedLine, sectorName, showsLive, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
 import styles from './Predictions.module.css'
 
 const RecordChart = lazy(() => import('./RecordChart.tsx'))
@@ -189,8 +189,9 @@ function MoveCell({ move }: { move: number | undefined }) {
   )
 }
 
-type PickTableProps = { side: keyof typeof EDGE_LISTS; picks: EdgePick[]; live: Map<string, EdgeLivePick>; locked: number }
+type PickTableProps = { side: keyof typeof EDGE_LISTS; picks: EdgePick[]; live: Map<string, EdgeLivePick> | undefined; locked: number }
 
+/** Without `live` the table leaves out the live columns: the session is over or officially scored. */
 function PickTable({ side, picks, live, locked }: PickTableProps) {
   return (
     <div className={styles.tableWrap}>
@@ -203,10 +204,14 @@ function PickTable({ side, picks, live, locked }: PickTableProps) {
             <th scope="col">Sector</th>
             <th scope="col" className={styles.num}><abbr title="Chance to beat the 500 today">Chance</abbr></th>
             <th scope="col" className={styles.num}><abbr title="Share of this list's money">Money</abbr></th>
-            <th scope="col" className={styles.num}>Open</th>
-            <th scope="col" className={styles.num}>Last</th>
-            <th scope="col" className={styles.num}>Since open</th>
-            <th scope="col">Right so far</th>
+            {live && (
+              <>
+                <th scope="col" className={styles.num}>Open</th>
+                <th scope="col" className={styles.num}>Last</th>
+                <th scope="col" className={styles.num}>Since open</th>
+                <th scope="col">Right so far</th>
+              </>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -217,10 +222,14 @@ function PickTable({ side, picks, live, locked }: PickTableProps) {
               <td className={styles.sector}>{sectorName(pick.sector) ?? MISSING}</td>
               <td className={styles.num}>{formatShare(pick.chance)}</td>
               <td className={styles.num}>{pick.weight === undefined ? MISSING : formatShare(pick.weight)}</td>
-              <td className={styles.num}>{MISSING}</td>
-              <td className={styles.num}>{show(live.get(pick.symbol)?.ltp ?? undefined, formatPrice)}</td>
-              <MoveCell move={live.get(pick.symbol)?.move ?? undefined} />
-              <td>{MISSING}</td>
+              {live && (
+                <>
+                  <td className={styles.num}>{MISSING}</td>
+                  <td className={styles.num}>{show(live.get(pick.symbol)?.ltp ?? undefined, formatPrice)}</td>
+                  <MoveCell move={live.get(pick.symbol)?.move ?? undefined} />
+                  <td>{MISSING}</td>
+                </>
+              )}
             </tr>
           ))}
         </tbody>
@@ -235,11 +244,11 @@ function PickTable({ side, picks, live, locked }: PickTableProps) {
   )
 }
 
-function Lists({ edge, live }: { edge: EdgeDay; live: EdgeLivePick[] }) {
+function Lists({ edge, live }: { edge: EdgeDay; live: EdgeLivePick[] | undefined }) {
   const [side, setSide] = useState<'buy' | 'sell'>('buy')
   if (!edge.call) return null
   const { buy, sell, dropped } = edge.call
-  const bySymbol = new Map(live.map((p) => [p.symbol, p]))
+  const bySymbol = live && new Map(live.map((p) => [p.symbol, p]))
   return (
     <div className={styles.lists} data-side={side}>
       <div className={styles.sideTabs}>
@@ -389,6 +398,7 @@ export function Predictions() {
 
   const official = edge ? record?.edge.bySession.find((s) => s.session === edge.session) : undefined
   const live = useEdgeLive(edge, official)
+  const livePicks = live?.state === 'ready' ? live.live.byPick : []
 
   const mock = Boolean(edge?.mock || record?.mock || alerts?.some((a) => a.mock))
   const picks = new Set([...(edge?.call?.buy ?? []), ...(edge?.call?.sell ?? [])].map((p) => p.symbol))
@@ -403,7 +413,7 @@ export function Predictions() {
             <>
               <EdgeHeader edge={edge} today={istToday(now)} />
               {official ? <OfficialScore official={official} /> : edge.call && <LiveScore result={live} />}
-              <Lists edge={edge} live={live?.state === 'ready' ? live.live.byPick : []} />
+              <Lists edge={edge} live={showsLive(edge.session, now, official !== undefined) ? livePicks : undefined} />
             </>
           )}
         </section>

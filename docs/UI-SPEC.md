@@ -662,8 +662,9 @@ happened. A chance always says what it is a chance of ("chance to beat the 500 t
 3. *Likely leaders and Likely laggards*, side by side (25 rows each, in the call's order),
    each title with its line: "may do better than the market today" and "may do worse than the
    market today" (D-37). Columns: rank,
-   symbol, sector, chance to beat the 500 (1 decimal), money share of its side, today's
-   open, last price, move since the open (▲ or ▼ with colour), and `Right so far` (a leader
+   symbol, sector, chance to beat the 500 (1 decimal), money share of its side, and, on today's
+   session until the official score exists, today's open, last price, move since the open (▲ or ▼
+   with colour), and `Right so far` (a leader
    beating the 500's average, a laggard lagging it). Price columns show the missing-value
    glyph until the engine streams quotes; the live score's `byPick` fills each pick's last
    price and move since the open. A free plan gets the top 5 of each list; under each table
