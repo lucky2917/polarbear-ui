@@ -1,0 +1,395 @@
+/* The picks' funnel: streams in the aurora (the AI's work) narrowing from the ranked market to the two lists, and the
+   live score flowing out of them. Up and down colour only real moves. */
+
+.funnel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.head h3 {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.head p,
+.caption,
+.quiet {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.frame[data-wide] {
+  display: block;
+}
+
+.frame[data-wide] > div {
+  position: absolute;
+}
+
+.streams {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  fill: none;
+}
+
+.stopA {
+  stop-color: var(--aurora-a);
+}
+
+.stopB {
+  stop-color: var(--aurora-b);
+}
+
+.band {
+  fill: url(#funnel-aurora);
+  fill-opacity: 0.12;
+}
+
+.band[data-list="buy"] {
+  fill: var(--aurora-a);
+  fill-opacity: 0.12;
+}
+
+.band[data-list="sell"] {
+  fill: var(--aurora-b);
+  fill-opacity: 0.12;
+}
+
+.band[data-live] {
+  fill-opacity: 0.2;
+  animation: glow 2.4s var(--ease-in-out) infinite;
+}
+
+.drop {
+  fill: var(--down);
+  fill-opacity: 0.4;
+}
+
+.flow circle {
+  fill: var(--aurora-a);
+}
+
+/* Without the streams the steps stack, joined by a line the data runs down. */
+.frame:not([data-wide]) > div + div::before {
+  content: "";
+  display: block;
+  width: 2px;
+  height: 20px;
+  margin: -24px 0 8px 12px;
+  background: linear-gradient(var(--aurora-a), var(--aurora-b));
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ranked,
+.gap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.frame[data-wide] .ranked {
+  justify-content: center;
+  padding-left: 16px;
+}
+
+.frame[data-wide] .gap {
+  padding-top: 24px;
+}
+
+.ranked p,
+.gap p {
+  margin: 0;
+}
+
+.big {
+  font-family: var(--font-mono);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 500;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.dropped {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.frame[data-wide] .dropped {
+  position: absolute;
+  top: calc(100% - 64px);
+  margin: 0;
+}
+
+.dropped li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  border-left: 2px solid var(--down);
+  border-radius: 4px;
+  background: var(--surface-1);
+  font-family: var(--font-mono);
+}
+
+.lists {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.list h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.list h4 span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tiles a {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-1);
+  color: var(--text);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 14px;
+  transition: background-color var(--dur-state), border-color var(--dur-state);
+}
+
+.tiles a:hover {
+  background: var(--surface-3);
+}
+
+.list[data-list="buy"] .tiles a {
+  border-top: 2px solid var(--aurora-a);
+}
+
+.list[data-list="sell"] .tiles a {
+  border-top: 2px solid var(--aurora-b);
+}
+
+.tiles li[data-sign="1"] a {
+  background: var(--up-weak);
+}
+
+.tiles li[data-sign="-1"] a {
+  background: var(--down-weak);
+}
+
+.tiles li[data-right="true"] a {
+  border-color: var(--aurora-a);
+}
+
+.locked {
+  grid-column: span 5;
+  padding: 3px 6px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.tileSymbol {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tileMove {
+  color: var(--text-muted);
+}
+
+.tiles li[data-sign="1"] .tileMove {
+  color: var(--up);
+}
+
+.tiles li[data-sign="-1"] .tileMove {
+  color: var(--down);
+}
+
+.scoreCol {
+  display: flex;
+  align-items: center;
+}
+
+.score {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--aurora-a);
+  border-radius: 4px;
+  background: var(--surface-1);
+  animation: land var(--dur-panel) var(--ease-out);
+}
+
+.score p {
+  margin: 0;
+}
+
+.net {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.netCaption,
+.asOf,
+.counts {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.asOf {
+  font-family: var(--font-mono);
+}
+
+.waiting {
+  color: var(--text-muted);
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+}
+
+.bars li {
+  display: grid;
+  grid-template-columns: 56px 1fr 52px;
+  align-items: center;
+  gap: 6px;
+}
+
+.bars li > :last-child {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.track {
+  position: relative;
+  height: 6px;
+  border-left: 0;
+  background: var(--surface-3);
+}
+
+.track::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 50%;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  background: var(--text-dim);
+  transition: width var(--dur-count) var(--ease-out);
+}
+
+.bar[data-sign="1"] {
+  background: var(--up);
+}
+
+.bar[data-sign="-1"] {
+  left: auto;
+  right: 50%;
+  background: var(--down);
+}
+
+[data-sign="1"] {
+  color: var(--up);
+}
+
+[data-sign="-1"] {
+  color: var(--down);
+}
+
+@keyframes glow {
+  50% {
+    fill-opacity: 0.1;
+  }
+}
+
+@keyframes land {
+  from {
+    border-top-color: var(--aurora-b);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow {
+    display: none;
+  }
+
+  .band[data-live],
+  .score {
+    animation: none;
+  }
+}
