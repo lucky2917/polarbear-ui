@@ -29,12 +29,15 @@ export const BRAIN_TEXT = new Map([
   ['core_unavailable', 'The research brain is not available right now.'],
 ])
 
-/** A reason about the rule, idea or question, shown beside it, or a failure worth retrying. */
+/** A reason about the rule, idea, question, list or file, shown beside it, or a failure worth retrying. */
 export type Failure = { reason: string } | { retry: string }
+
+// Sending the same thing again would fail the same way, so these show the engine's or core's message.
+const REASON_CODES = new Set(['rule_invalid', 'bad_request', 'unreadable_file', 'payload_too_large'])
 
 export function describeFailure(error: unknown, coreText = BACKTESTER_TEXT): Failure {
   if (!(error instanceof ApiError)) return { retry: 'Could not reach the engine.' }
-  if (error.code === 'rule_invalid' || error.code === 'bad_request') return { reason: error.message }
+  if (REASON_CODES.has(error.code)) return { reason: error.message }
   return { retry: coreText.get(error.code) ?? 'The engine could not answer. Try again.' }
 }
 

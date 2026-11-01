@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signIn, visit, watchConsole } from './helpers.ts'
 
-const ROUTES = ['/', '/markets', '/symbol/RELIANCE', '/orders', '/portfolio', '/predictions', '/predictions/RELIANCE', '/strategies', '/research', '/agent']
+const ROUTES = ['/', '/markets', '/symbol/RELIANCE', '/orders', '/portfolio', '/predictions', '/predictions/RELIANCE', '/strategies', '/research', '/agent', '/trades']
 
 // UI-SPEC 5.1 color tokens as [dark, light].
 const TOKENS: Record<string, [string, string]> = {
@@ -164,10 +164,10 @@ test('signing out with an already expired session still lands on sign in', async
 
 test('the nav reaches every page and marks the active one', async ({ page }) => {
   await signIn(page)
-  for (const [name, path] of [['Markets', '/markets'], ['Orders', '/orders'], ['Portfolio', '/portfolio'], ['Predictions', '/predictions'], ['Strategies', '/strategies'], ['Research', '/research'], ['Agent', '/agent'], ['Terminal', '/']]) {
-    await page.getByRole('link', { name }).click()
+  for (const [name, path] of [['Markets', '/markets'], ['Orders', '/orders'], ['Portfolio', '/portfolio'], ['Predictions', '/predictions'], ['Strategies', '/strategies'], ['Research', '/research'], ['Agent', '/agent'], ['Trades', '/trades'], ['Terminal', '/']]) {
+    await page.getByRole('link', { name, exact: true }).click()
     await expect(page).toHaveURL(path)
-    await expect(page.getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page')
   }
 })
 

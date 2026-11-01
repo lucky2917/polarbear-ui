@@ -1,0 +1,293 @@
+// UI-SPEC 7.14 Trade check: a person drops a broker's tradebook CSV and polarbear-core, through the
+// engine, matches its fills into round trips, prices each at standard Indian charges and says plainly
+// what the trades did. The browser reads the file and sends its text; nothing is stored.
+
+import { FileUp } from 'lucide-react'
+import { useState, type DragEvent, type ReactNode } from 'react'
+import { LinkButton } from '../components/Button.tsx'
+import { Chip } from '../components/Chip.tsx'
+import { ErrorState } from '../components/ErrorState.tsx'
+import { Skeleton } from '../components/Skeleton.tsx'
+import table from '../components/Table.module.css'
+import type { CheckedTrade, TradeReport, TradeSymbol } from '../data/contract.ts'
+import { analyseTrades } from '../data/trading.ts'
+import { formatMoney, formatMoneyChange, formatPrice, formatQty, formatShare } from '../format.ts'
+import { describeFailure, type Failure } from '../strategies/describe.ts'
+import {
+  coverage,
+  findingChip,
+  istStamp,
+  MAX_FILE_BYTES,
+  MAX_NAME,
+  TEMPLATE_HREF,
+  TOO_LARGE,
+  TRADE_CHECK_TEXT,
+  UNREADABLE,
+} from './describe.ts'
+import styles from './TradeCheck.module.css'
+
+function Panel({ title, caption, children }: { title: string; caption?: string; children: ReactNode }) {
+  return (
+    <section className={styles.panel} aria-label={title}>
+      <h2 className={styles.panelTitle}>{title}</h2>
+      {caption && <p className={styles.caption}>{caption}</p>}
+      {children}
+    </section>
+  )
+}
+
+function SymbolsTable({ symbols }: { symbols: TradeSymbol[] }) {
+  return (
+    <div className={table.wrap}>
+      <table className={table.table} aria-label="P&L by symbol">
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th className={table.num}>Trades</th>
+            <th className={table.num}>Win rate</th>
+            <th className={table.num}>Net P&L</th>
+          </tr>
+        </thead>
+        <tbody>
+          {symbols.map((s) => (
+            <tr key={s.symbol}>
+              <td className={styles.symbol}>{s.symbol}</td>
+              <td className={table.num}>{formatQty(s.trades)}</td>
+              <td className={table.num}>{formatShare(s.winRate)}</td>
+              <td className={table.num} data-sign={Math.sign(s.netPnl)}>{formatMoneyChange(s.netPnl)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function TradesTable({ trades }: { trades: CheckedTrade[] }) {
+  return (
+    <div className={`${table.wrap} ${styles.trades}`}>
+      <table className={table.table} aria-label="Trades">
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th>Product</th>
+            <th>Side</th>
+            <th className={table.num}>Qty</th>
+            <th>Entry time</th>
+            <th>Exit time</th>
+            <th className={table.num}>Entry</th>
+            <th className={table.num}>Exit</th>
+            <th className={table.num}>Gross</th>
+            <th className={table.num}>Charges</th>
+            <th className={table.num}>Net</th>
+          </tr>
+        </thead>
+        <tbody>
+          {trades.map((t, i) => (
+            <tr key={`${t.symbol}|${t.entryAt}|${i}`}>
+              <td className={styles.symbol}>{t.symbol}</td>
+              <td>{t.product === 'intraday' ? 'Intraday' : 'Delivery'}</td>
+              <td className={t.side === 'long' ? table.buy : table.sell}>{t.side === 'long' ? 'Long' : 'Short'}</td>
+              <td className={table.num}>{formatQty(t.qty)}</td>
+              <td>{istStamp(t.entryAt)}</td>
+              <td>{istStamp(t.exitAt)}</td>
+              <td className={table.num}>{formatPrice(t.entryPrice)}</td>
+              <td className={table.num}>{formatPrice(t.exitPrice)}</td>
+              <td className={table.num} data-sign={Math.sign(t.grossPnl)}>{formatMoneyChange(t.grossPnl)}</td>
+              <td className={table.num}>{formatMoney(t.charges)}</td>
+              <td className={table.num} data-sign={Math.sign(t.netPnl)}>{formatMoneyChange(t.netPnl)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function Report({ name, report: r }: { name: string; report: TradeReport }) {
+  const s = r.summary
+  const tiles = [
+    { label: 'Net P&L', value: formatMoneyChange(s.netPnl), sign: Math.sign(s.netPnl) },
+    {
+      label: 'Charges',
+      value: formatMoney(s.charges),
+      note: s.chargesShareOfGross === null ? undefined : `${formatShare(s.chargesShareOfGross)} of the profit before charges`,
+    },
+    { label: 'Win rate', value: formatShare(s.winRate) },
+    { label: 'Average win', value: formatMoney(s.avgWin) },
+    { label: 'Average loss', value: formatMoney(s.avgLoss) },
+    { label: 'Trades a day', value: s.tradesPerDay.toFixed(1) },
+  ]
+  const shown = r.trades.length < r.roundTrips ? `The newest ${formatQty(r.trades.length)} of ${formatQty(r.roundTrips)}.` : 'Newest first.'
+  return (
+    <>
+      <section className={styles.panel} aria-label="Report">
+        <div className={styles.reportHead}>
+          <h2 className={styles.fileName}>{name}</h2>
+          {r.broker !== null && <Chip tone="muted">{r.broker}</Chip>}
+        </div>
+        <p className={styles.coverage}>{coverage(r)}</p>
+        <dl className={styles.tiles} aria-label="Key numbers">
+          {tiles.map((t) => (
+            <div key={t.label} className={styles.tile}>
+              <dt>{t.label}</dt>
+              <dd data-sign={t.sign}>{t.value}</dd>
+              {t.note && <dd className={styles.tileNote}>{t.note}</dd>}
+            </div>
+          ))}
+        </dl>
+        <p className={styles.note}>Charges are estimates at standard Indian charges, not your broker's contract notes.</p>
+      </section>
+      <Panel title="Findings">
+        {r.findings.length === 0 ? (
+          <p className={table.empty}>Nothing stood out in these trades.</p>
+        ) : (
+          <ul className={styles.findings}>
+            {r.findings.map((f) => {
+              const chip = findingChip(f.tone)
+              return (
+                <li key={f.id}>
+                  <Chip tone={chip.tone}>{chip.label}</Chip>
+                  <span>{f.text}</span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Panel>
+      <Panel title="P&L by symbol" caption="After charges, the largest P&L first.">
+        <SymbolsTable symbols={r.bySymbol} />
+      </Panel>
+      <Panel title="Trades" caption={`Each buy matched with its sell, first in first out. ${shown}`}>
+        <TradesTable trades={r.trades} />
+      </Panel>
+      {r.skipped.length > 0 && (
+        <Panel title="Skipped rows" caption="Rows the check could not use, by their line in the file.">
+          <div className={table.wrap}>
+            <table className={table.table} aria-label="Skipped rows">
+              <thead>
+                <tr>
+                  <th className={table.num}>Row</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {r.skipped.map((row) => (
+                  <tr key={row.row}>
+                    <td className={`${table.num} ${styles.row}`}>{row.row}</td>
+                    <td>{row.reason}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
+    </>
+  )
+}
+
+export function TradeCheck() {
+  const [file, setFile] = useState<File>()
+  const [busy, setBusy] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const [report, setReport] = useState<TradeReport>()
+  const [failure, setFailure] = useState<Failure>()
+
+  async function check(picked: File) {
+    if (busy) return
+    setFile(picked)
+    setReport(undefined)
+    setFailure(undefined)
+    if (picked.size > MAX_FILE_BYTES) return setFailure({ reason: TOO_LARGE })
+    setBusy(true)
+    try {
+      const text = await picked.text().catch(() => undefined)
+      if (text === undefined) return setFailure({ reason: UNREADABLE })
+      setReport(await analyseTrades({ name: picked.name.slice(0, MAX_NAME), text }))
+    } catch (error) {
+      setFailure(describeFailure(error, TRADE_CHECK_TEXT))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function drop(event: DragEvent) {
+    event.preventDefault()
+    setDragging(false)
+    const dropped = event.dataTransfer.files[0]
+    if (dropped) void check(dropped)
+  }
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <h1>Trade check</h1>
+        <span className={styles.subtitle}>See what your trades really made after charges, and what stands out in how you traded.</span>
+      </header>
+      <section className={styles.upload} aria-label="Tradebook">
+        <label
+          className={styles.drop}
+          data-dragging={dragging || undefined}
+          data-busy={busy || undefined}
+          onDragOver={(e) => {
+            e.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDragging(false)}
+          onDrop={drop}
+        >
+          <FileUp size={24} strokeWidth={1.5} aria-hidden="true" />
+          <span className={styles.dropLead}>Drop your tradebook CSV here, or choose a file</span>
+          <span className={styles.caption}>Up to 2 MB</span>
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            className={styles.file}
+            disabled={busy}
+            onChange={(e) => {
+              const picked = e.target.files?.[0]
+              // Cleared so choosing the same file again, after fixing it, checks it again.
+              e.target.value = ''
+              if (picked) void check(picked)
+            }}
+          />
+        </label>
+        <div className={styles.about}>
+          <p>Your file is read in memory and not stored.</p>
+          <p className={styles.muted}>
+            Zerodha tradebooks work as exported. Other brokers' exports work when their columns are named, such as symbol, side,
+            quantity, price and time.
+          </p>
+        </div>
+      </section>
+      {busy ? (
+        <section className={`${styles.panel} ${styles.reading}`} aria-label="Reading">
+          <p className={styles.muted} role="status">Matching your trades and pricing every charge.</p>
+          <Skeleton rows={6} />
+        </section>
+      ) : failure && 'reason' in failure ? (
+        <section className={styles.panel} aria-label="Not checked">
+          <div className={styles.refused} role="alert">
+            <p className={styles.refusedLead}>The file could not be checked</p>
+            <p>{failure.reason}</p>
+          </div>
+          <div className={styles.template}>
+            <LinkButton variant="secondary" size={28} href={TEMPLATE_HREF} download="trade-check-template.csv">
+              Download a CSV template
+            </LinkButton>
+            <span className={styles.caption}>It has the columns the check needs: symbol, side, quantity, price and time.</span>
+          </div>
+        </section>
+      ) : failure && file ? (
+        <div className={styles.panel}>
+          <ErrorState message={failure.retry} onRetry={() => void check(file)} />
+        </div>
+      ) : report && file ? (
+        <Report name={file.name} report={report} />
+      ) : (
+        <p className={`${styles.panel} ${table.empty}`}>Your report shows here. Nothing is kept after you leave the page.</p>
+      )}
+    </div>
+  )
+}

@@ -6,6 +6,7 @@ import { isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrack
 import { researchRoute } from './research.ts'
 import { strategyRoute } from './strategies.ts'
 import { attachStream, tradingRoute } from './trading.ts'
+import { tradesRoute } from './trades.ts'
 
 const PORT = 7400
 const DEMO_USER: Me = { id: 'demo', email: 'demo@polarbear.local', name: 'Demo User', engineVersion: 'mock' }
@@ -58,7 +59,7 @@ export function createMockServer(): Server {
     const sessionId = cookies.get('pb_session') ?? ''
 
     const body = await readBody(req)
-    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route)
+    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body) ?? tradesRoute(route, body)
     if (routed) {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
       return send(res, routed.status, routed.body)

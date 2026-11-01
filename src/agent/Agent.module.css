@@ -229,6 +229,142 @@
   padding: 4px 16px;
 }
 
+.agentsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.agentsHead h2 {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.fixed {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.addRow {
+  display: flex;
+  gap: 8px;
+}
+
+.budget {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 32px;
+  padding-left: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-3);
+  color: var(--text-muted);
+}
+
+.budget:focus-within {
+  outline: 2px solid var(--aurora-a);
+  outline-offset: 2px;
+}
+
+.budget[data-invalid] {
+  border-color: var(--down);
+}
+
+.budget input {
+  width: 136px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px 0 4px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  outline: none;
+}
+
+.problem {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Right and bottom hairlines, so a short last row leaves plain surface instead of line-coloured cells. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  min-width: 0;
+  box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line);
+}
+
+.cardLink {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: 10px 12px;
+  color: var(--text);
+}
+
+.cardLink:hover,
+.cardLink[aria-current="true"] {
+  background: var(--surface-3);
+}
+
+.cardLink[aria-current="true"] {
+  box-shadow: inset 0 2px 0 var(--aurora-a);
+}
+
+.cardName {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+[data-removable] .cardName {
+  padding-right: 28px;
+}
+
+.cardCapital,
+.cardStatus {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.cardCapital,
+.cardPnl {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
 @media (max-width: 1279px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
@@ -238,5 +374,20 @@
   .sessions {
     max-height: 240px;
     overflow: auto;
+  }
+}
+
+/* One row that scrolls sideways, so a phone reaches the journal without passing every card. */
+@media (max-width: 767px) {
+  .cards {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 156px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+
+  .card {
+    scroll-snap-align: start;
   }
 }

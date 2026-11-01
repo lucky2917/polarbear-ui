@@ -3,8 +3,11 @@
 
 import type {
   Account,
+  AgentConfig,
+  AgentConfigs,
   AgentDay,
   AgentDaySummary,
+  AgentList,
   AskAnswer,
   AskRequest,
   Layout,
@@ -30,6 +33,8 @@ import type {
   StrategyReport,
   StrategyRequest,
   Trade,
+  TradeCheckRequest,
+  TradeReport,
 } from './contract.ts'
 import { request } from './api.ts'
 
@@ -80,5 +85,14 @@ export const fetchStrategyLibrary = () => request<StrategyLibrary>('GET', '/v0/s
 
 export const askQuestion = (body: AskRequest) => request<AskAnswer>('POST', '/v0/ask', body)
 
-export const fetchAgentDays = () => request<Page<AgentDaySummary>>('GET', '/v0/agent/days')
-export const fetchAgentDay = (session: string) => request<AgentDay>('GET', `/v0/agent/days/${encodeURIComponent(session)}`)
+export const MAIN_AGENT = 'main'
+// The main agent's journal is the original one, asked for without an agent as before.
+const agentQuery = (agent: string) => ({ agent: agent === MAIN_AGENT ? undefined : agent })
+
+export const fetchAgents = () => request<AgentList>('GET', '/v0/agent/agents')
+export const saveAgents = (items: AgentConfig[]) => request<AgentConfigs>('PUT', '/v0/agent/agents', { items })
+export const fetchAgentDays = (agent: string) => request<Page<AgentDaySummary>>('GET', withQuery('/v0/agent/days', agentQuery(agent)))
+export const fetchAgentDay = (agent: string, session: string) =>
+  request<AgentDay>('GET', withQuery(`/v0/agent/days/${encodeURIComponent(session)}`, agentQuery(agent)))
+
+export const analyseTrades = (body: TradeCheckRequest) => request<TradeReport>('POST', '/v0/trades/analyse', body)

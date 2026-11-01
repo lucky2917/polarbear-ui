@@ -1,18 +1,22 @@
-// UI-SPEC 7.13 Agent: polarbear-core's trading agent journals every session it runs on its paper
-// account. The page shows each day as the engine serves it and computes nothing (D-24).
+// UI-SPEC 7.13 Agent: polarbear-core's trading agent runs once per budget in the platform's list, each
+// on its own paper account, and journals every session. The page shows each day as the engine serves it
+// and computes nothing (D-24).
 
-import { Fragment, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { X } from 'lucide-react'
+import { Fragment, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
-import type { AgentDay, AgentDaySummary, AgentOrder } from '../data/contract.ts'
-import { fetchAgentDay, fetchAgentDays } from '../data/trading.ts'
+import type { AgentConfig, AgentDay, AgentDaySummary, AgentOrder } from '../data/contract.ts'
+import { fetchAgentDay, fetchAgentDays, fetchAgents, MAIN_AGENT, saveAgents } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { formatMoney, formatMoneyChange, formatPrice, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
 import { sectorName } from '../predictions/describe.ts'
-import { dayFailure, istClock, sizeLabel } from './describe.ts'
+import forms from '../trading/forms.module.css'
+import { agentHref, agentStatus, dayFailure, groupDigits, istClock, newAgent, saveFailure, sizeLabel, wholeRupees } from './describe.ts'
 import styles from './Agent.module.css'
 
 const ORDER_COLUMNS = 11
@@ -39,13 +43,134 @@ function Fact({ label, value, valueSign }: { label: string; value: ReactNode; va
   )
 }
 
-function SessionList({ days, selected }: { days: AgentDaySummary[]; selected?: string }) {
+function AddAgent({ agents, saving, onAdd }: { agents: AgentConfig[]; saving: boolean; onAdd: (agent: AgentConfig) => Promise<boolean> }) {
+  const errorId = useId()
+  const [text, setText] = useState('')
+  const [error, setError] = useState<string>()
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const made = newAgent(text, agents)
+    if ('error' in made) return setError(made.error)
+    if (await onAdd(made.agent)) setText('')
+  }
+
+  return (
+    <form className={styles.add} aria-label="Add an agent" onSubmit={submit}>
+      <div className={styles.addRow}>
+        <label className={styles.budget} data-invalid={error !== undefined || undefined}>
+          <span aria-hidden="true">₹</span>
+          <input
+            aria-label="New agent's budget in rupees"
+            inputMode="numeric"
+            placeholder="5,000 to 1 crore"
+            value={text}
+            aria-invalid={error !== undefined}
+            aria-describedby={error === undefined ? undefined : errorId}
+            onChange={(e) => {
+              setText(groupDigits(e.target.value))
+              setError(undefined)
+            }}
+          />
+        </label>
+        <Button type="submit" variant="secondary" disabled={saving || text === ''}>Add an agent</Button>
+      </div>
+      {error !== undefined && <p id={errorId} className={forms.error} role="alert">{error}</p>}
+    </form>
+  )
+}
+
+function AgentCard({ agent, selected, saving, onRemove }: { agent: AgentConfig; selected: boolean; saving: boolean; onRemove?: () => void }) {
+  const days = useRequest(`agent-days|${agent.id}`, () => fetchAgentDays(agent.id))
+  const latest = days.data?.items[0]
+  return (
+    <li className={styles.card} data-removable={onRemove !== undefined || undefined}>
+      <Link to={agentHref(agent.id)} className={styles.cardLink} aria-current={selected ? 'true' : undefined}>
+        <span className={styles.cardName}>{agent.name}</span>
+        <span className={styles.cardCapital}>{wholeRupees(agent.capital)}</span>
+        {latest?.dayPnl !== undefined && (
+          <span className={styles.cardPnl} data-sign={Math.sign(latest.dayPnl)}>{formatMoneyChange(latest.dayPnl)}</span>
+        )}
+        <span className={styles.cardStatus}>{days.failed ? 'Journal not loaded' : days.data ? agentStatus(latest) : '\u00a0'}</span>
+      </Link>
+      {onRemove && (
+        <Button variant="ghost" size={28} className={styles.remove} aria-label={`Remove ${agent.name}`} disabled={saving} onClick={onRemove}>
+          <X size={14} aria-hidden="true" />
+        </Button>
+      )}
+    </li>
+  )
+}
+
+/** The platform's agents, one card per budget. Its owner may change the list; each change sends it whole, as the engine keeps it. */
+function Agents({ selected }: { selected: string }) {
+  const navigate = useNavigate()
+  const loaded = useRequest('agents', fetchAgents)
+  const [saved, setSaved] = useState<AgentConfig[]>()
+  const [saving, setSaving] = useState(false)
+  const [problem, setProblem] = useState<string>()
+
+  if (!loaded.data) {
+    return (
+      <section className={styles.panel} aria-label="Agents">
+        {loaded.failed ? <ErrorState message="Could not load the agents." onRetry={loaded.retry} /> : <Skeleton rows={2} />}
+      </section>
+    )
+  }
+  const { editable } = loaded.data
+  const agents = saved ?? loaded.data.items
+
+  async function save(items: AgentConfig[]): Promise<boolean> {
+    setSaving(true)
+    setProblem(undefined)
+    try {
+      setSaved((await saveAgents(items)).items)
+      return true
+    } catch (error) {
+      setProblem(saveFailure(error))
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function remove(id: string) {
+    if ((await save(agents.filter((a) => a.id !== id))) && id === selected) navigate(agentHref(MAIN_AGENT))
+  }
+
+  return (
+    <section className={styles.panel} aria-label="Agents">
+      <div className={styles.agentsHead}>
+        <h2>Agents</h2>
+        {editable ? (
+          <AddAgent agents={agents} saving={saving} onAdd={(agent) => save([...agents, agent])} />
+        ) : (
+          <p className={styles.fixed}>Budgets are set by PolarBear; every agent trades the same Morning Edge picks on its own paper account.</p>
+        )}
+      </div>
+      {problem !== undefined && <p className={`${styles.problem} ${forms.error}`} role="alert">{problem}</p>}
+      <ul className={styles.cards}>
+        {agents.map((a) => (
+          <AgentCard
+            key={a.id}
+            agent={a}
+            selected={a.id === selected}
+            saving={saving}
+            onRemove={editable && a.id !== MAIN_AGENT ? () => void remove(a.id) : undefined}
+          />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function SessionList({ agent, days, selected }: { agent: string; days: AgentDaySummary[]; selected?: string }) {
   if (days.length === 0) return <p className={table.empty}>The agent has not run a session yet.</p>
   return (
     <ol className={styles.sessionList}>
       {days.map((d) => (
         <li key={d.session}>
-          <Link to={`/agent?session=${d.session}`} className={styles.session} aria-current={d.session === selected ? 'true' : undefined}>
+          <Link to={agentHref(agent, d.session)} className={styles.session} aria-current={d.session === selected ? 'true' : undefined}>
             <span className={styles.sessionDate}>{formatSession(d.session)}</span>
             <span className={styles.sessionState}>{d.skipped === undefined ? `Traded, ${orderCount(d.orders)}` : 'Skipped'}</span>
             {d.dayPnl !== undefined && (
@@ -181,8 +306,8 @@ function Day({ day: d }: { day: AgentDay }) {
   )
 }
 
-function SelectedDay({ session }: { session: string }) {
-  const day = useRequest(session, () => fetchAgentDay(session))
+function SelectedDay({ agent, session }: { agent: string; session: string }) {
+  const day = useRequest(`${agent}|${session}`, () => fetchAgentDay(agent, session))
   if (day.failed) {
     return (
       <div className={styles.panel}>
@@ -202,28 +327,30 @@ function SelectedDay({ session }: { session: string }) {
 
 export function Agent() {
   const [params] = useSearchParams()
-  const days = useRequest('agent-days', fetchAgentDays)
+  const agent = params.get('agent') ?? MAIN_AGENT
+  const days = useRequest(`agent-days|${agent}`, () => fetchAgentDays(agent))
   const session = params.get('session') ?? days.data?.items[0]?.session
   return (
     <div className={styles.page}>
       <header className={styles.header}>
         <h1>Agent</h1>
         <span className={styles.subtitle}>
-          It trades the Morning Edge long-short basket on its paper account under fixed risk rules, and every trade carries
-          its reason.
+          Every agent trades the same Morning Edge long-short picks, sized to its own budget, on its own paper account under
+          fixed risk rules, and every trade carries its reason.
         </span>
       </header>
+      <Agents selected={agent} />
       <div className={styles.layout}>
         <nav className={styles.sessions} aria-label="Sessions">
           {days.failed ? (
             <ErrorState message="Could not load the agent's journal." onRetry={days.retry} />
           ) : days.data ? (
-            <SessionList days={days.data.items} selected={session} />
+            <SessionList agent={agent} days={days.data.items} selected={session} />
           ) : (
             <Skeleton rows={6} />
           )}
         </nav>
-        <div className={styles.day}>{session !== undefined && <SelectedDay session={session} />}</div>
+        <div className={styles.day}>{session !== undefined && <SelectedDay agent={agent} session={session} />}</div>
       </div>
     </div>
   )

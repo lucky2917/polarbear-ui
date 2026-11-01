@@ -592,3 +592,66 @@ export type AgentDay = {
   lossStop?: { at: string; dayPnl: number; closed: string[] }
   close?: { equity: number; dayPnl: number; chargesToday: number }
 }
+
+/** One budget the agent trades at, on its own paper account (engine `/v0/agent/agents`). The original agent is `main`. */
+export type AgentConfig = { id: string; name: string; capital: number }
+
+export type AgentConfigs = { items: AgentConfig[] }
+
+/** The platform's one list of agents; only its owner may change it. */
+export type AgentList = AgentConfigs & { editable: boolean }
+
+// Trade check (engine `POST /v0/trades/analyse`): core reads a broker's tradebook CSV in memory, matches its
+// fills into round trips and prices each at the engine's Indian charges. Nothing is stored. Money is paise.
+
+export type TradeCheckRequest = { name: string; text: string }
+
+export type TradeFinding = { id: string; tone: 'good' | 'warning' | 'info'; text: string }
+
+export type TradeSymbol = { symbol: string; trades: number; netPnl: number; winRate: number }
+
+export type CheckedTrade = {
+  symbol: string
+  product: Product
+  side: 'long' | 'short'
+  qty: number
+  entryAt: string
+  exitAt: string
+  entryPrice: number
+  exitPrice: number
+  grossPnl: number
+  charges: number
+  netPnl: number
+}
+
+export type TradeReport = {
+  /** "Zerodha" or "Columns by name". */
+  broker: string | null
+  from: string
+  to: string
+  /** Rows read. */
+  fills: number
+  roundTrips: number
+  /** Positions still open at the end of the file, not scored. */
+  open: number
+  summary: {
+    grossPnl: number
+    charges: number
+    netPnl: number
+    winRate: number
+    avgWin: number
+    avgLoss: number
+    payoff: number | null
+    chargesShareOfGross: number | null
+    tradesPerDay: number
+    intradayShare: number
+  }
+  holding: { winnersMedianMinutes: number | null; losersMedianMinutes: number | null }
+  findings: TradeFinding[]
+  /** At most 20. */
+  bySymbol: TradeSymbol[]
+  /** At most 500, newest first. */
+  trades: CheckedTrade[]
+  /** At most 50. */
+  skipped: { row: number; reason: string }[]
+}

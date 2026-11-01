@@ -28,6 +28,7 @@ const PAGES = [
   ['Strategies', '/strategies'],
   ['Research', '/research'],
   ['Agent', '/agent'],
+  ['Trade check', '/trades'],
 ] as const
 
 function SymbolRow({ info }: { info: SymbolInfo }) {
