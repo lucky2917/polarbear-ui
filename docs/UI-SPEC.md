@@ -1,6 +1,11 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision L, 2026-11-02. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision M, 2026-11-02. Owner: Gandreddi Ravi Sankar.
+
+Revision M streams the Research Desk, the strategy draft and backtest and Trade check into the live log (8a),
+turns the models view into the Track record (7.10), opens a wallet from the balance (8c), claims the free credits
+with a phone check (7.17), shows what PolarBear remembers (7.19), removes model ids from every member screen, and
+explains each AI chip from its figures (D-77 to D-85).
 
 Revision L rebuilds the Terminal as the cockpit (7.2a): a market pulse, AI chips and smart lists in the
 watchlist, chart overlays from the engine and core, a ticket that shows the round trip's charges and the
@@ -704,35 +709,22 @@ the stream client (M2) exists, the overview polls the edge, alerts and track rec
 together every 15 s; from M2 they come from the `edge`, `alerts` and `edge_score`
 topics.
 
-### 7.10 Models (`/models`)
+### 7.10 Track record (`/track-record`)
 
-What happens inside the engine and polarbear-core, live, in shadow mode (the header is the
-7.9 shadow header). Four sections:
+The public-safe record of each product (design section 11, D-77). One card per product, each with what it does in one
+plain line, its record as measured, and how fresh its data is; never how it is built, where it runs, what it is called
+inside, or its safeguards' internals. The architecture stays in the docs.
 
-1. *Live data flow*: a diagram in five columns (Sources, Engine, Inputs, Models, Outputs)
-   with one row per product: market data (feed, hot loop, quotes and candles, the screen),
-   the analysis (5-minute bars into Chronos-2 and the big-move model, out to ranges and
-   risk), the Morning Edge (NSE evening files, 63 inputs, 3 LightGBM seeds, the two lists
-   and the live score), alerts (filings into FinBERT, the big-move model, out to alerts) and
-   the paper venue (orders, matching, the Postgres ledger). Each stage shows what the engine
-   measures now from `GET /v0/pipeline` (polled every second) and the `feeds`, `edge`,
-   `alerts` and `edge_score` topics: message and input rates, hot-loop and matching p99,
-   publisher flush and ledger write p99 (each the upper bound of its bucket, shown `≤`),
-   core's last analysis and its duration, today's alert counts. Dots in the aurora colours
-   move along an edge only while data moves there, as densely as its measured rate; model
-   stages light up while they run. With reduced motion the busy edges are lit instead.
-   Below 768 px the stages are a list.
-2. *Watch it think*: a symbol and `Run our models` (`GET /v0/analyse/:symbol`). Four steps
-   pulse while it runs (reads 512 bars, forecasts the 80% ranges, weighs big-move risk, says
-   why). The result is drawn over the last 60 five-minute bars: the 30 and 60 minute ranges
-   as a cone from the analysis price, its middle dashed, then the ranges in percent and
-   price, the big-move risk against the 3% alert line, the chance to beat the 500, the
-   reasons, and the model, bar time and computed time. Never a direction (D-13); the 7.9
-   states apply.
-3. *Morning Edge, ranked*: every pick's chance to beat the 500 as a bar from the 50% line,
-   likely leaders right and likely laggards left, with the live score when the market is open.
-4. *The models and their evidence*: one card per model with what it does, how it is built
-   and trained, and its test results, taken from CORE-SPEC sections 1 and 4.
+- *Morning Edge*: sessions scored, net a trade after costs (signed), winning sessions, the share of leaders that beat
+  the 500 and of laggards that lagged, from `GET /v0/track-record`, with the cumulative net by session as a sparkline
+  and "Too few sessions to judge yet." below 20; fresh: the lists' NSE data date and the last scored session.
+- *Big-move warnings*: warnings scored, the chance it said and the share that happened; fresh: today's warnings (and
+  how late they reach a free plan).
+- *Research Desk* and *Strategy Builder*: the exams core passed on questions and ideas it had not seen, and the
+  playbook's survivors of `GET /v0/strategies/library`; fresh: the research engine's status (7.12a).
+- *Trading agent*: "Being tested on paper money", with Polar, no numbers.
+
+`/models` sends old links here. The nav label is `Record`.
 
 ### 7.11 Strategy Builder (`/strategies`)
 
@@ -1090,12 +1082,22 @@ arrow keys move, Enter or a click chooses and moves on):
 3. "What do you want to see first?": Trade check, Strategy Builder, Research Desk, Predictions.
 
 Each step shows `Step 1 of 3`, `Back` from step 2, and `Skip`, which leaves that answer empty and moves on.
-After step 3 the answers go to `PUT /v0/me/profile` with `onboarded: true`, and the last screen says
+After step 3 the answers go to `PUT /v0/me/profile` with `onboarded: true`. When the billing history holds no signup
+grant yet (an engine with an SMS provider, contract section 10), a step "Claim your 15 free credits" asks for a mobile
+number (`POST /v0/me/phone`) and the 6-digit code (`POST /v0/me/phone/verify`), with `Skip for now`; a 503
+`sms_unavailable` steps aside (D-81). Then the last screen says
 "15 free credits are yours." (the free plan's `signupCredits` from `GET /v0/billing`, or "Your free credits
 are in your wallet." when it cannot be read), with what each action costs and one button that opens the
 chosen first screen (`Open Trade check`; D-44). A save the engine refuses shows "Could not save your answers."
 with `Try again` and `Continue anyway`, which shows onboarding again at the next sign-in. The disclaimer board
 follows, then the chosen screen.
+
+### 7.19 Your PolarBear (`/you`)
+
+What PolarBear remembers about the person, in full (contract section 10): their style (the onboarding answers in the
+words they chose), their watchlist, saved strategies, recent question topics and Trade check summaries, under one
+line, "Polar knows your style, your watchlist and your strategies.", and the promise that name, phone, balances and
+holdings are never part of it. `Clear topics` sends `DELETE /v0/me/memory`. It opens from the user menu and the palette.
 
 ### 7.18 Shell tour
 
@@ -1152,6 +1154,14 @@ switch): what happened in the engine's words, the balance, Pro marked `Best valu
 price with Pro's struck through while seats remain), the packs, and one link to `/pricing`. While `paymentsOpen`
 is false the sheet says "We are choosing a payment provider. Until then, everything runs on free credits." No
 countdown, no guilt. `/pricing` in the app shows the person's plan and balance above the landing's plan table.
+
+### 8c The wallet
+
+The TopBar's balance opens the wallet, a side panel: the balance counting up, when the next credits come, `Manage plan`
+(the plan in one line with its renewal or end, `See Pro` on a free plan, `Cancel plan` on Pro, disabled with its reason
+until payments open, D-80), the credit packs (`Payments open soon`, disabled with the reason while `paymentsOpen` is
+false), the free credits' phone claim while it waits (7.17), and every change to the balance, newest first, with
+`Show more` from `GET /v0/billing/history`. The user menu's `Manage plan` opens it too.
 
 ## 9. States
 
@@ -1563,6 +1573,15 @@ its full design now.
 | D-74 | Smart list tabs read `Leaders`, `Laggards` and `Big moves`, named in full for screen readers and on the list | The watchlist is 296 px wide; the full names would push the person's own lists out of view |
 | D-75 | A phone's tab bar keeps five pages (Cockpit, Predictions, Research, Trades, Agent) and a `More` sheet for the rest; the Terminal's nav label is `Cockpit` (supersedes D-25 and the ten-tab bar of 6.3) | Ten labels ran together at 390 px; five read clearly and More keeps every page one tap away |
 | D-76 | KLineChart's own high and low price tags are off; the TopBar search keeps its width and the index strip gives way first | The day-range bar and the previous session's levels carry the extremes, and on real data the tag lost its formatting; a wrapped "Search symbols" read as broken |
+| D-77 | The models view becomes the Track record: what each product does, its measured record and its data's freshness, nothing about how it is built | Members need the evidence, not the machinery (design section 11); the architecture stays in the docs |
+| D-78 | Each page keeps its live log after the answer, folded to one line that opens again | Glass box: anyone can see how an answer was worked out, after it arrives as well as while it runs |
+| D-79 | Every spending button shows what this caller pays now: a range for questions and drafts, a number for backtests, "your first check is free" on Trade check | The price before the click (design 13); the engine's costs already reflect the plan |
+| D-80 | `Cancel plan` is disabled with its reason until payments open | There is no cancel route yet and nothing is charged; the one-step promise is stated, not faked |
+| D-81 | The phone claim shows only when the billing history has no signup grant, steps aside on 503 `sms_unavailable`, and is in the wallet too | The engine grants at signup without an SMS provider; a skipped claim must stay one tap away |
+| D-82 | Your PolarBear shows the memory read-only, with `Clear topics` the only change | The contract offers only that delete; seeing it all is the point |
+| D-83 | No model id shows in member screens: the Morning Edge header, the analysis and the agent's day lose theirs | Design section 11; the ids are internal version names |
+| D-84 | The chart and the sparklines share each symbol's candle history for a minute | A symbol whose row drew its sparkline opens its chart at once instead of behind skeleton bars |
+| D-85 | Each leader and laggard chip explains itself from the Morning Edge's figures: its place, its chance and its share of the money, on hover and on the selected symbol's chart | Glass box (owner, 2026-11-02): every AI mark says how it was worked out |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
