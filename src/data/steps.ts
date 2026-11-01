@@ -152,7 +152,6 @@ async function readStream<T>(path: string, body: unknown, onLog: (log: Log) => v
       if (!line) continue
       switch (line.type) {
         case 'result':
-          void reader.cancel()
           if (line.spent !== undefined) onLog({ ...log, spent: line.spent })
           return line.body as T
         case 'error':

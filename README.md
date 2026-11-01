@@ -39,7 +39,10 @@ check: drop a broker's tradebook CSV and core reports what the trades made after
 plain findings, P&L by symbol and every round trip; the file is read in memory and not stored (UI-SPEC 7.14).
 Every signed-in person accepts the day's disclaimer before any page, and its footer line sits under every
 page (UI-SPEC 7.15).
-Signed out, `/` is the public landing page: the charges calculator priced by the engine, the products playing
+The Terminal is the cockpit: a market pulse, AI chips and smart lists in the watchlist, the chart's previous-session
+levels, VWAP and core's next-hour range, a ticket that prices the round trip and shows the order's status, Trades and
+Alerts with the day's loss budget in the dock, and the Ask PolarBear drawer, where the live log streams the research
+engine's real steps (UI-SPEC 7.2a, 8a). Signed out, `/` is the public landing page: the charges calculator priced by the engine, the products playing
 recorded examples, plans and straight answers (UI-SPEC 7.16). A first sign-in asks three skippable onboarding
 questions and opens the chosen screen with a one-time tour of the shell (7.17, 7.18). Polar, the AI's face, is
 an SVG component in `src/components/Polar.tsx`.
@@ -57,7 +60,9 @@ npm run dev    # UI on localhost:5173, proxies /v0 to the mock
 
 Sign in with `Continue as demo user`, who owns the platform, `Continue as a new user` to go through
 onboarding, or open `/v0/auth/dev?user=guest` to see it as someone who does not own it. `MOCK_PORT`
-moves the mock off 7400 (point `VITE_ENGINE_URL` at it). To use a local engine instead of the mock, set
+moves the mock off 7400 (point `VITE_ENGINE_URL` at it). The mock's sign-in takes test hooks: `market=open` or
+`market=closed` for a synthetic market in the cockpit, `plan=free` or `plan=pro`, `credits=N` and `brain=asleep`
+(for example `/v0/auth/dev?market=open&plan=free`). To use a local engine instead of the mock, set
 `VITE_ENGINE_URL` (for example `http://127.0.0.1:7300`) before `npm run dev`.
 
 Checks, all run in CI on every pull request: `npm run lint`, `npm run typecheck`,

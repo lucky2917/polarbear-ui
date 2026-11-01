@@ -330,7 +330,7 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 ## 7. Screens
 
 Routes: `/signin`, `/` (Terminal, or the landing page when signed out, 7.16), `/markets`, `/symbol/:symbol`, `/orders`,
-`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`, `/agent`, `/trades`. All routes
+`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`, `/agent`, `/trades`, `/pricing` (8b). All routes
 except `/signin` and the signed-out `/` require a session, and show nothing until onboarding is done (7.17) and the
 day's disclaimer is accepted (7.15).
 
@@ -508,10 +508,14 @@ and depth, dock) and adds, top to bottom:
   `GET /v0/portfolio` (OK, Near, Blocked). Positions add `Charges` (today's fills on that position) and
   `Net` (live P&L less those charges).
 - *Ask PolarBear*: a drawer from the right (440 px; a full-height sheet on a phone) holding the Research
-  Desk for the selected symbol: the research engine's status line (7.12a), Polar beside the live log
-  (8a), three suggested questions for the symbol, the question box and `Ask · 3 credits` (the cost from
-  `GET /v0/billing`), and the last answer. It opens from the chart header, the palette (`Ask PolarBear`)
-  and the A key, and closes with Esc.
+  Desk for the selected symbol: the research engine's status line (7.12a), three suggested questions for
+  the symbol, the question box, a `Deep thinking` switch with a `Pro` badge (locked on a free plan, where it
+  opens the Pro sheet, 8b; it sends `thinking`), and the button with its usual cost, `Ask · usually 8 to 12
+  credits` (`15 to 25` with deep thinking), from the plans' `costs` (D-69). Then Polar beside the live log (8a)
+  and the answer. When the credits run out partway the log pauses: "Paused: you are out of credits. Your
+  progress is saved for 24 hours." with `Upgrade to Pro` (marked best value), `Add credits` and `Resume`
+  (`POST /v0/ask/resume`), which continues the same log. It opens from the chart header, the palette (`Ask
+  PolarBear`) and the A key, and closes with Esc.
 - *Keys*: `/` search, B and S the ticket, Ctrl or Cmd+K the palette, A Ask PolarBear, ? the shortcut
   sheet, 1 to 6 the interval. The dock height and the watchlist width are remembered in this browser.
 - *First run*: the starter watchlist (7.2) and, once, after the shell tour or on the first visit with no
@@ -1097,11 +1101,23 @@ Reveal (a section that comes online per 5.6 when first in view).
   tilts on a decline or refusal, and looks down on a failure;
 - when the result arrives the log folds to one line ("4 steps · 4 of 4 match", with `Show the log`) and the
   result reveals with a short rise and an aurora edge;
-- the error line ends the log with `Stopped`; its code decides the words, as on the page (7.11, 7.12); a 401 or
-  `csrf` error sends the person to sign in with "Your session ended. Sign in again.".
+- a running "Spent so far: 6 credits" from `usage` lines, and "Spent: 10 credits" once it answers (contract
+  section 10);
+- the error line ends the log with `Stopped`, every line left in view; its code decides the words, as on the page
+  (7.11, 7.12); a 402 or `plan_required` 403 opens its sheet (8b); a 401 or `csrf` error sends the person to sign in
+  with "Your session ended. Sign in again.";
+- a `paused` line ends it with `Paused` and Polar waiting, and the screen offers `Resume`.
 
 Nothing is resumed after a reload: the request is simply asked again. With reduced motion nothing pulses and
 Polar holds its poses.
+
+### 8b Plan sheets
+
+A calm sheet, never an error, for a short balance (402) and for a Pro feature (403 `plan_required`, or a locked
+switch): what happened in the engine's words, the balance, Pro marked `Best value` with its price (the founding
+price with Pro's struck through while seats remain), the packs, and one link to `/pricing`. While `paymentsOpen`
+is false the sheet says "We are choosing a payment provider. Until then, everything runs on free credits." No
+countdown, no guilt. `/pricing` in the app shows the person's plan and balance above the landing's plan table.
 
 ## 9. States
 
@@ -1495,6 +1511,9 @@ its full design now.
 | D-67 | The Ask drawer does not block the cockpit | Prices keep moving behind it; the person can watch the chart while the log runs |
 | D-68 | Plans, costs, features and limits come from the engine (contract sections 9 and 10); the UI only words them, and compares rupees a credit across Pro and the packs from their prices | One source for every number; "best value" is then a sum anyone can check |
 | D-69 | Questions and drafts show the usual range from the plans' `costs` (`{ low, high }` for fast and deep), and the live log shows what was spent from `usage` lines | Paid by effort, a flat price would be untrue; the wire shape for the range was not fixed by the contract, so the UI reads this one |
+| D-70 | Short credits and Pro features open one calm sheet comparing Pro with the packs, from `GET /v0/billing` | One honest place for every gate; the person learns what is behind it in one line and decides |
+| D-71 | The in-app `/pricing` page arrives with the cockpit | Its sheets and locked rows link there; the full page polish follows with the other pages |
+| D-72 | Smart list tabs read `Leaders`, `Laggards` and `Big moves`, named in full for screen readers and on the list | The watchlist is 296 px wide; the full names would push the person's own lists out of view |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

@@ -127,7 +127,8 @@
     gap: 12px;
   }
 
-  .creditsWord {
+  .creditsWord,
+  .session {
     display: none;
   }
 

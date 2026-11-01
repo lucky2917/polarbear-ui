@@ -164,7 +164,10 @@ export function AskDrawer({ symbol, open, seed, onClose }: Props) {
             <p>Paused: you are out of credits. Your progress is saved for 24 hours.</p>
             {run.estimate !== undefined && <p className={styles.note}>About {formatCredits(run.estimate)} more would finish it.</p>}
             <div className={styles.pausedActions}>
-              <Link to="/pricing" className={styles.upgrade}>Upgrade to Pro <Chip tone="aurora">Best value</Chip></Link>
+              <span className={styles.best}>
+                <Link to="/pricing" className={styles.upgrade}>Upgrade to Pro</Link>
+                <Chip tone="aurora">Best value</Chip>
+              </span>
               <Link to="/pricing" className={styles.link}>Add credits</Link>
               <Button variant="secondary" onClick={() => void go(run.question, { id: run.resume, log: run.log })}>Resume</Button>
             </div>

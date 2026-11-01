@@ -121,9 +121,10 @@ export function Terminal() {
   }
 
   // UI-SPEC 11: quotes for every list, position and holding, so switching lists is instant.
+  const smartSymbols = ai.lists.find((l) => l.id === smart)?.symbols.join(',') ?? ''
   const watched = useMemo(
-    () => new Set([...(lists ?? []).flatMap((l) => l.symbols), ...held.split(','), ...carried.split(','), symbol].filter(Boolean)),
-    [lists, held, carried, symbol],
+    () => new Set([...(lists ?? []).flatMap((l) => l.symbols), ...held.split(','), ...carried.split(','), ...smartSymbols.split(','), symbol].filter(Boolean)),
+    [lists, held, carried, smartSymbols, symbol],
   )
   useTopics([...[...watched].sort().map((s) => `quote:${s}`), `depth:${symbol}`, 'news', 'edge', 'alerts'])
 
