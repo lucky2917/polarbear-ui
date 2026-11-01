@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { ApiErrorBody, Disclaimer, DisclaimerAccept, DisclaimerAccepted, Me } from '../src/data/contract.ts'
 import { agentRoute } from './agent.ts'
-import { isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
+import { isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockEdgeLive, mockTrackRecord } from './models.ts'
 import { chargesQuote, createPlatform, publicPlans } from './platform.ts'
 import { researchRoute } from './research.ts'
 import { strategyRoute } from './strategies.ts'
@@ -19,7 +19,7 @@ const NEW_USER: Me = { id: 'new', email: 'new@polarbear.local', name: 'New User'
 const DEV_USERS = new Map([['guest', GUEST_USER], ['new', NEW_USER]])
 // The wording in the engine's config/disclaimer.toml.
 const DISCLAIMER: Omit<Disclaimer, 'acceptedToday'> = JSON.parse(readFileSync(new URL('./fixtures/disclaimer.json', import.meta.url), 'utf8'))
-const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/alerts', 'GET /v0/track-record'])
+const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/edge/live', 'GET /v0/alerts', 'GET /v0/track-record'])
 
 function readCookies(req: IncomingMessage): Map<string, string> {
   const pairs = (req.headers.cookie ?? '').split(/;\s*/).filter(Boolean)
@@ -81,7 +81,9 @@ export function createMockServer(): Server {
     const platformReply = signedIn ? platform.route(route, url, body, sessionId) : undefined
     if (platformReply) return send(res, platformReply.status, platformReply.body)
 
-    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, sessions.get(sessionId) === DEMO_USER) ?? tradesRoute(route, body)
+    // The demo user owns the platform on Pro; everyone else is on the free plan.
+    const owner = sessions.get(sessionId) === DEMO_USER
+    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, owner) ?? tradesRoute(route, body)
     if (routed) {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
       return send(res, routed.status, routed.body)
@@ -91,7 +93,11 @@ export function createMockServer(): Server {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
       const session = url.searchParams.get('session') ?? LATEST_SESSION
       if (!isSession(session)) return fail(res, 400, 'bad_request', 'session must be a date like 2026-10-30')
-      if (route === 'GET /v0/edge') return send(res, 200, mockEdge(session))
+      if (route === 'GET /v0/edge') return send(res, 200, mockEdge(session, !owner))
+      if (route === 'GET /v0/edge/live') {
+        const live = mockEdgeLive(session, Date.now(), !owner)
+        return send(res, live.status, live.body)
+      }
       if (route === 'GET /v0/alerts') return send(res, 200, mockAlerts(session))
       if (route === 'GET /v0/track-record') return send(res, 200, mockTrackRecord())
       const symbol = decodeURIComponent(url.pathname.slice('/v0/analyse/'.length)).toUpperCase()
@@ -108,7 +114,7 @@ export function createMockServer(): Server {
         const id = randomBytes(32).toString('hex')
         const user = DEV_USERS.get(url.searchParams.get('user') ?? '') ?? DEMO_USER
         sessions.set(id, user)
-        platform.signIn(id, user === NEW_USER)
+        platform.signIn(id, user === NEW_USER, user === DEMO_USER)
         res.setHeader('Set-Cookie', [
           `pb_session=${id}; Path=/; HttpOnly; SameSite=Lax`,
           `pb_csrf=${randomBytes(32).toString('hex')}; Path=/; SameSite=Lax`,

@@ -34,7 +34,8 @@ export type EdgeCall = {
   fundsSkipped?: number
 }
 
-export type EdgeDay = { session: string; status: EdgeStatus; call?: EdgeCall; mock?: true }
+/** A free plan gets the top 5 of each list; `lockedBuy` and `lockedSell` count the rest, which Pro sees. */
+export type EdgeDay = { session: string; status: EdgeStatus; call?: EdgeCall; lockedBuy?: number; lockedSell?: number; mock?: true }
 
 export type Alert = {
   kind: 'filing' | 'risk'
@@ -63,6 +64,33 @@ export type TrackRecord = {
   }
   bigMove?: { calls: number; said?: number; happened?: number }
   mock?: true
+}
+
+/** One pick's live move since today's open, a fraction capped at +/-0.2; null until it has a price. */
+export type EdgeLivePick = { symbol: string; side: 'buy' | 'sell'; move: number | null; ltp: number | null }
+
+/**
+ * Today's Morning Edge scored from live prices (engine `GET /v0/edge/live`), unofficial. Moves are fractions
+ * since the open and the shares are 0 to 1. While `waiting` is set the scores are absent.
+ */
+export type EdgeLive = {
+  session: string
+  asOfT: number
+  picks?: number
+  priced?: number
+  universe?: number
+  universePriced?: number
+  waiting?: string
+  netBps?: number
+  leadersMove?: number
+  laggardsMove?: number
+  average?: number
+  leadersBeating?: number
+  laggardsLagging?: number
+  said?: number
+  byPick: EdgeLivePick[]
+  lockedBuy?: number
+  lockedSell?: number
 }
 
 export type Horizon = { minutes: number; lowPct: number; medianPct: number; highPct: number }
