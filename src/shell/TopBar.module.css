@@ -180,3 +180,16 @@
     display: inline;
   }
 }
+
+/* At 360 px every control the phone bar keeps must fit beside the PAPER badge (E-11). */
+@media (max-width: 399px) {
+  .bar {
+    gap: 5px;
+    padding: 0 6px;
+  }
+
+  .credits {
+    padding: 0 6px;
+    gap: 4px;
+  }
+}
