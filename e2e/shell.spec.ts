@@ -88,15 +88,15 @@ test('an engine without credits shows no credits meter rather than a dash', asyn
   await page.route('**/v0/billing', (route) => route.fulfill({ status: 404, json: { code: 'not_found', message: 'no route' } }))
   await signIn(page)
   await expect(page.getByRole('button', { name: 'Paper account' })).toBeVisible()
-  await expect(page.getByRole('status', { name: /^Credits/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Credits/ })).toHaveCount(0)
 })
 
 test('the credits meter shows the balance, and a dash while it cannot be read', async ({ page }) => {
   await signIn(page)
-  await expect(page.getByRole('status', { name: /^Credits: [\d,]+$/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Credits: [\d,]+\. Open your wallet$/ })).toBeVisible()
   await page.route('**/v0/billing', (route) => route.fulfill({ status: 503, json: { code: 'unavailable', message: 'down' } }))
   await page.reload()
-  await expect(page.getByRole('status', { name: `Credits: ${MISSING}` })).toBeVisible()
+  await expect(page.getByRole('button', { name: `Credits: ${MISSING}. Open your wallet` })).toBeVisible()
 })
 
 test('signed-out visitors are sent to sign in', async ({ page }) => {
@@ -114,6 +114,11 @@ test('a Google account the engine has not invited sees the invite-only message',
 test('a session that ended says so on sign in', async ({ page }) => {
   await page.goto('/signin?error=session_ended')
   await expect(page.getByRole('alert')).toHaveText('Your session ended. Sign in again.')
+})
+
+test('too many new accounts from one network says so on sign in', async ({ page }) => {
+  await page.goto('/signin?error=too_many_signups')
+  await expect(page.getByRole('alert')).toHaveText('Too many new accounts from this network today. Try again tomorrow.')
 })
 
 test('signing out ends the session', async ({ page }) => {
@@ -173,4 +178,18 @@ test('an engine failure while loading the session offers a retry that recovers',
   await page.unroute('/v0/me')
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+})
+
+test('the market pulse runs under the top bar on every page, and the top bar keeps one status, the feed', async ({ page }) => {
+  const errors = watchConsole(page)
+  await signIn(page)
+  for (const path of ['/predictions', '/agent', '/trades']) {
+    await visit(page, path)
+    const pulse = page.getByRole('region', { name: 'Market pulse' })
+    for (const index of ['NIFTY 50', 'BANK NIFTY', 'SENSEX', 'INDIA VIX']) await expect(pulse.getByRole('link').filter({ hasText: index })).toHaveCount(1)
+    await expect(pulse).toContainText(/Closed · opens/)
+    await expect(page.getByRole('banner')).not.toContainText(/NIFTY|SENSEX|Closed/)
+  }
+  if ((page.viewportSize()?.width ?? 0) >= 768) await expect(page.getByRole('banner')).toContainText('Feed idle')
+  expect(errors).toEqual([])
 })

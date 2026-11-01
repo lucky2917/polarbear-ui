@@ -40,7 +40,8 @@ check: drop a broker's tradebook CSV and core reports what the trades made after
 plain findings, P&L by symbol and every round trip; the file is read in memory and not stored (UI-SPEC 7.14).
 Every signed-in person accepts the day's disclaimer before any page, and its footer line sits under every
 page (UI-SPEC 7.15).
-The Terminal is the cockpit: a market pulse, AI chips and smart lists in the watchlist, the chart's previous-session
+A market pulse of the indices, breadth and session clock runs under the top bar on every page. The Terminal is the
+cockpit: AI chips and smart lists in the watchlist, the chart's previous-session
 levels, VWAP and core's next-hour range, a ticket that prices the round trip and shows the order's status, Trades and
 Alerts with the day's loss budget in the dock, and the Ask PolarBear drawer, where the live log streams the research
 engine's real steps (UI-SPEC 7.2a, 8a). Signed out, `/` is the public landing page: the charges calculator priced by the engine, the products playing
@@ -68,7 +69,7 @@ onboarding, or `Look around as a guest`, a new free-plan user each time (`/v0/au
 guest who does not own it). Add `public=1` to a dev sign-in address to watch the agents as when the engine makes
 them public. `MOCK_PORT` moves the mock off 7400 (point `VITE_ENGINE_URL` at it). The mock's sign-in takes test
 hooks: `market=open` or `market=closed` for a synthetic market in the cockpit, `plan=free` or `plan=pro`,
-`credits=N`, `brain=asleep` and `sms=1` for the phone claim (for example `/v0/auth/dev?market=open&plan=free`). To use a local engine instead of the mock, set
+`credits=N`, `brain=asleep` and `sms=1` for the phone trial (code `246810`) (for example `/v0/auth/dev?market=open&plan=free`). To use a local engine instead of the mock, set
 `VITE_ENGINE_URL` (for example `http://127.0.0.1:7300`) before `npm run dev`.
 
 Checks, all run in CI on every pull request: `npm run lint`, `npm run typecheck`,

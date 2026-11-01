@@ -1,5 +1,4 @@
 .pulse {
-  grid-area: pulse;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -120,9 +119,11 @@
 }
 
 @media (max-width: 767px) {
+  /* The row scrolls sideways; its fading edge says there is more rather than cutting a label. */
   .pulse {
     gap: 14px;
     padding: 0 8px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   }
 
   .indices {

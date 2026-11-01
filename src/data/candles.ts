@@ -4,6 +4,7 @@
 
 import { request } from './api.ts'
 import type { CandleHistory, Interval } from './contract.ts'
+import { istDayStart } from './live.ts'
 
 const FRESH_MS = 60_000
 
@@ -20,4 +21,17 @@ export function candleHistory(symbol: string, interval: Interval): Promise<Candl
   // A failed answer is not kept, so the next look asks again.
   history.catch(() => cache.get(key)?.history === history && cache.delete(key))
   return history
+}
+
+/**
+ * The last session's 5-minute closes for a sparkline (D-65), from the history the chart shares, so drawing a row's
+ * sparkline also readies its chart.
+ */
+export function todaysCloses(symbol: string): Promise<number[]> {
+  return candleHistory(symbol, '5m')
+    .then((h) => {
+      const day = istDayStart(h.bars.at(-1)?.t ?? 0)
+      return h.bars.filter((b) => istDayStart(b.t) === day).map((b) => b.c)
+    })
+    .catch(() => [])
 }

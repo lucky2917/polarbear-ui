@@ -2,6 +2,7 @@
   display: grid;
   grid-template:
     "top top" 48px
+    "nav pulse" auto
     "nav page" minmax(0, 1fr)
     "nav footer" auto
     "status status" 24px
@@ -15,8 +16,9 @@
   overflow: auto;
 }
 
-.mobileStrip {
-  display: none;
+.pulse {
+  grid-area: pulse;
+  min-width: 0;
 }
 
 /* UI-SPEC 5.6: a page's content arrives on a route change. */
@@ -52,17 +54,10 @@
   .shell {
     grid-template:
       "top" 48px
-      "strip" auto
+      "pulse" auto
       "page" minmax(0, 1fr)
       "footer" auto
       "nav" 56px
       / minmax(0, 1fr);
-  }
-
-  .mobileStrip {
-    display: block;
-    grid-area: strip;
-    min-width: 0;
-    height: 32px;
   }
 }

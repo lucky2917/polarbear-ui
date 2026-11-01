@@ -1,43 +1,5 @@
-.strip {
-  display: flex;
-  gap: 16px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.index {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.index:hover .indexName {
-  color: var(--text);
-}
-
-.indexName {
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.indexValue,
-.indexChange,
 .rtt {
   font-family: var(--font-mono);
-}
-
-.indexChange {
-  font-size: 12px;
-}
-
-.indexChange[data-sign="1"] {
-  color: var(--up);
-}
-
-.indexChange[data-sign="-1"] {
-  color: var(--down);
 }
 
 .pill {
@@ -85,16 +47,5 @@
 @media (prefers-reduced-motion: reduce) {
   .dot[data-pulse] {
     animation: none;
-  }
-}
-
-@media (max-width: 767px) {
-  .strip {
-    grid-area: strip;
-    height: 32px;
-    align-items: center;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--line);
-    background: var(--surface-1);
   }
 }

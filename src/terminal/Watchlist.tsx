@@ -8,6 +8,7 @@ import { Popover } from '../components/Popover.tsx'
 import { Sparkline } from '../components/Sparkline.tsx'
 import { toast } from '../components/Toast.tsx'
 import { ApiError } from '../data/api.ts'
+import { todaysCloses } from '../data/candles.ts'
 import type { SymbolInfo, Watchlist as List } from '../data/contract.ts'
 import { isStale, session, useNow, useQuote, useValue } from '../data/live.ts'
 import { ensureSymbols, searchSymbols, useSymbolInfo } from '../data/symbols.ts'
@@ -15,7 +16,6 @@ import { MAX_LISTS, MAX_SYMBOLS, saveWatchlists } from '../data/watchlists.ts'
 import { arrow, formatPercent, formatPrice, MISSING } from '../format.ts'
 import { changePct } from '../shell/Indicators.tsx'
 import { rankLabel, rankWords, type EdgeRank, type SmartList } from './ai.ts'
-import { fetchSpark } from './useAi.ts'
 import { useFlash } from './useFlash.ts'
 import styles from './Watchlist.module.css'
 
@@ -32,7 +32,7 @@ function useSpark(symbol: string, ltp: number | undefined, row: RefObject<HTMLEl
     const seen = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       seen.disconnect()
-      void fetchSpark(symbol).then((c) => alive && setCloses(c))
+      void todaysCloses(symbol).then((c) => alive && setCloses(c))
     })
     seen.observe(el)
     return () => {

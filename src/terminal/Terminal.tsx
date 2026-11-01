@@ -25,7 +25,6 @@ import { ChartPanel } from './ChartPanel.tsx'
 import type { Levels } from './chartTools.ts'
 import { Dock, type DockTab } from './Dock.tsx'
 import { OrderTicket } from './OrderTicket.tsx'
-import { Pulse } from './Pulse.tsx'
 import { useCockpitAi } from './useAi.ts'
 import { Watchlist } from './Watchlist.tsx'
 import styles from './Terminal.module.css'
@@ -219,7 +218,6 @@ export function Terminal() {
     if (!fromUrl) {
       return (
         <div className={styles.phoneList}>
-          <Pulse />
           {watchlist}
         </div>
       )
@@ -251,7 +249,6 @@ export function Terminal() {
 
   return (
     <div className={styles.terminal} style={{ '--watch-width': `${width}px` } as CSSProperties}>
-      <Pulse />
       <div className={styles.watchlist} data-open={drawerOpen}>
         {watchlist}
         <div className={styles.resize} role="separator" aria-orientation="vertical" aria-label="Resize watchlist" onPointerDown={resizeStart} />

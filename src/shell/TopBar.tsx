@@ -1,12 +1,11 @@
 import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router'
 import { Chip } from '../components/Chip.tsx'
 import { formatTime } from '../format.ts'
 import { AccountSwitcher } from './AccountSwitcher.tsx'
 import { Credits } from './Credits.tsx'
 import { HelpMenu } from './HelpMenu.tsx'
-import { FeedPill, IndexStrip, SessionPill } from './Indicators.tsx'
+import { FeedPill } from './Indicators.tsx'
 import { paletteOpen } from './palette.ts'
 import { UserMenu } from './UserMenu.tsx'
 import styles from './TopBar.module.css'
@@ -32,18 +31,12 @@ function Clock() {
 }
 
 export function TopBar({ name }: { name: string }) {
-  // D-58: on the Terminal the cockpit's pulse shows the indices.
-  const cockpit = useLocation().pathname === '/'
+  // D-90: the indices and the session live in the pulse under the bar, on every page.
   return (
     <header className={styles.bar}>
       <span className={styles.wordmark}>PolarBear</span>
       <AccountSwitcher />
       <Chip tone="warn">Paper</Chip>
-      {!cockpit && (
-        <div className={styles.indices}>
-          <IndexStrip />
-        </div>
-      )}
       <span className={styles.spacer} />
       <button type="button" className={styles.search} aria-label="Search symbols" data-tour="search" onClick={() => paletteOpen.set(true)}>
         <Search size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -51,7 +44,6 @@ export function TopBar({ name }: { name: string }) {
         <kbd className={styles.kbd}>/</kbd>
       </button>
       <Credits />
-      {!cockpit && <span className={styles.session}><SessionPill /></span>}
       <span className={styles.feed}><FeedPill /></span>
       <span className={styles.feedCompact}><FeedPill compact /></span>
       <Clock />

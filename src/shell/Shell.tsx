@@ -12,7 +12,7 @@ import { useRequest } from '../data/useRequest.ts'
 import { Onboarding } from '../onboarding/Onboarding.tsx'
 import { CommandPalette } from './CommandPalette.tsx'
 import { DisclaimerBoard } from './Disclaimer.tsx'
-import { IndexStrip } from './Indicators.tsx'
+import { Pulse } from './Pulse.tsx'
 import { NavRail } from './NavRail.tsx'
 import { ShortcutHelp, useGlobalShortcuts } from './shortcuts.tsx'
 import { StatusBar } from './StatusBar.tsx'
@@ -133,11 +133,9 @@ function SignedIn({ me, footer, tour }: { me: Me; footer: string; tour: boolean 
   return (
     <div className={styles.shell}>
       <TopBar name={me.name} />
-      {pathname !== '/' && (
-        <div className={styles.mobileStrip}>
-          <IndexStrip />
-        </div>
-      )}
+      <div className={styles.pulse}>
+        <Pulse />
+      </div>
       <NavRail />
       <main className={styles.page}>
         <div key={pathname} className={styles.route}>

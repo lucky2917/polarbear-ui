@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { candleHistory } from '../data/candles.ts'
 import { alerts as liveAlerts, edge as liveEdge, istDayStart, useIstDay, useValue } from '../data/live.ts'
 import { fetchAlertPage, fetchEdge } from '../data/models.ts'
 import { useRequest } from '../data/useRequest.ts'
@@ -22,14 +21,4 @@ export function useCockpitAi() {
     const risks = moveRisks(alerts, istDayStart(day))
     return { ranks: edgeRanks(edge, today), risks, lists: smartLists(edge, today, risks), alerts, delayedMinutes: alertAnswer.data?.delayedMinutes }
   }, [day, edge, streamedAlerts, fetched, alertAnswer.data?.delayedMinutes])
-}
-
-/**
- * Today's 5-minute closes for a sparkline (D-65), from the history the chart shares, so drawing a row's sparkline
- * also readies its chart.
- */
-export function fetchSpark(symbol: string): Promise<number[]> {
-  return candleHistory(symbol, '5m')
-    .then((h) => h.bars.filter((b) => istDate(b.t) === istDate(h.bars.at(-1)?.t ?? 0)).map((b) => b.c))
-    .catch(() => [])
 }
