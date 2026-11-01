@@ -5,7 +5,7 @@ Document PB-UI-001, revision M, 2026-11-02. Owner: Gandreddi Ravi Sankar.
 Revision M streams the Research Desk, the strategy draft and backtest and Trade check into the live log (8a),
 turns the models view into the Track record (7.10), opens a wallet from the balance (8c), claims the free credits
 with a phone check (7.17), shows what PolarBear remembers (7.19), removes model ids from every member screen, and
-explains each AI chip from its figures (D-78 to D-90).
+explains each AI chip from its figures (D-80 to D-92).
 
 Revision L rebuilds the Terminal as the cockpit (7.2a): a market pulse, AI chips and smart lists in the
 watchlist, chart overlays from the engine and core, a ticket that shows the round trip's charges and the
@@ -294,14 +294,14 @@ TopBar, left to right:
    accounts is chosen, it chooses the first and remembers it in this browser (D-77).
 3. `PAPER` badge: amber 1 px border, amber text, 11 px uppercase.
 4. The indices and the market session are not in the TopBar: they live in the market pulse, a row
-   under it on every page (7.2a, D-90).
+   under it on every page (7.2a, D-92).
 5. Spacer.
 6. Search field, 280 px, placeholder "Search symbols  /". Opens the command palette.
 6a. Credits: the wallet balance from `GET /v0/billing` (`15 credits`, mono number), refreshed after
     every action that spends credits; the missing-value glyph while it loads or fails (D-49), and no
     meter at all when the engine has no credits (`GET /v0/billing` answers 404).
 6b. Help (lucide `CircleHelp`): a menu with Keyboard shortcuts and Show the tour again (7.18).
-7. (The market session moved to the pulse's session clock, D-90.)
+7. (The market session moved to the pulse's session clock, D-92.)
 8. Feed pill, the TopBar's one status: dot plus round-trip latency to the engine, for example
    `Live 12 ms`, or `Feed idle` while the market is closed. States per section 9.
 9. IST clock, `HH:mm:ss`, mono.
@@ -500,7 +500,7 @@ and depth, dock) and adds, top to bottom:
   declines from `GET /v0/markets` (refreshed every 30 s while open), the session clock from the `session`
   topic (`Pre-open · opens in 4m 10s`, `Open · 2h 14m left`, `Closed · opens Mon 09:15`, `Holiday · opens Tue 09:15`).
   It sits under the TopBar on every signed-in page, not only the Terminal, and replaces the TopBar's old index
-  strip and session pill (D-90); the feed state stays in the TopBar.
+  strip and session pill (D-92); the feed state stays in the TopBar.
 - *Watchlist*: rows add a 56 x 20 px sparkline of today's 5-minute closes (fetched once per symbol in
   view, extended by its quotes) and quiet AI chips: `Leader 3` or `Laggard 7` from today's Morning Edge
   (never Buy or Sell), and `Move risk` in amber when today's alerts carry a big-move warning for the
@@ -665,6 +665,16 @@ happened. A chance always says what it is a chance of ("chance to beat the 500 t
    NSE's official open and close after 17:45." Once the track record holds this session, the
    card shows the official net with an `Official` chip instead and the live score is no
    longer asked for. The score covers every pick on every plan.
+   *How the picks were made* (platform contract section 11), under the score: a funnel from the
+   edge file's facts. The ranked stocks narrow through the gap check, whose dropped names peel off
+   with their pre-open gaps, and split into the likely leaders and likely laggards as tiles in the
+   call's order (a free plan's end in "+20 more with Pro"). A tile shows its chance until the live
+   score sends its move, then the move with ▲ or ▼, tinted by its sign, with an aurora edge when it
+   is right so far. The streams flow into the live score (the net, the leaders', the 500's and the
+   laggards' moves as bars around zero, the counts beating and lagging, and its time), into
+   `waiting`'s reason before the open, or into the official score once the session is scored, and
+   move with each refresh. Below 760 px the steps stack, joined by a line. Title: "How today's
+   picks were made", or "How these picks were made" for another session.
 3. *Likely leaders and Likely laggards*, side by side (25 rows each, in the call's order),
    each title with its line: "may do better than the market today" and "may do worse than the
    market today" (D-37). Columns: rank,
@@ -716,7 +726,7 @@ topics.
 
 ### 7.10 Track record (`/track-record`)
 
-The public-safe record of each product (design section 11, D-78). One card per product, each with what it does in one
+The public-safe record of each product (design section 11, D-80). One card per product, each with what it does in one
 plain line, its record as measured, and how fresh its data is; never how it is built, where it runs, what it is called
 inside, or its safeguards' internals. The architecture stays in the docs.
 
@@ -903,6 +913,33 @@ wrong under the box. The new agent's id is `inr-<rupees>` and its name `Agent �
 but main has a remove button. Each change sends the whole list (`PUT /v0/agent/agents`) and the cards
 show what the engine saved; a refusal (400, or 403 for a user who may not change the list) shows the
 engine's message under the bar.
+
+*Mind* (platform contract section 11): `Journal | Mind` in the header switches the page below it to
+the agents' thinking as a live tree (`?view=mind`), for the owner and, when the agents are public,
+for everyone. It reads `GET /v0/agent/events?session=` (`?session=` or today, IST) from cursor 0, then
+every 3 s while the page is visible for today's session, asking again at once while pages come back
+full, and merges the lines by id: a later line updates its step, and a line older than its step is
+ignored. Lines that arrive together play out one after another over the poll, so the tree grows in
+the order the agents worked; the first read appears as one reveal. The plan is the root and the four
+inputs feed it; the agents branch out of it; each agent's steps run down its column in core's order
+(account, sizing, checks, basket, orders, seal, then the watch notes as one step with a sparkline of
+the day's P&L, the loss stop and the close), its orders as dots. `All agents` shows every column;
+choosing an agent (a phone opens on the main agent) shows its steps as cards with the numbers each
+hands on written on the link to the next (`500 ranked → 50 picks`, `24 orders for ₹10,00,000`) and
+its orders as leaves, buys to the left and short sells to the right. A line above the tree tells the
+session in those numbers. A running step turns and glows, a done one draws its tick, a failed one is
+red and a skipped one dashed; a new step arrives with a dot carrying its number along the link into
+it, and the step that changed last wears a violet ring the view follows until the person moves it.
+Clicking a node, or Enter on it, opens its data beside the tree (a sheet on a phone; Escape closes
+it): the edge's lists and the gap check's drops, sizing, checks, the basket's orders and why picks
+were left out, each order's rank, chance, qty and status, the watch notes, stop and close. Drag, one
+finger, the wheel and the arrow keys pan; two fingers, Ctrl and the wheel, `+` and `-` zoom; `Fit`
+and `0` fit the tree. With reduced motion the tree is still. Before any line: "The agents start at
+09:03; their thinking appears here live." ("The agents wrote no thinking for this session." for an
+earlier one); a failed first read: "Could not load the agents' thinking." with `Retry`; a failed
+later poll keeps the tree and says "Not updated since 09:14:05; trying again every 3 s.". SVG and
+CSS with Web Animations, no library (D-78). `AgentMind` with `compact` is the same tree in a 360 px
+frame, for the cockpit.
 
 *Sessions* (left column, 260 px; a list up to 240 px tall above the day below 1280 px), newest
 first: the date, `Traded, 24 orders` or `Skipped`, and the day's P&L with signed colour when the
@@ -1097,7 +1134,7 @@ After step 3 the answers go to `PUT /v0/me/profile` with `onboarded: true`. Whil
 phone to get 15 free credits" asks for a mobile number as typed (`POST /v0/me/phone`; +91, 91, 0, spaces and dashes
 are fine) and the 6-digit code (`POST /v0/me/phone/verify`), with `Send a new code` once the 202's `resendInSeconds`
 have passed and `Skip for now`. The engine's 400, 404, 409 and 429 messages show as they are; a 503 steps aside
-(D-82). Then the last screen says
+(D-84). Then the last screen says
 "15 free credits are yours." (the free plan's `signupCredits` from `GET /v0/billing`, or "Your free credits
 are in your wallet." when it cannot be read), with what each action costs and one button that opens the
 chosen first screen (`Open Trade check`; D-44). A save the engine refuses shows "Could not save your answers."
@@ -1171,7 +1208,7 @@ countdown, no guilt. `/pricing` in the app shows the person's plan and balance a
 
 The TopBar's balance opens the wallet, a side panel: the balance counting up, when the next credits come, `Manage plan`
 (the plan in one line with its renewal or end, `See Pro` on a free plan, `Cancel plan` on Pro, disabled with its reason
-until payments open, D-81), the credit packs (`Payments open soon`, disabled with the reason while `paymentsOpen` is
+until payments open, D-83), the credit packs (`Payments open soon`, disabled with the reason while `paymentsOpen` is
 false), the free credits' phone claim while it waits (7.17), and every change to the balance, newest first, with
 `Show more` from `GET /v0/billing/history`. The user menu's `Manage plan` opens it too.
 
@@ -1182,7 +1219,7 @@ false), the free credits' phone claim while it waits (7.17), and every change to
 | State | Condition | Feed pill | Prices |
 |---|---|---|---|
 | Live | Socket open and a message within 3 s while the market is open | Green dot, `Live 12 ms` | Normal |
-| Quiet | Socket open, market closed | Dim dot, `Feed idle` (the pulse's session clock says the market is closed, D-87) | Normal; last close values |
+| Quiet | Socket open, market closed | Dim dot, `Feed idle` (the pulse's session clock says the market is closed, D-89) | Normal; last close values |
 | Stale | Socket open, and a symbol has no tick for 10 s while open or arrives with `delayed: true` | Amber dot, `Stale` when over 20% of subscribed symbols are stale | That symbol's LTP in `--text-dim` with a small `stale` tag |
 | Reconnecting | Socket closed, retrying | Pulsing amber dot, `Reconnecting` | All prices `--text-dim` |
 | Down | 5 failed retries | Red dot, `Engine unreachable` and a `Retry` button | All prices `--text-dim`; trading controls disabled |
@@ -1351,6 +1388,10 @@ the free plan and gets the top 5 of each list with `lockedBuy` and `lockedSell`.
 makes up each default agent's account on every request, the ₹5,00,000 agent not traded yet, for the
 owner, and for a guest only when the sign-in asked for `public=1`, which stands for `PB_AGENT_PUBLIC`
 and adds `public` to the agent list. `/v0/auth/dev?guest=1` signs in a new guest each time.
+The events route replays a real session (30 Oct 2026, 8 agents, 231 lines) for that session and for
+today, one more line every 60 ms from each sign-in's first read, with byte-offset cursors and at most
+2,000 lines a page; any other session has no file (`{ items: [], next: "0" }`), and only the owner or
+a `public=1` sign-in may read it.
 The agent routes serve the agent's real journal from a sim run (30 Oct 2026, with a brain note
 added) and a skipped day (29 Oct 2026), refuse a session that is not a date with 400 `bad_request` and answer
 any other session with 404 `not_found`, like the engine. The agent list is the engine's eight default
@@ -1466,6 +1507,8 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-30 | The owner's cards show each agent's day live (P&L and its share of the budget, charges, open positions, filled of placed) and its state, including the loss stop from its journal and the 15:15 square-off; the board refreshes every 15 s and draws a sparkline; choosing a card switches the open positions and fills to that agent's own account; an engine without agent accounts fills the board live from the stream |
 | E-31 | With the agents public, a guest sees the cards, open positions and journals with the watching line, and no budget box, remove button or fills |
 | E-32 | The live score shows the net, the moves against the 500's average, the shares, the priced count and its time, and each pick's move with its arrow; it refreshes every 30 s; `waiting` shows its reason and no figures; a 404 reads "Live score is not available yet"; the official score replaces it and stops the asking; a free plan sees 5 rows a list, one line counting the rest with a `Pro` button, and the whole score |
+| E-33 | The Mind view grows the tree as the mock replays its lines, ends with every agent sealed and tells the session in numbers; a node opens its real data by click or Enter and Escape returns to it; one agent shows its orders as leaves with rank, chance and status; the agent's panel focuses it; no lines says when the agents start; a failed first read offers Retry and a failed poll keeps the tree with its time; reduced motion runs no animation and the tree uses only tokens; a public guest watches it too |
+| E-34 | The funnel shows the ranked count, the gap check's drops with their gaps, 25 tiles a list and the live score; a refresh moves the net, the counts, the time and each tile's colour; `waiting` shows its reason and a scored session its official score; a free plan sees 5 tiles a list and a count of the rest |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
 E-4, E-5, E-7, E-12 and E-15 on a dedicated `E2E` paper account reset before each test,
@@ -1586,19 +1629,21 @@ its full design now.
 | D-75 | A phone's tab bar keeps five pages (Cockpit, Predictions, Research, Trades, Agent) and a `More` sheet for the rest; the Terminal's nav label is `Cockpit` (supersedes D-25 and the ten-tab bar of 6.3) | Ten labels ran together at 390 px; five read clearly and More keeps every page one tap away |
 | D-76 | KLineChart's own high and low price tags are off; the TopBar search keeps its width and the index strip gives way first | The day-range bar and the previous session's levels carry the extremes, and on real data the tag lost its formatting; a wrapped "Search symbols" read as broken |
 | D-77 | At sign-in the UI asks `GET /v0/accounts` and chooses the first account when none is chosen | The engine opens an account made at sign-in only when it is asked for over REST, so a new guest otherwise saw `No account` and could not trade |
-| D-78 | The models view becomes the Track record: what each product does, its measured record and its data's freshness, nothing about how it is built | Members need the evidence, not the machinery (design section 11); the architecture stays in the docs |
-| D-79 | Each page keeps its live log after the answer, folded to one line that opens again | Glass box: anyone can see how an answer was worked out, after it arrives as well as while it runs |
-| D-80 | Every spending button shows what this caller pays now: a range for questions and drafts, a number for backtests, "your first check is free" on Trade check | The price before the click (design 13); the engine's costs already reflect the plan |
-| D-81 | `Cancel plan` is disabled with its reason until payments open | There is no cancel route yet and nothing is charged; the one-step promise is stated, not faked |
-| D-82 | The phone claim shows only while the wallet says `trialPending`, steps aside on any 503, and is in the wallet too | The engine grants at signup without an SMS provider; a skipped claim must stay one tap away |
-| D-83 | Your PolarBear shows the memory read-only, with `Clear topics` the only change | The contract offers only that delete; seeing it all is the point |
-| D-84 | No model id shows in member screens: the Morning Edge header, the analysis and the agent's day lose theirs | Design section 11; the ids are internal version names |
-| D-85 | The chart and the sparklines share each symbol's candle history for a minute | A symbol whose row drew its sparkline opens its chart at once instead of behind skeleton bars |
-| D-86 | Each leader and laggard chip explains itself from the Morning Edge's figures: its place, its chance and its share of the money, on hover and on the selected symbol's chart | Glass box (owner, 2026-11-02): every AI mark says how it was worked out |
-| D-87 | A quiet feed reads `Feed idle`, not `Closed` | The session clock already says `Closed`; two unlabelled `Closed` chips side by side read as a mistake (review of main, 2026-11-02) |
-| D-88 | A refusal that opens a plan sheet leaves no failed log or red reason behind it, and a resume refused for credits stays paused | 8b: a short balance is a calm sheet, never an error; the saved question must still be one tap from going on |
-| D-89 | A watchlist row's chips sit on its second line before the company name, which shortens first | Beside a long symbol the chip was cut to `Leader` without its place |
-| D-90 | The market pulse sits under the TopBar on every signed-in page; the TopBar loses its index strip and session pill, and phones their 32 px index row | One index strip on every page: the old strip was truncated beside the search (`S` for SENSEX) and duplicated the session (review of main, 2026-11-02); this replaces D-58's Terminal-only pulse |
+| D-78 | The Agent Mind draws its tree with SVG, CSS and Web Animations along each link's path, and places it with its own few lines of layout; no graph library | The tree has one fixed shape (inputs, plan, agents, steps, orders), so a layout library would add bundle (P-1) and still need the same styling |
+| D-79 | Lines that arrive in one poll play out over the poll instead of landing at once | A 3 s poll would make the tree jump in steps; playing them in core's order shows how the agents worked without inventing anything |
+| D-80 | The models view becomes the Track record: what each product does, its measured record and its data's freshness, nothing about how it is built | Members need the evidence, not the machinery (design section 11); the architecture stays in the docs |
+| D-81 | Each page keeps its live log after the answer, folded to one line that opens again | Glass box: anyone can see how an answer was worked out, after it arrives as well as while it runs |
+| D-82 | Every spending button shows what this caller pays now: a range for questions and drafts, a number for backtests, "your first check is free" on Trade check | The price before the click (design 13); the engine's costs already reflect the plan |
+| D-83 | `Cancel plan` is disabled with its reason until payments open | There is no cancel route yet and nothing is charged; the one-step promise is stated, not faked |
+| D-84 | The phone claim shows only while the wallet says `trialPending`, steps aside on any 503, and is in the wallet too | The engine grants at signup without an SMS provider; a skipped claim must stay one tap away |
+| D-85 | Your PolarBear shows the memory read-only, with `Clear topics` the only change | The contract offers only that delete; seeing it all is the point |
+| D-86 | No model id shows in member screens: the Morning Edge header, the analysis and the agent's day lose theirs | Design section 11; the ids are internal version names |
+| D-87 | The chart and the sparklines share each symbol's candle history for a minute | A symbol whose row drew its sparkline opens its chart at once instead of behind skeleton bars |
+| D-88 | Each leader and laggard chip explains itself from the Morning Edge's figures: its place, its chance and its share of the money, on hover and on the selected symbol's chart | Glass box (owner, 2026-11-02): every AI mark says how it was worked out |
+| D-89 | A quiet feed reads `Feed idle`, not `Closed` | The session clock already says `Closed`; two unlabelled `Closed` chips side by side read as a mistake (review of main, 2026-11-02) |
+| D-90 | A refusal that opens a plan sheet leaves no failed log or red reason behind it, and a resume refused for credits stays paused | 8b: a short balance is a calm sheet, never an error; the saved question must still be one tap from going on |
+| D-91 | A watchlist row's chips sit on its second line before the company name, which shortens first | Beside a long symbol the chip was cut to `Leader` without its place |
+| D-92 | The market pulse sits under the TopBar on every signed-in page; the TopBar loses its index strip and session pill, and phones their 32 px index row | One index strip on every page: the old strip was truncated beside the search (`S` for SENSEX) and duplicated the session (review of main, 2026-11-02); this replaces D-58's Terminal-only pulse |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

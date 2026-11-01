@@ -9,6 +9,7 @@ import type { Alert, EdgeDay, EdgeLive, EdgeLivePick, EdgePick, SessionScore, Tr
 import { fetchAlertPage, fetchEdge, fetchEdgeLive, fetchTrackRecord, type EdgeLiveResult } from '../data/models.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { arrow, formatBps, formatPercent, formatPrice, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
+import { Funnel } from './funnel/Funnel.tsx'
 import { EDGE_LISTS, istToday, lockedLine, sectorName, showsLive, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
 import styles from './Predictions.module.css'
 
@@ -418,6 +419,7 @@ export function Predictions() {
             <>
               <EdgeHeader edge={edge} today={istToday(now)} />
               {official ? <OfficialScore official={official} /> : edge.call && <LiveScore result={live} />}
+              <Funnel edge={edge} live={live?.state === 'ready' && showsLive(edge.session, now, official !== undefined) ? live.live : undefined} official={official} />
               <Lists edge={edge} live={showsLive(edge.session, now, official !== undefined) ? livePicks : undefined} />
             </>
           )}

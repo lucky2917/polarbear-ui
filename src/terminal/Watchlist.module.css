@@ -191,7 +191,7 @@
   overflow: hidden;
 }
 
-/* Whole chips beside the company name, which gives way first (D-89). */
+/* Whole chips beside the company name, which gives way first (D-91). */
 .chips {
   display: inline-flex;
   flex-shrink: 0;

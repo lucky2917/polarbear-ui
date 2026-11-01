@@ -31,7 +31,7 @@ function Clock() {
 }
 
 export function TopBar({ name }: { name: string }) {
-  // D-90: the indices and the session live in the pulse under the bar, on every page.
+  // D-92: the indices and the session live in the pulse under the bar, on every page.
   return (
     <header className={styles.bar}>
       <span className={styles.wordmark}>PolarBear</span>

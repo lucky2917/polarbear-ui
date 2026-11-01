@@ -35,7 +35,8 @@ every figure checked against the data, its sources and charts, or its reason for
 account, with its checks, every order and its outcome, what it left out and why, and the close
 (UI-SPEC 7.13), one card per budget the agent trades at, each on its own paper account with its day live;
 for now only its owner sees it, everyone sees it read-only when the engine makes the agents public, and
-otherwise people see a "Coming soon" panel. `/predictions` scores today's Morning Edge live every 30 s. `/trades` is Trade
+otherwise people see a "Coming soon" panel; its Mind view draws the agents' thinking as a live tree from core's steps.
+`/predictions` scores today's Morning Edge live every 30 s and shows how the picks were made as a funnel. `/trades` is Trade
 check: drop a broker's tradebook CSV and core reports what the trades made after standard Indian charges, with
 plain findings, P&L by symbol and every round trip; the file is read in memory and not stored (UI-SPEC 7.14).
 Every signed-in person accepts the day's disclaimer before any page, and its footer line sits under every
