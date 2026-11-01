@@ -69,8 +69,10 @@ test('signing out ends the session', async ({ page }) => {
   await openUserMenu(page)
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL('/signin')
-  await page.goto('/')
+  await page.goto('/orders')
   await expect(page).toHaveURL('/signin')
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Your trade pays six charges before it pays you.' })).toBeVisible()
 })
 
 test('signing out with an already expired session still lands on sign in', async ({ page }) => {

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Outlet, redirect, useLoaderData, useRevalidator } from 'react-router'
+import { lazy, Suspense, useState } from 'react'
+import { Outlet, redirect, useLoaderData, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Toasts } from '../components/Toast.tsx'
 import { ApiError, request } from '../data/api.ts'
@@ -16,16 +16,37 @@ import { StatusBar } from './StatusBar.tsx'
 import { TopBar } from './TopBar.tsx'
 import styles from './Shell.module.css'
 
+const Landing = lazy(() => import('../landing/Landing.tsx'))
+
 // Every page shows the selected account's trading and the TopBar's indicators.
 const GLOBAL_TOPICS = ['accounts', 'orders', 'positions', 'holdings', 'feeds', 'session', 'indices']
 
-export async function shellLoader(): Promise<Me> {
+/** The signed-in person, or null for a visitor on `/`, who sees the landing page (D-42). */
+export async function shellLoader({ request: req }: LoaderFunctionArgs): Promise<Me | null> {
+  const home = new URL(req.url).pathname === '/'
+  // Every sign-in sets the readable csrf cookie, so without it the visitor is signed out and asking would only log a 401.
+  if (home && !document.cookie.includes('pb_csrf=')) return null
   try {
     return await request<Me>('GET', '/v0/me')
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) throw redirect('/signin')
+    if (error instanceof ApiError && error.status === 401) {
+      if (home) return null
+      throw redirect('/signin')
+    }
     throw error
   }
+}
+
+export function Shell() {
+  const me = useLoaderData<typeof shellLoader>()
+  if (!me) {
+    return (
+      <Suspense fallback={null}>
+        <Landing />
+      </Suspense>
+    )
+  }
+  return <Board me={me} />
 }
 
 /**
@@ -33,8 +54,7 @@ export async function shellLoader(): Promise<Me> {
  * shortcut runs behind the board. It is asked for again when the IST day turns, so a tab left open overnight
  * shows the board before it is used the next day.
  */
-export function Shell() {
-  const me = useLoaderData<typeof shellLoader>()
+function Board({ me }: { me: Me }) {
   const today = useIstDay()
   const disclaimer = useRequest(`disclaimer|${today}`, fetchDisclaimer)
   const [acceptedOn, setAcceptedOn] = useState<number>()

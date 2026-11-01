@@ -1,0 +1,37 @@
+.reveal {
+  position: relative;
+}
+
+.reveal::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--line);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-acquire) var(--ease-out);
+}
+
+.reveal > * {
+  opacity: 0;
+  transition: opacity var(--dur-acquire) var(--ease-out) calc(var(--dur-acquire) / 2);
+}
+
+.reveal[data-seen]::before {
+  transform: scaleX(1);
+}
+
+.reveal[data-seen] > * {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal::before {
+    transform: none;
+  }
+
+  .reveal > * {
+    opacity: 1;
+  }
+}
