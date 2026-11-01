@@ -1,0 +1,74 @@
+import { expect, test, type Page } from '@playwright/test'
+import { disclaimer, watchConsole } from './helpers.ts'
+
+const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
+const question = (page: Page) => page.getByRole('heading', { level: 1 })
+
+async function newPerson(page: Page) {
+  await page.goto('/signin')
+  await page.getByRole('link', { name: 'Continue as a new user' }).click()
+  await expect(question(page)).toHaveText('What do you trade?')
+}
+
+/** Answers the three steps: the first by click, the second skipped, the third by keyboard. */
+async function answer(page: Page) {
+  await page.getByRole('radio', { name: 'Intraday' }).click()
+  await expect(question(page)).toHaveText('How much have you traded?')
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await expect(question(page)).toHaveText('What do you want to see first?')
+  await page.getByRole('radio', { name: 'Trade check' }).focus()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Enter')
+}
+
+test('E-28 a new person answers onboarding, gets their credits, accepts the board and lands on the screen they chose', async ({ page }) => {
+  const errors = watchConsole(page)
+  await newPerson(page)
+  await expect(page.getByText('Step 1 of 3')).toBeVisible()
+  await expect(nav(page)).toHaveCount(0)
+  await expect(disclaimer(page)).toHaveCount(0)
+
+  const saved = page.waitForRequest((r) => r.method() === 'PUT' && r.url().endsWith('/v0/me/profile'))
+  await answer(page)
+  expect((await saved).postDataJSON()).toEqual({ trades: 'intraday', experience: null, firstWant: 'trade_check', onboarded: true })
+  await expect(question(page)).toHaveText('50 free credits are yours.')
+  await expect(page.getByText('A Research Desk question costs 3 credits, a backtest 1 credit, and Trade check is free.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Open Trade check' }).click()
+  await expect(disclaimer(page)).toBeVisible()
+  await expect(nav(page)).toHaveCount(0)
+  await disclaimer(page).getByRole('button', { name: 'I accept' }).click()
+  await expect(page).toHaveURL('/trades')
+  await expect(page.getByRole('heading', { name: 'Trade check' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('E-28 Back returns to the last question and keeps its answer', async ({ page }) => {
+  await newPerson(page)
+  await page.getByRole('radio', { name: 'Delivery' }).click()
+  await expect(question(page)).toHaveText('How much have you traded?')
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(question(page)).toHaveText('What do you trade?')
+  await expect(page.getByRole('radio', { name: 'Delivery' })).toBeChecked()
+})
+
+test('E-28 a save the engine refuses offers Try again', async ({ page }) => {
+  await newPerson(page)
+  await page.route('/v0/me/profile', (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 500, json: { code: 'internal', message: 'x' } }) : route.fallback()), { times: 1 })
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Skip' }).click()
+  await expect(question(page)).toHaveText('Could not save your answers.')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(question(page)).toHaveText('50 free credits are yours.')
+  await page.getByRole('button', { name: 'Open Trade check' }).click()
+  await expect(disclaimer(page)).toBeVisible()
+})
+
+test('E-28 someone already onboarded never sees it, and an unreadable profile lets the person through', async ({ page }) => {
+  await page.goto('/v0/auth/dev')
+  await expect(disclaimer(page)).toBeVisible()
+  await expect(page.getByText('Step 1 of 3')).toHaveCount(0)
+  await page.route('/v0/me/profile', (route) => route.fulfill({ status: 404, json: { code: 'not_found', message: 'x' } }))
+  await page.goto('/v0/auth/dev?user=new')
+  await expect(disclaimer(page)).toBeVisible()
+})
+

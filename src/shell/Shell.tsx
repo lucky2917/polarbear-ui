@@ -1,12 +1,14 @@
-import { lazy, Suspense, useState } from 'react'
-import { Outlet, redirect, useLoaderData, useRevalidator, type LoaderFunctionArgs } from 'react-router'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Outlet, redirect, useLoaderData, useNavigate, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Toasts } from '../components/Toast.tsx'
 import { ApiError, request } from '../data/api.ts'
 import type { Me } from '../data/contract.ts'
 import { useIstDay, useTopics } from '../data/live.ts'
+import { fetchProfile, refreshBilling } from '../data/platform.ts'
 import { fetchDisclaimer } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
+import { Onboarding } from '../onboarding/Onboarding.tsx'
 import { CommandPalette } from './CommandPalette.tsx'
 import { DisclaimerBoard } from './Disclaimer.tsx'
 import { IndexStrip } from './Indicators.tsx'
@@ -44,6 +46,33 @@ export function Shell() {
       <Suspense fallback={null}>
         <Landing />
       </Suspense>
+    )
+  }
+  return <Onboarded me={me} />
+}
+
+/**
+ * UI-SPEC 7.17: onboarding comes first, only while the profile says it is not done (D-43). It is not a safety
+ * gate, so a profile that cannot be read lets the person straight through to the board.
+ */
+function Onboarded({ me }: { me: Me }) {
+  const profile = useRequest('profile', fetchProfile)
+  const navigate = useNavigate()
+  const [finished, setFinished] = useState(false)
+
+  useEffect(() => {
+    void refreshBilling()
+  }, [])
+
+  if (!profile.data && !profile.failed) return null
+  if (profile.data && !profile.data.onboarded && !finished) {
+    return (
+      <Onboarding
+        onDone={(path) => {
+          setFinished(true)
+          navigate(path)
+        }}
+      />
     )
   }
   return <Board me={me} />
