@@ -8,14 +8,14 @@ import styles from './Pipeline.module.css'
 export type NodeSpec = { id: string; x: number; y: number; title: string; sub?: string; metric?: string; model?: boolean; busy?: boolean }
 export type EdgeSpec = { from: string; to: string; activity: number }
 
-export const VIEW = { width: 1200, height: 640 }
+export const VIEW = { width: 1200, height: 860 }
 const NODE = { width: 196, height: 66 }
 const COLUMNS = [
   { x: 110, label: 'Sources' },
-  { x: 355, label: 'Engine' },
-  { x: 600, label: 'Inputs' },
-  { x: 845, label: 'Models' },
-  { x: 1090, label: 'Outputs' },
+  { x: 355, label: 'Engine and store' },
+  { x: 600, label: 'Inputs and tools' },
+  { x: 845, label: 'Our models and rules' },
+  { x: 1090, label: 'What you use' },
 ]
 const MAX_PARTICLES_PER_SEC = 7
 /** Dots move at one speed, in diagram units a second, so short edges do not bunch them up. */

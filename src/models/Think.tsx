@@ -109,7 +109,7 @@ export function Think({ symbol, onSymbol, run, running, onRun, coreMs }: Props) 
           <p className={styles.caption}>The last {SHOWN_BARS} are drawn here.</p>
         </Step>
         <Step n={2} title="Forecasts the 80% range of the next 30 and 60 minutes" live={running}>
-          <p className={styles.caption}>Chronos-2, fine-tuned on NSE bars. Eight times in ten the price ended inside these ranges on unseen data.</p>
+          <p className={styles.caption}>Eight times in ten the price ended inside these ranges on data the model never saw.</p>
         </Step>
         <Step n={3} title="Weighs the chance of a big move in the next 30 minutes" live={running}>
           <p className={styles.caption}>A LightGBM model on 31 intraday inputs.</p>
