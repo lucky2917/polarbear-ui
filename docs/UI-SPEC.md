@@ -1,6 +1,11 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision H, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision I, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+
+Revision I puts a daily disclaimer board before any page and its footer line on every signed-in page
+(7.15), closes the Agent page to everyone but its owner behind a "Coming soon" panel (7.13), and
+names the Morning Edge's lists likely leaders and likely laggards instead of buy and sell, since they
+are AI predictions, not calls (7.9, 7.10) (D-31 to D-37).
 
 Revision H runs the agent at many budgets, one card each on the Agent page (7.13), and adds Trade
 check (7.14): a broker's tradebook read in memory and scored by polarbear-core (D-27 to D-30).
@@ -209,6 +214,10 @@ TopBar, left to right:
 
 Nav rail, top to bottom (icon plus tooltip; active item shows a 2 px aurora bar on its
 left edge): Terminal, Markets, Orders, Portfolio, Predictions, Models, Strategies, Research, Agent, Trades.
+Agent carries a small lock and `Soon` under its icon (7.13).
+
+Under the page area, beside the nav rail: the disclaimer's footer line (7.15), 11 px `--text-muted`
+on `--surface-1` with a hairline above.
 
 StatusBar, mono 11 px, `--text-dim`, left to right: engine build version, feed sources
 with their state dots (for example Fyers, Angel One, NSE news), message rate
@@ -226,7 +235,8 @@ TopBar becomes 48 px with wordmark, account switcher (name only), PAPER badge, f
 dot, a search icon and the user menu (without it a phone could not change theme or
 sign out). The index strip becomes a horizontally scrolling row under it
 (32 px). The nav rail becomes a bottom tab bar (56 px) with the rail's items, labelled at
-10 px, and 9 px below 390 px so all ten fit at 360 px (D-25).
+10 px, and 9 px below 390 px so all ten fit at 360 px (D-25); Agent's label is the lock and `Soon`.
+The footer line sits above the tab bar and wraps to two lines on a phone (D-35).
 Terminal shows the watchlist full width; tapping a row opens
 the symbol view with the chart (60% height), market depth (collapsed, tap to expand), and a
 sticky footer with `Buy` and `Sell` buttons that open the order ticket as a bottom
@@ -238,7 +248,7 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 
 Routes: `/signin`, `/` (Terminal), `/markets`, `/symbol/:symbol`, `/orders`,
 `/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`, `/agent`, `/trades`. All routes
-except `/signin` require a session.
+except `/signin` require a session, and show nothing until the day's disclaimer is accepted (7.15).
 
 ### 7.1 Sign in (`/signin`)
 
@@ -457,7 +467,7 @@ Shortcuts are disabled while typing in an input.
 
 polarbear-core's outputs, served by the engine (10.7): the Morning Edge basket, live
 alerts, the track record, and the analysis of one stock. They are in shadow mode: they
-place no orders. The header shows a `Shadow` chip and "Our models' calls. They place no
+place no orders. The header shows a `Shadow` chip and "Our models' predictions. They place no
 orders. Forecast, not advice." When anything comes from the mock, an amber line says
 "Mock data from the development server. These numbers are invented." and every mock
 item carries a `Mock` chip.
@@ -477,19 +487,21 @@ happened. A chance always says what it is a chance of ("chance to beat the 500 t
    count of fund units skipped. A session picker steps through earlier sessions.
 2. *Live score* (from engine E2; until then, and whenever no quote has arrived, the
    card reads "Live score needs market data" with the missing-value glyph in every
-   field): net per trade after 7 bps in large type, coloured by sign; buys' move;
-   sells' move; the 500's average move; `16 of 25 buys beating`, `14 of 25 sells
+   field): net per trade after 7 bps in large type, coloured by sign; leaders' move;
+   laggards' move; the 500's average move; `16 of 25 leaders beating`, `14 of 25 laggards
    lagging`; `unpriced` when above zero. Caption: "Unofficial, from live prices since
    the open. The official score uses NSE's official open and close after 17:45." Once
    the track record holds this session, the card shows the official net with an
    `Official` chip instead.
-3. *Buy list and Sell list*, side by side (25 rows each, in the call's order): rank,
+3. *Likely leaders and Likely laggards*, side by side (25 rows each, in the call's order),
+   each title with its line: "may do better than the market today" and "may do worse than the
+   market today" (D-37). Columns: rank,
    symbol, sector, chance to beat the 500 (1 decimal), money share of its side, today's
-   open, last price, move since the open (▲ or ▼ with colour), and `Right so far` (a buy
-   beating the 500's average, a sell lagging it). Price columns show the missing-value
+   open, last price, move since the open (▲ or ▼ with colour), and `Right so far` (a leader
+   beating the 500's average, a laggard lagging it). Price columns show the missing-value
    glyph until the engine streams quotes. Below them, `Dropped by the gap check`:
    symbol, side and its pre-open gap. A row opens the stock's analysis.
-4. *Track record*: sessions, average net per trade, t, winning sessions, buys beat, sells
+4. *Track record*: sessions, average net per trade, t, winning sessions, leaders beat, laggards
    lagged, and what the model said; a line of cumulative net bps by session (ECharts);
    and the per-session table, losing days shown exactly like winning ones. Below 20
    sessions the caption reads "Too few sessions to judge yet." The big-move record shows
@@ -500,7 +512,7 @@ category and text or `Big-move risk 3.3%` in amber with core's text. Filters: `A
 `Risk`, `Filings`, and `Picks only` (today's 50 names). A symbol opens its analysis.
 
 **Analysis (`/predictions/:symbol`)**: symbol and name; its place in today's lists
-(`Buy list, 3 of 25, 6.2% of the buy money`, or "Not on today's lists"); then core's
+(`Likely leaders, 3 of 25, 6.2% of the leaders' money`, or "Not on today's lists"); then core's
 analysis, fetched when the page opens and on `Refresh` (disabled while a run is in
 progress, with "Running our models, usually under N s", N from the engine's measured
 time):
@@ -519,8 +531,8 @@ minute."; `core_timeout` "Our models took too long. Try again."; `core_unavailab
 "Our models are not available right now."; `unknown_symbol` "No analysis for this
 symbol." None of them shows a forecast number.
 
-Mobile: the sections stack; the two lists become `Buy` and `Sell` tabs; the alerts rail
-moves below the lists; below 1600 px the Buy and Sell lists stack instead of sitting
+Mobile: the sections stack; the two lists become `Leaders` and `Laggards` tabs; the alerts rail
+moves below the lists; below 1600 px the two lists stack instead of sitting
 side by side, and below 1280 px the alerts rail moves under them. Data refresh: until
 the stream client (M2) exists, the overview polls the edge, alerts and track record
 together every 15 s; from M2 they come from the `edge`, `alerts` and `edge_score`
@@ -552,7 +564,7 @@ What happens inside the engine and polarbear-core, live, in shadow mode (the hea
    reasons, and the model, bar time and computed time. Never a direction (D-13); the 7.9
    states apply.
 3. *Morning Edge, ranked*: every pick's chance to beat the 500 as a bar from the 50% line,
-   buys right and sells left, with the live score when the market is open.
+   likely leaders right and likely laggards left, with the live score when the market is open.
 4. *The models and their evidence*: one card per model with what it does, how it is built
    and trained, and its test results, taken from CORE-SPEC sections 1 and 4.
 
@@ -675,6 +687,14 @@ Nav icon: lucide `Bot`. The header line reads "Every agent trades the same Morni
 picks, sized to its own budget, on its own paper account under fixed risk rules, and every trade
 carries its reason."
 
+*Closed to the public for now* (D-36): the agent keeps trading on paper every day, but only its owner,
+the user whose agent list (`GET /v0/agent/agents`) is `editable`, sees this page. Everyone else sees one
+calm panel with a `--line-strong` edge: "AI trading agent" and "The agent is being tested on paper money
+and opens once it has a verified track record." No numbers, results or budgets, and no journal is asked
+for. Until the list answers, the page shows skeleton bars, and when it fails, "Could not load the agents."
+with `Retry`: neither view shows before the list says who is asking. The nav entry shows a small lock and
+`Soon` to everyone, the owner included.
+
 *Agents* (full width under the header): one card per agent in the list (`GET /v0/agent/agents`) with
 its name, its budget in whole rupees with Indian digit grouping (`₹10,00,000`), its latest day's P&L
 with signed colour when the engine sends one, and its status: `Traded 30 Oct 2026`, `Skipped 29 Oct
@@ -683,15 +703,13 @@ phone. The selected card has the aurora edge and its agent is in the URL (`?agen
 main agent, the ₹10 lakh one that traded first, keeps the page's original addresses with no
 `?agent=`. Selecting a card shows that agent's sessions and day below.
 
-When the list is `editable` (its owner), the panel's bar has a budget box and `Add an agent`. The box
+The panel's bar has a budget box and `Add an agent`. The box
 takes whole rupees and groups them as typed (`35,00,000`); `Add an agent` checks the amount (₹5,000
 to ₹1 crore), that no agent already trades it (D-27) and that the list is under 12, and says what is
 wrong under the box. The new agent's id is `inr-<rupees>` and its name `Agent ₹35,00,000`. Every card
 but main has a remove button. Each change sends the whole list (`PUT /v0/agent/agents`) and the cards
 show what the engine saved; a refusal (400, or 403 for a user who may not change the list) shows the
-engine's message under the bar. When the list is not editable, the bar reads "Budgets are set by
-PolarBear; every agent trades the same Morning Edge picks on its own paper account." with no box or
-remove buttons (D-28).
+engine's message under the bar.
 
 *Sessions* (left column, 260 px; a list up to 240 px tall above the day below 1280 px), newest
 first: the date, `Traded, 24 orders` or `Skipped`, and the day's P&L with signed colour when the
@@ -762,6 +780,31 @@ message as sent, and a `Download a CSV template` button for `trade-check-templat
 `symbol,side,quantity,price,time` and two example rows); the same for a file refused in the
 browser. `core_unavailable` "Trade check is not available right now."; anything else as in 7.11;
 each is the 9.2 error state, and `Retry` sends the same file again.
+
+### 7.15 Daily disclaimer board
+
+Every signed-in person accepts the platform's disclaimer once per IST day before any page. The engine
+holds the wording and records each acceptance (`GET /v0/disclaimer`, `POST /v0/disclaimer/accept`); the
+UI shows the wording exactly as sent.
+
+After sign-in the shell asks for the day's disclaimer before it renders anything else. While
+`acceptedToday` is false, the board is all that is rendered (D-31): a full-screen `--bg` with one centred
+panel, 560 px at most (`--surface-1`, `--line-strong` border, 6 px radius, popover shadow), holding the
+title (20 px, 600), the points as a bulleted list, the `accept` line in `--text-muted`, and one button,
+`I accept` (secondary, 40 px, full width), which has focus. It is a `dialog` with `aria-modal`, named by
+its title and described by the points and the accept line. Tab and Shift+Tab stay on the button; Escape
+and clicks outside do nothing. `I accept` sends the shown `version`:
+- accepted: the app appears on the page that was asked for;
+- 409: the board asks for the wording again and shows the new one, with a line above the points in a
+  `--warn` edge: "The wording changed while you were reading. Please read it again." (D-33);
+- anything else: "The engine could not answer. Try again.", or "Could not reach the engine." when
+  nothing answered, under the button, and the board stays.
+
+If the disclaimer cannot be loaded, the screen shows the 9.2 error state "Could not load today's
+disclaimer." with `Retry`, never the app. When the IST day turns while the app is open, the shell asks
+again, so a tab left open overnight shows the board before it is used the next day (D-32).
+
+Once accepted, the disclaimer's `footer` sits in one quiet line under every signed-in page (6.1, D-35).
 
 ## 8. Components
 
@@ -911,6 +954,7 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | `GET /v0/agent/days?agent=`, `GET /v0/agent/days/:session?agent=` | An agent's journal: its sessions, then one day; no `agent` is the main agent (7.13) |
 | `GET/PUT /v0/agent/agents` | The platform's agents and whether this user may change them; the owner's change replaces the list (7.13) |
 | `POST /v0/trades/analyse` | Score a tradebook CSV, read in memory and not stored (7.14) |
+| `GET /v0/disclaimer`, `POST /v0/disclaimer/accept` | The day's disclaimer and whether this user accepted it; accept the shown version, 409 when it is not the current one (7.15) |
 
 Request and response shapes for REST follow the entities above; anything not covered
 is designed by the builder in `contract.ts` and listed in the pull request.
@@ -946,6 +990,10 @@ any other session with 404 `not_found`, like the engine. The agent list is the e
 agents, editable by the demo user; a PUT that passes the engine's rules is echoed and not kept, and one
 that breaks a rule gets 400 `bad_request`. Every agent but main has an empty journal, and an agent id
 that is not 1 to 32 characters of `a-z`, `0-9` and `-` gets 400.
+The disclaimer routes serve the engine's wording from `config/disclaimer.toml` and keep acceptance per
+sign-in, not per user and day, so every test's fresh sign-in sees the board and parallel tests never share
+one; an accept with any other version gets 409. `/v0/auth/dev?user=guest` signs in a second user who does
+not own the platform: the agent list is not `editable` for them and their PUT gets 403.
 The trade check route answers a Zerodha tradebook, or any file with the columns by name, with one
 realistic report (a month of NSE cash trades, 69 round trips), a file missing columns with core's 422
 `unreadable_file` message naming them, and a body over 2,000,000 bytes with 413.
@@ -1034,15 +1082,17 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-13 | A delivery buy becomes a holding after the mock's day rollover |
 | E-14 | Orders page filters by date, status and symbol; a row opens the full lifecycle |
 | E-15 | Clicking a depth price fills the ticket's limit price |
-| E-16 | Predictions shows the session's lists with status, model and data times, the shadow and mock labels, and no direction for 30 or 60 minutes anywhere |
+| E-16 | Predictions shows the session's lists with status, model and data times, the shadow and mock labels, and no direction for 30 or 60 minutes anywhere; the lists and their stats are named likely leaders and laggards, never buy and sell, there and on the models view |
 | E-17 | Every edge status (preview, final, not gap-checked, none, unreadable) and every analysis state (abstain, unreadable, busy, timeout, unavailable, unknown symbol) shows its text and no forecast number |
 | E-18 | A list row and an alert open the stock's analysis with both ranges, the big-move risk and the reasons; Refresh is disabled while a run is in progress |
 | E-19 | The track record shows every session, losing days included, and the alerts filters narrow the rail |
 | E-20 | The Strategy Builder opens on the example rule and Short sets Intraday; Check rule shows core's reading, and a rule core refuses shows its reason; Run backtest disables both buttons while it runs, then shows the verdict, key numbers, equity curve and every table; `core_busy` shows its line and Retry recovers; an idea fills the form with the brain's rule and core's reading while every button waits, a refused idea shows its reason, and a busy brain shows its line and Retry recovers; the Playbook shows the counts and every setup, survivors first, with their status; `Open in builder` fills the form with the setup's rule and core's reading and the backtest sends that rule; an unreadable playbook shows its line and Retry recovers |
 | E-21 | The Research Desk blocks a second ask while studying, then shows the answer, its chart, sources and data date; a declined answer shows its reason and sources, newest first above the earlier answer; `core_busy` shows its line and Retry asks the same question |
-| E-23 | The Agent page shows a card for every agent with its budget, latest P&L and status, and a card opens its own sessions and day; `Add an agent` groups the digits, refuses a budget out of range, one already traded and a thirteenth agent, and sends the whole list with the new agent; remove sends the list without it and opens main when it was selected; the engine's 400 and 403 messages show; a list that is not editable shows the cards read-only with the line on budgets; a list that fails to load shows its line and Retry recovers |
+| E-23 | The Agent page shows a card for every agent with its budget, latest P&L and status, and a card opens its own sessions and day; `Add an agent` groups the digits, refuses a budget out of range, one already traded and a thirteenth agent, and sends the whole list with the new agent; remove sends the list without it and opens main when it was selected; the engine's 400 and 403 messages show; a list that fails to load shows its line and Retry recovers |
 | E-24 | Trade check reads a Zerodha tradebook and shows the head, tiles, findings with their chips, P&L by symbol, every trade and the skipped rows; a dropped file works like a chosen one; a file core cannot read shows core's message and the template downloads; a file over 2 MB is refused and never sent; `core_unavailable` shows its line and Retry sends the same file |
 | E-22 | The Agent page lists both sessions newest first; the traded day shows its header, the brain's note, every order with its outcome and the refused orders' errors, what was left out and the close; the skipped day shows its reason in a calm panel, no orders and no note when only the note's skip reason is sent; an unreadable day shows its line and Retry recovers |
+| E-25 | After sign-in the disclaimer board comes before any page with the engine's wording, and accepting it sends its version and opens the page asked for; a reload the same day does not show it, and it comes back when the IST day turns; a 409 shows the new wording and its line; an engine error keeps the board with its message; a board that cannot load shows its error and Retry, never the app; Tab and Shift+Tab stay on `I accept`, and Escape or a click outside does not dismiss it; the footer line sits on every signed-in page |
+| E-26 | Someone who does not own the agent sees the coming soon panel on `/agent` at any address and no journal is asked for; the owner sees the full page; the nav entry shows the lock and `Soon` |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
 E-4, E-5, E-7, E-12 and E-15 on a dedicated `E2E` paper account reset before each test,
@@ -1075,6 +1125,7 @@ and in both themes; nothing is deferred to a later "responsive" pass.
 | MR | Research Desk | 7.12 and 7.11's idea box from the mock and the engine's `ask` and `draft` routes, every state, at every width and in both themes. E-20 and E-21 pass |
 | MA | Agent | 7.13 from the mock and the engine's agent routes, every state, at every width and in both themes. E-22 passes |
 | MT | Agents and Trade check | 7.13's agents and 7.14 from the mock and the engine's agent list and trade check routes, every state, at every width and in both themes. E-23 and E-24 pass |
+| MD | Disclaimer and agent lock | 7.15 and 7.13's coming soon panel from the mock and the engine's disclaimer routes, every state, at every width and in both themes. E-25 and E-26 pass |
 
 Until engine E5 (D-12), M2 to M5 ship plain screens: the tokens, both themes, every
 width and every state, built from section 8's components, with no motion, no
@@ -1115,6 +1166,13 @@ its full design now.
 | D-28 | The agent list is the platform's one list: everyone sees the same cards, and only a list the engine marks `editable` shows the budget box and remove buttons; a list without the mark is read-only | The cards match the journals on disk; showing controls the engine would refuse with 403 would only mislead |
 | D-29 | Trade check reads the file in the browser and sends its text; the browser refuses a file over 2 MB before sending it | Nothing to upload or store; the person learns at once instead of after sending 2 MB |
 | D-30 | The nav label is `Trades`, the page title "Trade check" | Ten labels must fit a 360 px phone (D-25); short labels with longer page titles already stand for Strategies and Research |
+| D-31 | Until the disclaimer is accepted, the board is the only thing rendered: no page, stream, shortcut or menu runs behind it, and Tab stays on its one button | Nothing in the app may be reachable or focusable before acceptance; rendering nothing else makes that true by construction instead of hiding a live app behind an overlay |
+| D-32 | The shell asks for the disclaimer again when the IST day turns, from the shared one-second clock | A trading tab is often left open overnight; without this it would reach the next day without the board. The wall clock catches up within a second after a laptop wakes |
+| D-33 | After a 409 the board shows the new wording with a line saying it changed; any other refused accept shows the house error line under the button and keeps the board | The person sees why the board is still there; a failure never lets the app through |
+| D-34 | `I accept` is the secondary button at 40 px, full width | The design has no filled neutral button, and green and red mean buy and sell |
+| D-35 | The footer line is a fixed row under the page on every width, in `--text-muted`; on a phone it wraps to two lines above the tab bar | Always in view without changing any page's layout; `--text-dim` is too faint for a disclosure at 11 px, and the text does not fit one line on a phone |
+| D-36 | Until the agent opens, a list without `editable` shows the coming soon panel instead of read-only cards (supersedes D-28's read-only view), and the nav shows the lock and `Soon` to everyone, the owner included | The engine already tells the owner apart, and no engine change was wanted; the nav does not ask who owns the agent, and the lock is about the public |
+| D-37 | The Morning Edge's lists and their stats are named likely leaders and likely laggards on every prediction and model screen, and the shadow header speaks of predictions, not calls; Buy and Sell stay only on real paper orders (the ticket, positions, orders and the agent's own orders), and the wire keeps `buy` and `sell` | They are AI predictions, not calls to buy or sell (owner's direction, 2026-11-01) |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
