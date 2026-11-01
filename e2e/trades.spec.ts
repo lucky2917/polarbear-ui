@@ -113,3 +113,14 @@ test('E-24 an unavailable trade check says so and Retry sends the same file agai
   expect((await sent).postDataJSON().text).toBe(ZERODHA)
   await expect(page.getByRole('region', { name: 'Report' })).toContainText('tradebook.csv')
 })
+
+test('D-51 the sample tradebook gives a report without a file of your own', async ({ page }) => {
+  const sent = page.waitForRequest(ROUTE)
+  await page.getByRole('button', { name: 'Try a sample tradebook' }).click()
+  const body = (await sent).postDataJSON()
+  expect(body.name).toBe('sample-tradebook.csv')
+  expect(body.text.split('\n')[0]).toBe(ZERODHA.split('\n')[0])
+  const report = page.getByRole('region', { name: 'Report' })
+  await expect(report.getByRole('heading')).toHaveText('sample-tradebook.csv')
+  await expect(report).toContainText('Zerodha')
+})
