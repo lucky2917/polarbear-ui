@@ -35,7 +35,7 @@ const TOURS: Record<TourName, { key: string; stops: Stop[] }> = {
 /** The tour on screen, if any. */
 export const tourOpen = new ValueStore<TourName | undefined>(undefined)
 
-/** Set when onboarding finishes in this tab: the cockpit then coaches a first trade (D-66). */
+/** Set when onboarding finishes in this tab: the cockpit then coaches a first trade (D-68). */
 export const firstRun = new ValueStore(false)
 
 /** Opens a tour; `once` leaves it closed for someone who has finished or skipped it before. */

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { fetchAnalysis, fetchTrackRecord, parseAlerts, parseAnalysis, parseEdgeDay, parseTrackRecord } from './models.ts'
+import { fetchAnalysis, fetchEdgeLive, fetchTrackRecord, parseAlerts, parseAnalysis, parseEdgeDay, parseEdgeLive, parseTrackRecord } from './models.ts'
 
 const CALL = {
   madeT: 1_793_331_375_000,
@@ -106,5 +106,68 @@ describe('fetching', () => {
   test('a track record core has not written yet is an empty one', async () => {
     stub(404, { code: 'not_found', message: 'not yet' })
     expect((await fetchTrackRecord())?.edge.sessions).toBe(0)
+  })
+})
+
+describe('parseEdgeDay locked counts', () => {
+  test("a free plan's locked rows are whole counts", () => {
+    expect(parseEdgeDay({ session: '2026-10-30', status: 'final', call: CALL, lockedBuy: 20, lockedSell: 20 })?.lockedBuy).toBe(20)
+    expect(parseEdgeDay({ session: '2026-10-30', status: 'final', call: CALL, lockedBuy: -1 })).toBeNull()
+    expect(parseEdgeDay({ session: '2026-10-30', status: 'final', call: CALL, lockedSell: 2.5 })).toBeNull()
+  })
+})
+
+const LIVE = {
+  session: '2026-11-02',
+  asOfT: 1_793_600_000_000,
+  picks: 50,
+  priced: 48,
+  universe: 500,
+  universePriced: 496,
+  netBps: 12.4,
+  leadersMove: 0.0062,
+  laggardsMove: -0.0031,
+  average: 0.0012,
+  leadersBeating: 0.64,
+  laggardsLagging: 0.58,
+  said: 0.553,
+  byPick: [{ symbol: 'CIPLA', side: 'buy', move: 0.012, ltp: 137_000 }, { symbol: 'KRN', side: 'sell', move: null, ltp: null }],
+}
+
+describe('parseEdgeLive', () => {
+  test('a scored answer needs every score, and moves within the cap', () => {
+    expect(parseEdgeLive(LIVE)?.netBps).toBe(12.4)
+    expect(parseEdgeLive({ ...LIVE, netBps: undefined })).toBeNull()
+    expect(parseEdgeLive({ ...LIVE, leadersBeating: 64 })).toBeNull()
+    expect(parseEdgeLive({ ...LIVE, average: '0.1' })).toBeNull()
+    expect(parseEdgeLive({ ...LIVE, byPick: [{ symbol: 'CIPLA', side: 'buy', move: 0.3, ltp: 1 }] })).toBeNull()
+    expect(parseEdgeLive({ ...LIVE, byPick: [{ symbol: 'CIPLA', side: 'long', move: 0.01, ltp: 1 }] })).toBeNull()
+  })
+
+  test('a waiting answer needs only its reason, and its picks default to none', () => {
+    const waiting = parseEdgeLive({ session: '2026-11-02', asOfT: 1, waiting: 'The market opens at 09:15.' })
+    expect(waiting).toEqual({ session: '2026-11-02', asOfT: 1, waiting: 'The market opens at 09:15.', byPick: [] })
+    expect(parseEdgeLive({ session: '2026-11-02', waiting: 'x' })).toBeNull()
+  })
+})
+
+describe('fetchEdgeLive', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  function stub(status: number, body: unknown) {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(body, { status })))
+    vi.stubGlobal('document', { cookie: '' })
+  }
+
+  test('asks for the session and never rejects, so the refresh goes on', async () => {
+    stub(200, LIVE)
+    expect(await fetchEdgeLive('2026-11-02')).toMatchObject({ state: 'ready' })
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/v0/edge/live?session=2026-11-02')
+    stub(404, { code: 'not_found', message: 'no route' })
+    expect(await fetchEdgeLive('2026-11-02')).toEqual({ state: 'missing' })
+    stub(200, { session: '2026-11-02' })
+    expect(await fetchEdgeLive('2026-11-02')).toEqual({ state: 'unreadable' })
+    stub(503, { code: 'unavailable', message: 'down' })
+    expect(await fetchEdgeLive('2026-11-02')).toEqual({ state: 'failed' })
   })
 })

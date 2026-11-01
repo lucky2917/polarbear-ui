@@ -32,7 +32,7 @@ function Clock() {
 }
 
 export function TopBar({ name }: { name: string }) {
-  // D-56: on the Terminal the cockpit's pulse shows the indices.
+  // D-58: on the Terminal the cockpit's pulse shows the indices.
   const cockpit = useLocation().pathname === '/'
   return (
     <header className={styles.bar}>

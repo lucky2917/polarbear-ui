@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import type { AgentConfig } from '../src/data/contract.ts'
-import { parseAlerts, parseAnalysis, parseEdgeDay, parseTrackRecord } from '../src/data/models.ts'
+import type { AgentAccount, AgentConfig } from '../src/data/contract.ts'
+import { parseAlerts, parseAnalysis, parseEdgeDay, parseEdgeLive, parseTrackRecord } from '../src/data/models.ts'
 import WebSocket from 'ws'
 import { createMockServer } from './server.ts'
 
@@ -66,6 +66,14 @@ describe('mock engine auth', () => {
     const { cookie } = await signIn('?user=guest')
     const res = await fetch(`${base}/v0/me`, { headers: { cookie } })
     expect(await res.json()).toMatchObject({ id: 'guest', name: 'Guest User' })
+  })
+
+  test('each guest sign-in is a new guest, as the engine does with PB_DEV_GUESTS', async () => {
+    const me = async (cookie: string) => (await fetch(`${base}/v0/me`, { headers: { cookie } })).json()
+    const [first, second] = await Promise.all([signIn('?guest=1'), signIn('?guest=1')])
+    const [a, b] = [await me(first.cookie), await me(second.cookie)]
+    expect(a).toMatchObject({ name: 'Guest', email: expect.stringMatching(/^guest-\w+@guest\.polarbear$/) })
+    expect(a.id).not.toBe(b.id)
   })
 
   test('sign-out without the matching csrf header is refused', async () => {
@@ -139,7 +147,7 @@ describe('mock engine model outputs', () => {
   }
 
   test('every model route needs a session', async () => {
-    for (const path of ['/v0/edge', '/v0/alerts', '/v0/track-record', '/v0/analyse/CIPLA']) {
+    for (const path of ['/v0/edge', '/v0/edge/live', '/v0/alerts', '/v0/track-record', '/v0/analyse/CIPLA']) {
       expect((await fetch(`${base}${path}`)).status, path).toBe(401)
     }
   })
@@ -158,6 +166,33 @@ describe('mock engine model outputs', () => {
     }
     expect((await get('/v0/edge')).body.session).toBe('2026-10-30')
     expect((await get('/v0/edge?session=2026-02-30')).status).toBe(400)
+  })
+
+  test('a free plan gets the top 5 of each list and counts for the rest; the Pro owner gets all', async () => {
+    const { cookie } = await signIn('?user=guest')
+    const free = parseEdgeDay(await (await fetch(`${base}/v0/edge?session=2026-10-30`, { headers: { cookie } })).json())!
+    expect([free.call?.buy.length, free.call?.sell.length, free.lockedBuy, free.lockedSell]).toEqual([5, 5, 20, 20])
+    const pro = parseEdgeDay((await get('/v0/edge?session=2026-10-30')).body)!
+    expect([pro.call?.buy.length, pro.call?.sell.length, pro.lockedBuy, pro.lockedSell]).toEqual([25, 25, undefined, undefined])
+  })
+
+  test('the live score passes the parser, moves on every request, waits on the preview session and is 404 without lists', async () => {
+    const first = parseEdgeLive((await get('/v0/edge/live?session=2026-10-30')).body)!
+    const second = parseEdgeLive((await get('/v0/edge/live?session=2026-10-30')).body)!
+    expect([first.picks, first.priced, first.universe, first.byPick.length]).toEqual([50, 48, 500, 50])
+    expect(first.byPick.filter((p) => p.move === null).map((p) => p.ltp)).toEqual([null, null])
+    expect(second.netBps).not.toBe(first.netBps)
+    expect(parseEdgeLive((await get('/v0/edge/live?session=2026-10-29')).body)?.waiting).toMatch(/^Mock: /)
+    expect((await get('/v0/edge/live?session=2026-10-26')).status).toBe(404)
+    expect((await get('/v0/edge/live?session=2026-02-30')).status).toBe(400)
+  })
+
+  test("a free plan's live score is computed on every pick and shows the top 5 of each list", async () => {
+    const { cookie } = await signIn('?user=guest')
+    const body = await (await fetch(`${base}/v0/edge/live?session=2026-10-30`, { headers: { cookie } })).json()
+    const live = parseEdgeLive(body)!
+    expect([live.picks, live.byPick.length, live.lockedBuy, live.lockedSell]).toEqual([50, 10, 20, 20])
+    expect(live.netBps).toEqual(expect.any(Number))
   })
 
   test('alerts, the track record and analyses pass the parsers and are marked mock', async () => {
@@ -334,7 +369,30 @@ describe('mock engine agent journal', () => {
   }
 
   test('every route needs a session', async () => {
-    for (const path of ['/v0/agent/agents', '/v0/agent/days', '/v0/agent/days/2026-10-30']) expect((await fetch(`${base}${path}`)).status, path).toBe(401)
+    for (const path of ['/v0/agent/agents', '/v0/agent/accounts', '/v0/agent/days', '/v0/agent/days/2026-10-30']) expect((await fetch(`${base}${path}`)).status, path).toBe(401)
+  })
+
+  test("serves every agent's account today to the owner, moving on each request, with one agent not traded yet", async () => {
+    const first = (await get('/v0/agent/accounts')).body
+    const second = (await get('/v0/agent/accounts')).body
+    expect(first.asOfT).toEqual(expect.any(Number))
+    const main: AgentAccount = first.items[0]
+    expect([main.agentId, main.name, main.ordersPlaced, main.ordersFilled, main.openPositions, main.positions.length]).toEqual(['main', 'Morning Edge agent', 24, 17, 17, 17])
+    expect(main.equity).toBe(main.capital + main.dayPnl)
+    expect(first.items.at(-1)).toMatchObject({ agentId: 'inr-500000', ordersPlaced: 0, openPositions: 0, dayPnl: 0, chargesToday: 0 })
+    expect(second.items[0].dayPnl).not.toBe(main.dayPnl)
+  })
+
+  test('a guest watches the agents only when they are public', async () => {
+    const watch = async (query: string) => {
+      const { cookie } = await signIn(query)
+      const list = await (await fetch(`${base}/v0/agent/agents`, { headers: { cookie } })).json()
+      const accounts = await fetch(`${base}/v0/agent/accounts`, { headers: { cookie } })
+      return [list.editable, list.public, accounts.status]
+    }
+    expect(await watch('?guest=1')).toEqual([false, undefined, 403])
+    expect(await watch('?guest=1&public=1')).toEqual([false, true, 200])
+    expect(await watch('?public=1')).toEqual([true, true, 200])
   })
 
   test("serves the engine's default agents, main first, named in Indian digit grouping, editable by the demo owner", async () => {
@@ -501,6 +559,12 @@ describe('mock engine billing and profile', () => {
     expect(billing.history.next).toBeNull()
   })
 
+  test('the demo owner is on Pro', async () => {
+    const { cookie } = await signIn()
+    const billing = await (await fetch(`${base}/v0/billing`, { headers: { cookie } })).json()
+    expect(billing).toMatchObject({ plan: 'pro_monthly', status: 'active', monthlyGrant: 1000 })
+  })
+
   test('the demo user is onboarded and a new user is not', async () => {
     const demo = await signIn()
     expect(await (await fetch(`${base}/v0/me/profile`, { headers: { cookie: demo.cookie } })).json()).toMatchObject({ onboarded: true })
@@ -608,7 +672,7 @@ describe('mock engine live steps (contract section 1)', () => {
   }, 20_000)
 })
 
-describe('mock engine market for the cockpit (UI-SPEC D-65)', () => {
+describe('mock engine market for the cockpit (UI-SPEC D-67)', () => {
   test('a market sign-in gets history, stats and breadth; a quiet one keeps empty history', async () => {
     const quiet = await signIn()
     expect((await (await fetch(`${base}/v0/candles/TCS?interval=5m`, { headers: { cookie: quiet.cookie } })).json()).bars).toEqual([])
@@ -666,7 +730,7 @@ describe('mock engine plans and gates (contract section 9)', () => {
     const free = await signIn('?plan=free')
     const edge = await (await fetch(`${base}/v0/edge`, { headers: { cookie: free.cookie } })).json()
     expect(edge.call.buy).toHaveLength(5)
-    expect(edge.call).toMatchObject({ lockedBuy: 20, lockedSell: 20 })
+    expect(edge).toMatchObject({ lockedBuy: 20, lockedSell: 20 })
     expect((await (await fetch(`${base}/v0/alerts`, { headers: { cookie: free.cookie } })).json()).delayedMinutes).toBe(30)
     const owner = await signIn()
     expect((await (await fetch(`${base}/v0/edge`, { headers: { cookie: owner.cookie } })).json()).call.buy).toHaveLength(25)

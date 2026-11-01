@@ -3,6 +3,7 @@
 
 import type {
   Account,
+  AgentAccounts,
   AgentConfig,
   AgentConfigs,
   AgentDay,
@@ -32,7 +33,7 @@ import type {
   StrategyRequest,
   Trade,
 } from './contract.ts'
-import { request } from './api.ts'
+import { ApiError, request } from './api.ts'
 
 type Query = Record<string, string | number | undefined>
 
@@ -85,6 +86,17 @@ export const saveAgents = (items: AgentConfig[]) => request<AgentConfigs>('PUT',
 export const fetchAgentDays = (agent: string) => request<Page<AgentDaySummary>>('GET', withQuery('/v0/agent/days', agentQuery(agent)))
 export const fetchAgentDay = (agent: string, session: string) =>
   request<AgentDay>('GET', withQuery(`/v0/agent/days/${encodeURIComponent(session)}`, agentQuery(agent)))
+
+/** `missing`: the engine has no such route yet. Never rejects, so a refresh keeps running through a failed answer. */
+export type AgentAccountsResult = { state: 'ready'; accounts: AgentAccounts } | { state: 'missing' } | { state: 'failed' }
+
+export async function fetchAgentAccounts(): Promise<AgentAccountsResult> {
+  try {
+    return { state: 'ready', accounts: await request<AgentAccounts>('GET', '/v0/agent/accounts') }
+  } catch (error) {
+    return error instanceof ApiError && error.status === 404 ? { state: 'missing' } : { state: 'failed' }
+  }
+}
 
 export const fetchDisclaimer = () => request<Disclaimer>('GET', '/v0/disclaimer')
 export const acceptDisclaimer = (body: DisclaimerAccept) => request<DisclaimerAccepted>('POST', '/v0/disclaimer/accept', body)

@@ -35,6 +35,7 @@ export function SignIn() {
             <>
               <LinkButton variant="ghost" size={40} href="/v0/auth/dev">Continue as demo user</LinkButton>
               <LinkButton variant="ghost" size={40} href="/v0/auth/dev?user=new">Continue as a new user</LinkButton>
+              <LinkButton variant="ghost" size={40} href="/v0/auth/dev?guest=1">Look around as a guest</LinkButton>
             </>
           )}
         </div>

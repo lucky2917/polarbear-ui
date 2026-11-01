@@ -35,7 +35,7 @@ const WIDTH_KEY = 'pb-watch-width'
 const MIN_WIDTH = 240
 const MAX_WIDTH = 420
 const DEFAULT_WIDTH = 296
-// An analysis older than its hour says nothing about the next one (D-59).
+// An analysis older than its hour says nothing about the next one (D-61).
 const ANALYSIS_FRESH_MS = 3_600_000
 
 function rememberedWidth(): number {
@@ -95,7 +95,7 @@ export function Terminal() {
   const symbol = fromUrl ?? lists?.[activeList]?.symbols[0] ?? FALLBACK_SYMBOL
   const levels = useLevels(symbol)
 
-  // D-66: right after onboarding, once the shell tour is done, coach a first paper trade.
+  // D-68: right after onboarding, once the shell tour is done, coach a first paper trade.
   useEffect(() => {
     if (first && !touring && lists && ordersToday === 0 && !phone) startTour('trade', { once: true })
   }, [first, touring, lists, ordersToday, phone])

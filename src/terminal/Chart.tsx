@@ -29,7 +29,7 @@ function token(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
-// D-58: VWAP from the engine's own bars, drawn as KLineChart draws its indicators.
+// D-60: VWAP from the engine's own bars, drawn as KLineChart draws its indicators.
 registerIndicator<{ vwap?: number }>({
   name: 'PB_VWAP',
   shortName: 'VWAP',
@@ -59,7 +59,7 @@ registerOverlay<LevelData>({
   },
 })
 
-/** D-59: core's next-hour 80% range as a shaded zone across the pane, named for its horizon. */
+/** D-61: core's next-hour 80% range as a shaded zone across the pane, named for its horizon. */
 registerOverlay<LevelData>({
   name: 'pbBand',
   totalStep: 3,
@@ -120,9 +120,10 @@ function styles() {
     candle: {
       type: 'candle_solid' as const,
       bar: { upColor: up, downColor: down, noChangeColor: dim, upBorderColor: up, downBorderColor: down, noChangeBorderColor: dim, upWickColor: up, downWickColor: down, noChangeWickColor: dim },
+      // The day-range bar and the previous session's levels carry the extremes; KLineChart's own tags are off.
       priceMark: {
-        high: { color: muted, textFamily: font },
-        low: { color: muted, textFamily: font },
+        high: { show: false },
+        low: { show: false },
         last: { upColor: up, downColor: down, noChangeColor: dim, line: { style: 'dashed' as const }, text: { family: font } },
       },
       tooltip: { showRule: 'none' as const },

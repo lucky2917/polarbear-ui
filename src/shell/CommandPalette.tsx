@@ -19,7 +19,7 @@ const SEARCH_DEBOUNCE_MS = 100
 type Item = { id: string; section: 'Symbols' | 'Pages' | 'Actions'; label: string; run: () => void; symbol?: SymbolInfo }
 
 const PAGES = [
-  ['Terminal', '/'],
+  ['Cockpit', '/'],
   ['Markets', '/markets'],
   ['Orders', '/orders'],
   ['Portfolio', '/portfolio'],

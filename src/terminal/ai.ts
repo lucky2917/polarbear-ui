@@ -1,4 +1,4 @@
-// The cockpit's quiet AI layer (UI-SPEC 7.2a, D-57): chips and smart lists from today's Morning Edge and today's
+// The cockpit's quiet AI layer (UI-SPEC 7.2a, D-59): chips and smart lists from today's Morning Edge and today's
 // alerts only, and the selected symbol's place in core's next-hour range. Never Buy or Sell, never a direction.
 
 import type { Alert, Analysis, EdgeDay } from '../data/contract.ts'
@@ -35,15 +35,16 @@ export type SmartList = { id: 'leaders' | 'laggards' | 'moves'; name: string; ta
 
 /** The read-only lists beside the person's own, built only from engine data. */
 export function smartLists(edge: EdgeDay | null | undefined, today: string, risks: Map<string, number>): SmartList[] {
-  const call = edge?.session === today ? edge.call : undefined
+  const live = edge?.session === today ? edge : undefined
+  const call = live?.call
   return [
-    { id: 'leaders', name: 'Likely leaders', tab: 'Leaders', symbols: call?.buy.map((p) => p.symbol) ?? [], locked: call?.lockedBuy ?? 0, empty: 'No Morning Edge lists for today yet.' },
-    { id: 'laggards', name: 'Likely laggards', tab: 'Laggards', symbols: call?.sell.map((p) => p.symbol) ?? [], locked: call?.lockedSell ?? 0, empty: 'No Morning Edge lists for today yet.' },
+    { id: 'leaders', name: 'Likely leaders', tab: 'Leaders', symbols: call?.buy.map((p) => p.symbol) ?? [], locked: live?.lockedBuy ?? 0, empty: 'No Morning Edge lists for today yet.' },
+    { id: 'laggards', name: 'Likely laggards', tab: 'Laggards', symbols: call?.sell.map((p) => p.symbol) ?? [], locked: live?.lockedSell ?? 0, empty: 'No Morning Edge lists for today yet.' },
     { id: 'moves', name: 'Big-move watch', tab: 'Big moves', symbols: [...risks.keys()], locked: 0, empty: 'No big-move warnings today.' },
   ]
 }
 
-/** The next hour's 80% range in paise from the analysis price, only for a fresh, working analysis (D-59). */
+/** The next hour's 80% range in paise from the analysis price, only for a fresh, working analysis (D-61). */
 export function nextHourRange(analysis: Analysis | undefined): { low: number; high: number } | undefined {
   const hour = analysis?.status === 'ok' ? analysis.horizons?.find((h) => h.minutes === 60) : undefined
   if (!hour || analysis?.price === undefined) return undefined
@@ -60,7 +61,7 @@ export function rangePlace(ltp: number, range: { low: number; high: number }): s
 const SESSION_GAP_MS = 60 * 60_000
 
 /**
- * VWAP from the session's intraday bars (D-58): the running sum of typical price times volume over the running
+ * VWAP from the session's intraday bars (D-60): the running sum of typical price times volume over the running
  * volume, starting again after any gap over an hour (the night between sessions). Undefined until volume trades.
  */
 export function vwap(bars: readonly { t: number; h: number; l: number; c: number; v: number }[]): (number | undefined)[] {

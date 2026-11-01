@@ -211,13 +211,29 @@
 }
 
 .net[data-sign="1"],
-.num[data-sign="1"] {
+.num[data-sign="1"],
+.scoreFacts dd[data-sign="1"] {
   color: var(--up);
 }
 
 .net[data-sign="-1"],
-.num[data-sign="-1"] {
+.num[data-sign="-1"],
+.scoreFacts dd[data-sign="-1"] {
   color: var(--down);
+}
+
+.waiting {
+  color: var(--text-muted);
+}
+
+.locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-muted);
 }
 
 .sideTabs {

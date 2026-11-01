@@ -5,10 +5,11 @@ import { edgeRanks, istDate, moveRisks, nextHourRange, previousDay, rangePlace, 
 const pick = (symbol: string) => ({ symbol, chance: 0.55 })
 const edge = (session: string, extra = {}): EdgeDay => ({
   session, status: 'final',
-  call: { madeT: 0, model: 'x', dataThrough: session, stocks: 500, buy: [pick('TCS'), pick('INFY')], sell: [pick('ITC')], dropped: [], ...extra },
+  call: { madeT: 0, model: 'x', dataThrough: session, stocks: 500, buy: [pick('TCS'), pick('INFY')], sell: [pick('ITC')], dropped: [] },
+  ...extra,
 })
 
-describe('AI chips (UI-SPEC 7.2a, D-57)', () => {
+describe('AI chips (UI-SPEC 7.2a, D-59)', () => {
   test("today's lists give each symbol its place, and an older session gives none", () => {
     const ranks = edgeRanks(edge('2026-11-02'), '2026-11-02')
     expect(rankLabel(ranks.get('INFY')!)).toBe('Leader 2')
@@ -37,7 +38,7 @@ describe('AI chips (UI-SPEC 7.2a, D-57)', () => {
   })
 })
 
-describe('the next hour range (D-59)', () => {
+describe('the next hour range (D-61)', () => {
   const analysis = { symbol: 'TCS', status: 'ok' as const, price: 300_000, horizons: [{ minutes: 30, lowPct: -0.3, medianPct: 0, highPct: 0.3 }, { minutes: 60, lowPct: -0.5, medianPct: 0, highPct: 0.4 }], computedT: 0, cached: false }
 
   test('is the 60-minute 80% range around the analysis price, or nothing for an abstention', () => {
