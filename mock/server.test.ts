@@ -1,5 +1,6 @@
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import type { AgentConfig } from '../src/data/contract.ts'
 import { parseAlerts, parseAnalysis, parseEdgeDay, parseTrackRecord } from '../src/data/models.ts'
 import WebSocket from 'ws'
 import { createMockServer } from './server.ts'
@@ -274,8 +275,59 @@ describe('mock engine agent journal', () => {
     return { status: res.status, body: await res.json() }
   }
 
+  async function put(items: unknown) {
+    const { cookie, csrf } = await signIn()
+    const res = await fetch(`${base}/v0/agent/agents`, {
+      method: 'PUT',
+      headers: { cookie, 'x-pb-csrf': csrf, 'content-type': 'application/json' },
+      body: JSON.stringify({ items }),
+    })
+    return { status: res.status, body: await res.json() }
+  }
+
   test('every route needs a session', async () => {
-    for (const path of ['/v0/agent/days', '/v0/agent/days/2026-10-30']) expect((await fetch(`${base}${path}`)).status, path).toBe(401)
+    for (const path of ['/v0/agent/agents', '/v0/agent/days', '/v0/agent/days/2026-10-30']) expect((await fetch(`${base}${path}`)).status, path).toBe(401)
+  })
+
+  test("serves the engine's default agents, main first, named in Indian digit grouping, editable by the demo owner", async () => {
+    const { status, body } = await get('/v0/agent/agents')
+    expect(status).toBe(200)
+    expect(body.editable).toBe(true)
+    expect(body.items.map((a: AgentConfig) => [a.id, a.name, a.capital])).toEqual([
+      ['main', 'Morning Edge agent', 100_000_000],
+      ['inr-10000', 'Agent ₹10,000', 1_000_000],
+      ['inr-15000', 'Agent ₹15,000', 1_500_000],
+      ['inr-25000', 'Agent ₹25,000', 2_500_000],
+      ['inr-50000', 'Agent ₹50,000', 5_000_000],
+      ['inr-100000', 'Agent ₹1,00,000', 10_000_000],
+      ['inr-250000', 'Agent ₹2,50,000', 25_000_000],
+      ['inr-500000', 'Agent ₹5,00,000', 50_000_000],
+    ])
+  })
+
+  test('echoes a list that passes the rules, and refuses any rule broken with a plain message', async () => {
+    const main = { id: 'main', name: 'Morning Edge agent', capital: 100_000_000 }
+    expect(await put([main, { id: 'inr-5000', name: 'Agent ₹5,000', capital: 500_000 }])).toEqual({
+      status: 200,
+      body: { items: [main, { id: 'inr-5000', name: 'Agent ₹5,000', capital: 500_000 }] },
+    })
+    const refused = [
+      'not a list',
+      [main, main],
+      [{ ...main, id: '../etc' }],
+      [{ ...main, name: '  ' }],
+      [{ ...main, capital: 499_999 }],
+      [{ ...main, capital: 1_000_000_001 }],
+      Array.from({ length: 13 }, (_, i) => ({ ...main, id: `inr-${i}` })),
+    ]
+    for (const items of refused) expect((await put(items)).body.code, JSON.stringify(items).slice(0, 40)).toBe('bad_request')
+  })
+
+  test("serves main's journal with or without its id, an empty one for a new agent, and refuses a bad id", async () => {
+    expect((await get('/v0/agent/days?agent=main')).body.items).toHaveLength(2)
+    expect(await get('/v0/agent/days?agent=inr-10000')).toEqual({ status: 200, body: { items: [], next: null } })
+    expect((await get('/v0/agent/days/2026-10-30?agent=inr-10000')).status).toBe(404)
+    expect((await get('/v0/agent/days?agent=..%2Fsecrets')).body.code).toBe('bad_request')
   })
 
   test('lists the traded day and the skipped day, newest first, like the engine', async () => {
@@ -305,5 +357,31 @@ describe('mock engine agent journal', () => {
       'bad_request',
       'not_found',
     ])
+  })
+})
+
+describe('mock engine trade check', () => {
+  const ZERODHA = 'symbol,isin,trade_date,exchange,segment,series,trade_type,auction,quantity,price,trade_id,order_id,order_execution_time\n'
+
+  test('needs a session', async () => {
+    expect((await fetch(`${base}/v0/trades/analyse`, { method: 'POST' })).status).toBe(401)
+  })
+
+  test('reports a Zerodha tradebook, or any file with the columns by name', async () => {
+    const zerodha = await post('/v0/trades/analyse', { name: 'tradebook.csv', text: ZERODHA })
+    expect(zerodha.status).toBe(200)
+    expect(zerodha.body).toMatchObject({ broker: 'Zerodha', from: '2026-10-01', to: '2026-10-30', roundTrips: 69, open: 2 })
+    expect(zerodha.body.trades).toHaveLength(69)
+    const byName = await post('/v0/trades/analyse', { name: 'mine.csv', text: 'Symbol,Side,Quantity,Price,Time\n' })
+    expect(byName.body.broker).toBe('Columns by name')
+  })
+
+  test("refuses a file missing columns with core's message, one over 2 MB, and a body without a name", async () => {
+    expect(await post('/v0/trades/analyse', { name: 'x.csv', text: 'symbol,qty,price\n' })).toEqual({
+      status: 422,
+      body: { code: 'unreadable_file', message: 'the file needs columns for side, quantity, time; a tradebook needs symbol, side, quantity, price and time' },
+    })
+    expect((await post('/v0/trades/analyse', { name: 'x.csv', text: 'a'.repeat(2_000_001) })).status).toBe(413)
+    expect((await post('/v0/trades/analyse', { name: '', text: ZERODHA })).status).toBe(400)
   })
 })
