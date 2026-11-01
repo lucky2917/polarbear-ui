@@ -40,6 +40,7 @@ import {
   istClock,
   liveState,
   newAgent,
+  refusal,
   saveFailure,
   sizeLabel,
   wholeRupees,
@@ -385,16 +386,21 @@ function OrdersTable({ orders }: { orders: AgentOrder[] }) {
                 <td className={table.num} data-sign={sign(o.outcome?.net)}>{show(o.outcome?.net, formatMoneyChange)}</td>
                 <td className={table.num}>{show(o.outcome?.charges, formatMoney)}</td>
               </tr>
-              {o.error !== undefined && (
-                <tr className={styles.errorRow}>
-                  <td colSpan={ORDER_COLUMNS}>{o.error}</td>
-                </tr>
-              )}
+              {o.error !== undefined && <RefusedRow error={o.error} />}
             </Fragment>
           ))}
         </tbody>
       </table>
     </div>
+  )
+}
+
+function RefusedRow({ error }: { error: string }) {
+  const { text, code } = refusal(error)
+  return (
+    <tr className={styles.errorRow}>
+      <td colSpan={ORDER_COLUMNS} title={code}>{text}</td>
+    </tr>
   )
 }
 

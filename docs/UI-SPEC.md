@@ -924,7 +924,9 @@ newest is shown. Removing the agent on screen opens the main agent.
   session" and core's reason (the checks that failed).
 - Orders, in the order core wrote them: rank, symbol, side, quantity, the price it was sized at,
   sector, chance and weight as percents, status, and the outcome's net (signed colour) and
-  charges. An order with an error shows core's error text in `--down` on a row under it.
+  charges. An order the engine refused shows a row under it in `--down`: "Refused: " and the engine's
+  JSON `message` from core's error text, or "Refused by the engine" when there is none, with the
+  engine's `code` as the row's tooltip. Core's raw error text is never shown.
 - Left out: each pick the agent did not trade and why.
 - Loss stop, when the day's loss limit was hit: the time (IST), the day's P&L then and the
   positions closed.
