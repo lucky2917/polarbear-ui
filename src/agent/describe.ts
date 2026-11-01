@@ -37,6 +37,27 @@ export function dayFailure(error: unknown): string {
   return 'The engine could not answer. Try again.'
 }
 
+const REFUSED = 'Refused by the engine'
+
+/**
+ * Why the engine refused an agent's order, in words, from core's error text such as
+ * `POST /orders: http 422 b'{"code":"limit_blocked","message":"..."}'`. The code is kept for a tooltip; the raw text
+ * is never shown.
+ */
+export function refusal(error: string): { text: string; code?: string } {
+  // Core quotes the engine's reply as Python bytes, which escape quotes and backslashes.
+  const json = error.slice(error.indexOf('{'), error.lastIndexOf('}') + 1).replace(/\\(['\\])/g, '$1')
+  let reply: { code?: unknown; message?: unknown } | null
+  try {
+    reply = JSON.parse(json)
+  } catch {
+    return { text: REFUSED }
+  }
+  const code = typeof reply?.code === 'string' ? reply.code : undefined
+  const text = typeof reply?.message === 'string' && reply.message !== '' ? `Refused: ${reply.message}` : REFUSED
+  return { text, code }
+}
+
 /** Whole rupees with Indian digit grouping: `₹10,00,000`. */
 export const wholeRupees = (paise: number) => `₹${formatQty(paise / 100)}`
 

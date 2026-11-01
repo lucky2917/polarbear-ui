@@ -66,6 +66,9 @@ export function istToday(now: number): string {
   return new Date(now + 19_800_000).toISOString().slice(0, 10)
 }
 
+/** The lists' live prices belong to today's session only, and give way once the official score exists. */
+export const showsLive = (session: string, now: number, scored: boolean) => session === istToday(now) && !scored
+
 export const TOO_FEW_SESSIONS = 20
 
 /** The one line a free plan sees in place of a list's locked rows. */

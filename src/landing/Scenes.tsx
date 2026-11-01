@@ -13,17 +13,19 @@ import styles from './Scenes.module.css'
 
 const PLAY_MS = 3200
 const STEPS = 40
+// The scroll each pinned scene takes; short enough that every screen of scrolling shows a scene well under way.
+const SCENE_VH = 60
 
 /** 0 to 1 within [from, to] of `t`. */
 const span = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)))
 const typed = (text: string, k: number) => text.slice(0, Math.round(text.length * k))
 
-function Line({ values, k, label }: { values: number[]; k: number; label: string }) {
+function Line({ values, k, label, className = styles.line }: { values: number[]; k: number; label: string; className?: string }) {
   const low = Math.min(...values)
   const high = Math.max(...values)
   const points = values.map((v, i) => `${(i / (values.length - 1)) * 600},${112 - ((v - low) / (high - low || 1)) * 104}`).join(' ')
   return (
-    <svg viewBox="0 0 600 120" preserveAspectRatio="none" className={styles.line} role="img" aria-label={label}>
+    <svg viewBox="0 0 600 120" preserveAspectRatio="none" className={className} role="img" aria-label={label}>
       <polyline points={points} pathLength={1} style={{ strokeDashoffset: 1 - k }} />
     </svg>
   )
@@ -77,14 +79,14 @@ function StrategyStage({ t }: { t: number }) {
 
 function ResearchStage({ t }: { t: number }) {
   const asked = span(t, 0, 0.25)
-  const answer = span(t, 0.35, 0.7)
-  const chart = span(t, 0.55, 0.95)
+  const chart = span(t, 0.45, 0.9)
   return (
     <div className={styles.stack}>
       <div className={styles.box}><span className={styles.boxLabel}>Your question</span>{typed(RESEARCH.question, asked)}<span className={styles.caret} /></div>
       <article className={styles.answer} data-shown={t >= 0.33 || undefined}>
-        <p>{typed(RESEARCH.answer, answer)}</p>
-        <Line values={RESEARCH.close} k={chart} label="RELIANCE close, 2026" />
+        {/* Shown whole, so no frame of the scroll ever cuts the answer mid-sentence. */}
+        <p>{RESEARCH.answer}</p>
+        <Line values={RESEARCH.close} k={chart} label="RELIANCE close, 2026" className={`${styles.line} ${styles.spark}`} />
         <p className={styles.caption}>{RESEARCH.source}</p>
         <span className={styles.checked} data-shown={t >= 0.9 || undefined}><Chip tone="aurora">Every figure checked</Chip></span>
       </article>
@@ -136,8 +138,10 @@ function AgentStage() {
   )
 }
 
-/** A product's price line, from the engine's costs (contract sections 9 and 10); none until they are read. */
-type Product = { id: string; name: string; title: string; line: string; cost: (c: CreditCosts) => string; Stage: (props: { t: number }) => ReactNode }
+/** A product's price line, from the engine's costs (contract sections 9 and 10); without them only `unpriced`, if any. */
+type Product = { id: string; name: string; title: string; line: string; cost: (c: CreditCosts) => string; unpriced?: string; Stage: (props: { t: number }) => ReactNode }
+
+const costLine = (product: Product, costs: CreditCosts | undefined) => (costs ? product.cost(costs) : product.unpriced)
 
 const PRODUCTS: Product[] = [
   {
@@ -161,7 +165,8 @@ const PRODUCTS: Product[] = [
     name: 'Research Desk',
     title: 'Ask about any NSE stock. Get only checked figures.',
     line: 'Every number in an answer is traced to NSE data. When a figure cannot be checked, the desk says so instead of guessing.',
-    cost: (c) => `A question usually costs ${formatCreditRange(c.ask)}`,
+    cost: (c) => `Usually ${formatCreditRange(c.ask)} a question`,
+    unpriced: 'Priced by effort',
     Stage: ResearchStage,
   },
   {
@@ -237,8 +242,9 @@ function Pinned({ costs }: { costs?: CreditCosts }) {
   }
 
   const product = PRODUCTS[at.index]
+  const cost = costLine(product, costs)
   return (
-    <div ref={ref} className={styles.pinned} style={{ height: `${PRODUCTS.length * 90 + 100}vh` }}>
+    <div ref={ref} className={styles.pinned} style={{ height: `${PRODUCTS.length * SCENE_VH + 100}vh` }}>
       <div className={styles.sticky}>
         <div className={styles.copy}>
           <ol className={styles.rail} aria-label="Products">
@@ -253,7 +259,7 @@ function Pinned({ costs }: { costs?: CreditCosts }) {
           <div key={product.id} className={styles.detail}>
             <h3 className={styles.title}>{product.title}</h3>
             <p className={styles.text}>{product.line}</p>
-            {costs && <p className={styles.cost}>{product.cost(costs)}</p>}
+            {cost && <p className={styles.cost}>{cost}</p>}
           </div>
         </div>
         <Stage product={product} t={at.t} />
@@ -289,13 +295,14 @@ function StackedScene({ product, still, costs }: { product: Product; still: bool
     return () => cancelAnimationFrame(frame)
   }, [seen, still])
 
+  const cost = costLine(product, costs)
   return (
     <div ref={ref} className={styles.scene}>
       <div className={styles.detail}>
         <p className={styles.stageName}>{product.name}</p>
         <h3 className={styles.title}>{product.title}</h3>
         <p className={styles.text}>{product.line}</p>
-        {costs && <p className={styles.cost}>{product.cost(costs)}</p>}
+        {cost && <p className={styles.cost}>{cost}</p>}
       </div>
       <Stage product={product} t={t} />
     </div>

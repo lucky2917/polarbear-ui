@@ -173,7 +173,7 @@ function Pricing({ plans }: { plans: RequestState<PublicPlans> }) {
             }
           />
         ) : plans.failed ? (
-          <p className={styles.sectionText}>The plans could not be loaded. Sign in to see them.</p>
+          <p className={styles.sectionText}>Plans are being updated. Check back shortly.</p>
         ) : (
           <div className={styles.planSkeleton} role="status" aria-label="Loading the plans" />
         )}

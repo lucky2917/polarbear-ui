@@ -234,7 +234,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  padding: 96px 0;
+  padding: 72px 0;
 }
 
 .numberLead {
@@ -264,7 +264,7 @@
   display: flex;
   flex-direction: column;
   gap: 40px;
-  padding: 96px 0;
+  padding: 72px 0;
 }
 
 .sectionHead {
@@ -288,6 +288,11 @@
 
 .products {
   border-top: 1px solid var(--line);
+}
+
+/* The scenes end in their own framed stage, so the next section's padding is gap enough. */
+.products > .sectionInner {
+  padding-bottom: 0;
 }
 
 .planSkeleton {

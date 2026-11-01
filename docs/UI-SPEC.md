@@ -284,14 +284,17 @@ TopBar, left to right:
    `New account` (modal: name; starting capital from presets ₹1 L, ₹5 L, ₹10 L,
    ₹50 L, ₹1 Cr; risk profile from `GET /v0/profiles`, each profile showing the risk
    limits it sets). The engine caps the number of accounts and returns an error the UI
-   shows inline.
+   shows inline. After sign-in the UI reads `GET /v0/accounts`, which also opens on the engine an
+   account made at sign-in, such as a new guest's, so the stream starts carrying it; when none of the
+   accounts is chosen, it chooses the first and remembers it in this browser (D-77).
 3. `PAPER` badge: amber 1 px border, amber text, 11 px uppercase.
 4. Index strip: NIFTY 50, NIFTY BANK, SENSEX, INDIA VIX. Each: name (label), value
    (mono), percent change (signed, colored). Clicking opens that index's symbol page.
 5. Spacer.
 6. Search field, 280 px, placeholder "Search symbols  /". Opens the command palette.
 6a. Credits: the wallet balance from `GET /v0/billing` (`15 credits`, mono number), refreshed after
-    every action that spends credits; the missing-value glyph while it loads or fails (D-49).
+    every action that spends credits; the missing-value glyph while it loads or fails (D-49), and no
+    meter at all when the engine has no credits (`GET /v0/billing` answers 404).
 6b. Help (lucide `CircleHelp`): a menu with Keyboard shortcuts and Show the tour again (7.18).
 7. Market session pill: `Pre-open` (amber dot), `Open` (green dot), `Closed`
    (dim dot), `Holiday` (dim dot). Value from the engine, never from the browser clock.
@@ -659,8 +662,9 @@ happened. A chance always says what it is a chance of ("chance to beat the 500 t
 3. *Likely leaders and Likely laggards*, side by side (25 rows each, in the call's order),
    each title with its line: "may do better than the market today" and "may do worse than the
    market today" (D-37). Columns: rank,
-   symbol, sector, chance to beat the 500 (1 decimal), money share of its side, today's
-   open, last price, move since the open (▲ or ▼ with colour), and `Right so far` (a leader
+   symbol, sector, chance to beat the 500 (1 decimal), money share of its side, and, on today's
+   session until the official score exists, today's open, last price, move since the open (▲ or ▼
+   with colour), and `Right so far` (a leader
    beating the 500's average, a laggard lagging it). Price columns show the missing-value
    glyph until the engine streams quotes; the live score's `byPick` fills each pick's last
    price and move since the open. A free plan gets the top 5 of each list; under each table
@@ -924,7 +928,9 @@ newest is shown. Removing the agent on screen opens the main agent.
   session" and core's reason (the checks that failed).
 - Orders, in the order core wrote them: rank, symbol, side, quantity, the price it was sized at,
   sector, chance and weight as percents, status, and the outcome's net (signed colour) and
-  charges. An order with an error shows core's error text in `--down` on a row under it.
+  charges. An order the engine refused shows a row under it in `--down`: "Refused: " and the engine's
+  JSON `message` from core's error text, or "Refused by the engine" when there is none, with the
+  engine's `code` as the row's tooltip. Core's raw error text is never shown.
 - Left out: each pick the agent did not trade and why.
 - Loss stop, when the day's loss limit was hit: the time (IST), the day's P&L then and the
   positions closed.
@@ -1059,18 +1065,21 @@ the engine's public routes (`GET /v0/public/charges`, `GET /v0/public/plans`). L
 - *The number*: one sentence with the engine's own figures for a flat ₹50,000 intraday round trip
   (`buy=sell=₹50,000, qty 1`), the charges counting up in the readout face, the break-even move, and
   the engine's six lines for it printed one by one like a receipt.
-- *Products*: a pinned scene (sticky, 5 screen heights) whose stops are scrubbed by the scroll: each
-  stop is the product's name, one honest line, its cost, and the real component playing a recorded
-  example labelled `Example` (D-41). Predictions show the list's shape with symbols masked; Agent shows
-  its "Coming soon" panel with Polar. Below 768 px the stops stack and each plays once as it comes into
-  view.
+- *Products*: a pinned scene (sticky, 0.6 screen heights a stop plus one screen) whose stops are
+  scrubbed by the scroll: each stop is the product's name, one honest line, its cost, and the real
+  component playing a recorded example labelled `Example` (D-41). The Research Desk's cost is the usual
+  range from the plans' `costs.ask` (`Usually 8 to 12 credits a question`), or `Priced by effort`
+  without them; its example answer is one whole sentence, never typed out, over a 5:1 sparkline.
+  Predictions show the list's shape with symbols masked; Agent shows its "Coming soon" panel with
+  Polar. Below 768 px the stops stack and each plays once as it comes into view.
 - *Pricing*: from `GET /v0/public/plans`: Free with its signup and monthly credits, Pro monthly and
   yearly, the founding price with Pro monthly's price struck through and the founding seats left while
   any remain, marked `Best value` with its features in one line each (D-68), and the credit packs with each one's
   rupees a credit beside Pro's; a plan or pack that is not `available` reads `Payments open soon`. Then what each
   action costs from `costs`: questions and drafts as their usual range ("Usually 8 to 12 credits"), backtests and
   Trade checks as their price and what Pro changes. One action: `Start free with 15 credits` (the number from
-  the free plan's `signupCredits`).
+  the free plan's `signupCredits`). Without the plans it reads "Plans are being updated. Check back
+  shortly." and shows no price.
 - *Straight answers*: real orders, the tradebook, advice, where numbers come from, credits, cancelling,
   returns; each a native disclosure.
 - *Footer*: the wordmark and the platform disclaimer.
@@ -1563,6 +1572,7 @@ its full design now.
 | D-74 | Smart list tabs read `Leaders`, `Laggards` and `Big moves`, named in full for screen readers and on the list | The watchlist is 296 px wide; the full names would push the person's own lists out of view |
 | D-75 | A phone's tab bar keeps five pages (Cockpit, Predictions, Research, Trades, Agent) and a `More` sheet for the rest; the Terminal's nav label is `Cockpit` (supersedes D-25 and the ten-tab bar of 6.3) | Ten labels ran together at 390 px; five read clearly and More keeps every page one tap away |
 | D-76 | KLineChart's own high and low price tags are off; the TopBar search keeps its width and the index strip gives way first | The day-range bar and the previous session's levels carry the extremes, and on real data the tag lost its formatting; a wrapped "Search symbols" read as broken |
+| D-77 | At sign-in the UI asks `GET /v0/accounts` and chooses the first account when none is chosen | The engine opens an account made at sign-in only when it is asked for over REST, so a new guest otherwise saw `No account` and could not trade |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
