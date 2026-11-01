@@ -1,10 +1,14 @@
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
+import { AuroraField } from '../components/AuroraField.tsx'
 import { LinkButton } from '../components/Button.tsx'
-import { AuroraBand } from './AuroraBand.tsx'
+import { Polar } from '../components/Polar.tsx'
 import googleMark from './google-g.svg'
 import styles from './SignIn.module.css'
 
-const ERRORS = new Map([['not_invited', 'PolarBear is invite-only right now.']])
+const ERRORS = new Map([
+  ['not_invited', 'PolarBear is invite-only right now.'],
+  ['session_ended', 'Your session ended. Sign in again.'],
+])
 
 export function SignIn() {
   const [params] = useSearchParams()
@@ -12,20 +16,26 @@ export function SignIn() {
 
   return (
     <div className={styles.page}>
-      <AuroraBand />
+      <AuroraField className={styles.field} />
       <div className={styles.column}>
         <header className={styles.header}>
-          <h1 className={styles.wordmark}>PolarBear</h1>
+          <Polar state={error ? 'unsure' : 'idle'} size={72} />
+          <h1 className={styles.wordmark}>
+            <Link to="/">PolarBear</Link>
+          </h1>
           <p className={styles.tagline}>Paper trading for NSE.</p>
         </header>
         <div className={styles.actions}>
-          <LinkButton variant="secondary" size={40} href="/v0/auth/google/start">
+          <LinkButton variant="primary" size={40} href="/v0/auth/google/start">
             <img src={googleMark} alt="" width={16} height={16} />
             Continue with Google
           </LinkButton>
           {error && <p role="alert" className={styles.error}>{ERRORS.get(error) ?? 'Sign-in failed. Try again.'}</p>}
           {import.meta.env.DEV && (
-            <LinkButton variant="ghost" size={40} href="/v0/auth/dev">Continue as demo user</LinkButton>
+            <>
+              <LinkButton variant="ghost" size={40} href="/v0/auth/dev">Continue as demo user</LinkButton>
+              <LinkButton variant="ghost" size={40} href="/v0/auth/dev?user=new">Continue as a new user</LinkButton>
+            </>
           )}
         </div>
         <p className={styles.note}>PolarBear is a paper trading platform. No real orders are placed.</p>

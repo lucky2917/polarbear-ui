@@ -59,6 +59,11 @@ test('a Google account the engine has not invited sees the invite-only message',
   await expect(page.getByRole('alert')).toHaveText('PolarBear is invite-only right now.')
 })
 
+test('a session that ended says so on sign in', async ({ page }) => {
+  await page.goto('/signin?error=session_ended')
+  await expect(page.getByRole('alert')).toHaveText('Your session ended. Sign in again.')
+})
+
 test('signing out ends the session', async ({ page }) => {
   await signIn(page)
   await openUserMenu(page)
