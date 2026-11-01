@@ -58,6 +58,31 @@ test('a visitor can look around as a guest, who sees the agent as coming soon', 
   await expect(page.getByRole('heading', { name: 'AI trading agent' })).toBeVisible()
 })
 
+test("a new guest's account is chosen and remembered even before the stream sends it", async ({ page }) => {
+  const errors = watchConsole(page)
+  // The engine opens an account made at sign-in only once it is asked for over REST, so the stream starts without it.
+  await page.routeWebSocket('**/v0/stream', (ws) => {
+    const server = ws.connectToServer()
+    server.onMessage((text) => {
+      const msg = JSON.parse(String(text))
+      if (msg.type === 'snapshot') msg.items = msg.items.filter((item: { type: string }) => item.type !== 'account')
+      if (msg.type !== 'account') ws.send(JSON.stringify(msg))
+    })
+  })
+  await page.goto('/v0/auth/dev?guest=1')
+  await page.getByRole('dialog', { name: 'Before you continue' }).getByRole('button', { name: 'I accept' }).click()
+  await expect(page.getByRole('button', { name: 'Paper account' })).toContainText('Mock account')
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pb-account'))).toBe('demo-account')
+  expect(errors).toEqual([])
+})
+
+test('a remembered account that is gone gives way to the first account', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pb-account', 'someone-elses'))
+  await signIn(page)
+  await expect(page.getByRole('button', { name: 'Paper account' })).toContainText('Mock account')
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pb-account'))).toBe('demo-account')
+})
+
 test('signed-out visitors are sent to sign in', async ({ page }) => {
   await page.goto('/orders')
   await expect(page).toHaveURL('/signin')

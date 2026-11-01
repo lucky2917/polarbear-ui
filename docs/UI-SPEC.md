@@ -284,7 +284,9 @@ TopBar, left to right:
    `New account` (modal: name; starting capital from presets ₹1 L, ₹5 L, ₹10 L,
    ₹50 L, ₹1 Cr; risk profile from `GET /v0/profiles`, each profile showing the risk
    limits it sets). The engine caps the number of accounts and returns an error the UI
-   shows inline.
+   shows inline. After sign-in the UI reads `GET /v0/accounts`, which also opens on the engine an
+   account made at sign-in, such as a new guest's, so the stream starts carrying it; when none of the
+   accounts is chosen, it chooses the first and remembers it in this browser (D-77).
 3. `PAPER` badge: amber 1 px border, amber text, 11 px uppercase.
 4. Index strip: NIFTY 50, NIFTY BANK, SENSEX, INDIA VIX. Each: name (label), value
    (mono), percent change (signed, colored). Clicking opens that index's symbol page.
@@ -1565,6 +1567,7 @@ its full design now.
 | D-74 | Smart list tabs read `Leaders`, `Laggards` and `Big moves`, named in full for screen readers and on the list | The watchlist is 296 px wide; the full names would push the person's own lists out of view |
 | D-75 | A phone's tab bar keeps five pages (Cockpit, Predictions, Research, Trades, Agent) and a `More` sheet for the rest; the Terminal's nav label is `Cockpit` (supersedes D-25 and the ten-tab bar of 6.3) | Ten labels ran together at 390 px; five read clearly and More keeps every page one tap away |
 | D-76 | KLineChart's own high and low price tags are off; the TopBar search keeps its width and the index strip gives way first | The day-range bar and the previous session's levels carry the extremes, and on real data the tag lost its formatting; a wrapped "Search symbols" read as broken |
+| D-77 | At sign-in the UI asks `GET /v0/accounts` and chooses the first account when none is chosen | The engine opens an account made at sign-in only when it is asked for over REST, so a new guest otherwise saw `No account` and could not trade |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
