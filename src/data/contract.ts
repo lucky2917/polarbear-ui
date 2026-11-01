@@ -32,10 +32,12 @@ export type EdgeCall = {
   dropped: GapDrop[]
   gapCheckNote?: string
   fundsSkipped?: number
+  /** A free plan gets the top 5 of each list; these count the rest, which Pro sees (engine, contract section 9). */
+  lockedBuy?: number
+  lockedSell?: number
 }
 
-/** A free plan gets the top 5 of each list; `lockedBuy` and `lockedSell` count the rest, which Pro sees. */
-export type EdgeDay = { session: string; status: EdgeStatus; call?: EdgeCall; lockedBuy?: number; lockedSell?: number; mock?: true }
+export type EdgeDay = { session: string; status: EdgeStatus; call?: EdgeCall; mock?: true }
 
 export type Alert = {
   kind: 'filing' | 'risk'

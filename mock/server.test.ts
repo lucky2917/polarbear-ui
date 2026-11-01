@@ -171,9 +171,9 @@ describe('mock engine model outputs', () => {
   test('a free plan gets the top 5 of each list and counts for the rest; the Pro owner gets all', async () => {
     const { cookie } = await signIn('?user=guest')
     const free = parseEdgeDay(await (await fetch(`${base}/v0/edge?session=2026-10-30`, { headers: { cookie } })).json())!
-    expect([free.call?.buy.length, free.call?.sell.length, free.lockedBuy, free.lockedSell]).toEqual([5, 5, 20, 20])
+    expect([free.call?.buy.length, free.call?.sell.length, free.call?.lockedBuy, free.call?.lockedSell]).toEqual([5, 5, 20, 20])
     const pro = parseEdgeDay((await get('/v0/edge?session=2026-10-30')).body)!
-    expect([pro.call?.buy.length, pro.call?.sell.length, pro.lockedBuy, pro.lockedSell]).toEqual([25, 25, undefined, undefined])
+    expect([pro.call?.buy.length, pro.call?.sell.length, pro.call?.lockedBuy, pro.call?.lockedSell]).toEqual([25, 25, undefined, undefined])
   })
 
   test('the live score passes the parser, moves on every request, waits on the preview session and is 404 without lists', async () => {
@@ -715,6 +715,17 @@ describe('mock engine plans and gates (contract section 9)', () => {
     expect(resumed.at(-1)).toMatchObject({ type: 'paused', spent: 3 })
   })
 
+  test('resuming with no credits is refused calmly and keeps the question saved', async () => {
+    const session = await signIn('?plan=free&credits=3')
+    const pause = lines((await postAs(session, '/v0/ask', { question: 'How did RELIANCE do?' }, 'application/x-ndjson')).text).at(-1)
+    expect(await balanceOf(session.cookie)).toBe(0)
+    const refused = await postAs(session, '/v0/ask/resume', { resume: pause.resume })
+    expect(refused.status).toBe(402)
+    expect(JSON.parse(refused.text)).toMatchObject({ code: 'payment_required', message: 'You are out of credits.' })
+    expect((await postAs(await signIn(), '/v0/ask/resume', { resume: pause.resume })).status).toBe(404)
+    expect((await postAs(session, '/v0/ask/resume', { resume: pause.resume })).status).toBe(402)
+  })
+
   test('the first Trade check is free for everyone, then 10 on a free plan and nothing on Pro', async () => {
     const free = await signIn('?plan=free')
     const file = { name: 'x.csv', text: 'symbol,side,quantity,price,time\n' }
@@ -730,7 +741,7 @@ describe('mock engine plans and gates (contract section 9)', () => {
     const free = await signIn('?plan=free')
     const edge = await (await fetch(`${base}/v0/edge`, { headers: { cookie: free.cookie } })).json()
     expect(edge.call.buy).toHaveLength(5)
-    expect(edge).toMatchObject({ lockedBuy: 20, lockedSell: 20 })
+    expect(edge.call).toMatchObject({ lockedBuy: 20, lockedSell: 20 })
     expect((await (await fetch(`${base}/v0/alerts`, { headers: { cookie: free.cookie } })).json()).delayedMinutes).toBe(30)
     const owner = await signIn()
     expect((await (await fetch(`${base}/v0/edge`, { headers: { cookie: owner.cookie } })).json()).call.buy).toHaveLength(25)
@@ -742,6 +753,6 @@ describe('mock engine plans and gates (contract section 9)', () => {
     expect((await put([{ name: 'A', symbols: ['TCS'] }])).status).toBe(200)
     const refused = await put([{ name: 'A', symbols: [] }, { name: 'B', symbols: [] }])
     expect(refused.status).toBe(400)
-    expect((await refused.json()).message).toBe('Your plan keeps 1 watchlist of up to 15 symbols; Pro keeps 10 lists of 50.')
+    expect((await refused.json()).message).toBe('Your plan holds 1 watchlist of up to 15 symbols; Pro holds 10 watchlists of up to 50 symbols.')
   })
 })

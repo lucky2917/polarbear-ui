@@ -26,7 +26,7 @@ test('E-32 a short balance opens a calm sheet with the balance, Pro and the pack
   await page.getByRole('textbox', { name: 'Your question' }).fill('How did RELIANCE do this year?')
   await page.getByRole('button', { name: /^Ask · / }).click()
   const sheet = page.getByRole('dialog', { name: 'You are out of credits' })
-  await expect(sheet).toContainText('You need 1 credit for this; you have 0.')
+  await expect(sheet).toContainText('You are out of credits.')
   await expect(sheet).toContainText('Your balance: 0 credits')
   await expect(sheet).toContainText('Best value')
   await expect(sheet).toContainText('60 credits for ₹99, never expiring.')

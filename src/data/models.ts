@@ -19,6 +19,8 @@ const isPick = (v: unknown) =>
 
 const isDrop = (v: unknown) => isFields(v) && isText(v.symbol) && oneOf(['buy', 'sell'])(v.side) && isNumber(v.gapPct)
 
+const isCount = (v: unknown) => isNumber(v) && Number.isInteger(v) && v >= 0
+
 const isCall = (v: unknown) =>
   isFields(v) &&
   isNumber(v.madeT) &&
@@ -30,15 +32,15 @@ const isCall = (v: unknown) =>
   listOf(v.sell, isPick) &&
   listOf(v.dropped, isDrop) &&
   optional(v.gapCheckNote, isText) &&
-  optional(v.fundsSkipped, isNumber)
+  optional(v.fundsSkipped, isNumber) &&
+  optional(v.lockedBuy, isCount) &&
+  optional(v.lockedSell, isCount)
 
 const WITH_LISTS = ['preview', 'final', 'final_unchecked'] as const
 const WITHOUT_LISTS = ['none', 'unreadable'] as const
 
-const isCount = (v: unknown) => isNumber(v) && Number.isInteger(v) && v >= 0
-
 export function parseEdgeDay(v: unknown): EdgeDay | null {
-  if (!isFields(v) || !isText(v.session) || !optional(v.lockedBuy, isCount) || !optional(v.lockedSell, isCount)) return null
+  if (!isFields(v) || !isText(v.session)) return null
   if (oneOf(WITH_LISTS)(v.status) && isCall(v.call)) return v as EdgeDay
   if (oneOf(WITHOUT_LISTS)(v.status) && v.call === undefined) return v as EdgeDay
   return null

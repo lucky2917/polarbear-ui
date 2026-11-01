@@ -33,7 +33,7 @@ export const BRAIN_TEXT = new Map([
 export type Failure = { reason: string } | { retry: string }
 
 // Sending the same thing again would fail the same way, so these show the engine's or core's message.
-const REASON_CODES = new Set(['rule_invalid', 'bad_request', 'unreadable_file', 'payload_too_large', 'payment_required', 'plan_required'])
+const REASON_CODES = new Set(['rule_invalid', 'bad_request', 'unreadable_file', 'payload_too_large', 'payment_required', 'plan_required', 'conflict'])
 
 export function describeFailure(error: unknown, coreText = BACKTESTER_TEXT): Failure {
   if (!(error instanceof ApiError)) return { retry: 'Could not reach the engine.' }

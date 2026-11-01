@@ -139,7 +139,18 @@ async function readStream<T>(path: string, body: unknown, onLog: (log: Log) => v
     headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson', 'X-PB-CSRF': readCookie('pb_csrf') },
     body: JSON.stringify(body),
   })
-  if (!(res.headers.get('Content-Type') ?? '').includes('application/x-ndjson')) return readJson<T>(res)
+  if (!(res.headers.get('Content-Type') ?? '').includes('application/x-ndjson')) {
+    try {
+      return await readJson<T>(res)
+    } catch (error) {
+      // Not streamed, a question that ran out of credits answers 402 `answer_paused` with what a paused line carries.
+      const body = error instanceof ApiError && error.code === 'answer_paused' ? error.body : undefined
+      if (body && typeof body.resume === 'string' && typeof body.spent === 'number') {
+        throw new Paused({ type: 'paused', reason: 'credits', resume: body.resume, spent: body.spent, estimate: typeof body.estimate === 'number' ? body.estimate : undefined })
+      }
+      throw error
+    }
+  }
   if (!res.body) throw new StreamCut('The engine sent no answer.')
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
   const split = lineSplitter()

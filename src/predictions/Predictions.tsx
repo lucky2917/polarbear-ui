@@ -245,8 +245,8 @@ function Lists({ edge, live }: { edge: EdgeDay; live: EdgeLivePick[] }) {
         <Segmented label="List" options={[{ value: 'buy', label: EDGE_LISTS.buy.tab }, { value: 'sell', label: EDGE_LISTS.sell.tab }] as const} value={side} onChange={setSide} />
       </div>
       <div className={styles.pair}>
-        <div data-list="buy"><PickTable side="buy" picks={buy} live={bySymbol} locked={edge.lockedBuy ?? 0} /></div>
-        <div data-list="sell"><PickTable side="sell" picks={sell} live={bySymbol} locked={edge.lockedSell ?? 0} /></div>
+        <div data-list="buy"><PickTable side="buy" picks={buy} live={bySymbol} locked={edge.call?.lockedBuy ?? 0} /></div>
+        <div data-list="sell"><PickTable side="sell" picks={sell} live={bySymbol} locked={edge.call?.lockedSell ?? 0} /></div>
       </div>
       {dropped.length > 0 && (
         <section aria-label="Dropped by the gap check" className={styles.dropped}>

@@ -138,8 +138,8 @@ export function createMockServer(): Server {
     if (signedIn && (route === 'POST /v0/ask/resume' || route === 'POST /v0/strategies/draft/resume')) {
       const saved = paused.get(String((body as { resume?: unknown } | undefined)?.resume ?? ''))
       if (!saved || saved.session !== sessionId) return fail(res, 404, 'not_found', 'This question is no longer saved; ask it again.')
+      if (platform.balance(sessionId) < 1) return fail(res, 402, 'payment_required', 'You are out of credits.')
       paused.delete(String((body as { resume: string }).resume))
-      if (platform.balance(sessionId) < 1) return fail(res, 402, 'payment_required', `You need 1 credit for this; you have 0.`)
       return stream(res, saved.rest, meterFor(sessionId, saved.action, saved.route), saved.spent)
     }
 

@@ -24,7 +24,7 @@ export function mockEdge(session: string, free = false): EdgeDay {
   const day: EdgeDay = fixture(`edge-${session}.json`)
   if (!free || !day.call) return day
   const { buy, sell } = day.call
-  return { ...day, call: { ...day.call, buy: buy.slice(0, FREE_PICKS), sell: sell.slice(0, FREE_PICKS) }, lockedBuy: buy.length - FREE_PICKS, lockedSell: sell.length - FREE_PICKS }
+  return { ...day, call: { ...day.call, buy: buy.slice(0, FREE_PICKS), sell: sell.slice(0, FREE_PICKS), lockedBuy: buy.length - FREE_PICKS, lockedSell: sell.length - FREE_PICKS } }
 }
 
 const GOLDEN = 0.618_033_988_75

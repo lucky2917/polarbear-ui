@@ -4,9 +4,13 @@
 
 import { useState } from 'react'
 import { sheetFor, type Sheet } from '../billing/Sheets.tsx'
+import { ApiError } from '../data/api.ts'
 import { refreshBilling } from '../data/platform.ts'
 import { Paused, postStreamed, type Log } from '../data/steps.ts'
 import { describeFailure, type Failure } from '../strategies/describe.ts'
+
+// Core keeps a paused question for 24 hours; after that its resume id answers 404.
+const EXPIRED: Failure = { reason: 'Your saved progress has expired. Ask again to start fresh.' }
 
 export type Run<T> =
   | { state: 'running'; log?: Log }
@@ -36,7 +40,8 @@ export function useStreamed<T>(path: string, resumePath?: string, coreText?: Map
       }
       const plan = sheetFor(error)
       if (plan) setSheet(plan)
-      setRun({ state: 'failed', log: latest, failed: describeFailure(error, coreText) })
+      const expired = url === resumePath && error instanceof ApiError && error.status === 404
+      setRun({ state: 'failed', log: latest, failed: expired ? EXPIRED : describeFailure(error, coreText) })
       return undefined
     } finally {
       void refreshBilling()

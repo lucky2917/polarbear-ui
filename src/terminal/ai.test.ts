@@ -5,8 +5,7 @@ import { edgeRanks, istDate, moveRisks, nextHourRange, previousDay, rangePlace, 
 const pick = (symbol: string) => ({ symbol, chance: 0.55 })
 const edge = (session: string, extra = {}): EdgeDay => ({
   session, status: 'final',
-  call: { madeT: 0, model: 'x', dataThrough: session, stocks: 500, buy: [pick('TCS'), pick('INFY')], sell: [pick('ITC')], dropped: [] },
-  ...extra,
+  call: { madeT: 0, model: 'x', dataThrough: session, stocks: 500, buy: [pick('TCS'), pick('INFY')], sell: [pick('ITC')], dropped: [], ...extra },
 })
 
 describe('AI chips (UI-SPEC 7.2a, D-59)', () => {

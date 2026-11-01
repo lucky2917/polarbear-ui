@@ -111,9 +111,9 @@ describe('fetching', () => {
 
 describe('parseEdgeDay locked counts', () => {
   test("a free plan's locked rows are whole counts", () => {
-    expect(parseEdgeDay({ session: '2026-10-30', status: 'final', call: CALL, lockedBuy: 20, lockedSell: 20 })?.lockedBuy).toBe(20)
-    expect(parseEdgeDay({ session: '2026-10-30', status: 'final', call: CALL, lockedBuy: -1 })).toBeNull()
-    expect(parseEdgeDay({ session: '2026-10-30', status: 'final', call: CALL, lockedSell: 2.5 })).toBeNull()
+    expect(parseEdgeDay({ session: '2026-10-30', status: 'final', call: { ...CALL, lockedBuy: 20, lockedSell: 20 } })?.call?.lockedBuy).toBe(20)
+    expect(parseEdgeDay({ session: '2026-10-30', status: 'final', call: { ...CALL, lockedBuy: -1 } })).toBeNull()
+    expect(parseEdgeDay({ session: '2026-10-30', status: 'final', call: { ...CALL, lockedSell: 2.5 } })).toBeNull()
   })
 })
 

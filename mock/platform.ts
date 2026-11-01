@@ -184,11 +184,13 @@ export function createPlatform() {
       return { status: 403, body: { code: 'plan_required', message: 'Deep thinking is part of Pro.', feature: 'deepThinking' } }
     }
     // A question or draft starts on any balance and pauses when it runs out; it cannot start on none.
-    const cost = action === 'ask' || action === 'draft' ? 1 : fixedCost(account, action)
+    const byEffort = action === 'ask' || action === 'draft'
+    const cost = byEffort ? 1 : fixedCost(account, action)
     const balance = balanceOf(account)
     if (balance >= cost) return undefined
     const unit = (n: number) => `${n} credit${n === 1 ? '' : 's'}`
-    return { status: 402, body: { code: 'payment_required', message: `You need ${unit(cost)} for this; you have ${balance}.`, balance, cost } }
+    const message = byEffort ? 'You are out of credits.' : `You need ${unit(cost)} for this; you have ${balance}.`
+    return { status: 402, body: { code: 'payment_required', message, balance, cost } }
   }
 
   /** What this sign-in can spend now. */
@@ -214,7 +216,7 @@ export function createPlatform() {
     const limits = accounts.get(sessionId)?.pro ? PRO_LIMITS : FREE_LIMITS
     const lists = (body as { lists?: { symbols?: unknown[] }[] } | undefined)?.lists ?? []
     if (lists.length <= limits.watchlists && lists.every((l) => (l.symbols?.length ?? 0) <= limits.symbolsPerList)) return undefined
-    return fail(400, 'bad_request', `Your plan keeps ${limits.watchlists} watchlist${limits.watchlists === 1 ? '' : 's'} of up to ${limits.symbolsPerList} symbols; Pro keeps ${PRO_LIMITS.watchlists} lists of ${PRO_LIMITS.symbolsPerList}.`)
+    return fail(400, 'bad_request', `Your plan holds ${limits.watchlists} watchlist${limits.watchlists === 1 ? '' : 's'} of up to ${limits.symbolsPerList} symbols; Pro holds ${PRO_LIMITS.watchlists} watchlists of up to ${PRO_LIMITS.symbolsPerList} symbols.`)
   }
 
   function billing(account: Account, cursor: string | null): Billing {
