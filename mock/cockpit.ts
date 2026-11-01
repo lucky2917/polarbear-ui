@@ -5,7 +5,7 @@
 import type { WebSocket } from 'ws'
 import type { Account, Alert, Bar, EdgeDay, Interval, LimitCheck, LimitUsage, Msg, Order, OrderPreview, OrderRequest, Position, SymbolInfo, Trade } from '../src/data/contract.ts'
 import { Market, type MarketMode } from './market.ts'
-import { gateAlerts, gateEdge, LATEST_SESSION, mockAlerts, mockEdge } from './models.ts'
+import { gateAlerts, gateEdge, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge } from './models.ts'
 import { leg } from './platform.ts'
 import { DEMO_ACCOUNT } from './trading.ts'
 
@@ -218,6 +218,13 @@ export function createCockpit() {
       return { status: 200, body: { symbol: q.symbol, open: q.open, high: q.high, low: q.low, prevClose: q.prevClose, volume: q.volume } }
     }
     if (route === 'GET /v0/markets') return { status: 200, body: market.markets(UNIVERSE, INDICES, m) }
+    if (method === 'GET' && path.startsWith('/v0/analyse/')) {
+      // The analysis fixture made current: priced at the synthetic market's last price, five minutes ago.
+      const symbol = decodeURIComponent(path.slice('/v0/analyse/'.length)).toUpperCase()
+      const reply = mockAnalyse(symbol, Date.now())
+      if (reply.status !== 200 || !('horizons' in reply.body)) return reply
+      return { status: 200, body: { ...reply.body, asofT: Date.now() - 5 * MINUTE, price: market.quote(symbol, m).ltp } }
+    }
     if (route === 'GET /v0/symbols') {
       const list = url.searchParams.get('list')
       const q = (url.searchParams.get('q') ?? '').toUpperCase()

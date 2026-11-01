@@ -1,0 +1,36 @@
+// The in-app pricing page (design section 10): the person's plan and balance, then the same table as the landing.
+
+import { Chip } from '../components/Chip.tsx'
+import { ErrorState } from '../components/ErrorState.tsx'
+import { Skeleton } from '../components/Skeleton.tsx'
+import { billing, billingFailed, refreshBilling } from '../data/platform.ts'
+import { useValue } from '../data/live.ts'
+import { PlanTable } from '../billing/PlanTable.tsx'
+import { formatCredits } from '../format.ts'
+import styles from './Pricing.module.css'
+
+export function Pricing() {
+  const wallet = useValue(billing)
+  const failed = useValue(billingFailed)
+  const current = wallet?.plans.find((p) => p.id === wallet.plan)
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <h1>Plans and credits</h1>
+        <span className={styles.subtitle}>Every button shows its cost before you press it.</span>
+      </header>
+      {wallet ? (
+        <>
+          <p className={styles.current}>
+            You are on <Chip tone={wallet.plan === 'free' ? 'muted' : 'aurora'}>{current?.name ?? wallet.plan}</Chip> with {formatCredits(wallet.balance)}.
+          </p>
+          <PlanTable plans={wallet.plans} packs={wallet.packs} costs={wallet.costs} freeAction={null} />
+        </>
+      ) : (
+        <div className={styles.panel}>
+          {failed ? <ErrorState message="Could not load the plans." onRetry={() => void refreshBilling()} /> : <Skeleton rows={6} />}
+        </div>
+      )}
+    </div>
+  )
+}

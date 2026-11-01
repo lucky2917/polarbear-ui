@@ -5,6 +5,7 @@
 import { Check, CircleSlash, ShieldCheck, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Log, Step } from '../data/steps.ts'
+import { formatCredits } from '../format.ts'
 import { Polar, type PolarState } from './Polar.tsx'
 import styles from './StationLog.module.css'
 
@@ -23,7 +24,9 @@ function useTicker(running: boolean): number {
   return now
 }
 
-export type Outcome = 'found' | 'unsure' | 'error'
+export type Outcome = 'found' | 'unsure' | 'error' | 'paused'
+
+const HEADS: Record<Outcome, string> = { found: 'Done', unsure: 'Done', error: 'Stopped', paused: 'Paused' }
 
 /** `12.4 s`, `1 min 15 s`: elapsed time as the log shows it. */
 export function elapsed(ms: number): string {
@@ -37,6 +40,7 @@ export const matchText = (passed: number, total: number) => `${passed} of ${tota
 
 /** Polar's state for the log: thinking while it runs, waiting through a long step, then the outcome. */
 export function polarFor(log: Log | undefined, outcome: Outcome | undefined, now: number): PolarState {
+  if (outcome === 'paused') return 'waiting'
   if (outcome) return outcome
   const live = log?.steps.find((s) => s.state === 'running')
   if (live && now - live.startedT > LONG_STEP_MS) return 'waiting'
@@ -83,8 +87,11 @@ export function StationLog({ log, outcome, waiting }: Props) {
       <Polar state={polarFor(log, outcome, now)} size={64} look={look} className={styles.polar} />
       <div className={styles.body}>
         <p className={styles.head} role="status">
-          {outcome === undefined ? waiting : outcome === 'error' ? 'Stopped' : 'Done'}
-          {log && <span className={styles.clock}>{elapsed(outcome === undefined ? now - log.startedT : total)}</span>}
+          <span className={styles.work}>{outcome === undefined ? waiting : HEADS[outcome]}</span>
+          <span className={styles.meta}>
+            {log?.spent !== undefined && <span>{outcome === undefined || outcome === 'paused' ? 'Spent so far' : 'Spent'}: {formatCredits(log.spent)}</span>}
+            {log && <span className={styles.clock}>{elapsed(outcome === undefined ? now - log.startedT : total)}</span>}
+          </span>
         </p>
         {folded ? (
           <button type="button" className={styles.summary} onClick={() => setOpen(true)}>

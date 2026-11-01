@@ -465,7 +465,7 @@ and depth, dock) and adds, top to bottom:
 
 ```
 +----------------------------------------------------------------------------------------------+
-| Pulse: NIFTY 50 ~ BANK ~ SENSEX ~ VIX ~ | breadth 312 ▲ ▓▓▓▓▓░░░ 188 ▼ | Open · 2h 14m to close | Live 12 ms |
+| Pulse: NIFTY 50 ~ BANK NIFTY ~ SENSEX ~ VIX ~ | breadth 312 ▲ ▓▓▓░░ 188 ▼ |      Open · 2h 14m left    |
 +------------------+-------------------------------------------+-------------------------------+
 | Watchlist        | Chart header: symbol, rolling LTP, change, | Order ticket                  |
 | [lists][Leaders] |  day range bar, intervals, Ask about TCS   |  ... preview, risk limits,    |
@@ -482,8 +482,8 @@ and depth, dock) and adds, top to bottom:
 - *Pulse* (40 px): the four indices with their change and a 5-minute sparkline of today (`GET
   /v0/candles/:index?interval=5m`, extended by the `indices` topic), the breadth bar of advances against
   declines from `GET /v0/markets` (refreshed every 30 s while open), the session clock from the `session`
-  topic (`Pre-open · opens in 4m 10s`, `Open · 2h 14m to close`, `Closed · opens Mon 09:15`, `Holiday`), and
-  the feed state (9.1). On the Terminal the TopBar's index strip gives way to it.
+  topic (`Pre-open · opens in 4m 10s`, `Open · 2h 14m left`, `Closed · opens Mon 09:15`, `Holiday · opens Tue 09:15`).
+  On the Terminal the TopBar's index strip and session pill give way to it; the feed state stays in the TopBar.
 - *Watchlist*: rows add a 56 x 20 px sparkline of today's 5-minute closes (fetched once per symbol in
   view, extended by its quotes) and quiet AI chips: `Leader 3` or `Laggard 7` from today's Morning Edge
   (never Buy or Sell), and `Move risk` in amber when today's alerts carry a big-move warning for the
@@ -493,7 +493,7 @@ and depth, dock) and adds, top to bottom:
 - *Chart*: the header's LTP digits roll (5.6), the change is signed and coloured, a day-range bar marks
   the LTP between today's low and high, and `Ask about TCS` opens the drawer with suggested questions.
   The candle pane draws the previous session's high, low and close as dashed lines (from the daily
-  bars), VWAP on intraday intervals (D-58), the person's fills as markers, and the next hour's 80% range from core's analysis as
+  bars), VWAP on intraday intervals, starting again each session (D-58), the person's fills as markers, and the next hour's 80% range from core's analysis as
   a shaded band from the analysis price (`Next hour, 80% range`), shown only while the analysis is fresh
   and never as a direction. While history loads a shimmering skeleton fills the pane; with no history
   it reads "No price history for this symbol yet."

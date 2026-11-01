@@ -2,6 +2,7 @@
 
 .station {
   position: relative;
+  flex: none;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
@@ -52,16 +53,33 @@
 
 .head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   color: var(--text-muted);
   font-size: 12px;
   line-height: 16px;
 }
 
+.work {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.meta {
+  display: inline-flex;
+  gap: 12px;
+  margin-left: auto;
+  font-family: var(--font-mono);
+}
+
 .clock {
   color: var(--text);
   font-family: var(--font-mono);
+}
+
+.station[data-outcome="paused"]::before {
+  background: var(--warn);
 }
 
 .steps {

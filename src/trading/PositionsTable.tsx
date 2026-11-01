@@ -10,7 +10,7 @@ import type { Position } from '../data/contract.ts'
 import { positionKey, positions, quotes, useAll, useQuotesOf } from '../data/live.ts'
 import { useSymbolInfo } from '../data/symbols.ts'
 import { placeOrder, setExits } from '../data/trading.ts'
-import { formatMoneyChange, formatPercent, formatPrice, formatQty, MISSING } from '../format.ts'
+import { formatMoney, formatMoneyChange, formatPercent, formatPrice, formatQty, MISSING } from '../format.ts'
 import forms from './forms.module.css'
 
 /** UI-SPEC 7.2: P&L moves with each new price; the engine's next position message replaces it. */
@@ -47,7 +47,7 @@ function ExitsForm({ position, onDone }: { position: Position; onDone: () => voi
   )
 }
 
-function PositionRow({ p }: { p: Position }) {
+function PositionRow({ p, charges }: { p: Position; charges?: Map<string, number> }) {
   const [editing, setEditing] = useState(false)
   const live = livePosition(p)
   const closed = p.qty === 0
@@ -83,6 +83,7 @@ function PositionRow({ p }: { p: Position }) {
       <td className={table.num} data-sign={signOf(pnl)}>{formatMoneyChange(pnl)}</td>
       <td className={table.num} data-sign={signOf(pnl)}>{cost > 0 ? formatPercent((live.pnl / cost) * 100) : MISSING}</td>
       <td className={table.num} data-sign={signOf(live.dayPnl)}>{formatMoneyChange(live.dayPnl)}</td>
+      {charges && <ChargesCells pnl={pnl} paid={charges.get(positionKey(p))} />}
       <td className={table.num}>{p.stop === undefined ? MISSING : formatPrice(p.stop)}</td>
       <td className={table.num}>{p.target === undefined ? MISSING : formatPrice(p.target)}</td>
       <td>
@@ -104,7 +105,24 @@ function PositionRow({ p }: { p: Position }) {
   )
 }
 
-export function PositionsTable({ accountId }: { accountId: string | undefined }) {
+/** UI-SPEC 7.2a, D-61: the charges paid on today's fills of this position, and the P&L after them. */
+function ChargesCells({ pnl, paid }: { pnl: number; paid: number | undefined }) {
+  if (paid === undefined) return <><td className={table.num}>{MISSING}</td><td className={table.num}>{MISSING}</td></>
+  return (
+    <>
+      <td className={table.num}>{formatMoney(paid)}</td>
+      <td className={table.num} data-sign={signOf(pnl - paid)}>{formatMoneyChange(pnl - paid)}</td>
+    </>
+  )
+}
+
+type TableProps = {
+  accountId: string | undefined
+  /** Today's fills' charges by position key; with it the table adds Charges and Net (the cockpit's dock). */
+  charges?: Map<string, number>
+}
+
+export function PositionsTable({ accountId, charges }: TableProps) {
   const mine = useAll(positions).filter((p) => p.accountId === accountId)
   useQuotesOf(mine.map((p) => p.symbol))
   if (mine.length === 0) return <p className={table.empty}>No positions today. Buy or sell from the order ticket.</p>
@@ -128,13 +146,15 @@ export function PositionsTable({ accountId }: { accountId: string | undefined })
             <th className={table.num}>P&amp;L</th>
             <th className={table.num}>P&amp;L %</th>
             <th className={table.num}>Day P&amp;L</th>
+            {charges && <th className={table.num}>Charges</th>}
+            {charges && <th className={table.num}>Net</th>}
             <th className={table.num}>Stop</th>
             <th className={table.num}>Target</th>
             <th />
           </tr>
         </thead>
         <tbody>
-          {[...mine].sort((a, b) => Number(a.qty === 0) - Number(b.qty === 0)).map((p) => <PositionRow key={positionKey(p)} p={p} />)}
+          {[...mine].sort((a, b) => Number(a.qty === 0) - Number(b.qty === 0)).map((p) => <PositionRow key={positionKey(p)} p={p} charges={charges} />)}
         </tbody>
         <tfoot>
           <tr>
@@ -142,7 +162,7 @@ export function PositionsTable({ accountId }: { accountId: string | undefined })
             <td className={table.num} data-sign={signOf(totals.pnl)}>{formatMoneyChange(totals.pnl)}</td>
             <td />
             <td className={table.num} data-sign={signOf(totals.day)}>{formatMoneyChange(totals.day)}</td>
-            <td colSpan={3} />
+            <td colSpan={charges ? 5 : 3} />
           </tr>
         </tfoot>
       </table>

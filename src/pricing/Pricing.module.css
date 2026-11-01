@@ -1,0 +1,32 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1120px;
+  padding: 20px 24px 40px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.header h1 {
+  font: 700 28px/32px var(--font-display);
+}
+
+.subtitle {
+  color: var(--text-muted);
+}
+
+.current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel {
+  border: 1px solid var(--line);
+}

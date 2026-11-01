@@ -1,15 +1,33 @@
 .terminal {
+  position: relative;
   display: grid;
   grid-template:
+    "pulse pulse pulse" auto
     "watch chart rail" minmax(0, 1fr)
     "dock dock dock" auto
-    / 296px minmax(0, 1fr) 344px;
+    / var(--watch-width, 296px) minmax(0, 1fr) 344px;
   height: 100%;
   background: var(--line);
   gap: 1px;
+  overflow: hidden;
+}
+
+.resize {
+  position: absolute;
+  inset: 0 -3px 0 auto;
+  z-index: 2;
+  width: 6px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.resize:hover {
+  background: var(--aurora);
+  opacity: 0.5;
 }
 
 .watchlist {
+  position: relative;
   grid-area: watch;
   display: flex;
   flex-direction: column;
@@ -72,9 +90,14 @@
 @media (max-width: 1279px) {
   .terminal {
     grid-template:
+      "pulse pulse" auto
       "chart rail" minmax(0, 1fr)
       "dock dock" auto
       / minmax(0, 1fr) 320px;
+  }
+
+  .resize {
+    display: none;
   }
 
   .watchlist {
@@ -96,7 +119,7 @@
     position: fixed;
     inset: 0;
     z-index: 4;
-    background: rgba(0, 0, 0, 0.3);
+    background: var(--scrim);
   }
 
   .drawerButton {
@@ -121,7 +144,7 @@
   height: 100%;
 }
 
-.phoneList > * {
+.phoneList > :last-child {
   flex: 1;
 }
 

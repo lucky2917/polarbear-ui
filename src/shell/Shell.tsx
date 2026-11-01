@@ -16,7 +16,7 @@ import { NavRail } from './NavRail.tsx'
 import { ShortcutHelp, useGlobalShortcuts } from './shortcuts.tsx'
 import { StatusBar } from './StatusBar.tsx'
 import { TopBar } from './TopBar.tsx'
-import { startTour, Tour } from './Tour.tsx'
+import { firstRun, startTour, Tour } from './Tour.tsx'
 import styles from './Shell.module.css'
 
 const Landing = lazy(() => import('../landing/Landing.tsx'))
@@ -120,14 +120,18 @@ function SignedIn({ me, footer, tour }: { me: Me; footer: string; tour: boolean 
   useTopics(GLOBAL_TOPICS)
   useGlobalShortcuts()
   useEffect(() => {
-    if (tour) startTour({ once: true })
+    if (!tour) return
+    firstRun.set(true)
+    startTour('shell', { once: true })
   }, [tour])
   return (
     <div className={styles.shell}>
       <TopBar name={me.name} />
-      <div className={styles.mobileStrip}>
-        <IndexStrip />
-      </div>
+      {pathname !== '/' && (
+        <div className={styles.mobileStrip}>
+          <IndexStrip />
+        </div>
+      )}
       <NavRail />
       <main className={styles.page}>
         <div key={pathname} className={styles.route}>

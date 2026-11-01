@@ -135,3 +135,68 @@
   color: var(--warn);
   font-size: 12px;
 }
+
+.trip {
+  padding: 8px 10px;
+  border-left: 2px solid var(--line-strong);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-2);
+  animation: arrive var(--dur-panel) var(--ease-out);
+}
+
+.track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.track li {
+  padding-top: 6px;
+  border-top: 2px solid var(--surface-3);
+  color: var(--text-dim);
+  font-size: 11px;
+  transition: border-color var(--dur-panel) var(--ease-out), color var(--dur-panel) var(--ease-out);
+}
+
+.track li[data-lit] {
+  border-top-color: var(--up);
+  color: var(--text);
+}
+
+.track li[data-live] {
+  animation: live 1.2s var(--ease-in-out) infinite;
+}
+
+.status[data-ended] .track li[data-lit] {
+  border-top-color: var(--text-dim);
+}
+
+.statusLine {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+@keyframes live {
+  50% { border-top-color: var(--up-weak); }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

@@ -52,7 +52,7 @@
   .shell {
     grid-template:
       "top" 48px
-      "strip" 32px
+      "strip" auto
       "page" minmax(0, 1fr)
       "footer" auto
       "nav" 56px
@@ -63,5 +63,6 @@
     display: block;
     grid-area: strip;
     min-width: 0;
+    height: 32px;
   }
 }

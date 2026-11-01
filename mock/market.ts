@@ -11,9 +11,9 @@ const TICK_PAISE = 5
 const MINUTE = 60_000
 const DAY = 86_400_000
 const IST = 19_800_000
-// Mid-session in open mode: the clock reads "2h 14m to close".
-const OPEN_FOR = (2 * 60 + 14) * MINUTE
 const SESSION_MINUTES = 375
+// Mid-session in open mode: the clock reads "2h 14m to close".
+const OPEN_FOR = (SESSION_MINUTES - (2 * 60 + 14)) * MINUTE
 const DAILY_BARS = 160
 
 // Rough levels so screenshots read like an NSE day; the walk moves them from here.
@@ -41,6 +41,12 @@ const snap = (paise: number) => Math.max(TICK_PAISE, Math.round(paise / TICK_PAI
 
 type Live = { prevClose: number; open: number; high: number; low: number; ltp: number; volume: number; t: number }
 
+/** The 09:15 IST open of the day `t` falls in. */
+function sessionStartOf(t: number): number {
+  const istDay = Math.floor((t + IST) / DAY) * DAY - IST
+  return istDay + (9 * 60 + 15) * MINUTE
+}
+
 /** The session's open: in open mode it began `OPEN_FOR` ago; closed, it was the last full day. */
 function sessionStart(mode: MarketMode, now: number): number {
   if (mode === 'open') return now - OPEN_FOR
@@ -58,24 +64,54 @@ export class Market {
     return Math.round(rupees * 100)
   }
 
-  /** Today's bars at `interval` from the open to now (or the whole last session when closed): the walk so far. */
+  /**
+   * Intraday bars at `interval`: the last two full sessions and today's so far (the whole last session when
+   * closed), all aggregated from one 1-minute walk so every interval and the quote agree.
+   */
   bars(symbol: string, interval: Interval, mode: MarketMode): Bar[] {
-    const random = mulberry(hash(`${symbol}|${interval}`))
-    const start = sessionStart(mode, this.now)
-    const step = { '1m': 1, '5m': 5, '15m': 15, '1h': 60, '1d': 0, '1w': 0 }[interval] * MINUTE
+    const step = { '1m': 1, '5m': 5, '15m': 15, '1h': 60, '1d': 0, '1w': 0 }[interval]
     if (step === 0) return this.daily(symbol, interval === '1w' ? 5 : 1)
-    const end = mode === 'open' ? this.now : start + SESSION_MINUTES * MINUTE
+    const minutes = this.minuteBars(symbol, mode)
+    if (step === 1) return minutes
     const out: Bar[] = []
-    let price = this.prevClose(symbol)
-    const volatility = symbol === 'INDIA VIX' ? 0.004 : 0.0016 * Math.sqrt(step / MINUTE)
-    for (let t = start; t < end; t += step) {
-      const o = price
-      const c = snap(o * (1 + (random() - 0.49) * volatility * 2))
-      const h = snap(Math.max(o, c) * (1 + random() * volatility * 0.6))
-      const l = snap(Math.min(o, c) * (1 - random() * volatility * 0.6))
-      out.push({ t, o, h, l, c, v: Math.round(2_000 + random() * 40_000) * (step / MINUTE) })
-      price = c
+    for (const b of minutes) {
+      const last = out.at(-1)
+      const slot = b.t - (((b.t - sessionStartOf(b.t)) / MINUTE) % step) * MINUTE
+      if (last && last.t === slot) {
+        last.h = Math.max(last.h, b.h)
+        last.l = Math.min(last.l, b.l)
+        last.c = b.c
+        last.v += b.v
+      } else out.push({ ...b, t: slot })
     }
+    return out
+  }
+
+  private minutes = new Map<string, Bar[]>()
+
+  private minuteBars(symbol: string, mode: MarketMode): Bar[] {
+    const key = `${symbol}|${mode}`
+    const cached = this.minutes.get(key)
+    if (cached) return cached
+    const random = mulberry(hash(symbol))
+    const today = sessionStart(mode, this.now)
+    const volatility = symbol === 'INDIA VIX' ? 0.004 : 0.0011
+    const daily = this.daily(symbol, 1)
+    const out: Bar[] = []
+    for (const back of [2, 1, 0]) {
+      const start = today - back * DAY
+      const end = back === 0 && mode === 'open' ? this.now : start + SESSION_MINUTES * MINUTE
+      let price = back === 0 ? this.prevClose(symbol) : daily.at(-1 - back)?.o ?? this.prevClose(symbol)
+      for (let t = start; t < end; t += MINUTE) {
+        const o = price
+        const c = snap(o * (1 + (random() - 0.495) * volatility * 2))
+        const h = snap(Math.max(o, c) * (1 + random() * volatility * 0.5))
+        const l = snap(Math.min(o, c) * (1 - random() * volatility * 0.5))
+        out.push({ t, o, h, l, c, v: Math.round(800 + random() * 9_000) })
+        price = c
+      }
+    }
+    this.minutes.set(key, out)
     return out
   }
 
@@ -101,7 +137,9 @@ export class Market {
   quote(symbol: string, mode: MarketMode): Quote {
     let live = this.live.get(symbol)
     if (!live) {
-      const bars = this.bars(symbol, '1m', mode)
+      const all = this.bars(symbol, '1m', mode)
+      const start = sessionStart(mode, this.now)
+      const bars = all.filter((b) => b.t >= start)
       const last = bars.at(-1)
       const prevClose = this.prevClose(symbol)
       live = {

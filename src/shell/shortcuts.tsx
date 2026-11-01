@@ -47,6 +47,7 @@ export function useGlobalShortcuts(): void {
 const KEYS: [string, string][] = [
   ['/ or Ctrl+K', 'Command palette'],
   ['B / S', 'Order ticket on Buy / Sell'],
+  ['A', 'Ask PolarBear about the symbol on screen'],
   ['Esc', 'Close; otherwise clear the ticket'],
   ['Up / Down, Enter', 'Move and select in the watchlist'],
   ['1 to 6', 'Chart interval'],

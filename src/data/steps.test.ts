@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { ApiError } from './api.ts'
-import { applyLine, emptyLog, lineSplitter, parseLine, postStreamed, StreamCut, type Log, type LogLine } from './steps.ts'
+import { applyLine, emptyLog, lineSplitter, parseLine, Paused, postStreamed, StreamCut, type Log, type LogLine } from './steps.ts'
 
 const apply = (lines: string[], start = 0) =>
   lines.reduce<Log>((log, text, i) => {
@@ -133,6 +133,29 @@ describe('posting with a streamed answer', () => {
     const error = await postStreamed('/v0/ask', {}, () => {}).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 402, code: 'payment_required', message: 'You need 3 credits for this; you have 1.', body: { balance: 1, cost: 3 } })
+  })
+
+  test('usage lines keep a running spend, and the result line brings the final one', async () => {
+    respond([
+      '{"type":"step","id":"s1","label":"Reading your question","state":"running"}\n{"type":"usage","spent":3}\n',
+      '{"type":"usage","spent":7}\n{"type":"result","body":{"answer":"x"},"spent":10}\n',
+    ])
+    const spent: (number | undefined)[] = []
+    await postStreamed('/v0/ask', {}, (log) => spent.push(log.spent))
+    expect(spent).toEqual([undefined, undefined, 3, 7, 10])
+  })
+
+  test('a pause for credits keeps what was spent and the resume id, and a resumed log continues the same steps', async () => {
+    respond(['{"type":"step","id":"s1","label":"Reading your question","state":"done"}\n{"type":"paused","reason":"credits","resume":"r1","spent":3,"estimate":7}\n'])
+    let log: Log | undefined
+    const paused = await postStreamed('/v0/ask', {}, (l) => (log = l)).catch((e: unknown) => e)
+    expect(paused).toBeInstanceOf(Paused)
+    expect(paused).toMatchObject({ resume: 'r1', spent: 3, estimate: 7 })
+    expect(log?.spent).toBe(3)
+    respond(['{"type":"step","id":"s2","label":"Studying the results","state":"done"}\n{"type":"result","body":{},"spent":10}\n'])
+    await postStreamed('/v0/ask/resume', { resume: 'r1' }, (l) => (log = l), log)
+    expect(log?.steps.map((s) => s.label)).toEqual(['Reading your question', 'Studying the results'])
+    expect(log?.spent).toBe(10)
   })
 
   test('a stream that ends without a result is cut, so nothing is shown as an answer', async () => {

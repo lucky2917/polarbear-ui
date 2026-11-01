@@ -19,7 +19,7 @@ const AnswerChart = lazy(() => import('./AnswerChart.tsx'))
 const MAX_QUESTION = 1000
 const KEPT_PAIRS = 5
 
-type Pair = { id: number; question: string; reply: AskAnswer }
+export type Pair = { id: number; question: string; reply: AskAnswer }
 
 function Sources({ sources }: { sources: AskSource[] }) {
   if (sources.length === 0) return null
@@ -39,7 +39,8 @@ function Sources({ sources }: { sources: AskSource[] }) {
   )
 }
 
-function Reply({ pair: { question, reply } }: { pair: Pair }) {
+/** One answer or decline with its question, sources and data date; shared with the Ask PolarBear drawer. */
+export function Reply({ pair: { question, reply } }: { pair: Pair }) {
   return (
     <article className={styles.panel}>
       <h2 className={styles.question}>{question}</h2>

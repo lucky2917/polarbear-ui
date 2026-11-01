@@ -9,12 +9,13 @@ import { Segmented } from '../components/Segmented.tsx'
 import { toast } from '../components/Toast.tsx'
 import { useSelectedAccount } from '../data/accounts.ts'
 import { ApiError } from '../data/api.ts'
-import type { OrderKind, OrderPreview, OrderRequest, Product, Side, Validity } from '../data/contract.ts'
-import { positionKey, positions, useKey, useValue } from '../data/live.ts'
+import type { ChargesQuote, LimitCheck, Order, OrderKind, OrderPreview, OrderRequest, Product, Side, Validity } from '../data/contract.ts'
+import { orders, positionKey, positions, useKey, useValue } from '../data/live.ts'
+import { fetchCharges } from '../data/platform.ts'
 import { stream } from '../data/stream.ts'
 import { useSymbolInfo } from '../data/symbols.ts'
 import { placeOrder, previewOrder } from '../data/trading.ts'
-import { formatLimit, formatMoney, formatQty, MISSING } from '../format.ts'
+import { formatMoney, formatPrice, formatQty, MISSING } from '../format.ts'
 import styles from './OrderTicket.module.css'
 
 const PREVIEW_DEBOUNCE_MS = 150
@@ -34,6 +35,47 @@ const CHARGE_NAMES = [
   ['sebi', 'SEBI fee'],
   ['stamp', 'Stamp duty'],
 ] as const
+
+/** UI-SPEC 7.2a: a risk limit in plain words, its value after this order against what the profile allows. */
+export function limitWords({ name, value, limit, unit }: Pick<LimitCheck, 'name' | 'value' | 'limit' | 'unit'>): string {
+  return unit === 'percent' ? `${name} ${value.toFixed(1)}% of capital, limit ${limit}%` : `${name} ${formatQty(value)}, limit ${formatQty(limit)}`
+}
+
+/** The round trip at the order's price, as the engine prices it (D-60). */
+export function roundTripWords(quote: Pick<ChargesQuote, 'charges' | 'breakevenPct'>): string {
+  return `A round trip costs ${formatMoney(quote.charges)} in charges; the price must move ${quote.breakevenPct.toFixed(2)}% to break even.`
+}
+
+const STEPS = ['Sent', 'Working', 'Filled'] as const
+
+/** UI-SPEC 7.2a: the placed order's status as the engine reports it, each step lit as it arrives. */
+function OrderStatus({ id }: { id: string }) {
+  const order: Order | undefined = useKey(orders, id)
+  const reached = !order ? 1 : order.status === 'filled' ? 3 : 2
+  const ended = order?.status === 'rejected' || order?.status === 'cancelled'
+  return (
+    <div className={styles.status} role="status" aria-label="Order status" data-ended={ended || undefined}>
+      <ol className={styles.track}>
+        {STEPS.map((step, i) => (
+          <li key={step} data-lit={i < reached || undefined} data-live={(i === reached - 1 && reached < 3 && !ended) || undefined}>{step}</li>
+        ))}
+      </ol>
+      <p className={styles.statusLine}>
+        {!order
+          ? 'Sending your paper order'
+          : order.status === 'filled'
+            ? `Filled ${formatQty(order.filledQty)} at ${order.avgFillPrice === undefined ? MISSING : `₹${formatPrice(order.avgFillPrice)}`}`
+            : order.status === 'rejected'
+              ? `Rejected: ${order.reason ?? 'no reason given'}`
+              : order.status === 'cancelled'
+                ? 'Cancelled'
+                : order.status === 'partial'
+                  ? `Working, ${formatQty(order.filledQty)} of ${formatQty(order.qty)} filled`
+                  : 'Working at the exchange'}
+      </p>
+    </div>
+  )
+}
 
 type Props = {
   symbol: string
@@ -62,6 +104,8 @@ export function OrderTicket({ symbol, side, onSide, pickedPrice, focusN, onPlace
   // The preview answers one exact order; a result for an older form is not shown.
   const [answer, setAnswer] = useState<{ key: string; preview?: OrderPreview; error?: string }>()
   const [busy, setBusy] = useState(false)
+  const [placed, setPlaced] = useState<string>()
+  const [roundTrip, setRoundTrip] = useState<{ key: string; quote: ChargesQuote }>()
   const [seenPick, setSeenPick] = useState(pickedPrice)
   const qtyRef = useRef<HTMLInputElement>(null)
   const position = useKey(positions, account ? positionKey({ accountId: account.id, symbol, product }) : undefined)
@@ -128,6 +172,20 @@ export function OrderTicket({ symbol, side, onSide, pickedPrice, focusN, onPlace
   const preview = fresh?.preview
   const previewError = fresh?.error
 
+  // The round trip at the preview's price per share: stable between ticks, and the engine's own model.
+  const tripKey = preview && qty ? JSON.stringify({ buy: Math.max(1, Math.round(preview.value / qty)), sell: Math.max(1, Math.round(preview.value / qty)), qty, product }) : ''
+  useEffect(() => {
+    if (!tripKey) return
+    let current = true
+    fetchCharges(JSON.parse(tripKey))
+      .then((quote) => current && setRoundTrip({ key: tripKey, quote }))
+      .catch(() => current && setRoundTrip(undefined))
+    return () => {
+      current = false
+    }
+  }, [tripKey])
+  const trip = roundTrip?.key === tripKey ? roundTrip.quote : undefined
+
   const blocked = preview?.limits.filter((l) => !l.pass) ?? []
   const disabledReason =
     !account ? 'Open a paper account to trade.'
@@ -141,9 +199,10 @@ export function OrderTicket({ symbol, side, onSide, pickedPrice, focusN, onPlace
     if (!order || !canSubmit) return
     setBusy(true)
     try {
-      const placed = await placeOrder(order)
-      if (placed.status === 'rejected') toast(`Order ${placed.id} rejected: ${placed.reason ?? 'no reason given'}`, 'error')
-      else toast(`Order placed · ${placed.id}`)
+      const sent = await placeOrder(order)
+      setPlaced(sent.id)
+      if (sent.status === 'rejected') toast(`Order ${sent.id} rejected: ${sent.reason ?? 'no reason given'}`, 'error')
+      else toast(`Order placed · ${sent.id}`)
       onPlaced?.()
     } catch (e) {
       toast(e instanceof ApiError ? e.message : 'The order could not be placed.', 'error')
@@ -168,7 +227,9 @@ export function OrderTicket({ symbol, side, onSide, pickedPrice, focusN, onPlace
       <div className={styles.fields}>
         <Segmented label="Product" options={PRODUCTS} value={product} onChange={setProduct} />
         <Segmented label="Order type" options={KINDS} value={kind} onChange={setKind} />
-        <NumberInput label="Quantity" value={qty} onChange={setQty} step={1} min={1} inputRef={qtyRef} />
+        <div data-tour="ticket-qty">
+          <NumberInput label="Quantity" value={qty} onChange={setQty} step={1} min={1} inputRef={qtyRef} />
+        </div>
         {priced && <NumberInput label="Price" value={price} onChange={setPrice} step={tick} paise />}
         {triggered && <NumberInput label="Trigger" value={trigger} onChange={setTrigger} step={tick} paise />}
         <Segmented label="Validity" options={VALIDITIES} value={validity} onChange={setValidity} />
@@ -218,20 +279,22 @@ export function OrderTicket({ symbol, side, onSide, pickedPrice, focusN, onPlace
           {preview.limits.map((l) => (
             <li key={l.id} data-pass={l.pass}>
               {l.pass ? <Check size={14} aria-label="Pass" /> : <X size={14} aria-label="Blocked" />}
-              <span className={styles.limitName}>{l.name}</span>
-              <span className={styles.limitValue}>{formatLimit(l.value, l.unit)} / {formatLimit(l.limit, l.unit)}</span>
+              <span className={styles.limitName}>{limitWords(l)}</span>
+              <span className={styles.limitValue}>{l.pass ? 'OK' : 'Blocked'}</span>
             </li>
           ))}
         </ul>
       )}
+      {trip && <p className={styles.trip}>{roundTripWords(trip)}</p>}
 
       <div className={styles.submit}>
-        <Button type="submit" variant={side} size={40} disabled={!canSubmit} aria-busy={busy}>
+        <Button type="submit" variant={side} size={40} disabled={!canSubmit} aria-busy={busy} data-tour="ticket-submit">
           {busy ? 'Placing' : `${side === 'buy' ? 'Buy' : 'Sell'} ${qty ? formatQty(qty) : ''} ${symbol}${amount}`}
         </Button>
         {blocked.map((l) => <p key={l.id} role="alert" className={styles.reason}>{l.reason ?? `${l.name} would be exceeded.`}</p>)}
         {previewError && <p role="alert" className={styles.reason}>{previewError}</p>}
         {disabledReason && <p className={styles.note}>{disabledReason}</p>}
+        {placed && <OrderStatus key={placed} id={placed} />}
       </div>
     </form>
   )
