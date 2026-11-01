@@ -266,6 +266,14 @@
   text-transform: uppercase;
 }
 
+.subtitle {
+  margin-left: 4px;
+  color: var(--text-dim);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 .table th {
   padding: 0 8px;
   height: 28px;

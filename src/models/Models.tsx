@@ -58,7 +58,7 @@ export function architecture(live: Live): { nodes: NodeSpec[]; edges: EdgeSpec[]
     { id: 'edgeIn', x: 600, y: 385, title: '63 inputs a stock', sub: call ? `Data through ${call.dataThrough}` : 'From the evening before' },
     { id: 'edgeModel', x: 845, y: 385, title: 'Morning Edge', sub: 'Ours · 3 LightGBM models', metric: call?.model ?? '08:50 each trading day', model: true },
     {
-      id: 'edgeOut', x: 1090, y: 385, title: 'Buy and sell lists', busy: live.netBps !== undefined,
+      id: 'edgeOut', x: 1090, y: 385, title: 'Leaders and laggards', busy: live.netBps !== undefined,
       sub: live.edge ? `${STATUS_CHIP[live.edge.status].label}, ${live.edge.session}` : MISSING,
       metric: live.netBps !== undefined ? `live net ${formatBps(live.netBps)}` : 'live score in session',
     },

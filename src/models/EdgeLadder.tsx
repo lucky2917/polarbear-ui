@@ -1,8 +1,9 @@
 // Today's Morning Edge as a ladder: each pick's chance to beat the 500, drawn from the 50% line,
-// buys to the right and sells to the left, longest bar at the top.
+// likely leaders to the right and likely laggards to the left, longest bar at the top.
 
 import type { EdgeDay } from '../data/contract.ts'
 import { formatShare } from '../format.ts'
+import { EDGE_LISTS } from '../predictions/describe.ts'
 import styles from './EdgeLadder.module.css'
 
 /** The ladder's half-width covers chances from 50% out to 50% plus this. */
@@ -18,8 +19,8 @@ export function EdgeLadder({ edge }: { edge: EdgeDay | null }) {
   return (
     <div className={styles.ladder} role="table" aria-label="Morning Edge chances to beat the 500">
       <div className={styles.head} role="row">
-        <span role="columnheader">Sell list</span>
-        <span role="columnheader">Buy list</span>
+        <span role="columnheader">{EDGE_LISTS.sell.title}</span>
+        <span role="columnheader">{EDGE_LISTS.buy.title}</span>
       </div>
       {Array.from({ length: rows }, (_, i) => {
         const sell = edge.call!.sell[i]

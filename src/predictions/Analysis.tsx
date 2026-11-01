@@ -6,7 +6,7 @@ import { Chip } from '../components/Chip.tsx'
 import type { Analysis, EdgeDay, Horizon, Reason } from '../data/contract.ts'
 import { fetchAlerts, fetchAnalysis, fetchEdge, type AnalysisResult } from '../data/models.ts'
 import { formatPercent, formatPrice, formatShare, formatTime, MISSING } from '../format.ts'
-import { ANALYSIS_TEXT } from './describe.ts'
+import { ANALYSIS_TEXT, EDGE_LISTS } from './describe.ts'
 import { AlertList, ShadowHeader } from './Predictions.tsx'
 import styles from './Analysis.module.css'
 
@@ -28,8 +28,9 @@ function placeIn(edge: EdgeDay | null, symbol: string): string {
     const i = list.findIndex((p) => p.symbol === symbol)
     if (i < 0) continue
     const weight = list[i].weight
-    const money = weight === undefined ? '' : `, ${formatShare(weight)} of the ${side} money`
-    return `${side === 'buy' ? 'Buy' : 'Sell'} list, ${i + 1} of ${list.length}${money}`
+    const { title, owner } = EDGE_LISTS[side]
+    const share = weight === undefined ? '' : `, ${formatShare(weight)} of the ${owner} money`
+    return `${title}, ${i + 1} of ${list.length}${share}`
   }
   return "Not on today's lists"
 }
