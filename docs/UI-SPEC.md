@@ -6,7 +6,7 @@ Revision J takes the station look from a quiet terminal to a station people want
 polish design, sections 6 to 8, 12a and 13): the evolved visual system and motion tokens (3, 5), Polar,
 the animated avatar (5.5, 8), the public landing page at `/` for signed-out visitors (7.16), onboarding
 (7.17), the one-time shell tour (7.18), the credits balance in the TopBar (6.1) and a sample tradebook on
-Trade check (7.14) (D-38 to D-54).
+Trade check (7.14) (D-38 to D-55).
 
 Revision I puts a daily disclaimer board before any page and its footer line on every signed-in page
 (7.15), closes the Agent page to everyone but its owner behind a "Coming soon" panel (7.13), and
@@ -1377,6 +1377,7 @@ its full design now.
 | D-52 | Signed out, `/` does not ask `GET /v0/me` when the readable `pb_csrf` cookie is absent | Every sign-in sets it, so a visitor without it is signed out; asking would only cost a request and log a 401 |
 | D-53 | A profile that cannot be read skips onboarding | Onboarding is not a safety gate like the board; an engine without the profile route must not lock anyone out |
 | D-54 | Help is hidden on a phone, and the tour leaves its stop out there | Its two entries are keyboard shortcuts and the tour; the phone TopBar has no room to spare (E-11) |
+| D-55 | The display face's stylesheet loads without blocking the first paint | A slow or unreachable font host must never hold up a trading screen; until it loads, headings are Geist |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
