@@ -4,6 +4,8 @@ import { barWidth } from './EdgeLadder.tsx'
 import { lengthOf, pointOn } from './Pipeline.tsx'
 import { activity, formatBound, rateBetween } from './pipeline.ts'
 import { coneGeometry } from './Think.tsx'
+import { MODEL_CARDS, RUNS_ON } from './facts.ts'
+import { architecture } from './Models.tsx'
 
 const reading = (t: number, inputs: number): Pipeline => ({
   t,
@@ -83,5 +85,23 @@ describe('the edge ladder', () => {
     expect(barWidth(0.575)).toBeCloseTo(50)
     expect(barWidth(0.425)).toBeCloseTo(50)
     expect(barWidth(0.9)).toBe(100)
+  })
+})
+
+describe('the architecture page', () => {
+  const live = { edge: null, filings: 0, risks: 0, alertBurst: false, running: false }
+
+  it('names only our own models', () => {
+    const text = JSON.stringify(MODEL_CARDS) + JSON.stringify(architecture(live)) + JSON.stringify(RUNS_ON)
+    expect(text).not.toMatch(/chronos|finbert|timesfm|moirai|kronos|qwen/i)
+  })
+
+  it('draws every product end to end with no loose arrows', () => {
+    const { nodes, edges } = architecture(live)
+    const ids = new Set(nodes.map((n) => n.id))
+    for (const id of ['store', 'edgeModel', 'checks', 'gates', 'agent', 'brain', 'desk', 'backtester', 'builder', 'alertsOut', 'match']) {
+      expect(ids.has(id), id).toBe(true)
+    }
+    for (const e of edges) expect(ids.has(e.from) && ids.has(e.to), `${e.from} -> ${e.to}`).toBe(true)
   })
 })
