@@ -1,6 +1,12 @@
 import type { EdgeDay, EdgeStatus } from '../data/contract.ts'
 import { formatTime } from '../format.ts'
 
+/** The Morning Edge's two lists by their side on the wire. They are AI predictions, not calls, so they are never labelled buy and sell. */
+export const EDGE_LISTS = {
+  buy: { title: 'Likely leaders', tab: 'Leaders', subtitle: 'may do better than the market today', owner: "leaders'" },
+  sell: { title: 'Likely laggards', tab: 'Laggards', subtitle: 'may do worse than the market today', owner: "laggards'" },
+} as const
+
 export const STATUS_CHIP: Record<EdgeStatus, { label: string; tone: 'aurora' | 'warn' }> = {
   preview: { label: 'Preview', tone: 'warn' },
   final: { label: 'Final', tone: 'aurora' },

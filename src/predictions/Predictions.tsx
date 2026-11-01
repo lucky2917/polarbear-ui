@@ -8,7 +8,7 @@ import { Segmented } from '../components/Segmented.tsx'
 import type { Alert, EdgeDay, EdgePick, TrackRecord } from '../data/contract.ts'
 import { fetchAlerts, fetchEdge, fetchTrackRecord } from '../data/models.ts'
 import { formatBps, formatPercent, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
-import { istToday, sectorName, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
+import { EDGE_LISTS, istToday, sectorName, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
 import styles from './Predictions.module.css'
 
 const RecordChart = lazy(() => import('./RecordChart.tsx'))
@@ -35,7 +35,7 @@ export function ShadowHeader({ title, mock, children }: { title: string; mock: b
         <h1>{title}</h1>
         <Chip tone="warn">Shadow</Chip>
       </div>
-      <p className={styles.note}>Our models' calls. They place no orders. Forecast, not advice.</p>
+      <p className={styles.note}>Our models' predictions. They place no orders. Forecast, not advice.</p>
       {mock && <p className={styles.mock}>Mock data from the development server. These numbers are invented.</p>}
     </header>
   )
@@ -100,8 +100,8 @@ function ScoreCard({ edge, record }: { edge: EdgeDay; record: TrackRecord | null
           {formatBps(official.netBps)} <span>net per trade after 7 bps</span>
         </p>
         <dl className={styles.scoreFacts}>
-          <div><dt>Buys beat the 500</dt><dd>{formatShare(official.buysBeat, 0)}</dd></div>
-          <div><dt>Sells lagged the 500</dt><dd>{formatShare(official.sellsLagged, 0)}</dd></div>
+          <div><dt>Leaders beat the 500</dt><dd>{formatShare(official.buysBeat, 0)}</dd></div>
+          <div><dt>Laggards lagged the 500</dt><dd>{formatShare(official.sellsLagged, 0)}</dd></div>
           <div><dt>Model said</dt><dd>{formatShare(official.said)}</dd></div>
         </dl>
         <p className={styles.caption}>From NSE's official open and close.</p>
@@ -114,11 +114,11 @@ function ScoreCard({ edge, record }: { edge: EdgeDay; record: TrackRecord | null
       <div className={styles.scoreHead}><h3>Live score</h3></div>
       <p className={styles.net}>{MISSING} <span>net per trade after 7 bps</span></p>
       <dl className={styles.scoreFacts}>
-        <div><dt>Buys' move</dt><dd>{MISSING}</dd></div>
-        <div><dt>Sells' move</dt><dd>{MISSING}</dd></div>
+        <div><dt>Leaders' move</dt><dd>{MISSING}</dd></div>
+        <div><dt>Laggards' move</dt><dd>{MISSING}</dd></div>
         <div><dt>The 500's average</dt><dd>{MISSING}</dd></div>
-        <div><dt>Buys beating</dt><dd>{MISSING}</dd></div>
-        <div><dt>Sells lagging</dt><dd>{MISSING}</dd></div>
+        <div><dt>Leaders beating</dt><dd>{MISSING}</dd></div>
+        <div><dt>Laggards lagging</dt><dd>{MISSING}</dd></div>
       </dl>
       <p className={styles.caption}>
         Live score needs market data. Unofficial, from live prices since the open. The official score uses NSE's
@@ -128,18 +128,18 @@ function ScoreCard({ edge, record }: { edge: EdgeDay; record: TrackRecord | null
   )
 }
 
-function PickTable({ title, picks }: { title: string; picks: EdgePick[] }) {
+function PickTable({ side, picks }: { side: keyof typeof EDGE_LISTS; picks: EdgePick[] }) {
   return (
     <div className={styles.tableWrap}>
       <table className={styles.table}>
-        <caption>{title}</caption>
+        <caption>{EDGE_LISTS[side].title} <span className={styles.subtitle}>{EDGE_LISTS[side].subtitle}</span></caption>
         <thead>
           <tr>
             <th scope="col">#</th>
             <th scope="col">Symbol</th>
             <th scope="col">Sector</th>
             <th scope="col" className={styles.num}><abbr title="Chance to beat the 500 today">Chance</abbr></th>
-            <th scope="col" className={styles.num}><abbr title="Share of this side's money">Money</abbr></th>
+            <th scope="col" className={styles.num}><abbr title="Share of this list's money">Money</abbr></th>
             <th scope="col" className={styles.num}>Open</th>
             <th scope="col" className={styles.num}>Last</th>
             <th scope="col" className={styles.num}>Since open</th>
@@ -173,11 +173,11 @@ function Lists({ edge }: { edge: EdgeDay }) {
   return (
     <div className={styles.lists} data-side={side}>
       <div className={styles.sideTabs}>
-        <Segmented label="List" options={[{ value: 'buy', label: 'Buy' }, { value: 'sell', label: 'Sell' }] as const} value={side} onChange={setSide} />
+        <Segmented label="List" options={[{ value: 'buy', label: EDGE_LISTS.buy.tab }, { value: 'sell', label: EDGE_LISTS.sell.tab }] as const} value={side} onChange={setSide} />
       </div>
       <div className={styles.pair}>
-        <div data-list="buy"><PickTable title="Buy list" picks={buy} /></div>
-        <div data-list="sell"><PickTable title="Sell list" picks={sell} /></div>
+        <div data-list="buy"><PickTable side="buy" picks={buy} /></div>
+        <div data-list="sell"><PickTable side="sell" picks={sell} /></div>
       </div>
       {dropped.length > 0 && (
         <section aria-label="Dropped by the gap check" className={styles.dropped}>
@@ -186,7 +186,7 @@ function Lists({ edge }: { edge: EdgeDay }) {
             {dropped.map((d) => (
               <li key={d.symbol}>
                 <Link to={`/predictions/${encodeURIComponent(d.symbol)}`} className={styles.symbol}>{d.symbol}</Link>
-                <span>{d.side === 'buy' ? 'Buy' : 'Sell'}</span>
+                <span>{EDGE_LISTS[d.side].title}</span>
                 <span className={styles.numText}>pre-open gap {formatPercent(d.gapPct)}</span>
               </li>
             ))}
@@ -261,8 +261,8 @@ function Record({ record }: { record: TrackRecord | null }) {
         <div><dt>Average net per trade</dt><dd>{e.netBpsPerTrade === undefined ? MISSING : formatBps(e.netBpsPerTrade)}</dd></div>
         <div><dt>t</dt><dd>{e.t === undefined ? MISSING : e.t.toFixed(2)}</dd></div>
         <div><dt>Winning sessions</dt><dd>{share(e.winningSessions)}</dd></div>
-        <div><dt>Buys beat</dt><dd>{share(e.buysBeat)}</dd></div>
-        <div><dt>Sells lagged</dt><dd>{share(e.sellsLagged)}</dd></div>
+        <div><dt>Leaders beat</dt><dd>{share(e.buysBeat)}</dd></div>
+        <div><dt>Laggards lagged</dt><dd>{share(e.sellsLagged)}</dd></div>
         <div><dt>Model said</dt><dd>{e.said === undefined ? MISSING : formatShare(e.said)}</dd></div>
       </dl>
       {e.sessions < TOO_FEW_SESSIONS && <p className={styles.caption}>Too few sessions to judge yet.</p>}
@@ -278,8 +278,8 @@ function Record({ record }: { record: TrackRecord | null }) {
                 <tr>
                   <th scope="col">Session</th>
                   <th scope="col" className={styles.num}>Net per trade</th>
-                  <th scope="col" className={styles.num}>Buys beat</th>
-                  <th scope="col" className={styles.num}>Sells lagged</th>
+                  <th scope="col" className={styles.num}>Leaders beat</th>
+                  <th scope="col" className={styles.num}>Laggards lagged</th>
                   <th scope="col" className={styles.num}>Model said</th>
                 </tr>
               </thead>

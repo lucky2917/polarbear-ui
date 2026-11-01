@@ -102,23 +102,13 @@ function AgentCard({ agent, selected, saving, onRemove }: { agent: AgentConfig; 
   )
 }
 
-/** The platform's agents, one card per budget. Its owner may change the list; each change sends it whole, as the engine keeps it. */
-function Agents({ selected }: { selected: string }) {
+/** The platform's agents, one card per budget. Only its owner sees them, and each change sends the list whole, as the engine keeps it. */
+function Agents({ selected, loaded }: { selected: string; loaded: AgentConfig[] }) {
   const navigate = useNavigate()
-  const loaded = useRequest('agents', fetchAgents)
   const [saved, setSaved] = useState<AgentConfig[]>()
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState<string>()
-
-  if (!loaded.data) {
-    return (
-      <section className={styles.panel} aria-label="Agents">
-        {loaded.failed ? <ErrorState message="Could not load the agents." onRetry={loaded.retry} /> : <Skeleton rows={2} />}
-      </section>
-    )
-  }
-  const { editable } = loaded.data
-  const agents = saved ?? loaded.data.items
+  const agents = saved ?? loaded
 
   async function save(items: AgentConfig[]): Promise<boolean> {
     setSaving(true)
@@ -142,11 +132,7 @@ function Agents({ selected }: { selected: string }) {
     <section className={styles.panel} aria-label="Agents">
       <div className={styles.agentsHead}>
         <h2>Agents</h2>
-        {editable ? (
-          <AddAgent agents={agents} saving={saving} onAdd={(agent) => save([...agents, agent])} />
-        ) : (
-          <p className={styles.fixed}>Budgets are set by PolarBear; every agent trades the same Morning Edge picks on its own paper account.</p>
-        )}
+        <AddAgent agents={agents} saving={saving} onAdd={(agent) => save([...agents, agent])} />
       </div>
       {problem !== undefined && <p className={`${styles.problem} ${forms.error}`} role="alert">{problem}</p>}
       <ul className={styles.cards}>
@@ -156,7 +142,7 @@ function Agents({ selected }: { selected: string }) {
             agent={a}
             selected={a.id === selected}
             saving={saving}
-            onRemove={editable && a.id !== MAIN_AGENT ? () => void remove(a.id) : undefined}
+            onRemove={a.id === MAIN_AGENT ? undefined : () => void remove(a.id)}
           />
         ))}
       </ul>
@@ -325,7 +311,33 @@ function SelectedDay({ agent, session }: { agent: string; session: string }) {
   return <Day day={day.data} />
 }
 
+/** UI-SPEC 7.13: the agent opens to the public once it has a verified track record; until then only its owner sees its page. */
 export function Agent() {
+  const list = useRequest('agents', fetchAgents)
+  if (list.failed) return <Whole><ErrorState message="Could not load the agents." onRetry={list.retry} /></Whole>
+  if (!list.data) return <Whole><Skeleton rows={6} /></Whole>
+  if (!list.data.editable) {
+    return (
+      <Whole>
+        <div className={styles.soon}>
+          <h1>AI trading agent</h1>
+          <p>The agent is being tested on paper money and opens once it has a verified track record.</p>
+        </div>
+      </Whole>
+    )
+  }
+  return <Journal agents={list.data.items} />
+}
+
+function Whole({ children }: { children: ReactNode }) {
+  return (
+    <div className={styles.page}>
+      <div className={`${styles.panel} ${styles.whole}`}>{children}</div>
+    </div>
+  )
+}
+
+function Journal({ agents }: { agents: AgentConfig[] }) {
   const [params] = useSearchParams()
   const agent = params.get('agent') ?? MAIN_AGENT
   const days = useRequest(`agent-days|${agent}`, () => fetchAgentDays(agent))
@@ -339,7 +351,7 @@ export function Agent() {
           fixed risk rules, and every trade carries its reason.
         </span>
       </header>
-      <Agents selected={agent} />
+      <Agents selected={agent} loaded={agents} />
       <div className={styles.layout}>
         <nav className={styles.sessions} aria-label="Sessions">
           {days.failed ? (

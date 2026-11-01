@@ -43,14 +43,15 @@ function listProblem(items: unknown): string | undefined {
 }
 
 /**
- * The reply for an agent route, or undefined when the route is not one of them. The demo user owns the
- * platform, so the list is editable. It is not kept: a PUT that passes the engine's rules is echoed, so
+ * The reply for an agent route, or undefined when the route is not one of them. Only the platform's owner
+ * may change the list, as on the engine. It is not kept: a PUT that passes the engine's rules is echoed, so
  * parallel tests never see each other's agents. Agents other than main have not run yet, so their journals
  * are empty.
  */
-export function agentRoute(route: string, query: URLSearchParams, body: unknown): Reply | undefined {
-  if (route === 'GET /v0/agent/agents') return { status: 200, body: { items: DEFAULT_AGENTS, editable: true } }
+export function agentRoute(route: string, query: URLSearchParams, body: unknown, owner: boolean): Reply | undefined {
+  if (route === 'GET /v0/agent/agents') return { status: 200, body: { items: DEFAULT_AGENTS, editable: owner } }
   if (route === 'PUT /v0/agent/agents') {
+    if (!owner) return { status: 403, body: { code: 'forbidden', message: 'Only the owner can change the agents.' } }
     const items = (body as { items?: unknown } | undefined)?.items
     const problem = listProblem(items)
     return problem ? badRequest(problem) : { status: 200, body: { items: items as AgentConfig[] } }

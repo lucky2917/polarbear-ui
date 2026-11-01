@@ -17,8 +17,8 @@ afterAll(() => {
   server.close()
 })
 
-async function signIn(): Promise<{ cookie: string; csrf: string }> {
-  const res = await fetch(`${base}/v0/auth/dev`, { redirect: 'manual' })
+async function signIn(query = ''): Promise<{ cookie: string; csrf: string }> {
+  const res = await fetch(`${base}/v0/auth/dev${query}`, { redirect: 'manual' })
   const pairs = res.headers.getSetCookie().map((c) => c.split(';')[0])
   const csrf = pairs.find((p) => p.startsWith('pb_csrf='))!.slice('pb_csrf='.length)
   return { cookie: pairs.join('; '), csrf }
@@ -62,6 +62,12 @@ describe('mock engine auth', () => {
     expect(await res.json()).toEqual({ id: 'demo', email: 'demo@polarbear.local', name: 'Demo User', engineVersion: 'mock' })
   })
 
+  test('a guest sign-in is someone who does not own the platform', async () => {
+    const { cookie } = await signIn('?user=guest')
+    const res = await fetch(`${base}/v0/me`, { headers: { cookie } })
+    expect(await res.json()).toMatchObject({ id: 'guest', name: 'Guest User' })
+  })
+
   test('sign-out without the matching csrf header is refused', async () => {
     const { cookie } = await signIn()
     const res = await fetch(`${base}/v0/auth/session`, { method: 'DELETE', headers: { cookie, 'X-PB-CSRF': 'wrong' } })
@@ -80,6 +86,48 @@ describe('mock engine auth', () => {
     const res = await fetch(`${base}/v0/nope`)
     expect(res.status).toBe(404)
     expect(await res.json()).toMatchObject({ code: 'not_found' })
+  })
+})
+
+describe('mock engine disclaimer', () => {
+  async function accept(session: { cookie: string; csrf: string }, version: unknown) {
+    const res = await fetch(`${base}/v0/disclaimer/accept`, {
+      method: 'POST',
+      headers: { cookie: session.cookie, 'x-pb-csrf': session.csrf, 'content-type': 'application/json' },
+      body: JSON.stringify({ version }),
+    })
+    return { status: res.status, body: await res.json() }
+  }
+
+  const read = async ({ cookie }: { cookie: string }) => (await fetch(`${base}/v0/disclaimer`, { headers: { cookie } })).json()
+
+  test('needs a session', async () => {
+    expect((await fetch(`${base}/v0/disclaimer`)).status).toBe(401)
+    expect((await fetch(`${base}/v0/disclaimer/accept`, { method: 'POST', body: '{"version":"2026-11-01"}' })).status).toBe(401)
+  })
+
+  test("serves the engine's wording, not yet accepted by a fresh sign-in", async () => {
+    const body = await read(await signIn())
+    expect(body).toMatchObject({ version: '2026-11-01', title: 'Before you continue', acceptedToday: false })
+    expect(body.points).toHaveLength(5)
+    expect(body.accept).toBe('Click I accept only if you agree to these conditions.')
+    expect(body.footer).toBe('AI predictions, not advice. Paper trading only. Investments in the securities market are subject to market risks.')
+  })
+
+  test('accepting the current wording counts for that sign-in only, and accepting again is fine', async () => {
+    const session = await signIn()
+    expect(await accept(session, '2026-11-01')).toEqual({ status: 200, body: { acceptedToday: true } })
+    expect(await accept(session, '2026-11-01')).toEqual({ status: 200, body: { acceptedToday: true } })
+    expect((await read(session)).acceptedToday).toBe(true)
+    expect((await read(await signIn())).acceptedToday).toBe(false)
+  })
+
+  test('refuses wording that is not the current one with 409, like the engine', async () => {
+    const session = await signIn()
+    for (const version of ['2026-10-31', undefined]) {
+      expect(await accept(session, version)).toEqual({ status: 409, body: { code: 'conflict', message: 'the disclaimer changed; read it again' } })
+    }
+    expect((await read(session)).acceptedToday).toBe(false)
   })
 })
 
@@ -303,6 +351,18 @@ describe('mock engine agent journal', () => {
       ['inr-250000', 'Agent ₹2,50,000', 25_000_000],
       ['inr-500000', 'Agent ₹5,00,000', 50_000_000],
     ])
+  })
+
+  test('a guest gets the list without the edit mark and may not change it', async () => {
+    const { cookie, csrf } = await signIn('?user=guest')
+    expect((await (await fetch(`${base}/v0/agent/agents`, { headers: { cookie } })).json()).editable).toBe(false)
+    const res = await fetch(`${base}/v0/agent/agents`, {
+      method: 'PUT',
+      headers: { cookie, 'x-pb-csrf': csrf, 'content-type': 'application/json' },
+      body: JSON.stringify({ items: [] }),
+    })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ code: 'forbidden' })
   })
 
   test('echoes a list that passes the rules, and refuses any rule broken with a plain message', async () => {

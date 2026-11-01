@@ -10,6 +10,9 @@ import type {
   AgentList,
   AskAnswer,
   AskRequest,
+  Disclaimer,
+  DisclaimerAccept,
+  DisclaimerAccepted,
   Layout,
   Markets,
   NewAccount,
@@ -94,5 +97,8 @@ export const saveAgents = (items: AgentConfig[]) => request<AgentConfigs>('PUT',
 export const fetchAgentDays = (agent: string) => request<Page<AgentDaySummary>>('GET', withQuery('/v0/agent/days', agentQuery(agent)))
 export const fetchAgentDay = (agent: string, session: string) =>
   request<AgentDay>('GET', withQuery(`/v0/agent/days/${encodeURIComponent(session)}`, agentQuery(agent)))
+
+export const fetchDisclaimer = () => request<Disclaimer>('GET', '/v0/disclaimer')
+export const acceptDisclaimer = (body: DisclaimerAccept) => request<DisclaimerAccepted>('POST', '/v0/disclaimer/accept', body)
 
 export const analyseTrades = (body: TradeCheckRequest) => request<TradeReport>('POST', '/v0/trades/analyse', body)

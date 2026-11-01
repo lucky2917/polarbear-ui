@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { signIn, visit } from './helpers.ts'
 
 const lists = (page: Page) => page.getByRole('region', { name: 'Morning Edge' })
-const table = (page: Page, name: 'Buy list' | 'Sell list') => page.getByRole('table', { name })
+const table = (page: Page, name: 'Likely leaders' | 'Likely laggards') => page.getByRole('table', { name: new RegExp(`^${name}`) })
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) < 768
 
 test.beforeEach(async ({ page }) => {
@@ -16,14 +16,17 @@ test('E-16 the session shows its lists, labels and no short-term direction', asy
   await expect(lists(page).getByRole('heading', { name: 'Friday 30 Oct 2026' })).toBeVisible()
   await expect(lists(page).getByText('Final at 09:06:15 after the gap check')).toBeVisible()
   await expect(lists(page).getByText('edge-2026-10-21')).toBeVisible()
-  await expect(table(page, 'Buy list').locator('tbody tr')).toHaveCount(25)
+  await expect(table(page, 'Likely leaders')).toHaveAccessibleName('Likely leaders may do better than the market today')
+  await expect(table(page, 'Likely leaders').locator('tbody tr')).toHaveCount(25)
   if (isMobile(page)) {
-    await expect(table(page, 'Sell list')).toBeHidden()
-    await page.getByRole('radio', { name: 'Sell' }).check()
+    await expect(table(page, 'Likely laggards')).toBeHidden()
+    await page.getByRole('radio', { name: 'Laggards' }).check()
   }
-  await expect(table(page, 'Sell list').locator('tbody tr')).toHaveCount(25)
+  await expect(table(page, 'Likely laggards')).toHaveAccessibleName('Likely laggards may do worse than the market today')
+  await expect(table(page, 'Likely laggards').locator('tbody tr')).toHaveCount(25)
   await expect(page.getByRole('region', { name: 'Dropped by the gap check' })).toContainText('GALLANTT')
   await expect(page.locator('main')).not.toContainText(/chance up|[▲▼]/)
+  await expect(page.locator('main'), 'the lists are predictions, not calls').not.toContainText(/\b(Buys?|Sells?)\b/)
 })
 
 test('E-17 every edge status says so and shows no lists when there are none', async ({ page }) => {
@@ -60,9 +63,9 @@ test('E-17 every analysis state says why and shows no forecast', async ({ page }
 
 test('E-18 a list row and an alert open the analysis with ranges, risk and reasons', async ({ page }) => {
   await visit(page, '/predictions')
-  await table(page, 'Buy list').getByRole('link', { name: 'CIPLA' }).click()
+  await table(page, 'Likely leaders').getByRole('link', { name: 'CIPLA' }).click()
   await expect(page).toHaveURL('/predictions/CIPLA')
-  await expect(page.getByText('Buy list, 1 of 25', { exact: false })).toBeVisible()
+  await expect(page.getByText("Likely leaders, 1 of 25, ", { exact: false })).toContainText("of the leaders' money")
   const ranges = page.getByRole('region', { name: 'Ranges' })
   await expect(ranges).toContainText('Next 30 min')
   await expect(ranges).toContainText('Next 60 min')
@@ -88,6 +91,7 @@ test('E-19 the track record shows every session and the alerts filters narrow th
   const rows = record.getByRole('table', { name: 'Every scored session' }).locator('tbody tr')
   await expect(rows).not.toHaveCount(0)
   await expect(rows.filter({ hasText: '27 Oct 2026' })).toContainText('-106.4 bps')
+  await expect(record.getByRole('table', { name: 'Every scored session' }).getByRole('columnheader')).toHaveText(['Session', 'Net per trade', 'Leaders beat', 'Laggards lagged', 'Model said'])
   await expect(record.getByRole('img', { name: 'Cumulative net per trade, by session' })).toBeVisible()
 
   await visit(page, '/predictions?session=2026-10-23')
@@ -100,4 +104,12 @@ test('E-19 the track record shows every session and the alerts filters narrow th
   await rail.getByRole('radio', { name: 'All' }).check()
   await rail.getByRole('checkbox', { name: 'Picks only' }).check()
   await expect(rail.getByText('No alerts match.')).toBeVisible()
+})
+
+test('E-16 the models view names the Morning Edge lists likely leaders and laggards, never buy and sell', async ({ page }) => {
+  await visit(page, '/models')
+  const ladder = page.getByRole('table', { name: 'Morning Edge chances to beat the 500' })
+  await expect(ladder.getByRole('columnheader')).toHaveText(['Likely laggards', 'Likely leaders'])
+  await expect(page.getByText('Leaders and laggards', { exact: true }).filter({ visible: true })).toHaveCount(1)
+  await expect(page.locator('main')).not.toContainText(/\b(Buy|Sell) list|Buy and sell/)
 })

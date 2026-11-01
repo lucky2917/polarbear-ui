@@ -33,9 +33,12 @@ through the engine's strategy routes (UI-SPEC 7.11). `/research` is the Research
 every figure checked against the data, its sources and charts, or its reason for declining
 (UI-SPEC 7.12). `/agent` is the trading agent's journal: each session it ran on its paper
 account, with its checks, every order and its outcome, what it left out and why, and the close
-(UI-SPEC 7.13), one card per budget the agent trades at, each on its own paper account. `/trades` is Trade
+(UI-SPEC 7.13), one card per budget the agent trades at, each on its own paper account; for now only its
+owner sees it, and everyone else sees a "Coming soon" panel. `/trades` is Trade
 check: drop a broker's tradebook CSV and core reports what the trades made after standard Indian charges, with
 plain findings, P&L by symbol and every round trip; the file is read in memory and not stored (UI-SPEC 7.14).
+Every signed-in person accepts the day's disclaimer before any page, and its footer line sits under every
+page (UI-SPEC 7.15).
 M6 (budgets and visual snapshots) remains.
 
 ## Development
@@ -48,7 +51,8 @@ npm run mock   # mock engine on 127.0.0.1:7400
 npm run dev    # UI on localhost:5173, proxies /v0 to the mock
 ```
 
-Sign in with `Continue as demo user`. To use a local engine instead of the mock, set
+Sign in with `Continue as demo user`, who owns the platform, or open `/v0/auth/dev?user=guest` to
+see it as someone who does not. To use a local engine instead of the mock, set
 `VITE_ENGINE_URL` (for example `http://127.0.0.1:7300`) before `npm run dev`.
 
 Checks, all run in CI on every pull request: `npm run lint`, `npm run typecheck`,
