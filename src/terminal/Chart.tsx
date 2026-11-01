@@ -120,9 +120,10 @@ function styles() {
     candle: {
       type: 'candle_solid' as const,
       bar: { upColor: up, downColor: down, noChangeColor: dim, upBorderColor: up, downBorderColor: down, noChangeBorderColor: dim, upWickColor: up, downWickColor: down, noChangeWickColor: dim },
+      // The day-range bar and the previous session's levels carry the extremes; KLineChart's own tags are off.
       priceMark: {
-        high: { color: muted, textFamily: font },
-        low: { color: muted, textFamily: font },
+        high: { show: false },
+        low: { show: false },
         last: { upColor: up, downColor: down, noChangeColor: dim, line: { style: 'dashed' as const }, text: { family: font } },
       },
       tooltip: { showRule: 'none' as const },

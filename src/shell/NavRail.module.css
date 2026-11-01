@@ -61,6 +61,37 @@
   display: none;
 }
 
+/* The rail shows every page; More belongs to the phone's tab bar. */
+.more {
+  display: none;
+  cursor: pointer;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheetItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.sheetItem:hover,
+.sheetItem[aria-current="page"] {
+  background: var(--surface-3);
+}
+
 /* Shown at every width: the rail's only label on desktop, and in place of the item's label on a phone. */
 .soon {
   display: inline-flex;
@@ -83,10 +114,22 @@
     border-right: 0;
   }
 
-  /* Sized by their labels; while the web font loads, the wider fallback clips a few pixels instead of scrolling sideways. */
+  /* Five pages and More, each a sixth of the bar, so every label reads (D-73). */
   .nav > * {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
+  }
+
+  .nav > :has(> [data-secondary]) {
+    display: none;
+  }
+
+  .more {
+    display: grid;
+  }
+
+  .more[data-current] {
+    color: var(--text);
   }
 
   .item {
@@ -107,7 +150,7 @@
     display: block;
     max-width: 100%;
     overflow: hidden;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 16px;
   }
 
@@ -116,9 +159,4 @@
   }
 }
 
-/* At 10 px the ten labels need 382 px in Geist, so phones under 390 px use 9 px (344 px). */
-@media (max-width: 389px) {
-  .label {
-    font-size: 9px;
-  }
-}
+

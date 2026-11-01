@@ -185,7 +185,7 @@ test('E-31 right after onboarding, the cockpit coaches a first paper trade once'
   await page.getByRole('button', { name: 'Open Trade check' }).click()
   await page.getByRole('button', { name: 'I accept' }).click()
   await page.getByRole('dialog', { name: 'Tour' }).getByRole('button', { name: 'Skip tour' }).click()
-  await page.getByRole('link', { name: 'Terminal', exact: true }).click()
+  await page.getByRole('link', { name: 'Cockpit', exact: true }).click()
   const coach = page.getByRole('dialog', { name: 'First paper trade' })
   await expect(coach.getByRole('heading')).toHaveText('Pick a stock')
   await coach.getByRole('button', { name: 'Next' }).click()

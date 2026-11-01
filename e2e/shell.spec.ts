@@ -4,7 +4,7 @@ import { chooseTheme, expectTheme, expectTokens, openUserMenu, ROUTES, signIn, v
 test('E-1 sign in lands on Terminal with the PAPER badge', async ({ page }) => {
   await signIn(page)
   await expect(page.getByText('Paper', { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Terminal' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('link', { name: 'Cockpit' })).toHaveAttribute('aria-current', 'page')
 })
 
 test('E-8 every route renders with zero console errors', async ({ page }) => {
@@ -84,16 +84,29 @@ test('signing out with an already expired session still lands on sign in', async
   await expect(page).toHaveURL('/signin')
 })
 
-test('the nav reaches every page and marks the active one', async ({ page }) => {
+const PRIMARY = [['Predictions', '/predictions'], ['Research', '/research'], ['Agent, coming soon', '/agent'], ['Trades', '/trades'], ['Cockpit', '/']]
+const SECONDARY = [['Markets', '/markets'], ['Orders', '/orders'], ['Portfolio', '/portfolio'], ['Strategies', '/strategies']]
+
+test('the nav reaches every page and marks the active one; a phone keeps five and opens the rest from More', async ({ page }) => {
   await signIn(page)
-  for (const [name, path] of [['Markets', '/markets'], ['Orders', '/orders'], ['Portfolio', '/portfolio'], ['Predictions', '/predictions'], ['Strategies', '/strategies'], ['Research', '/research'], ['Agent, coming soon', '/agent'], ['Trades', '/trades'], ['Terminal', '/']]) {
-    await page.getByRole('link', { name, exact: true }).click()
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  const phone = (page.viewportSize()?.width ?? 1440) < 768
+  for (const [name, path] of [...SECONDARY, ...PRIMARY]) {
+    const secondary = SECONDARY.some(([n]) => n === name)
+    if (phone && secondary) {
+      await nav.getByRole('button', { name: 'More pages' }).click()
+      await page.getByRole('dialog', { name: 'More pages' }).getByRole('link', { name, exact: true }).click()
+      await expect(page).toHaveURL(path)
+      continue
+    }
+    await nav.getByRole('link', { name, exact: true }).click()
     await expect(page).toHaveURL(path)
-    await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page')
+    await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page')
   }
+  if (phone) await expect(nav.getByRole('link', { name: 'Markets', exact: true })).toBeHidden()
 })
 
-test('unknown paths go to Terminal', async ({ page }) => {
+test('unknown paths go to the cockpit', async ({ page }) => {
   const errors = watchConsole(page)
   await signIn(page)
   await page.goto('/no-such-page')

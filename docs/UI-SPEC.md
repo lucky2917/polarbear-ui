@@ -296,7 +296,7 @@ TopBar, left to right:
     (Comfortable, Compact), Keyboard shortcuts, Sign out.
 
 Nav rail, top to bottom (icon plus tooltip; active item shows a 2 px aurora bar on its
-left edge): Terminal, Markets, Orders, Portfolio, Predictions, Models, Strategies, Research, Agent, Trades.
+left edge): Cockpit (the Terminal), Markets, Orders, Portfolio, Predictions, Models, Strategies, Research, Agent, Trades.
 Agent carries a small lock and `Soon` under its icon (7.13).
 
 Under the page area, beside the nav rail: the disclaimer's footer line (7.15), 11 px `--text-muted`
@@ -317,8 +317,8 @@ bottom dock.
 TopBar becomes 48 px with wordmark, account switcher (name only), PAPER badge, feed
 dot, a search icon and the user menu (without it a phone could not change theme or
 sign out). The index strip becomes a horizontally scrolling row under it
-(32 px). The nav rail becomes a bottom tab bar (56 px) with the rail's items, labelled at
-10 px, and 9 px below 390 px so all ten fit at 360 px (D-25); Agent's label is the lock and `Soon`.
+(32 px). The nav rail becomes a bottom tab bar (56 px) with five pages, Cockpit, Predictions, Research, Trades and Agent,
+labelled at 11 px, and `More`, a sheet with the other pages (D-73); Agent's label is the lock and `Soon`.
 The footer line sits above the tab bar and wraps to two lines on a phone (D-35).
 Terminal shows the watchlist full width; tapping a row opens
 the symbol view with the chart (60% height), market depth (collapsed, tap to expand), and a
@@ -1514,6 +1514,8 @@ its full design now.
 | D-70 | Short credits and Pro features open one calm sheet comparing Pro with the packs, from `GET /v0/billing` | One honest place for every gate; the person learns what is behind it in one line and decides |
 | D-71 | The in-app `/pricing` page arrives with the cockpit | Its sheets and locked rows link there; the full page polish follows with the other pages |
 | D-72 | Smart list tabs read `Leaders`, `Laggards` and `Big moves`, named in full for screen readers and on the list | The watchlist is 296 px wide; the full names would push the person's own lists out of view |
+| D-73 | A phone's tab bar keeps five pages (Cockpit, Predictions, Research, Trades, Agent) and a `More` sheet for the rest; the Terminal's nav label is `Cockpit` (supersedes D-25 and the ten-tab bar of 6.3) | Ten labels ran together at 390 px; five read clearly and More keeps every page one tap away |
+| D-74 | KLineChart's own high and low price tags are off; the TopBar search keeps its width and the index strip gives way first | The day-range bar and the previous session's levels carry the extremes, and on real data the tag lost its formatting; a wrapped "Search symbols" read as broken |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
