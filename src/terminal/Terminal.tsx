@@ -19,7 +19,7 @@ import { useRequest } from '../data/useRequest.ts'
 import { loadWatchlists, MAX_SYMBOLS, watchlists } from '../data/watchlists.ts'
 import { isTyping } from '../shell/shortcuts.tsx'
 import { firstRun, startTour, tourOpen } from '../shell/Tour.tsx'
-import { istDate, nextHourRange, previousDay, type SmartList } from './ai.ts'
+import { istDate, nextHourRange, previousDay, rankWords, type SmartList } from './ai.ts'
 import { AskDrawer, suggestions } from './AskDrawer.tsx'
 import { ChartPanel } from './ChartPanel.tsx'
 import type { Levels } from './chartTools.ts'
@@ -178,6 +178,8 @@ export function Terminal() {
     />
   )
   const openAsk = () => setAsk({ open: true, seed: suggestions(symbol)[0] })
+  const rank = ai.ranks.get(symbol)
+  const why = rank && rankWords(rank)
   const drawer = <AskDrawer symbol={symbol} open={ask.open} seed={ask.seed} onClose={() => setAsk({ open: false })} />
 
   function resizeStart(event: ReactPointerEvent) {
@@ -229,7 +231,7 @@ export function Terminal() {
           Watchlist
         </Button>
         <div className={styles.phoneChart}>
-          <ChartPanel symbol={symbol} accountId={accountId} levels={levels} onAsk={openAsk} />
+          <ChartPanel symbol={symbol} accountId={accountId} levels={levels} why={why} onAsk={openAsk} />
         </div>
         <details className={styles.phoneDepth} open={depthOpen} onToggle={(e) => setDepthOpen(e.currentTarget.open)}>
           <summary>Market depth</summary>
@@ -260,6 +262,7 @@ export function Terminal() {
           symbol={symbol}
           accountId={accountId}
           levels={levels}
+          why={why}
           onAsk={openAsk}
           toolbarExtra={
             <button type="button" className={styles.drawerButton} aria-label="Watchlist" onClick={() => setDrawerOpen(true)}>

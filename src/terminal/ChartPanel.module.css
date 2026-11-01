@@ -247,3 +247,14 @@
   place-items: center;
   color: var(--text-muted);
 }
+
+/* Glass box: why the AI put this stock on today's list, in its own figures. */
+.why {
+  flex-basis: 100%;
+  order: 10;
+  padding-left: 8px;
+  border-left: 2px solid var(--aurora-a);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}

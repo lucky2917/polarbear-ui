@@ -53,9 +53,9 @@ function DayRange({ low, high, ltp }: { low: number; high: number; ltp: number }
   )
 }
 
-type HeaderProps = { symbol: string; band?: Levels['band']; onAsk?: () => void; children?: ReactNode }
+type HeaderProps = { symbol: string; band?: Levels['band']; why?: string; onAsk?: () => void; children?: ReactNode }
 
-export function ChartHeader({ symbol, band, onAsk, children }: HeaderProps) {
+export function ChartHeader({ symbol, band, why, onAsk, children }: HeaderProps) {
   const info = useSymbolInfo(symbol)
   const q = useQuote(symbol)
   const pct = q && changePct(q.ltp, q.prevClose)
@@ -72,6 +72,7 @@ export function ChartHeader({ symbol, band, onAsk, children }: HeaderProps) {
       </span>
       {q && q.high >= q.low && q.high > 0 && <DayRange low={q.low} high={q.high} ltp={q.ltp} />}
       {q && band && <span className={styles.place}>{rangePlace(q.ltp, band)}</span>}
+      {why && <p className={styles.why}>{why}</p>}
       {onAsk && (
         <button type="button" className={styles.ask} onClick={onAsk}>
           <Microscope size={14} strokeWidth={1.5} aria-hidden="true" />
@@ -83,9 +84,9 @@ export function ChartHeader({ symbol, band, onAsk, children }: HeaderProps) {
   )
 }
 
-type PanelProps = { symbol: string; accountId: string | undefined; toolbarExtra?: ReactNode; levels?: Levels; onAsk?: () => void }
+type PanelProps = { symbol: string; accountId: string | undefined; toolbarExtra?: ReactNode; levels?: Levels; why?: string; onAsk?: () => void }
 
-export function ChartPanel({ symbol, accountId, toolbarExtra, levels, onAsk }: PanelProps) {
+export function ChartPanel({ symbol, accountId, toolbarExtra, levels, why, onAsk }: PanelProps) {
   const [interval, setInterval] = useState<Interval>('5m')
   const [state, setState] = useState<{ key: string; state: ChartState }>()
   const key = `${symbol}|${interval}`
@@ -113,7 +114,7 @@ export function ChartPanel({ symbol, accountId, toolbarExtra, levels, onAsk }: P
 
   return (
     <section className={styles.panel} aria-label="Chart">
-      <ChartHeader symbol={symbol} band={levels?.band} onAsk={onAsk}>
+      <ChartHeader symbol={symbol} band={levels?.band} why={why} onAsk={onAsk}>
         <div className={styles.toolbar}>
           <Ohlcv bar={hovered} />
           <div role="radiogroup" aria-label="Interval" className={styles.intervals}>

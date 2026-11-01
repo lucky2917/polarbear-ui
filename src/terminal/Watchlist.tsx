@@ -14,7 +14,7 @@ import { ensureSymbols, searchSymbols, useSymbolInfo } from '../data/symbols.ts'
 import { MAX_LISTS, MAX_SYMBOLS, saveWatchlists } from '../data/watchlists.ts'
 import { arrow, formatPercent, formatPrice, MISSING } from '../format.ts'
 import { changePct } from '../shell/Indicators.tsx'
-import { rankLabel, type EdgeRank, type SmartList } from './ai.ts'
+import { rankLabel, rankWords, type EdgeRank, type SmartList } from './ai.ts'
 import { fetchSpark } from './useAi.ts'
 import { useFlash } from './useFlash.ts'
 import styles from './Watchlist.module.css'
@@ -49,7 +49,7 @@ function Chips({ symbol, ai }: { symbol: string; ai: Ai }) {
   if (!rank && risk === undefined) return null
   return (
     <span className={styles.chips}>
-      {rank && <span className={styles.chip} data-side={rank.side}>{rankLabel(rank)}</span>}
+      {rank && <span className={styles.chip} data-side={rank.side} title={rankWords(rank)}>{rankLabel(rank)}</span>}
       {risk !== undefined && <span className={styles.chip} data-risk title={`Big-move risk ${(risk * 100).toFixed(1)}% in the next 30 minutes`}>Move risk</span>}
     </span>
   )

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { Alert, EdgeDay } from '../data/contract.ts'
-import { edgeRanks, istDate, moveRisks, nextHourRange, previousDay, rangePlace, rankLabel, smartLists, vwap } from './ai.ts'
+import { edgeRanks, istDate, moveRisks, nextHourRange, previousDay, rangePlace, rankLabel, rankWords, smartLists, vwap } from './ai.ts'
 
 const pick = (symbol: string) => ({ symbol, chance: 0.55 })
 const edge = (session: string, extra = {}): EdgeDay => ({
@@ -15,6 +15,15 @@ describe('AI chips (UI-SPEC 7.2a, D-59)', () => {
     expect(rankLabel(ranks.get('INFY')!)).toBe('Leader 2')
     expect(rankLabel(ranks.get('ITC')!)).toBe('Laggard 1')
     expect(edgeRanks(edge('2026-10-30'), '2026-11-02').size).toBe(0)
+  })
+
+  test('a chip explains itself from the list: its place of all the picks, its chance and its share of the money', () => {
+    const day = edge('2026-11-02', { lockedBuy: 23 })
+    day.call!.buy[1] = { symbol: 'INFY', chance: 0.5523, weight: 0.062 }
+    expect(rankWords(edgeRanks(day, '2026-11-02').get('INFY')!)).toBe(
+      "2 of 25 likely leaders in today's Morning Edge: a 55.2% chance to beat the 500 most traded stocks today, 6.2% of the leaders' money. AI prediction, not advice.",
+    )
+    expect(rankWords(edgeRanks(day, '2026-11-02').get('ITC')!)).not.toMatch(/\b(Buy|Sell)\b/)
   })
 
   test("big-move warnings are today's risk alerts only, newest chance per symbol", () => {
