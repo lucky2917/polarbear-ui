@@ -54,6 +54,12 @@
   line-height: 18px;
 }
 
+.best {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .cta {
   display: inline-flex;
   align-items: center;

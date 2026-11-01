@@ -23,12 +23,14 @@ export const FEATURE_LINES: Record<string, string> = {
 
 /** What each action costs on the free plan, and what Pro changes. Questions are paid by effort, so they show a range. */
 export function costRows(costs: CreditCosts, proFeatures: readonly string[]): [string, string][] {
-  const onPro = (feature: string) => (proFeatures.includes(feature) ? ', free on Pro' : '')
+  // A cost already at nothing (the person is on Pro) is simply free.
+  const priced = (cost: number, feature: string, first = '') =>
+    cost === 0 ? formatCredits(0) : `${first}${formatCredits(cost)}${proFeatures.includes(feature) ? ', free on Pro' : ''}`
   return [
     ['Research Desk question', `Usually ${formatCreditRange(costs.ask)}; ${formatCreditRange(costs.askThinking)} with deep thinking on Pro`],
     ['Strategy draft from an idea', `Usually ${formatCreditRange(costs.draft)}; ${formatCreditRange(costs.draftThinking)} with deep thinking on Pro`],
-    ['Backtest', `${formatCredits(costs.backtest)}${onPro('unlimitedBacktests')}`],
-    ['Trade check', `${costs.firstTradeCheckFree ? 'First one free, then ' : ''}${formatCredits(costs.tradeCheck)}${onPro('unlimitedTradeChecks')}`],
+    ['Backtest', priced(costs.backtest, 'unlimitedBacktests')],
+    ['Trade check', priced(costs.tradeCheck, 'unlimitedTradeChecks', costs.firstTradeCheckFree ? 'First one free, then ' : '')],
   ]
 }
 

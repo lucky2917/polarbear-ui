@@ -226,7 +226,12 @@ export function TradeCheck() {
       setLive({ log, outcome: 'found' })
     } catch (error) {
       const plan = sheetFor(error)
-      if (plan) setSheet(plan)
+      if (plan) {
+        // The sheet says it calmly (8b), so no failed log or reason shows behind it.
+        setSheet(plan)
+        setLive(undefined)
+        return
+      }
       const failed = describeFailure(error, TRADE_CHECK_TEXT)
       setLive({ log, outcome: 'reason' in failed ? 'unsure' : 'error' })
       setFailure(failed)
@@ -252,6 +257,8 @@ export function TradeCheck() {
 
   return (
     <div className={styles.page}>
+      {/* First, so the last panel stays the page's last child and fills it; a closed dialog takes no room. */}
+      <PlanSheet sheet={sheet} onClose={() => setSheet(undefined)} />
       <header className={styles.header}>
         <h1>Trade check</h1>
         <span className={styles.subtitle}>See what your trades really made after charges, and what stands out in how you traded.</span>
@@ -322,7 +329,6 @@ export function TradeCheck() {
       ) : (
         <p className={`${styles.panel} ${table.empty}`}>Your report shows here. Nothing is kept after you leave the page.</p>
       )}
-      <PlanSheet sheet={sheet} onClose={() => setSheet(undefined)} />
     </div>
   )
 }

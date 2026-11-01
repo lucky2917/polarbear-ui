@@ -15,6 +15,7 @@ import { Tabs } from '../components/Tabs.tsx'
 import { PlanSheet, sheetFor, type Sheet } from '../billing/Sheets.tsx'
 import { BrainLine, DeepThinking, PausedPanel } from '../components/AiControls.tsx'
 import { StationLog, type Outcome } from '../components/StationLog.tsx'
+import { reducedMotion } from '../components/motion.ts'
 import { useBrain } from '../data/brain.ts'
 import type { StrategyCheck, StrategyReport, StrategyRule, StrategySetup, StrategyTrade, StrategyYear, StressEpisode, TradeStats } from '../data/contract.ts'
 import { useValue } from '../data/live.ts'
@@ -389,6 +390,7 @@ export function Strategies() {
   const brain = useBrain()
   const canThink = wallet?.features.includes('deepThinking') ?? false
   const top = useRef<HTMLDivElement>(null)
+  const results = useRef<HTMLDivElement>(null)
   const ruleKey = JSON.stringify(rule)
   // Core's sentence or reason answers one exact rule; after an edit it no longer applies.
   const shown = answer?.key === ruleKey ? answer : undefined
@@ -411,9 +413,14 @@ export function Strategies() {
   }
 
   async function run(action: Action, resume?: { id: string; log?: Log }) {
+    const before = live
     setBusy(action)
     setFailure(undefined)
-    if (action === 'backtest') setReport(undefined)
+    if (action === 'backtest') {
+      setReport(undefined)
+      // The button ends a long form; the live log opens at the top of the results, often off screen.
+      results.current?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
+    }
     if (action === 'draft') setRefusal(undefined)
     let log = resume?.log
     const streamed = action === 'check' ? undefined : action
@@ -437,7 +444,12 @@ export function Strategies() {
         return
       }
       const plan = sheetFor(error)
-      if (plan) setSheet(plan)
+      if (plan) {
+        // The sheet says it calmly (8b); a refused resume stays paused so it can go on after a top-up.
+        setSheet(plan)
+        setLive(resume ? before : undefined)
+        return
+      }
       const failed = describeFailure(error, action === 'draft' ? BRAIN_TEXT : undefined)
       // A refused idea or rule tilts Polar's head; anything else is a failure, said plainly.
       if (streamed) setLive({ action: streamed, log, outcome: 'reason' in failed ? 'unsure' : 'error' })
@@ -585,7 +597,7 @@ export function Strategies() {
             </div>
           </form>
         </div>
-        <div className={styles.results}>
+        <div className={styles.results} ref={results}>
           {(reading || shown?.reason) && (
             <section className={styles.panel} aria-label="Rule check">
               {reading && <p className={styles.plain} role="status">{reading}</p>}

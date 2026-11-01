@@ -25,7 +25,8 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 1px;
   border: 1px solid var(--line);
-  background: var(--line);
+  /* The lines come from each section's shadow, so a short last row ends on the surface, not a grey block. */
+  background: var(--surface-1);
 }
 
 .section {
@@ -35,6 +36,7 @@
   gap: 10px;
   padding: 16px;
   background: var(--surface-1);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 .title {

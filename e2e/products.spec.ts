@@ -31,6 +31,21 @@ test('E-32 a short balance opens a calm sheet with the balance, Pro and the pack
   await expect(sheet).toContainText('Best value')
   await expect(sheet).toContainText('60 credits for ₹99, never expiring.')
   await expect(sheet.getByRole('link', { name: 'See plans and packs' })).toHaveAttribute('href', '/pricing')
+  await expect(log(page)).toHaveCount(0)
+  await expect(page.getByRole('form', { name: 'Question' }).getByRole('alert')).toHaveCount(0)
+})
+
+test('E-32 a resume refused for credits opens the sheet and keeps the question paused', async ({ page }) => {
+  await signIn(page, { query: 'plan=free&credits=3' })
+  await visit(page, '/research')
+  await page.getByRole('textbox', { name: 'Your question' }).fill('How did RELIANCE do this year?')
+  await page.getByRole('button', { name: /^Ask · / }).click()
+  await expect(page.getByText('Paused: you are out of credits. Your progress is saved for 24 hours.')).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('button', { name: 'Resume' }).click()
+  await expect(page.getByRole('dialog', { name: 'You are out of credits' })).toBeVisible()
+  await page.getByRole('dialog', { name: 'You are out of credits' }).getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByText('Paused: you are out of credits. Your progress is saved for 24 hours.')).toBeVisible()
+  await expect(log(page)).toContainText('Spent so far: 3 credits')
 })
 
 test('E-32 the strategy draft and the backtest stream their steps; a refused idea ends on its failed step', async ({ page }) => {

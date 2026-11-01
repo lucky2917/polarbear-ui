@@ -24,6 +24,7 @@ export function useStreamed<T>(path: string, resumePath?: string, coreText?: Map
   const [sheet, setSheet] = useState<Sheet>()
 
   async function go(body: unknown, from?: Log, url = path): Promise<T | undefined> {
+    const before = run
     let latest = from
     setRun({ state: 'running', log: from })
     try {
@@ -39,7 +40,12 @@ export function useStreamed<T>(path: string, resumePath?: string, coreText?: Map
         return undefined
       }
       const plan = sheetFor(error)
-      if (plan) setSheet(plan)
+      if (plan) {
+        // The sheet says it calmly (8b); a refused resume stays paused so it can go on after a top-up.
+        setSheet(plan)
+        setRun(from ? before : undefined)
+        return undefined
+      }
       const expired = url === resumePath && error instanceof ApiError && error.status === 404
       setRun({ state: 'failed', log: latest, failed: expired ? EXPIRED : describeFailure(error, coreText) })
       return undefined

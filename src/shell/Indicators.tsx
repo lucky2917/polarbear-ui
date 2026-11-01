@@ -72,7 +72,7 @@ export function FeedPill({ compact = false }: { compact?: boolean }) {
     return <span className={styles.pill}><span className={styles.dot} data-tone="warn" data-pulse />{!compact && (connection === 'connecting' ? 'Connecting' : 'Reconnecting')}</span>
   }
   if (phase === 'closed' || phase === 'holiday') {
-    return <span className={styles.pill}><span className={styles.dot} data-tone="dim" />{!compact && 'Closed'}</span>
+    return <span className={styles.pill}><span className={styles.dot} data-tone="dim" />{!compact && 'Connected'}</span>
   }
   const all = quotes.list()
   const stale = all.filter((q) => isStale(q, phase, now)).length

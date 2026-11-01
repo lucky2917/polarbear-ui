@@ -25,8 +25,8 @@ serves real core output labelled as mock.
 Milestones M2 to M5 are built on the engine's stream and REST routes: the live Terminal
 (watchlists, chart, order ticket with the engine's preview and risk limits, depth, and the
 positions, orders, holdings and news dock), paper accounts, the Orders, Portfolio, Markets
-and Symbol pages and the command palette. `/models` shows the live data flow through the
-engine and our models (UI-SPEC 7.10). `/strategies` is the Strategy Builder: write a trading
+and Symbol pages and the command palette. `/track-record` shows each product's record and how
+fresh it is (UI-SPEC 7.10). `/strategies` is the Strategy Builder: write a trading
 rule, describe an idea in English for core's research brain to write, or open a tested setup from
 core's playbook, read it back in plain English and backtest it on NSE data with every Indian charge,
 through the engine's strategy routes (UI-SPEC 7.11). `/research` is the Research Desk: ask about NSE stocks and get core's answer with
@@ -45,7 +45,11 @@ levels, VWAP and core's next-hour range, a ticket that prices the round trip and
 Alerts with the day's loss budget in the dock, and the Ask PolarBear drawer, where the live log streams the research
 engine's real steps (UI-SPEC 7.2a, 8a). Signed out, `/` is the public landing page: the charges calculator priced by the engine, the products playing
 recorded examples, plans and straight answers (UI-SPEC 7.16). A first sign-in asks three skippable onboarding
-questions and opens the chosen screen with a one-time tour of the shell (7.17, 7.18). Polar, the AI's face, is
+questions and opens the chosen screen with a one-time tour of the shell (7.17, 7.18); with a phone check on, it
+claims the free credits with a code first. The Research Desk, the strategy draft and backtest and Trade check stream
+their real steps into the live log too. The balance opens a wallet with the plan, every credit change and the packs;
+each button shows what it costs, a short balance or a Pro feature opens a calm plan sheet, and `/pricing` lays out
+the plans (8b, 8c). `/you` shows what PolarBear remembers about you (7.19). Polar, the AI's face, is
 an SVG component in `src/components/Polar.tsx`.
 M6 (budgets and visual snapshots) remains.
 
@@ -64,7 +68,7 @@ onboarding, or `Look around as a guest`, a new free-plan user each time (`/v0/au
 guest who does not own it). Add `public=1` to a dev sign-in address to watch the agents as when the engine makes
 them public. `MOCK_PORT` moves the mock off 7400 (point `VITE_ENGINE_URL` at it). The mock's sign-in takes test
 hooks: `market=open` or `market=closed` for a synthetic market in the cockpit, `plan=free` or `plan=pro`,
-`credits=N` and `brain=asleep` (for example `/v0/auth/dev?market=open&plan=free`). To use a local engine instead of the mock, set
+`credits=N`, `brain=asleep` and `sms=1` for the phone claim (for example `/v0/auth/dev?market=open&plan=free`). To use a local engine instead of the mock, set
 `VITE_ENGINE_URL` (for example `http://127.0.0.1:7300`) before `npm run dev`.
 
 Checks, all run in CI on every pull request: `npm run lint`, `npm run typecheck`,

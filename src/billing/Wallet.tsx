@@ -109,7 +109,10 @@ export function Wallet() {
               {planLine(wallet)}
             </p>
             {wallet.plan === 'free' ? (
-              <Link to="/pricing" className={styles.cta} onClick={close}>See Pro <Chip tone="aurora">Best value</Chip></Link>
+              <span className={styles.best}>
+                <Link to="/pricing" className={styles.cta} onClick={close}>See Pro</Link>
+                <Chip tone="aurora">Best value</Chip>
+              </span>
             ) : (
               <>
                 <Button variant="secondary" disabled title={CLOSED_REASON}>Cancel plan</Button>

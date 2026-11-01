@@ -112,6 +112,14 @@ export function Research() {
 
   return (
     <div className={styles.page}>
+      {/* First, so the last panel stays the page's last child and fills it; a closed dialog takes no room. */}
+      <PlanSheet
+        sheet={desk.sheet ?? (locked ? { kind: 'pro', feature: 'deepThinking', message: 'Deep thinking is part of Pro.' } : undefined)}
+        onClose={() => {
+          desk.closeSheet()
+          setLocked(false)
+        }}
+      />
       <header className={styles.header}>
         <h1>Research Desk</h1>
         <span className={styles.subtitle}>Ask about NSE stocks and get an answer checked against the data.</span>
@@ -165,13 +173,6 @@ export function Research() {
       {pairs.length === 0 && !run && (
         <p className={`${styles.panel} ${styles.note}`}>Answers show here, newest first. Nothing is kept after you leave the page.</p>
       )}
-      <PlanSheet
-        sheet={desk.sheet ?? (locked ? { kind: 'pro', feature: 'deepThinking', message: 'Deep thinking is part of Pro.' } : undefined)}
-        onClose={() => {
-          desk.closeSheet()
-          setLocked(false)
-        }}
-      />
     </div>
   )
 }
