@@ -104,6 +104,7 @@ test('E-33 the wallet opens from the balance with the plan, packs that wait for 
 })
 
 test('E-34 the Track record shows each product with its record and freshness, and no member page names a model or its machinery', async ({ page }) => {
+  const errors = watchConsole(page)
   await signIn(page)
   await visit(page, '/track-record')
   for (const name of ['Morning Edge', 'Big-move warnings', 'Research Desk', 'Strategy Builder', 'Trading agent']) {
@@ -115,6 +116,7 @@ test('E-34 the Track record shows each product with its record and freshness, an
     await visit(page, path)
     expect(await page.locator('main').innerText(), path).not.toMatch(FORBIDDEN)
   }
+  expect(errors).toEqual([])
 })
 
 test('E-35 with a phone check on, a new person claims the free credits with a code', async ({ page }) => {

@@ -5,7 +5,7 @@ Document PB-UI-001, revision M, 2026-11-02. Owner: Gandreddi Ravi Sankar.
 Revision M streams the Research Desk, the strategy draft and backtest and Trade check into the live log (8a),
 turns the models view into the Track record (7.10), opens a wallet from the balance (8c), claims the free credits
 with a phone check (7.17), shows what PolarBear remembers (7.19), removes model ids from every member screen, and
-explains each AI chip from its figures (D-77 to D-87).
+explains each AI chip from its figures (D-77 to D-88).
 
 Revision L rebuilds the Terminal as the cockpit (7.2a): a market pulse, AI chips and smart lists in the
 watchlist, chart overlays from the engine and core, a ticket that shows the round trip's charges and the
@@ -1584,6 +1584,7 @@ its full design now.
 | D-85 | Each leader and laggard chip explains itself from the Morning Edge's figures: its place, its chance and its share of the money, on hover and on the selected symbol's chart | Glass box (owner, 2026-11-02): every AI mark says how it was worked out |
 | D-86 | A quiet feed reads `Connected`, not `Closed` | The session pill beside it already says `Closed`; two pills saying it read as a mistake |
 | D-87 | A refusal that opens a plan sheet leaves no failed log or red reason behind it, and a resume refused for credits stays paused | 8b: a short balance is a calm sheet, never an error; the saved question must still be one tap from going on |
+| D-88 | A watchlist row's chips sit on its second line before the company name, which shortens first | Beside a long symbol the chip was cut to `Leader` without its place |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

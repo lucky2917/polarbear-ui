@@ -42,6 +42,8 @@ registerIndicator<{ vwap?: number }>({
 
 type LevelData = { label: string; colour: string; band?: boolean }
 
+const LEGEND_HEIGHT = 32
+
 /** A dashed level across the pane with its name at the left: the previous session's high, low and close. */
 registerOverlay<LevelData>({
   name: 'pbLevel',
@@ -53,9 +55,11 @@ registerOverlay<LevelData>({
     const y = coordinates[0]?.y
     if (y === undefined) return []
     const { label, colour } = overlay.extendData
+    // The indicator legend owns the pane's top-left corner, so a level near the top labels itself below its line.
+    const below = y < LEGEND_HEIGHT
     return [
       { type: 'line', attrs: { coordinates: [{ x: 0, y }, { x: bounding.width, y }] }, styles: { style: 'dashed', color: colour, dashedValue: [3, 4] }, ignoreEvent: true },
-      { type: 'text', attrs: { x: 6, y: y - 3, text: label, baseline: 'bottom' }, styles: { color: colour, size: 10, backgroundColor: 'transparent', paddingLeft: 0, paddingRight: 0 }, ignoreEvent: true },
+      { type: 'text', attrs: { x: 6, y: below ? y + 3 : y - 3, text: label, baseline: below ? 'top' : 'bottom' }, styles: { color: colour, size: 10, backgroundColor: 'transparent', paddingLeft: 0, paddingRight: 0 }, ignoreEvent: true },
     ]
   },
 })

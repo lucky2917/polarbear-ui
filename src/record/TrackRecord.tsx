@@ -31,7 +31,7 @@ function Card({ name, does, chip, children, fresh }: { name: string; does: strin
       </header>
       <p className={styles.does}>{does}</p>
       <div className={styles.record}>{children}</div>
-      <p className={styles.fresh}>{fresh}</p>
+      <div className={styles.fresh}>{fresh}</div>
     </section>
   )
 }

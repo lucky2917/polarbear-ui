@@ -131,8 +131,11 @@ function Row({ symbol, first, selected, lists, active, ai, editable, onSelect, o
       onDrop={onDrop}
     >
       <button type="button" className={styles.pick} onClick={onSelect}>
-        <span className={styles.symbol}>{symbol}<Chips symbol={symbol} ai={ai} /></span>
-        <span className={styles.name}>{info?.name ?? ''}</span>
+        <span className={styles.symbol}>{symbol}</span>
+        <span className={styles.meta}>
+          <Chips symbol={symbol} ai={ai} />
+          <span className={styles.name}>{info?.name ?? ''}</span>
+        </span>
       </button>
       <Sparkline values={spark} />
       <span className={styles.quote}>
