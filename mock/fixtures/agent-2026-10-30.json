@@ -1,0 +1,452 @@
+{
+ "session": "2026-10-30",
+ "account": "Morning Edge agent",
+ "accountId": "91b6f38e-8e68-48a5-b063-2d4f6dea5324",
+ "size": 1.0,
+ "edgeModel": "edge-2026-10-21",
+ "maxNames": 12,
+ "leftOut": {
+  "BAJAJFINSV": "beyond the account's position limit",
+  "POWERINDIA": "beyond the account's position limit",
+  "EICHERMOT": "beyond the account's position limit",
+  "HCLTECH": "beyond the account's position limit",
+  "MFSL": "beyond the account's position limit",
+  "TORNTPHARM": "beyond the account's position limit",
+  "FEDERALBNK": "beyond the account's position limit",
+  "BOSCHLTD": "beyond the account's position limit",
+  "M&M": "beyond the account's position limit",
+  "MOTHERSON": "beyond the account's position limit",
+  "GODREJPROP": "beyond the account's position limit",
+  "HDFCLIFE": "beyond the account's position limit",
+  "HDFCAMC": "beyond the account's position limit",
+  "CAMS": "beyond the account's position limit",
+  "MOLBIO": "beyond the account's position limit",
+  "DELTACORP": "beyond the account's position limit",
+  "PNBHOUSING": "beyond the account's position limit",
+  "TITAGARH": "beyond the account's position limit",
+  "MVELECTRO": "beyond the account's position limit",
+  "PCJEWELLER": "beyond the account's position limit",
+  "SMCGLOBAL": "beyond the account's position limit",
+  "SSRETAIL": "beyond the account's position limit",
+  "UNIMECH": "beyond the account's position limit",
+  "RENTOMOJO": "beyond the account's position limit",
+  "JAICORPLTD": "beyond the account's position limit",
+  "PINELABS": "beyond the account's position limit"
+ },
+ "equity": 99920860,
+ "peak": 99920860,
+ "capital": 99920860,
+ "gapCheck": "ran at 09:06:15 on 488 stocks; dropped GALLANTT -2.9%, KRN -5.0%",
+ "brainNote": "World markets were mixed overnight and foreign investors sold over the past month. The agent buys 12 stocks and sells 12 with about Rs 10 lakh, led by banks and pharma on the buy side. It left out 26 picks, mostly beyond the account's position limit. Watch for a broad selloff, which the 1.5% day loss stop would cut.",
+ "orders": [
+  {
+   "symbol": "CIPLA",
+   "side": "buy",
+   "qty": 36,
+   "sector": "NIFTY PHARMA",
+   "chance": 0.5523,
+   "weight": 0.0622,
+   "rank": 1,
+   "orderId": "24",
+   "status": "filled",
+   "price": 136400,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 1556,
+    "net": -1556
+   }
+  },
+  {
+   "symbol": "HINDALCO",
+   "side": "buy",
+   "qty": 53,
+   "sector": "NIFTY METAL",
+   "chance": 0.5523,
+   "weight": 0.0428,
+   "rank": 2,
+   "orderId": "25",
+   "status": "filled",
+   "price": 88630,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 5915,
+    "net": -5915
+   }
+  },
+  {
+   "symbol": "HDFCBANK",
+   "side": "buy",
+   "qty": 72,
+   "sector": "NIFTY BANK",
+   "chance": 0.5523,
+   "weight": 0.0454,
+   "rank": 3,
+   "orderId": "26",
+   "status": "filled",
+   "price": 68410,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 2585,
+    "net": -2585
+   }
+  },
+  {
+   "symbol": "SONACOMS",
+   "side": "buy",
+   "qty": 29,
+   "sector": "NIFTY AUTO",
+   "chance": 0.5523,
+   "weight": 0.0229,
+   "rank": 4,
+   "orderId": "27",
+   "status": "filled",
+   "price": 86925,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 5518,
+    "net": -5518
+   }
+  },
+  {
+   "symbol": "ONGC",
+   "side": "buy",
+   "qty": 220,
+   "sector": "NIFTY ENERGY",
+   "chance": 0.5523,
+   "weight": 0.0591,
+   "rank": 5,
+   "error": "POST /orders: http 422 b'{\"code\":\"limit_blocked\",\"message\":\"order value is over the profile\\'s limit\"}'",
+   "price": 22690,
+   "outcome": {
+    "fills": 0
+   }
+  },
+  {
+   "symbol": "ANANDRATHI",
+   "side": "buy",
+   "qty": 22,
+   "sector": "NIFTY BANK",
+   "chance": 0.5523,
+   "weight": 0.0471,
+   "rank": 6,
+   "orderId": "28",
+   "status": "filled",
+   "price": 227000,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 5956,
+    "net": -5956
+   }
+  },
+  {
+   "symbol": "JUBLFOOD",
+   "side": "buy",
+   "qty": 71,
+   "sector": "NIFTY CONSUMPTION",
+   "chance": 0.5523,
+   "weight": 0.0274,
+   "rank": 7,
+   "orderId": "29",
+   "status": "filled",
+   "price": 42480,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 6326,
+    "net": -6326
+   }
+  },
+  {
+   "symbol": "TECHM",
+   "side": "buy",
+   "qty": 15,
+   "sector": "NIFTY IT",
+   "chance": 0.5523,
+   "weight": 0.0235,
+   "rank": 8,
+   "orderId": "30",
+   "status": "filled",
+   "price": 177800,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 2443,
+    "net": -2443
+   }
+  },
+  {
+   "symbol": "MAXHEALTH",
+   "side": "buy",
+   "qty": 44,
+   "sector": "NIFTY PHARMA",
+   "chance": 0.5523,
+   "weight": 0.0347,
+   "rank": 9,
+   "orderId": "31",
+   "status": "filled",
+   "price": 85110,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 6730,
+    "net": -6730
+   }
+  },
+  {
+   "symbol": "AXISBANK",
+   "side": "buy",
+   "qty": 40,
+   "sector": "NIFTY BANK",
+   "chance": 0.5523,
+   "weight": 0.0456,
+   "rank": 10,
+   "orderId": "32",
+   "status": "filled",
+   "price": 122600,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 1844,
+    "net": -1844
+   }
+  },
+  {
+   "symbol": "CUMMINSIND",
+   "side": "buy",
+   "qty": 8,
+   "sector": "NIFTY INFRA",
+   "chance": 0.5523,
+   "weight": 0.0333,
+   "rank": 11,
+   "orderId": "33",
+   "status": "filled",
+   "price": 448000,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 1378,
+    "net": -1378
+   }
+  },
+  {
+   "symbol": "GAIL",
+   "side": "buy",
+   "qty": 300,
+   "sector": "NIFTY ENERGY",
+   "chance": 0.5523,
+   "weight": 0.0459,
+   "rank": 12,
+   "error": "POST /orders: http 422 b'{\"code\":\"limit_blocked\",\"message\":\"order value is over the profile\\'s limit\"}'",
+   "price": 16599,
+   "outcome": {
+    "fills": 0
+   }
+  },
+  {
+   "symbol": "WSTCSTPAPR",
+   "side": "sell",
+   "qty": 32,
+   "sector": "other",
+   "chance": 0.3738,
+   "weight": 0.0207,
+   "rank": 1,
+   "orderId": "34",
+   "status": "filled",
+   "price": 83700,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 9832,
+    "net": -9832
+   }
+  },
+  {
+   "symbol": "SKYGOLD",
+   "side": "sell",
+   "qty": 53,
+   "sector": "NIFTY CONSUMPTION",
+   "chance": 0.3738,
+   "weight": 0.0361,
+   "rank": 2,
+   "orderId": "35",
+   "status": "filled",
+   "price": 87100,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 10361,
+    "net": -10361
+   }
+  },
+  {
+   "symbol": "KISSHT",
+   "side": "sell",
+   "qty": 154,
+   "sector": "NIFTY BANK",
+   "chance": 0.3738,
+   "weight": 0.0607,
+   "rank": 3,
+   "orderId": "36",
+   "status": "filled",
+   "price": 32400,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 2564,
+    "net": -2564
+   }
+  },
+  {
+   "symbol": "SHANTIGOLD",
+   "side": "sell",
+   "qty": 116,
+   "sector": "other",
+   "chance": 0.3738,
+   "weight": 0.0298,
+   "rank": 4,
+   "error": "POST /orders: http 422 b'{\"code\":\"limit_blocked\",\"message\":\"order value is over the profile\\'s limit\"}'",
+   "price": 32900,
+   "outcome": {
+    "fills": 0
+   }
+  },
+  {
+   "symbol": "ACMESOLAR",
+   "side": "sell",
+   "qty": 118,
+   "sector": "NIFTY ENERGY",
+   "chance": 0.3738,
+   "weight": 0.0453,
+   "rank": 5,
+   "error": "POST /orders: http 422 b'{\"code\":\"limit_blocked\",\"message\":\"order value is over the profile\\'s limit\"}'",
+   "price": 42000,
+   "outcome": {
+    "fills": 0
+   }
+  },
+  {
+   "symbol": "APARINDS",
+   "side": "sell",
+   "qty": 3,
+   "sector": "NIFTY INFRA",
+   "chance": 0.3738,
+   "weight": 0.0555,
+   "rank": 6,
+   "orderId": "37",
+   "status": "filled",
+   "price": 1600000,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 1158,
+    "net": -1158
+   }
+  },
+  {
+   "symbol": "KROSS",
+   "side": "sell",
+   "qty": 124,
+   "sector": "other",
+   "chance": 0.3738,
+   "weight": 0.0296,
+   "rank": 7,
+   "orderId": "38",
+   "status": "filled",
+   "price": 30500,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 9448,
+    "net": -9448
+   }
+  },
+  {
+   "symbol": "KANOHAR",
+   "side": "sell",
+   "qty": 29,
+   "sector": "other",
+   "chance": 0.3738,
+   "weight": 0.0222,
+   "rank": 8,
+   "orderId": "39",
+   "status": "filled",
+   "price": 97400,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 10591,
+    "net": -10591
+   }
+  },
+  {
+   "symbol": "VGUARD",
+   "side": "sell",
+   "qty": 172,
+   "sector": "NIFTY CONSUMPTION",
+   "chance": 0.3738,
+   "weight": 0.0569,
+   "rank": 9,
+   "error": "POST /orders: http 422 b'{\"code\":\"limit_blocked\",\"message\":\"order value is over the profile\\'s limit\"}'",
+   "price": 28880,
+   "outcome": {
+    "fills": 0
+   }
+  },
+  {
+   "symbol": "WELCORP",
+   "side": "sell",
+   "qty": 20,
+   "sector": "NIFTY INFRA",
+   "chance": 0.3738,
+   "weight": 0.0381,
+   "rank": 10,
+   "orderId": "40",
+   "status": "filled",
+   "price": 249000,
+   "outcome": {
+    "fills": 2,
+    "realisedPnl": 0,
+    "charges": 7950,
+    "net": -7950
+   }
+  },
+  {
+   "symbol": "VEDPOWER",
+   "side": "sell",
+   "qty": 1527,
+   "sector": "NIFTY ENERGY",
+   "chance": 0.3738,
+   "weight": 0.038,
+   "rank": 11,
+   "error": "POST /orders: http 422 b'{\"code\":\"limit_blocked\",\"message\":\"order value is over the profile\\'s limit\"}'",
+   "price": 3195,
+   "outcome": {
+    "fills": 0
+   }
+  },
+  {
+   "symbol": "EMUDHRA",
+   "side": "sell",
+   "qty": 75,
+   "sector": "other",
+   "chance": 0.3738,
+   "weight": 0.0206,
+   "rank": 12,
+   "error": "POST /orders: http 422 b'{\"code\":\"limit_blocked\",\"message\":\"order value is over the profile\\'s limit\"}'",
+   "price": 35595,
+   "outcome": {
+    "fills": 0
+   }
+  }
+ ],
+ "close": {
+  "equity": 99861659,
+  "dayPnl": -138341,
+  "chargesToday": 92155
+ }
+}

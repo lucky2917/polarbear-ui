@@ -1,0 +1,242 @@
+/* Panels butt against each other with hairlines (UI-SPEC 3): the gaps show the line colour. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 100%;
+  background: var(--line);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 12px 16px;
+  background: var(--surface-1);
+}
+
+.header h1 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.subtitle {
+  color: var(--text-muted);
+}
+
+.layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 1px;
+}
+
+.sessions {
+  min-width: 0;
+  background: var(--surface-1);
+}
+
+.sessionList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.session:hover,
+.session[aria-current="true"] {
+  background: var(--surface-3);
+}
+
+.session[aria-current="true"] {
+  box-shadow: inset 2px 0 0 var(--aurora-a);
+}
+
+.sessionDate {
+  font-weight: 500;
+}
+
+.sessionState {
+  grid-column: 1;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.sessionPnl {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  background: var(--line);
+}
+
+.day > :last-child {
+  flex: 1;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface-1);
+}
+
+.panelTitle {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 16px 16px 0;
+}
+
+.dayHead h2 {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.weekday,
+.account {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 12px 16px;
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fact dt {
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fact dd {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.line {
+  padding: 0 16px 12px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Calm on purpose: a skipped day is the agent's risk rules working, not an error. */
+.skipped {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 16px;
+  padding: 12px 16px;
+  border-left: 2px solid var(--line-strong);
+  background: var(--surface-2);
+}
+
+.skippedLead {
+  font-weight: 600;
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 800px;
+  padding: 12px 16px;
+}
+
+.caption {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.symbol {
+  font-weight: 500;
+}
+
+/* Core's error text is long; it wraps under its order instead of widening the table. */
+.errorRow td {
+  height: auto;
+  padding: 4px 8px 8px;
+  color: var(--down);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.leftOut {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+}
+
+.leftOut li {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+  padding: 4px 16px;
+}
+
+@media (max-width: 1279px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .sessions {
+    max-height: 240px;
+    overflow: auto;
+  }
+}

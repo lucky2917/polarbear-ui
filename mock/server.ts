@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { ApiErrorBody, Me } from '../src/data/contract.ts'
-import { LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
+import { agentRoute } from './agent.ts'
+import { isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
 import { researchRoute } from './research.ts'
 import { strategyRoute } from './strategies.ts'
 import { attachStream, tradingRoute } from './trading.ts'
@@ -9,12 +10,6 @@ import { attachStream, tradingRoute } from './trading.ts'
 const PORT = 7400
 const DEMO_USER: Me = { id: 'demo', email: 'demo@polarbear.local', name: 'Demo User', engineVersion: 'mock' }
 const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/alerts', 'GET /v0/track-record'])
-
-// Like the engine: a real calendar date, so 2026-02-30 is refused.
-function isSession(value: string): boolean {
-  const t = Date.parse(`${value}T00:00:00Z`)
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(t) && new Date(t).toISOString().startsWith(value)
-}
 
 function readCookies(req: IncomingMessage): Map<string, string> {
   const pairs = (req.headers.cookie ?? '').split(/;\s*/).filter(Boolean)
@@ -63,7 +58,7 @@ export function createMockServer(): Server {
     const sessionId = cookies.get('pb_session') ?? ''
 
     const body = await readBody(req)
-    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body)
+    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route)
     if (routed) {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
       return send(res, routed.status, routed.body)
