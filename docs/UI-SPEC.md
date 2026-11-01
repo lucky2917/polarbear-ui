@@ -6,7 +6,7 @@ Revision J takes the station look from a quiet terminal to a station people want
 polish design, sections 6 to 8, 12a and 13): the evolved visual system and motion tokens (3, 5), Polar,
 the animated avatar (5.5, 8), the public landing page at `/` for signed-out visitors (7.16), onboarding
 (7.17), the one-time shell tour (7.18), the credits balance in the TopBar (6.1) and a sample tradebook on
-Trade check (7.14) (D-38 to D-51).
+Trade check (7.14) (D-38 to D-54).
 
 Revision I puts a daily disclaimer board before any page and its footer line on every signed-in page
 (7.15), closes the Agent page to everyone but its owner behind a "Coming soon" panel (7.13), and
@@ -333,7 +333,7 @@ day's disclaimer is accepted (7.15).
 
 Full-screen `--bg` with the aurora field (7.16) behind, its contours still. Centered column, 360 px:
 
-- Polar, `idle`, 72 px; the wordmark at 20 px, a link back to the landing page;
+- Polar, `idle` (`unsure` beside a sign-in error), 72 px; the wordmark at 20 px, a link back to the landing page;
 - line "Paper trading for NSE." in `--text-muted`;
 - `Continue with Google` button (primary style, Google "G" mark);
 - under it, 11 px dim: "PolarBear is a paper trading platform. No real orders are placed.".
@@ -932,13 +932,15 @@ the engine's public routes (`GET /v0/public/charges`, `GET /v0/public/plans`). L
   paise, Indian grouping) and Intraday or Delivery, sent to `GET /v0/public/charges` 250 ms after the
   last change. It shows the engine's six lines with a bar for each line's share of the charges, then
   the charges, what the trade keeps (signed colour) and "The price must move 0.11% just to cover
-  charges" from `breakevenPct`. It opens on ₹500 bought, ₹500 sold, 100 shares, intraday: a flat
-  ₹50,000 trade that still loses its charges. The engine's 400 message shows under the fields; no
-  answer shows "Could not reach the engine.". The UI holds no rate.
+  charges" from `breakevenPct`. It opens on ₹500 bought, ₹502 sold, 100 shares, intraday: a ₹50,000
+  trade that made ₹200 before charges, so the visitor sees how much of a win the charges take. The
+  engine's 400 message shows under the fields; no answer shows "Could not reach the engine.". The UI
+  holds no rate.
 - *Instruments*: three readouts, "Every charge counted" (6 lines, NSE and SEBI rates), "Answers
   checked against NSE data" and "Backtests that refuse to see the future".
-- *The number*: one sentence with the engine's own figures for a ₹50,000 intraday round trip
-  (`buy=sell=₹50,000, qty 1`), the charges counting up in the readout face, and the break-even move.
+- *The number*: one sentence with the engine's own figures for a flat ₹50,000 intraday round trip
+  (`buy=sell=₹50,000, qty 1`), the charges counting up in the readout face, the break-even move, and
+  the engine's six lines for it printed one by one like a receipt.
 - *Products*: a pinned scene (sticky, 5 screen heights) whose stops are scrubbed by the scroll: each
   stop is the product's name, one honest line, its cost, and the real component playing a recorded
   example labelled `Example` (D-41). Predictions show the list's shape with symbols masked; Agent shows
@@ -1275,7 +1277,7 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-22 | The Agent page lists both sessions newest first; the traded day shows its header, the brain's note, every order with its outcome and the refused orders' errors, what was left out and the close; the skipped day shows its reason in a calm panel, no orders and no note when only the note's skip reason is sent; an unreadable day shows its line and Retry recovers |
 | E-25 | After sign-in the disclaimer board comes before any page with the engine's wording, and accepting it sends its version and opens the page asked for; a reload the same day does not show it, and it comes back when the IST day turns; a 409 shows the new wording and its line; an engine error keeps the board with its message; a board that cannot load shows its error and Retry, never the app; Tab and Shift+Tab stay on `I accept`, and Escape or a click outside does not dismiss it; the footer line sits on every signed-in page |
 | E-26 | Someone who does not own the agent sees the coming soon panel on `/agent` at any address and no journal is asked for; the owner sees the full page; the nav entry shows the lock and `Soon` |
-| E-27 | Signed out, `/` is the landing page: the calculator opens on the engine's answer for a flat ₹50,000 intraday trade, recalculates from the engine when a field changes and shows the engine's 400 message; the number section shows the engine's figures; pricing shows the founding price with Pro's struck through, the seats left and `Payments open soon`; each call to action goes to sign in; no Buy or Sell label, no model or vendor name; no horizontal scroll at any width; with reduced motion everything shows its final state |
+| E-27 | Signed out, `/` is the landing page: the calculator opens on the engine's answer for its opening ₹50,000 intraday trade, recalculates from the engine when a field changes and shows the engine's 400 message; the number section shows the engine's figures; pricing shows the founding price with Pro's struck through, the seats left and `Payments open soon`; each call to action goes to sign in; no Buy or Sell label, no model or vendor name; no horizontal scroll at any width; with reduced motion everything shows its final state |
 | E-28 | A new person goes from sign-in through the three onboarding steps (one skipped) to "50 free credits are yours", the answers are sent with `onboarded: true`, then the board, then the chosen screen; a refused save offers `Try again`; someone already onboarded never sees it |
 | E-29 | The tour follows onboarding once with its three stops, `Skip tour` and Esc end it, it does not return after a reload, and Help replays it |
 
@@ -1372,6 +1374,9 @@ its full design now.
 | D-49 | The TopBar shows the credits balance from this revision, before the wallet exists | The tour points at it, and a person should see their balance from the first screen |
 | D-50 | The disclaimer board keeps its exact look, without Polar | The owner's brief for this build: the board stays exactly as built |
 | D-51 | Trade check offers a sample tradebook shipped with the UI | A new person without a file still gets a real report within a minute; the report names the file as the sample |
+| D-52 | Signed out, `/` does not ask `GET /v0/me` when the readable `pb_csrf` cookie is absent | Every sign-in sets it, so a visitor without it is signed out; asking would only cost a request and log a 401 |
+| D-53 | A profile that cannot be read skips onboarding | Onboarding is not a safety gate like the board; an engine without the profile route must not lock anyone out |
+| D-54 | Help is hidden on a phone, and the tour leaves its stop out there | Its two entries are keyboard shortcuts and the tour; the phone TopBar has no room to spare (E-11) |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
