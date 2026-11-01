@@ -1,0 +1,3111 @@
+{
+ "generatedAt": "2026-11-01T05:33:55",
+ "fdr": 0.05,
+ "tried": 47,
+ "discovered": 16,
+ "survivors": 12,
+ "setups": [
+  {
+   "rule": {
+    "name": "Overbought short",
+    "entry": "ret(5) > 6 and rsi(2) > 95",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 5-day return in percent is above 6 and the 2-day RSI is above 95 at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.",
+   "overall": {
+    "trades": 15746,
+    "netBps": 20.533480979167397,
+    "grossBps": 25.588499659833577,
+    "costBps": 5.055018680666178,
+    "t": 8.902465664224387,
+    "hitRate": 0.5585545535374064,
+    "avgWinBps": 196.95807704753332,
+    "avgLossBps": -202.6940146935816,
+    "costsPaid": 439988590
+   },
+   "periods": {
+    "shaped": {
+     "trades": 13302,
+     "netBps": 20.88305262745588,
+     "grossBps": 26.166074582491493,
+     "costBps": 5.283021955035611,
+     "t": 8.197226720281877,
+     "hitRate": 0.5602165087956699,
+     "avgWinBps": 199.80821381278977,
+     "avgLossBps": -207.04007577478484,
+     "costsPaid": 274223383
+    },
+    "checked": {
+     "trades": 1278,
+     "netBps": 22.677553423965193,
+     "grossBps": 26.50872410678698,
+     "costBps": 3.8311706828217886,
+     "t": 3.1201304789508404,
+     "hitRate": 0.539906103286385,
+     "avgWinBps": 182.84610168907437,
+     "avgLossBps": -165.27533484631596,
+     "costsPaid": 81555676
+    },
+    "unseen": {
+     "trades": 1166,
+     "netBps": 14.19546498432612,
+     "grossBps": 17.9907737040857,
+     "costBps": 3.7953087197595856,
+     "t": 1.8014315589762182,
+     "hitRate": 0.5600343053173242,
+     "avgWinBps": 179.34405533642402,
+     "avgLossBps": -196.02291610713573,
+     "costsPaid": 84209531
+    }
+   },
+   "maxDrawdownPct": -16.28044420597594,
+   "discovered": true,
+   "survives": true
+  },
+  {
+   "rule": {
+    "name": "Overbought short",
+    "entry": "ret(5) > 8 and rsi(2) > 95",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 5-day return in percent is above 8 and the 2-day RSI is above 95 at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.",
+   "overall": {
+    "trades": 12531,
+    "netBps": 24.668072799516164,
+    "grossBps": 29.808716008413025,
+    "costBps": 5.140643208896857,
+    "t": 8.62934111638454,
+    "hitRate": 0.561327906791158,
+    "avgWinBps": 220.0693372062282,
+    "avgLossBps": -225.3687643547157,
+    "costsPaid": 309382060
+   },
+   "periods": {
+    "shaped": {
+     "trades": 10744,
+     "netBps": 24.297632745512093,
+     "grossBps": 29.653049640671277,
+     "costBps": 5.35541689515918,
+     "t": 7.7679370945939805,
+     "hitRate": 0.5618019359642591,
+     "avgWinBps": 222.36793601807142,
+     "avgLossBps": -229.64296847648617,
+     "costsPaid": 201409845
+    },
+    "checked": {
+     "trades": 897,
+     "netBps": 36.587011662308804,
+     "grossBps": 40.45654322451338,
+     "costBps": 3.869531562204576,
+     "t": 3.64078180168228,
+     "hitRate": 0.5629877369007804,
+     "avgWinBps": 216.94511434098916,
+     "avgLossBps": -195.76207469670544,
+     "costsPaid": 50923683
+    },
+    "unseen": {
+     "trades": 890,
+     "netBps": 17.12730850771252,
+     "grossBps": 20.956332235576323,
+     "costBps": 3.8290237278638,
+     "t": 1.7900422389248085,
+     "hitRate": 0.553932584269663,
+     "avgWinBps": 195.12692365381488,
+     "avgLossBps": -203.9150347341728,
+     "costsPaid": 57048532
+    }
+   },
+   "maxDrawdownPct": -19.87252220574107,
+   "discovered": true,
+   "survives": true
+  },
+  {
+   "rule": {
+    "name": "Overbought short",
+    "entry": "ret(5) > 10 and rsi(2) > 95",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 5-day return in percent is above 10 and the 2-day RSI is above 95 at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.",
+   "overall": {
+    "trades": 9475,
+    "netBps": 28.527496760830875,
+    "grossBps": 33.8453246204384,
+    "costBps": 5.3178278596075215,
+    "t": 7.913386957155956,
+    "hitRate": 0.5648548812664907,
+    "avgWinBps": 243.19794592643206,
+    "avgLossBps": -250.13276128774967,
+    "costsPaid": 193067850
+   },
+   "periods": {
+    "shaped": {
+     "trades": 8196,
+     "netBps": 28.543711722544465,
+     "grossBps": 34.07392390033554,
+     "costBps": 5.530212177791067,
+     "t": 7.284145230038772,
+     "hitRate": 0.5668618838457784,
+     "avgWinBps": 244.9702839385537,
+     "avgLossBps": -254.70075433818204,
+     "costsPaid": 134665060
+    },
+    "checked": {
+     "trades": 611,
+     "netBps": 48.76424434644639,
+     "grossBps": 52.738857655036135,
+     "costBps": 3.9746133085897393,
+     "t": 3.577773995320058,
+     "hitRate": 0.5761047463175123,
+     "avgWinBps": 246.74718993977214,
+     "avgLossBps": -220.30910256031294,
+     "costsPaid": 26781310
+    },
+    "unseen": {
+     "trades": 668,
+     "netBps": 9.818588675478054,
+     "grossBps": 13.759174347719592,
+     "costBps": 3.940585672241542,
+     "t": 0.8098732058014319,
+     "hitRate": 0.5299401197604791,
+     "avgWinBps": 216.40806938119766,
+     "avgLossBps": -223.0880233303333,
+     "costsPaid": 31621480
+    }
+   },
+   "maxDrawdownPct": -17.897703808398102,
+   "discovered": true,
+   "survives": true
+  },
+  {
+   "rule": {
+    "name": "Overbought short",
+    "entry": "ret(5) > 6 and rsi(2) > 90",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 5-day return in percent is above 6 and the 2-day RSI is above 90 at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.",
+   "overall": {
+    "trades": 18360,
+    "netBps": 17.829974853266606,
+    "grossBps": 22.984090230974346,
+    "costBps": 5.154115377707739,
+    "t": 8.219243510376007,
+    "hitRate": 0.5580610021786493,
+    "avgWinBps": 196.83289256450166,
+    "avgLossBps": -208.20698532288748,
+    "costsPaid": 481033926
+   },
+   "periods": {
+    "shaped": {
+     "trades": 15403,
+     "netBps": 17.281178360962613,
+     "grossBps": 22.691235665298493,
+     "costBps": 5.410057304335883,
+     "t": 7.175451638611399,
+     "hitRate": 0.5585924819840291,
+     "avgWinBps": 199.20178794254474,
+     "avgLossBps": -212.93575425264714,
+     "costsPaid": 283257011
+    },
+    "checked": {
+     "trades": 1546,
+     "netBps": 27.592341744652852,
+     "grossBps": 31.441781740780367,
+     "costBps": 3.8494399961275114,
+     "t": 4.284223453961302,
+     "hitRate": 0.5504527813712807,
+     "avgWinBps": 183.733604518536,
+     "avgLossBps": -163.59645627056236,
+     "costsPaid": 93591380
+    },
+    "unseen": {
+     "trades": 1411,
+     "netBps": 13.124442009096041,
+     "grossBps": 16.914102846810696,
+     "costBps": 3.7896608377146546,
+     "t": 1.7578196817687997,
+     "hitRate": 0.5605953224663359,
+     "avgWinBps": 185.1584529873008,
+     "avgLossBps": -206.35765909374257,
+     "costsPaid": 104185535
+    }
+   },
+   "maxDrawdownPct": -17.908238077341654,
+   "discovered": true,
+   "survives": true
+  },
+  {
+   "rule": {
+    "name": "Gap-up fade",
+    "entry": "gap() > 3",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when today's gap from the previous close in percent is above 3 at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.",
+   "overall": {
+    "trades": 4131,
+    "netBps": 42.41306155455882,
+    "grossBps": 48.0457452460285,
+    "costBps": 5.632683691469671,
+    "t": 6.674334592181637,
+    "hitRate": 0.5560396998305495,
+    "avgWinBps": 281.2845763151988,
+    "avgLossBps": -256.7624397568862,
+    "costsPaid": 62226057
+   },
+   "periods": {
+    "shaped": {
+     "trades": 3590,
+     "netBps": 45.649260352184854,
+     "grossBps": 51.45997211370834,
+     "costBps": 5.810711761523483,
+     "t": 6.521087255556874,
+     "hitRate": 0.5571030640668524,
+     "avgWinBps": 290.083066366237,
+     "avgLossBps": -261.8146465837298,
+     "costsPaid": 49656078
+    },
+    "checked": {
+     "trades": 290,
+     "netBps": 25.32359819492649,
+     "grossBps": 29.789424106646187,
+     "costBps": 4.465825911719689,
+     "t": 1.260902319999135,
+     "hitRate": 0.5482758620689655,
+     "avgWinBps": 235.51627213667686,
+     "avgLossBps": -229.79575414658734,
+     "costsPaid": 6649763
+    },
+    "unseen": {
+     "trades": 251,
+     "netBps": 15.871191796853402,
+     "grossBps": 20.30573996893786,
+     "costBps": 4.434548172084461,
+     "t": 0.8208219002310604,
+     "hitRate": 0.549800796812749,
+     "avgWinBps": 206.5032738681608,
+     "avgLossBps": -216.9361296707609,
+     "costsPaid": 5920216
+    }
+   },
+   "maxDrawdownPct": -9.46248316847942,
+   "discovered": true,
+   "survives": true
+  },
+  {
+   "rule": {
+    "name": "Overbought short",
+    "entry": "ret(5) > 8 and rsi(2) > 90",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 5-day return in percent is above 8 and the 2-day RSI is above 90 at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.",
+   "overall": {
+    "trades": 14807,
+    "netBps": 20.607953122895584,
+    "grossBps": 25.917927255820114,
+    "costBps": 5.309974132924529,
+    "t": 7.684523156735836,
+    "hitRate": 0.5596677247247923,
+    "avgWinBps": 219.08365123975042,
+    "avgLossBps": -231.65709446826637,
+    "costsPaid": 324599374
+   },
+   "periods": {
+    "shaped": {
+     "trades": 12583,
+     "netBps": 19.035219393346622,
+     "grossBps": 24.595471834912153,
+     "costBps": 5.56025244156553,
+     "t": 6.445322657355274,
+     "hitRate": 0.5583724072160852,
+     "avgWinBps": 221.16603154011642,
+     "avgLossBps": -236.52912938174867,
+     "costsPaid": 204779331
+    },
+    "checked": {
+     "trades": 1116,
+     "netBps": 38.58030779556038,
+     "grossBps": 42.51685610957704,
+     "costBps": 3.936548314016659,
+     "t": 4.301395030305698,
+     "hitRate": 0.5698924731182796,
+     "avgWinBps": 216.0069928840633,
+     "avgLossBps": -196.5100499467059,
+     "costsPaid": 53529133
+    },
+    "unseen": {
+     "trades": 1108,
+     "netBps": 20.366581917318538,
+     "grossBps": 24.217613140740763,
+     "costBps": 3.851031223422225,
+     "t": 2.310793797438195,
+     "hitRate": 0.5640794223826715,
+     "avgWinBps": 198.80517239790288,
+     "avgLossBps": -210.5322152884066,
+     "costsPaid": 66290910
+    }
+   },
+   "maxDrawdownPct": -15.266263992434482,
+   "discovered": true,
+   "survives": true
+  },
+  {
+   "rule": {
+    "name": "Spike fade",
+    "entry": "rsi(2) > 98",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 2-day RSI is above 98 at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.",
+   "overall": {
+    "trades": 13577,
+    "netBps": 16.97283645384844,
+    "grossBps": 22.55589374891229,
+    "costBps": 5.583057295063848,
+    "t": 7.358286027288845,
+    "hitRate": 0.5537305737644546,
+    "avgWinBps": 176.26562536440082,
+    "avgLossBps": -180.67746673636987,
+    "costsPaid": 226530882
+   },
+   "periods": {
+    "shaped": {
+     "trades": 11508,
+     "netBps": 16.247336853366207,
+     "grossBps": 22.079316910245197,
+     "costBps": 5.8319800568789875,
+     "t": 6.35386795989752,
+     "hitRate": 0.551268682655544,
+     "avgWinBps": 179.52376099528533,
+     "avgLossBps": -184.33857227837953,
+     "costsPaid": 163203836
+    },
+    "checked": {
+     "trades": 1181,
+     "netBps": 24.20001552825241,
+     "grossBps": 28.43751491825025,
+     "costBps": 4.237499389997836,
+     "t": 3.7446976987735097,
+     "hitRate": 0.5740897544453852,
+     "avgWinBps": 150.2798003690681,
+     "avgLossBps": -145.744505589189,
+     "costsPaid": 34333633
+    },
+    "unseen": {
+     "trades": 888,
+     "netBps": 16.763096493801648,
+     "grossBps": 20.909780751606863,
+     "costBps": 4.146684257805217,
+     "t": 1.9782687020902248,
+     "hitRate": 0.5585585585585585,
+     "avgWinBps": 170.11396589767534,
+     "avgLossBps": -177.27269744579365,
+     "costsPaid": 28993413
+    }
+   },
+   "maxDrawdownPct": -12.764154982381282,
+   "discovered": true,
+   "survives": true
+  },
+  {
+   "rule": {
+    "name": "Overbought short",
+    "entry": "ret(5) > 10 and rsi(2) > 90",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 5-day return in percent is above 10 and the 2-day RSI is above 90 at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.",
+   "overall": {
+    "trades": 11236,
+    "netBps": 22.155835126459422,
+    "grossBps": 27.82828909854849,
+    "costBps": 5.6724539720890705,
+    "t": 6.5905461129201095,
+    "hitRate": 0.5596297614809541,
+    "avgWinBps": 241.61098583363213,
+    "avgLossBps": -256.731389539406,
+    "costsPaid": 185607032
+   },
+   "periods": {
+    "shaped": {
+     "trades": 9677,
+     "netBps": 20.842268434844605,
+     "grossBps": 26.769768142279993,
+     "costBps": 5.9274997074353895,
+     "t": 5.68708065344489,
+     "hitRate": 0.5597809238400331,
+     "avgWinBps": 242.84587191888787,
+     "avgLossBps": -261.45667993911377,
+     "costsPaid": 129837444
+    },
+    "checked": {
+     "trades": 746,
+     "netBps": 46.0396513070368,
+     "grossBps": 50.16831322018168,
+     "costBps": 4.128661913144884,
+     "t": 3.669907242949109,
+     "hitRate": 0.5750670241286864,
+     "avgWinBps": 250.7153374502843,
+     "avgLossBps": -230.95047284265772,
+     "costsPaid": 25028538
+    },
+    "unseen": {
+     "trades": 813,
+     "netBps": 15.875463667721196,
+     "grossBps": 19.928718740703296,
+     "costBps": 4.053255072982101,
+     "t": 1.4323603423915394,
+     "hitRate": 0.5436654366543665,
+     "avgWinBps": 217.64007007034192,
+     "avgLossBps": -224.50177630521245,
+     "costsPaid": 30741050
+    }
+   },
+   "maxDrawdownPct": -13.859017775171923,
+   "discovered": true,
+   "survives": true
+  },
+  {
+   "rule": {
+    "name": "Upper-band fade",
+    "entry": "close > bb_upper(20, 2)",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the close is above the upper Bollinger Band (20 days, 2 deviations) at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.",
+   "overall": {
+    "trades": 18702,
+    "netBps": 11.83808657071046,
+    "grossBps": 17.649558808814678,
+    "costBps": 5.8114722381042165,
+    "t": 6.136783961068827,
+    "hitRate": 0.5524008127472998,
+    "avgWinBps": 169.98780294290984,
+    "avgLossBps": -183.34107002243155,
+    "costsPaid": 286079417
+   },
+   "periods": {
+    "shaped": {
+     "trades": 15642,
+     "netBps": 11.420572218573964,
+     "grossBps": 17.5345396420532,
+     "costBps": 6.113967423479237,
+     "t": 5.323907556843513,
+     "hitRate": 0.5522311724843371,
+     "avgWinBps": 172.33131603912463,
+     "avgLossBps": -187.0298853944924,
+     "costsPaid": 199564358
+    },
+    "checked": {
+     "trades": 1650,
+     "netBps": 16.37386652009961,
+     "grossBps": 20.693854859469603,
+     "costBps": 4.319988339369987,
+     "t": 2.945248935164471,
+     "hitRate": 0.5563636363636364,
+     "avgWinBps": 149.52063455925764,
+     "avgLossBps": -150.60527700441818,
+     "costsPaid": 43663370
+    },
+    "unseen": {
+     "trades": 1410,
+     "netBps": 11.16200329385018,
+     "grossBps": 15.363063293142638,
+     "costBps": 4.201059999292459,
+     "t": 1.6446239594524326,
+     "hitRate": 0.549645390070922,
+     "avgWinBps": 168.11115062173465,
+     "avgLossBps": -180.39010564963087,
+     "costsPaid": 42851689
+    }
+   },
+   "maxDrawdownPct": -21.31087366032476,
+   "discovered": true,
+   "survives": true
+  },
+  {
+   "rule": {
+    "name": "Gap-up fade",
+    "entry": "gap() > 5",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when today's gap from the previous close in percent is above 5 at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.",
+   "overall": {
+    "trades": 1101,
+    "netBps": 67.45295866712668,
+    "grossBps": 74.1878625647703,
+    "costBps": 6.734903897643617,
+    "t": 4.2809144378719095,
+    "hitRate": 0.5885558583106267,
+    "avgWinBps": 351.93651647790966,
+    "avgLossBps": -339.49040879730455,
+    "costsPaid": 11243998
+   },
+   "periods": {
+    "shaped": {
+     "trades": 927,
+     "netBps": 75.66888581703597,
+     "grossBps": 82.5604557193791,
+     "costBps": 6.891569902343145,
+     "t": 4.2302069025321565,
+     "hitRate": 0.5943905070118662,
+     "avgWinBps": 367.88475009721884,
+     "avgLossBps": -352.5517025297214,
+     "costsPaid": 9184936
+    },
+    "checked": {
+     "trades": 93,
+     "netBps": 34.55250116729393,
+     "grossBps": 40.455861219329556,
+     "costBps": 5.903360052035604,
+     "t": 0.861522125239947,
+     "hitRate": 0.5806451612903226,
+     "avgWinBps": 258.7159240049103,
+     "avgLossBps": -275.82762276171326,
+     "costsPaid": 1099319
+    },
+    "unseen": {
+     "trades": 81,
+     "netBps": 11.20083619204692,
+     "grossBps": 17.09752022901255,
+     "costBps": 5.896684036965636,
+     "t": 0.26207303793053344,
+     "hitRate": 0.5308641975308642,
+     "avgWinBps": 264.6443134384348,
+     "avgLossBps": -275.590467007813,
+     "costsPaid": 959743
+    }
+   },
+   "maxDrawdownPct": -10.062608331534328,
+   "discovered": true,
+   "survives": true
+  },
+  {
+   "rule": {
+    "name": "Spike fade",
+    "entry": "volume_ratio(20) > 3 and ret(1) > 5",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when today's traded value over its 20-day average is above 3 and the 1-day return in percent is above 5 at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.",
+   "overall": {
+    "trades": 4158,
+    "netBps": 25.0573187680052,
+    "grossBps": 31.477551332404314,
+    "costBps": 6.420232564399121,
+    "t": 3.8181643691348013,
+    "hitRate": 0.5764790764790765,
+    "avgWinBps": 268.3338753412765,
+    "avgLossBps": -306.0806176920353,
+    "costsPaid": 46070735
+   },
+   "periods": {
+    "shaped": {
+     "trades": 3510,
+     "netBps": 28.487107337403568,
+     "grossBps": 35.10347948959788,
+     "costBps": 6.616372152194319,
+     "t": 3.913656194694119,
+     "hitRate": 0.5780626780626781,
+     "avgWinBps": 274.0004517039955,
+     "avgLossBps": -307.8711477063608,
+     "costsPaid": 37014605
+    },
+    "checked": {
+     "trades": 347,
+     "netBps": 8.667322866506108,
+     "grossBps": 14.046775063181517,
+     "costBps": 5.379452196675413,
+     "t": 0.41100153095182435,
+     "hitRate": 0.5619596541786743,
+     "avgWinBps": 247.8384041826208,
+     "avgLossBps": -298.1639985587727,
+     "costsPaid": 4812081
+    },
+    "unseen": {
+     "trades": 301,
+     "netBps": 3.9568891973470914,
+     "grossBps": 9.289749118686354,
+     "costBps": 5.332859921339259,
+     "t": 0.1923654177651422,
+     "hitRate": 0.574750830564784,
+     "avgWinBps": 224.9762651446351,
+     "avgLossBps": -294.76461110640935,
+     "costsPaid": 4244049
+    }
+   },
+   "maxDrawdownPct": -12.670876256832297,
+   "discovered": true,
+   "survives": true
+  },
+  {
+   "rule": {
+    "name": "Upper-band fade",
+    "entry": "close > bb_upper(20, 3)",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the close is above the upper Bollinger Band (20 days, 3 deviations) at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Not proven: it does not hold on the year it never saw.",
+   "overall": {
+    "trades": 2192,
+    "netBps": 24.640569812493435,
+    "grossBps": 31.960883618070167,
+    "costBps": 7.320313805576733,
+    "t": 3.2841055922554925,
+    "hitRate": 0.5684306569343066,
+    "avgWinBps": 232.97939938532664,
+    "avgLossBps": -249.76765603079429,
+    "costsPaid": 20359695
+   },
+   "periods": {
+    "shaped": {
+     "trades": 1938,
+     "netBps": 27.646185469485296,
+     "grossBps": 35.09101913809466,
+     "costBps": 7.444833668609368,
+     "t": 3.4499544893823835,
+     "hitRate": 0.5748194014447885,
+     "avgWinBps": 235.19459326505597,
+     "avgLossBps": -252.94717167161394,
+     "costsPaid": 17652963
+    },
+    "checked": {
+     "trades": 127,
+     "netBps": 27.06201070741684,
+     "grossBps": 33.403600847432976,
+     "costBps": 6.34159014001613,
+     "t": 0.8637965312226579,
+     "hitRate": 0.5590551181102362,
+     "avgWinBps": 219.7221905828665,
+     "avgLossBps": -217.20357449181398,
+     "costsPaid": 1360099
+    },
+    "unseen": {
+     "trades": 127,
+     "netBps": -23.64609268282542,
+     "grossBps": -17.247208712138843,
+     "costBps": 6.39888397068658,
+     "t": -0.8207211228818189,
+     "hitRate": 0.48031496062992124,
+     "avgWinBps": 207.95539681083778,
+     "avgLossBps": -237.70201479060503,
+     "costsPaid": 1346633
+    }
+   },
+   "maxDrawdownPct": -7.804771163046265,
+   "discovered": true,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Momentum",
+    "entry": "ret(60) > 20 and close > sma(close, 50)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 20,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 60-day return in percent is above 20 and the close is above the 50-day average of the close at a session's close, Buy at the next session's open; hold up to 20 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Not proven: it does not clear the bar for the number of ideas tried.",
+   "overall": {
+    "trades": 1005,
+    "netBps": 114.86783060808523,
+    "grossBps": 137.25838950444447,
+    "costBps": 22.390558896359238,
+    "t": 2.8713859807208886,
+    "hitRate": 0.5223880597014925,
+    "avgWinBps": 947.4329458071453,
+    "avgLossBps": -795.7502641408868,
+    "costsPaid": 34628477
+   },
+   "periods": {
+    "shaped": {
+     "trades": 847,
+     "netBps": 147.24578032885725,
+     "grossBps": 169.66996808764245,
+     "costBps": 22.42418775878514,
+     "t": 3.358570702486853,
+     "hitRate": 0.5324675324675324,
+     "avgWinBps": 956.7888515064587,
+     "avgLossBps": -774.7338285123,
+     "costsPaid": 26090538
+    },
+    "checked": {
+     "trades": 83,
+     "netBps": -234.27137115594655,
+     "grossBps": -212.2434265771933,
+     "costBps": 22.027944578753292,
+     "t": -1.6305676045975404,
+     "hitRate": 0.4819277108433735,
+     "avgWinBps": 766.040748880762,
+     "avgLossBps": -1164.7942735156753,
+     "costsPaid": 4435835
+    },
+    "unseen": {
+     "trades": 75,
+     "netBps": 135.5935683803618,
+     "grossBps": 158.00563850187507,
+     "costBps": 22.41207012151326,
+     "t": 1.089626217905398,
+     "hitRate": 0.4533333333333333,
+     "avgWinBps": 1036.7321930619983,
+     "avgLossBps": -611.6921203800197,
+     "costsPaid": 4102104
+    }
+   },
+   "maxDrawdownPct": -35.14984493382052,
+   "discovered": true,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Spike fade",
+    "entry": "ret(1) > 5",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 1-day return in percent is above 5 at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.",
+   "overall": {
+    "trades": 11293,
+    "netBps": 12.692508704508878,
+    "grossBps": 19.28029356612498,
+    "costBps": 6.587784861616101,
+    "t": 3.457137590781936,
+    "hitRate": 0.5638005844328345,
+    "avgWinBps": 247.98610840288785,
+    "avgLossBps": -291.4313949251255,
+    "costsPaid": 121937186
+   },
+   "periods": {
+    "shaped": {
+     "trades": 9605,
+     "netBps": 10.274625409608946,
+     "grossBps": 17.119282546600473,
+     "costBps": 6.84465713699152,
+     "t": 2.5283541973353834,
+     "hitRate": 0.5623112961998958,
+     "avgWinBps": 250.16386316080826,
+     "avgLossBps": -297.91799426075914,
+     "costsPaid": 95800630
+    },
+    "checked": {
+     "trades": 827,
+     "netBps": 43.71198761228189,
+     "grossBps": 49.01282841110755,
+     "costBps": 5.3008407988256545,
+     "t": 3.721503876266979,
+     "hitRate": 0.5876662636033857,
+     "avgWinBps": 248.06496540628487,
+     "avgLossBps": -247.5359514137751,
+     "costsPaid": 11850918
+    },
+    "unseen": {
+     "trades": 861,
+     "netBps": 9.870975592761523,
+     "grossBps": 14.8293115983344,
+     "costBps": 4.958336005572882,
+     "t": 0.8477362590363707,
+     "hitRate": 0.5574912891986062,
+     "avgWinBps": 223.40198767126512,
+     "avgLossBps": -259.1444726951171,
+     "costsPaid": 14285638
+    }
+   },
+   "maxDrawdownPct": -22.178297762009493,
+   "discovered": true,
+   "survives": true
+  },
+  {
+   "rule": {
+    "name": "Momentum",
+    "entry": "ret(60) > 10 and close > sma(close, 50)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 20,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 60-day return in percent is above 10 and the close is above the 50-day average of the close at a session's close, Buy at the next session's open; hold up to 20 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Not proven: the profit is not reliably above zero (t below 2); it does not clear the bar for the number of ideas tried; it does not hold on the year it never saw.",
+   "overall": {
+    "trades": 1145,
+    "netBps": 48.7836939351046,
+    "grossBps": 71.10560367618525,
+    "costBps": 22.321909741080656,
+    "t": 1.5214082147197954,
+    "hitRate": 0.5240174672489083,
+    "avgWinBps": 763.8922741835618,
+    "avgLossBps": -738.4918072558575,
+    "costsPaid": 31608751
+   },
+   "periods": {
+    "shaped": {
+     "trades": 960,
+     "netBps": 84.42738207246609,
+     "grossBps": 106.78629364052053,
+     "costBps": 22.358911568054427,
+     "t": 2.436203188791541,
+     "hitRate": 0.5291666666666667,
+     "avgWinBps": 776.9916260253541,
+     "avgLossBps": -693.9412814852045,
+     "costsPaid": 25700869
+    },
+    "checked": {
+     "trades": 99,
+     "netBps": -248.6094511681927,
+     "grossBps": -226.596364140188,
+     "costBps": 22.013087028004712,
+     "t": -2.114414231499129,
+     "hitRate": 0.494949494949495,
+     "avgWinBps": 594.777749583408,
+     "avgLossBps": -1075.1289079047613,
+     "costsPaid": 3248774
+    },
+    "unseen": {
+     "trades": 86,
+     "netBps": -6.751413583971999,
+     "grossBps": 15.512957723384218,
+     "costBps": 22.264371307356235,
+     "t": -0.05869737835607868,
+     "hitRate": 0.5,
+     "avgWinBps": 801.8490409225618,
+     "avgLossBps": -815.3518680905057,
+     "costsPaid": 2659108
+    }
+   },
+   "maxDrawdownPct": -45.46423725973469,
+   "discovered": true,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Crash bounce",
+    "entry": "ret(1) < -8",
+    "side": "long",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 1-day return in percent is below minus 8 at a session's close, Buy at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Not proven: it does not clear the bar for the number of ideas tried; it does not hold on the year it never saw.",
+   "overall": {
+    "trades": 1993,
+    "netBps": 33.30515542462207,
+    "grossBps": 40.37775865136347,
+    "costBps": 7.0726032267414,
+    "t": 2.1570653085355653,
+    "hitRate": 0.48419468138484695,
+    "avgWinBps": 482.76779253067633,
+    "avgLossBps": -388.61259244244246,
+    "costsPaid": 19200080
+   },
+   "periods": {
+    "shaped": {
+     "trades": 1718,
+     "netBps": 37.21575746516782,
+     "grossBps": 44.42825891116154,
+     "costBps": 7.212501445993725,
+     "t": 2.136707165477948,
+     "hitRate": 0.48544819557625146,
+     "avgWinBps": 504.1281461622753,
+     "avgLossBps": -403.2875594730535,
+     "costsPaid": 16158697
+    },
+    "checked": {
+     "trades": 144,
+     "netBps": 45.30842038503721,
+     "grossBps": 51.527954152333045,
+     "costBps": 6.2195337672958395,
+     "t": 1.180397251995171,
+     "hitRate": 0.5138888888888888,
+     "avgWinBps": 379.9069069379352,
+     "avgLossBps": -308.40997968516933,
+     "costsPaid": 1591810
+    },
+    "unseen": {
+     "trades": 131,
+     "netBps": -31.17487862085407,
+     "grossBps": -24.999245917130477,
+     "costBps": 6.17563270372359,
+     "t": -0.8953765741985594,
+     "hitRate": 0.4351145038167939,
+     "avgWinBps": 303.77078560276817,
+     "avgLossBps": -289.1735659282388,
+     "costsPaid": 1449573
+    }
+   },
+   "maxDrawdownPct": -21.280386540092255,
+   "discovered": true,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Spike fade",
+    "entry": "ret(1) > 8",
+    "side": "short",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 1-day return in percent is above 8 at a session's close, Sell short at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Not proven: it does not clear the bar for the number of ideas tried; it does not hold on the year it never saw.",
+   "overall": {
+    "trades": 3657,
+    "netBps": 17.77386317601797,
+    "grossBps": 25.256234470795512,
+    "costBps": 7.4823712947775425,
+    "t": 2.164723817280888,
+    "hitRate": 0.5507246376811594,
+    "avgWinBps": 326.71927759028677,
+    "avgLossBps": -360.93341900921473,
+    "costsPaid": 33403664
+   },
+   "periods": {
+    "shaped": {
+     "trades": 3161,
+     "netBps": 17.692398814886094,
+     "grossBps": 25.37118154157905,
+     "costBps": 7.678782726692954,
+     "t": 1.958085271649352,
+     "hitRate": 0.5510914267636824,
+     "avgWinBps": 332.8606321706717,
+     "avgLossBps": -369.21603142174433,
+     "costsPaid": 27963682
+    },
+    "checked": {
+     "trades": 261,
+     "netBps": 59.97429314951478,
+     "grossBps": 66.25759747402371,
+     "costBps": 6.283304324508946,
+     "t": 2.2976267984369803,
+     "hitRate": 0.5747126436781609,
+     "avgWinBps": 316.0565288592987,
+     "avgLossBps": -286.0827821339769,
+     "costsPaid": 2828383
+    },
+    "unseen": {
+     "trades": 235,
+     "netBps": -27.999768217789754,
+     "grossBps": -21.827609931712264,
+     "costBps": 6.1721582860774955,
+     "t": -1.0561026252577501,
+     "hitRate": 0.5191489361702127,
+     "avgWinBps": 252.1387253822341,
+     "avgLossBps": -330.45017723728455,
+     "costsPaid": 2611599
+    }
+   },
+   "maxDrawdownPct": -21.1821939170052,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Near the 52-week high",
+    "entry": "close >= 0.98 * highest(close, 250)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 20,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the close is at or above 0.98 x the highest the close of the last 250 days at a session's close, Buy at the next session's open; hold up to 20 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Not proven: the profit is not reliably above zero (t below 2); it does not clear the bar for the number of ideas tried; it does not hold on the year it never saw.",
+   "overall": {
+    "trades": 993,
+    "netBps": 45.92119999268044,
+    "grossBps": 68.24016849076865,
+    "costBps": 22.318968498088193,
+    "t": 1.4616790766515257,
+    "hitRate": 0.5206445115810675,
+    "avgWinBps": 715.6629913943863,
+    "avgLossBps": -681.508434786063,
+    "costsPaid": 26765021
+   },
+   "periods": {
+    "shaped": {
+     "trades": 835,
+     "netBps": 66.33778862516152,
+     "grossBps": 88.67798125877263,
+     "costBps": 22.34019263361111,
+     "t": 1.935627894197806,
+     "hitRate": 0.5245508982035928,
+     "avgWinBps": 721.8851448375236,
+     "avgLossBps": -656.9109318307947,
+     "costsPaid": 21730797
+    },
+    "checked": {
+     "trades": 85,
+     "netBps": -69.07150022123992,
+     "grossBps": -46.872043411621874,
+     "costBps": 22.199456809618006,
+     "t": -0.7059260006243632,
+     "hitRate": 0.5647058823529412,
+     "avgWinBps": 512.2489701592635,
+     "avgLossBps": -823.2169753094604,
+     "costsPaid": 2618144
+    },
+    "unseen": {
+     "trades": 73,
+     "netBps": -53.715402609216326,
+     "grossBps": -31.500045887041388,
+     "costBps": 22.2153567221749,
+     "t": -0.4255298675353347,
+     "hitRate": 0.4246575342465753,
+     "avgWinBps": 942.713630465087,
+     "avgLossBps": -789.1749270212024,
+     "costsPaid": 2416080
+    }
+   },
+   "maxDrawdownPct": -31.70832476537474,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Quiet uptrend",
+    "entry": "std(close, 20) < 0.015 * close and close > sma(close, 50)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 20,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 20-day standard deviation of the close is below 0.015 x the close and the close is above the 50-day average of the close at a session's close, Buy at the next session's open; hold up to 20 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Not proven: the profit is not reliably above zero (t below 2); it does not clear the bar for the number of ideas tried; it does not hold on the year it never saw.",
+   "overall": {
+    "trades": 1009,
+    "netBps": 21.609420732812293,
+    "grossBps": 43.90308442432709,
+    "costBps": 22.293663691514794,
+    "t": 0.9059870808627238,
+    "hitRate": 0.5113974231912785,
+    "avgWinBps": 565.7731118194766,
+    "avgLossBps": -547.94121740252,
+    "costsPaid": 26635801
+   },
+   "periods": {
+    "shaped": {
+     "trades": 850,
+     "netBps": 43.2053856814469,
+     "grossBps": 65.52149340890065,
+     "costBps": 22.316107727453755,
+     "t": 1.632476543460474,
+     "hitRate": 0.5258823529411765,
+     "avgWinBps": 577.6364686641435,
+     "avgLossBps": -549.5754929618917,
+     "costsPaid": 22382468
+    },
+    "checked": {
+     "trades": 85,
+     "netBps": -50.27811134271647,
+     "grossBps": -28.059169492769584,
+     "costBps": 22.218941849946873,
+     "t": -0.7904420799208961,
+     "hitRate": 0.4588235294117647,
+     "avgWinBps": 438.2976268911265,
+     "avgLossBps": -464.5053676714095,
+     "costsPaid": 2338381
+    },
+    "unseen": {
+     "trades": 74,
+     "netBps": -143.87882223907232,
+     "grossBps": -121.75713252073112,
+     "costBps": 22.1216897183412,
+     "t": -1.6438095455595432,
+     "hitRate": 0.40540540540540543,
+     "avgWinBps": 554.7272252407954,
+     "avgLossBps": -620.2011273389821,
+     "costsPaid": 1914952
+    }
+   },
+   "maxDrawdownPct": -37.67855672939041,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Momentum",
+    "entry": "ret(60) > 20 and close > sma(close, 50)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 10,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 60-day return in percent is above 20 and the close is above the 50-day average of the close at a session's close, Buy at the next session's open; hold up to 10 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Not proven: the profit is not reliably above zero (t below 2); it does not clear the bar for the number of ideas tried.",
+   "overall": {
+    "trades": 1993,
+    "netBps": 16.527758984149294,
+    "grossBps": 38.816172279890495,
+    "costBps": 22.288413295741194,
+    "t": 0.8424912521072199,
+    "hitRate": 0.4917210235825389,
+    "avgWinBps": 618.5759651394391,
+    "avgLossBps": -565.9078205145516,
+    "costsPaid": 41628726
+   },
+   "periods": {
+    "shaped": {
+     "trades": 1689,
+     "netBps": 24.191382781668157,
+     "grossBps": 46.48773423405578,
+     "costBps": 22.296351452387615,
+     "t": 1.1421512954215156,
+     "hitRate": 0.4991119005328597,
+     "avgWinBps": 610.9504887212726,
+     "avgLossBps": -560.487017108505,
+     "costsPaid": 34485002
+    },
+    "checked": {
+     "trades": 160,
+     "netBps": -140.45484709769642,
+     "grossBps": -118.32929090657777,
+     "costBps": 22.125556191118665,
+     "t": -1.9856846491540239,
+     "hitRate": 0.38125,
+     "avgWinBps": 624.990093682836,
+     "avgLossBps": -612.0926388917619,
+     "costsPaid": 3682310
+    },
+    "unseen": {
+     "trades": 144,
+     "netBps": 101.06495606113494,
+     "grossBps": 123.44121373301361,
+     "costBps": 22.376257671878715,
+     "t": 1.3435074935576328,
+     "hitRate": 0.5277777777777778,
+     "avgWinBps": 698.0103701311119,
+     "avgLossBps": -566.1093302523689,
+     "costsPaid": 3461414
+    }
+   },
+   "maxDrawdownPct": -54.57175416208862,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "MACD turn in a trend",
+    "entry": "macd_hist() > 0 and ref(macd_hist(), 1) <= 0 and close > sma(close, 100)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 10,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the MACD histogram is above 0 and the MACD histogram 1 days earlier is at or below 0 and the close is above the 100-day average of the close at a session's close, Buy at the next session's open; hold up to 10 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Not proven: the profit is not reliably above zero (t below 2); it does not clear the bar for the number of ideas tried; it does not hold on the year it never saw.",
+   "overall": {
+    "trades": 1876,
+    "netBps": 10.617349502177957,
+    "grossBps": 32.89963733641311,
+    "costBps": 22.28228783423516,
+    "t": 0.6054757122011647,
+    "hitRate": 0.4898720682302772,
+    "avgWinBps": 559.1776311973294,
+    "avgLossBps": -516.1610192312016,
+    "costsPaid": 43213263
+   },
+   "periods": {
+    "shaped": {
+     "trades": 1575,
+     "netBps": 20.293969498680056,
+     "grossBps": 42.58631419307325,
+     "costBps": 22.2923446943932,
+     "t": 1.0613174538004935,
+     "hitRate": 0.49333333333333335,
+     "avgWinBps": 558.1615747106214,
+     "avgLossBps": -503.4192250497891,
+     "costsPaid": 35743432
+    },
+    "checked": {
+     "trades": 165,
+     "netBps": -33.055799597558575,
+     "grossBps": -10.818852329102722,
+     "costBps": 22.23694726845586,
+     "t": -0.527925823121637,
+     "hitRate": 0.48484848484848486,
+     "avgWinBps": 570.0930176537347,
+     "avgLossBps": -600.7252746575991,
+     "costsPaid": 4126071
+    },
+    "unseen": {
+     "trades": 136,
+     "netBps": -48.46064235836818,
+     "grossBps": -26.239813063804597,
+     "costBps": 22.220829294563597,
+     "t": -0.7952987024408138,
+     "hitRate": 0.45588235294117646,
+     "avgWinBps": 557.8267436757133,
+     "avgLossBps": -556.4311549815175,
+     "costsPaid": 3343760
+    }
+   },
+   "maxDrawdownPct": -39.53944295122016,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Crash bounce",
+    "entry": "gap() < -3",
+    "side": "long",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when today's gap from the previous close in percent is below minus 3 at a session's close, Buy at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Not proven: the profit is not reliably above zero (t below 2); it does not clear the bar for the number of ideas tried; the profit disappears when entered one session later.",
+   "overall": {
+    "trades": 3327,
+    "netBps": 7.398687724423782,
+    "grossBps": 14.64363673637379,
+    "costBps": 7.244949011950013,
+    "t": 0.8881409583567441,
+    "hitRate": 0.426209798617373,
+    "avgWinBps": 332.08493775205943,
+    "avgLossBps": -233.77737437048836,
+    "costsPaid": 31068659
+   },
+   "periods": {
+    "shaped": {
+     "trades": 2797,
+     "netBps": 9.87187245156069,
+     "grossBps": 17.045596931488113,
+     "costBps": 7.1737244799274205,
+     "t": 1.0255450554049963,
+     "hitRate": 0.4161601716124419,
+     "avgWinBps": 358.8036560426465,
+     "avgLossBps": -238.8461900714178,
+     "costsPaid": 26384310
+    },
+    "checked": {
+     "trades": 243,
+     "netBps": -17.532099235725877,
+     "grossBps": -10.028590514113567,
+     "costBps": 7.503508721612309,
+     "t": -0.8392008820666003,
+     "hitRate": 0.4773662551440329,
+     "avgWinBps": 226.55681355713025,
+     "avgLossBps": -240.47945265282283,
+     "costsPaid": 2175111
+    },
+    "unseen": {
+     "trades": 287,
+     "netBps": 4.404553750606472,
+     "grossBps": 12.124711844853522,
+     "costBps": 7.720158094247045,
+     "t": 0.30202616350483974,
+     "hitRate": 0.4808362369337979,
+     "avgWinBps": 195.42315743588856,
+     "avgLossBps": -172.51200536730576,
+     "costsPaid": 2509238
+    }
+   },
+   "maxDrawdownPct": -31.201169902620794,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Momentum",
+    "entry": "ret(60) > 10 and close > sma(close, 50)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 10,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 60-day return in percent is above 10 and the close is above the 50-day average of the close at a session's close, Buy at the next session's open; hold up to 10 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Not proven: the profit is not reliably above zero (t below 2); it does not clear the bar for the number of ideas tried.",
+   "overall": {
+    "trades": 2440,
+    "netBps": 4.81830059626779,
+    "grossBps": 27.094606589501815,
+    "costBps": 22.27630599323402,
+    "t": 0.30241875167338206,
+    "hitRate": 0.4864754098360656,
+    "avgWinBps": 552.1156488683076,
+    "avgLossBps": -513.6509351570534,
+    "costsPaid": 49494802
+   },
+   "periods": {
+    "shaped": {
+     "trades": 2042,
+     "netBps": 13.21392041985123,
+     "grossBps": 35.49895109682074,
+     "costBps": 22.285030676969516,
+     "t": 0.7610518340907985,
+     "hitRate": 0.490205680705191,
+     "avgWinBps": 550.2806180658114,
+     "avgLossBps": -503.2162086326042,
+     "costsPaid": 41758342
+    },
+    "checked": {
+     "trades": 214,
+     "netBps": -99.58564250339371,
+     "grossBps": -77.41779232566961,
+     "costBps": 22.167850177724098,
+     "t": -1.7722178023449016,
+     "hitRate": 0.4439252336448598,
+     "avgWinBps": 518.6169264621692,
+     "avgLossBps": -593.1087017616161,
+     "costsPaid": 4091767
+    },
+    "unseen": {
+     "trades": 184,
+     "netBps": 33.07149702871445,
+     "grossBps": 55.377116828096476,
+     "costBps": 22.30561979938203,
+     "t": 0.5847425306880132,
+     "hitRate": 0.4945652173913043,
+     "avgWinBps": 607.2721814164619,
+     "avgLossBps": -528.7807855442427,
+     "costsPaid": 3644693
+    }
+   },
+   "maxDrawdownPct": -54.84685598766479,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Breakout",
+    "entry": "close > ref(highest(close, 20), 1)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 20,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the close is above the highest the close of the last 20 days 1 days earlier at a session's close, Buy at the next session's open; hold up to 20 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 1029,
+    "netBps": -1.9586586208277206,
+    "grossBps": 20.310622113176947,
+    "costBps": 22.269280734004663,
+    "t": -0.06014882272481695,
+    "hitRate": 0.49271137026239065,
+    "avgWinBps": 743.453977176197,
+    "avgLossBps": -725.9513910903516,
+    "costsPaid": 21130215
+   },
+   "periods": {
+    "shaped": {
+     "trades": 868,
+     "netBps": 26.862253119149965,
+     "grossBps": 49.16144162906653,
+     "costBps": 22.29918850991654,
+     "t": 0.7562367185941106,
+     "hitRate": 0.4965437788018433,
+     "avgWinBps": 764.4281479505462,
+     "avgLossBps": -700.5768788541494,
+     "costsPaid": 17758787
+    },
+    "checked": {
+     "trades": 82,
+     "netBps": -124.04109618483336,
+     "grossBps": -101.89840674166811,
+     "costBps": 22.14268944316525,
+     "t": -1.1055457555347674,
+     "hitRate": 0.524390243902439,
+     "avgWinBps": 591.7071475159427,
+     "avgLossBps": -913.1994161626118,
+     "costsPaid": 1765122
+    },
+    "unseen": {
+     "trades": 79,
+     "netBps": -191.9053865961714,
+     "grossBps": -169.83331426270692,
+     "costBps": 22.07207233346449,
+     "t": -1.6460855011699667,
+     "hitRate": 0.4177215189873418,
+     "avgWinBps": 667.2493126806328,
+     "avgLossBps": -808.2554969469223,
+     "costsPaid": 1606306
+    }
+   },
+   "maxDrawdownPct": -52.500076428602384,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Breakout",
+    "entry": "close > ref(highest(close, 55), 1)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 20,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the close is above the highest the close of the last 55 days 1 days earlier at a session's close, Buy at the next session's open; hold up to 20 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 953,
+    "netBps": -10.20614719225376,
+    "grossBps": 12.054504706579355,
+    "costBps": 22.260651898833128,
+    "t": -0.28651627801294843,
+    "hitRate": 0.48898216159496327,
+    "avgWinBps": 771.6573335926051,
+    "avgLossBps": -758.3547756229403,
+    "costsPaid": 18040841
+   },
+   "periods": {
+    "shaped": {
+     "trades": 816,
+     "netBps": 16.90433081833091,
+     "grossBps": 39.193147259079424,
+     "costBps": 22.288816440748526,
+     "t": 0.44301803430280273,
+     "hitRate": 0.4852941176470588,
+     "avgWinBps": 798.3131688287154,
+     "avgLossBps": -719.8525735914602,
+     "costsPaid": 15461226
+    },
+    "checked": {
+     "trades": 71,
+     "netBps": -258.74068397518425,
+     "grossBps": -236.73835284678321,
+     "costBps": 22.002331128400964,
+     "t": -1.8210859322743824,
+     "hitRate": 0.5352112676056338,
+     "avgWinBps": 495.4869994323957,
+     "avgLossBps": -1127.2452891111855,
+     "costsPaid": 1332111
+    },
+    "unseen": {
+     "trades": 66,
+     "netBps": -78.02732817784508,
+     "grossBps": -55.837001907834406,
+     "costBps": 22.190326270010697,
+     "t": -0.5812299151919552,
+     "hitRate": 0.48484848484848486,
+     "avgWinBps": 769.7436443609921,
+     "avgLossBps": -875.9294199791036,
+     "costsPaid": 1247504
+    }
+   },
+   "maxDrawdownPct": -51.34416495644658,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Gap-down buy",
+    "entry": "gap() < -5",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 1,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when today's gap from the previous close in percent is below minus 5 at a session's close, Buy at the next session's open; hold up to 1 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 1192,
+    "netBps": -4.168508017786204,
+    "grossBps": 18.09836915139524,
+    "costBps": 22.266877169181456,
+    "t": -0.22529178518600668,
+    "hitRate": 0.401006711409396,
+    "avgWinBps": 416.5457397543765,
+    "avgLossBps": -285.82314448150294,
+    "costsPaid": 29692968
+   },
+   "periods": {
+    "shaped": {
+     "trades": 1002,
+     "netBps": -0.8249139414290334,
+     "grossBps": 21.445444640521536,
+     "costBps": 22.270358581950575,
+     "t": -0.038116499456613814,
+     "hitRate": 0.39221556886227543,
+     "avgWinBps": 457.9363673132542,
+     "avgLossBps": -296.8728343570128,
+     "costsPaid": 25765870
+    },
+    "checked": {
+     "trades": 93,
+     "netBps": 3.753254174431889,
+     "grossBps": 26.02849876206588,
+     "costBps": 22.27524458763401,
+     "t": 0.11668120610924036,
+     "hitRate": 0.4946236559139785,
+     "avgWinBps": 241.54796294431657,
+     "avgLossBps": -228.98199270673192,
+     "costsPaid": 1965034
+    },
+    "unseen": {
+     "trades": 97,
+     "netBps": -46.302581712488944,
+     "grossBps": -24.07968954857292,
+     "costBps": 22.222892163916022,
+     "t": -1.6646659662249361,
+     "hitRate": 0.4020618556701031,
+     "avgWinBps": 205.86320392421848,
+     "avgLossBps": -215.86233412337842,
+     "costsPaid": 1962064
+    }
+   },
+   "maxDrawdownPct": -39.11788172287224,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Gap-down buy",
+    "entry": "gap() < -3",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 1,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when today's gap from the previous close in percent is below minus 3 at a session's close, Buy at the next session's open; hold up to 1 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 3327,
+    "netBps": -7.61967651834152,
+    "grossBps": 14.643636736373793,
+    "costBps": 22.26331325471531,
+    "t": -0.9153016411969387,
+    "hitRate": 0.4051698226630598,
+    "avgWinBps": 333.74190736425527,
+    "avgLossBps": -240.1388352215959,
+    "costsPaid": 75743101
+   },
+   "periods": {
+    "shaped": {
+     "trades": 2797,
+     "netBps": -5.220198000533541,
+     "grossBps": 17.045596931488106,
+     "costBps": 22.26579493202164,
+     "t": -0.5426762795569727,
+     "hitRate": 0.3947086163746872,
+     "avgWinBps": 362.6178964032281,
+     "avgLossBps": -245.08626783027535,
+     "costsPaid": 67103147
+    },
+    "checked": {
+     "trades": 243,
+     "netBps": -32.26637005369959,
+     "grossBps": -10.02859051411352,
+     "costBps": 22.23777953958606,
+     "t": -1.5455902054600612,
+     "hitRate": 0.4609053497942387,
+     "avgWinBps": 219.3694293663977,
+     "avgLossBps": -247.40537413805757,
+     "costsPaid": 4153305
+    },
+    "unseen": {
+     "trades": 287,
+     "netBps": -10.136035003417826,
+     "grossBps": 12.124711844853547,
+     "costBps": 22.260746848271378,
+     "t": -0.6955194337551492,
+     "hitRate": 0.45993031358885017,
+     "avgWinBps": 189.27695006678547,
+     "avgLossBps": -179.95870615997808,
+     "costsPaid": 4486649
+    }
+   },
+   "maxDrawdownPct": -49.717022514088185,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Volume thrust",
+    "entry": "volume_ratio(20) > 3 and ret(1) > 2",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when today's traded value over its 20-day average is above 3 and the 1-day return in percent is above 2 at a session's close, Buy at the next session's open; hold up to 5 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 3536,
+    "netBps": -11.594389767100072,
+    "grossBps": 10.664792599655165,
+    "costBps": 22.259182366755237,
+    "t": -0.9615415270213274,
+    "hitRate": 0.4649321266968326,
+    "avgWinBps": 510.71287838950406,
+    "avgLossBps": -465.4385487784411,
+    "costsPaid": 62911085
+   },
+   "periods": {
+    "shaped": {
+     "trades": 2970,
+     "netBps": -10.081105712693487,
+     "grossBps": 12.179672448735444,
+     "costBps": 22.260778161428934,
+     "t": -0.7577428620912494,
+     "hitRate": 0.46464646464646464,
+     "avgWinBps": 518.4715838379581,
+     "avgLossBps": -468.8249494736364,
+     "costsPaid": 55997480
+    },
+    "checked": {
+     "trades": 309,
+     "netBps": -51.820304824776024,
+     "grossBps": -29.603191366325145,
+     "costBps": 22.217113458450886,
+     "t": -1.5930899126972338,
+     "hitRate": 0.459546925566343,
+     "avgWinBps": 403.2254509798342,
+     "avgLossBps": -438.7454385029476,
+     "costsPaid": 3723786
+    },
+    "unseen": {
+     "trades": 257,
+     "netBps": 19.282474478947893,
+     "grossBps": 41.57379607716292,
+     "costBps": 22.29132159821502,
+     "t": 0.3969830773918816,
+     "hitRate": 0.47470817120622566,
+     "avgWinBps": 548.0587896461144,
+     "avgLossBps": -458.57463996841744,
+     "costsPaid": 3189819
+    }
+   },
+   "maxDrawdownPct": -55.37320630525131,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "RSI(2) dip in an uptrend",
+    "entry": "rsi(2) < 5 and close > sma(close, 200)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 2-day RSI is below 5 and the close is above the 200-day average of the close at a session's close, Buy at the next session's open; hold up to 5 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 3316,
+    "netBps": -11.011977666294095,
+    "grossBps": 11.247946053831253,
+    "costBps": 22.259923720125354,
+    "t": -1.1927700861483554,
+    "hitRate": 0.49065138721351026,
+    "avgWinBps": 367.46429731596857,
+    "avgLossBps": -375.59510341889404,
+    "costsPaid": 48544643
+   },
+   "periods": {
+    "shaped": {
+     "trades": 2749,
+     "netBps": -9.573579476740623,
+     "grossBps": 12.687831777751587,
+     "costBps": 22.261411254492213,
+     "t": -0.9376094081485752,
+     "hitRate": 0.49108766824299743,
+     "avgWinBps": 370.6606704921678,
+     "avgLossBps": -376.49011804573746,
+     "costsPaid": 40858045
+    },
+    "checked": {
+     "trades": 292,
+     "netBps": -11.430964019140891,
+     "grossBps": 10.828438175871803,
+     "costBps": 22.259402195012694,
+     "t": -0.3560157902077405,
+     "hitRate": 0.5068493150684932,
+     "avgWinBps": 350.547224983407,
+     "avgLossBps": -383.4641027162039,
+     "costsPaid": 4109860
+    },
+    "unseen": {
+     "trades": 275,
+     "netBps": -24.945841695571293,
+     "grossBps": -2.70023414505176,
+     "costBps": 22.24560755051953,
+     "t": -0.871720558424732,
+     "hitRate": 0.4690909090909091,
+     "avgWinBps": 353.422614504729,
+     "avgLossBps": -359.2576968314531,
+     "costsPaid": 3576738
+    }
+   },
+   "maxDrawdownPct": -56.04666862717398,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Crash bounce",
+    "entry": "rsi(2) < 2",
+    "side": "long",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 2-day RSI is below 2 at a session's close, Buy at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 9733,
+    "netBps": -3.8763568131548354,
+    "grossBps": 5.903342466390821,
+    "costBps": 9.779699279545655,
+    "t": -1.1875991987206695,
+    "hitRate": 0.4601869927052296,
+    "avgWinBps": 215.19330579028005,
+    "avgLossBps": -190.63178483005333,
+    "costsPaid": 70293129
+   },
+   "periods": {
+    "shaped": {
+     "trades": 7902,
+     "netBps": -4.217027616006216,
+     "grossBps": 5.3649247382538565,
+     "costBps": 9.581952354260071,
+     "t": -1.108322726601153,
+     "hitRate": 0.4530498607947355,
+     "avgWinBps": 227.80319460665862,
+     "avgLossBps": -196.404069623674,
+     "costsPaid": 59056978
+    },
+    "checked": {
+     "trades": 940,
+     "netBps": -10.607255357167439,
+     "grossBps": 0.020025042768978155,
+     "costBps": 10.627280399936419,
+     "t": -1.2590094894289827,
+     "hitRate": 0.4819148936170213,
+     "avgWinBps": 166.76866119031962,
+     "avgLossBps": -175.59963768984022,
+     "costsPaid": 5971537
+    },
+    "unseen": {
+     "trades": 891,
+     "netBps": 6.246006054974754,
+     "grossBps": 16.885267568459085,
+     "costBps": 10.63926151348433,
+     "t": 0.8531060650248894,
+     "hitRate": 0.500561167227834,
+     "avgWinBps": 163.15958839374795,
+     "avgLossBps": -151.02019107557095,
+     "costsPaid": 5264614
+    }
+   },
+   "maxDrawdownPct": -50.229191511061465,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "RSI(2) dip in an uptrend",
+    "entry": "rsi(2) < 10 and close > sma(close, 200)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 2-day RSI is below 10 and the close is above the 200-day average of the close at a session's close, Buy at the next session's open; hold up to 5 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 4283,
+    "netBps": -13.830816136130764,
+    "grossBps": 8.426253473041905,
+    "costBps": 22.257069609172667,
+    "t": -1.7823735521264408,
+    "hitRate": 0.4891431239785197,
+    "avgWinBps": 348.9615300285616,
+    "avgLossBps": -361.2028294885213,
+    "costsPaid": 51769724
+   },
+   "periods": {
+    "shaped": {
+     "trades": 3544,
+     "netBps": -15.04681993919185,
+     "grossBps": 7.208910179756025,
+     "costBps": 22.255730118947866,
+     "t": -1.7878090837494744,
+     "hitRate": 0.4909706546275395,
+     "avgWinBps": 343.48262476024377,
+     "avgLossBps": -360.8568164896453,
+     "costsPaid": 43893562
+    },
+    "checked": {
+     "trades": 385,
+     "netBps": -1.2395822499685514,
+     "grossBps": 21.030874516497164,
+     "costBps": 22.27045676646571,
+     "t": -0.046372093480200084,
+     "hitRate": 0.5038961038961038,
+     "avgWinBps": 342.318180570117,
+     "avgLossBps": -350.1935402975948,
+     "costsPaid": 4090263
+    },
+    "unseen": {
+     "trades": 354,
+     "netBps": -15.35089401218719,
+     "grossBps": 6.905026155739339,
+     "costBps": 22.255920167926515,
+     "t": -0.5193464184339015,
+     "hitRate": 0.4548022598870056,
+     "avgWinBps": 416.1795732696251,
+     "avgLossBps": -375.33226827318094,
+     "costsPaid": 3785899
+    }
+   },
+   "maxDrawdownPct": -64.21721869800676,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Breakout",
+    "entry": "close > ref(highest(close, 20), 1)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the close is above the highest the close of the last 20 days 1 days earlier at a session's close, Buy at the next session's open; hold up to 5 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 4117,
+    "netBps": -30.74758460740757,
+    "grossBps": -8.507985689774758,
+    "costBps": 22.239598917632815,
+    "t": -3.6128387920518485,
+    "hitRate": 0.4556716055380131,
+    "avgWinBps": 375.2311183873552,
+    "avgLossBps": -370.60302718579885,
+    "costsPaid": 49882426
+   },
+   "periods": {
+    "shaped": {
+     "trades": 3511,
+     "netBps": -23.151508958450332,
+     "grossBps": -0.9040243259882583,
+     "costBps": 22.247484632462076,
+     "t": -2.4849808298885834,
+     "hitRate": 0.4608373682711478,
+     "avgWinBps": 381.70139272757797,
+     "avgLossBps": -369.1905976684312,
+     "costsPaid": 45999353
+    },
+    "checked": {
+     "trades": 334,
+     "netBps": -75.54781040336617,
+     "grossBps": -53.35524652090576,
+     "costBps": 22.19256388246042,
+     "t": -2.9177254188763646,
+     "hitRate": 0.40119760479041916,
+     "avgWinBps": 301.3415278500826,
+     "avgLossBps": -328.0636670331769,
+     "costsPaid": 2297368
+    },
+    "unseen": {
+     "trades": 272,
+     "netBps": -73.78635735607921,
+     "grossBps": -51.59079168483595,
+     "costBps": 22.19556567124326,
+     "t": -2.2153722450262863,
+     "hitRate": 0.45588235294117646,
+     "avgWinBps": 370.6529026576295,
+     "avgLossBps": -446.1543860162136,
+     "costsPaid": 1585705
+    }
+   },
+   "maxDrawdownPct": -77.84327279091369,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Short-term reversal",
+    "entry": "ret(5) < -10",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 5-day return in percent is below minus 10 at a session's close, Buy at the next session's open; hold up to 5 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 2723,
+    "netBps": -41.93384178417996,
+    "grossBps": -19.706012358247097,
+    "costBps": 22.22782942593287,
+    "t": -2.460666457990184,
+    "hitRate": 0.4722732280572898,
+    "avgWinBps": 597.7241377829873,
+    "avgLossBps": -614.3765430530576,
+    "costsPaid": 24704386
+   },
+   "periods": {
+    "shaped": {
+     "trades": 2236,
+     "netBps": -50.61528028080522,
+     "grossBps": -28.39624232144234,
+     "costBps": 22.219037959362883,
+     "t": -2.557376301356302,
+     "hitRate": 0.4731663685152057,
+     "avgWinBps": 618.509113195681,
+     "avgLossBps": -651.5775963233541,
+     "costsPaid": 22398617
+    },
+    "checked": {
+     "trades": 236,
+     "netBps": -3.063492977775364,
+     "grossBps": 19.204106361222856,
+     "costBps": 22.267599338998217,
+     "t": -0.07300229087047562,
+     "hitRate": 0.4957627118644068,
+     "avgWinBps": 498.71606914774594,
+     "avgLossBps": -496.4097851516071,
+     "costsPaid": 1101712
+    },
+    "unseen": {
+     "trades": 251,
+     "netBps": -1.1438252099066353,
+     "grossBps": 21.124928597568353,
+     "costBps": 22.26875380747498,
+     "t": -0.029186507924546197,
+     "hitRate": 0.44223107569721115,
+     "avgWinBps": 503.97134538382795,
+     "avgLossBps": -401.62799618065327,
+     "costsPaid": 1204057
+    }
+   },
+   "maxDrawdownPct": -86.4599118304571,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Volume thrust",
+    "entry": "volume_ratio(20) > 2 and ret(1) > 2",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when today's traded value over its 20-day average is above 2 and the 1-day return in percent is above 2 at a session's close, Buy at the next session's open; hold up to 5 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 4072,
+    "netBps": -34.55313021969395,
+    "grossBps": -12.317592133273685,
+    "costBps": 22.235538086420267,
+    "t": -3.1539564715368287,
+    "hitRate": 0.45211198428290766,
+    "avgWinBps": 488.35592838695266,
+    "avgLossBps": -466.05271645673406,
+    "costsPaid": 46843404
+   },
+   "periods": {
+    "shaped": {
+     "trades": 3464,
+     "netBps": -32.600735103098124,
+     "grossBps": -10.36307489678571,
+     "costBps": 22.237660206312416,
+     "t": -2.6879502025066553,
+     "hitRate": 0.4523672055427252,
+     "avgWinBps": 497.99259906891695,
+     "avgLossBps": -470.89264582926967,
+     "costsPaid": 43999358
+    },
+    "checked": {
+     "trades": 324,
+     "netBps": -71.251991560206,
+     "grossBps": -49.055345506932326,
+     "costBps": 22.196646053273668,
+     "t": -2.1109770967754047,
+     "hitRate": 0.4351851851851852,
+     "avgWinBps": 413.3192243175424,
+     "avgLossBps": -444.610141498799,
+     "costsPaid": 1567324
+    },
+    "unseen": {
+     "trades": 284,
+     "netBps": -16.49913588716596,
+     "grossBps": 5.7548880986666235,
+     "costBps": 22.25402398583259,
+     "t": -0.4558802000357359,
+     "hitRate": 0.46830985915492956,
+     "avgWinBps": 454.3672991775466,
+     "avgLossBps": -431.23579723555525,
+     "costsPaid": 1276722
+    }
+   },
+   "maxDrawdownPct": -82.5075126473579,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Short-term reversal",
+    "entry": "ret(5) < -10",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 3,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 5-day return in percent is below minus 10 at a session's close, Buy at the next session's open; hold up to 3 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 3986,
+    "netBps": -35.911976763480084,
+    "grossBps": -13.677211907099707,
+    "costBps": 22.234764856380384,
+    "t": -2.9513354856606533,
+    "hitRate": 0.4731560461615655,
+    "avgWinBps": 498.48074207149335,
+    "avgLossBps": -515.8475328219372,
+    "costsPaid": 37399822
+   },
+   "periods": {
+    "shaped": {
+     "trades": 3308,
+     "netBps": -39.97614301225506,
+     "grossBps": -17.74586667290142,
+     "costBps": 22.230276339353637,
+     "t": -2.879081049090016,
+     "hitRate": 0.4727932285368803,
+     "avgWinBps": 513.8824901672277,
+     "avgLossBps": -536.6704677213785,
+     "costsPaid": 35055338
+    },
+    "checked": {
+     "trades": 327,
+     "netBps": -52.08362407785879,
+     "grossBps": -29.863470170984648,
+     "costBps": 22.220153906874145,
+     "t": -1.4890909589525205,
+     "hitRate": 0.4648318042813456,
+     "avgWinBps": 400.85698773837584,
+     "avgLossBps": -445.4948983411025,
+     "costsPaid": 1149429
+    },
+    "unseen": {
+     "trades": 351,
+     "netBps": 17.456657489367338,
+     "grossBps": 39.747336291083975,
+     "costBps": 22.290678801716638,
+     "t": 0.5802275144173215,
+     "hitRate": 0.4843304843304843,
+     "avgWinBps": 444.0717811121118,
+     "avgLossBps": -383.2315801673539,
+     "costsPaid": 1195055
+    }
+   },
+   "maxDrawdownPct": -87.38630243085824,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Crash bounce",
+    "entry": "ret(1) < -5",
+    "side": "long",
+    "product": "intraday",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 1-day return in percent is below minus 5 at a session's close, Buy at the next session's open; sell at the close the same day. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 6429,
+    "netBps": -19.5787172088764,
+    "grossBps": -9.740241133156768,
+    "costBps": 9.838476075719633,
+    "t": -3.2250075413072214,
+    "hitRate": 0.4523254005288536,
+    "avgWinBps": 322.4144609681242,
+    "avgLossBps": -302.03147555557274,
+    "costsPaid": 35457774
+   },
+   "periods": {
+    "shaped": {
+     "trades": 5305,
+     "netBps": -21.984449600105627,
+     "grossBps": -12.313745099429594,
+     "costBps": 9.670704500676035,
+     "t": -3.1238258237456824,
+     "hitRate": 0.4480678605089538,
+     "avgWinBps": 337.34069611123596,
+     "avgLossBps": -313.69068981727054,
+     "costsPaid": 32449881
+    },
+    "checked": {
+     "trades": 557,
+     "netBps": 1.4581453297884488,
+     "grossBps": 12.09602446561393,
+     "costBps": 10.637879135825486,
+     "t": 0.09286149603384668,
+     "hitRate": 0.4757630161579892,
+     "avgWinBps": 287.5750525305809,
+     "avgLossBps": -258.2027464791499,
+     "costsPaid": 1535979
+    },
+    "unseen": {
+     "trades": 567,
+     "netBps": -17.735899040561176,
+     "grossBps": -7.113012557209559,
+     "costBps": 10.622886483351614,
+     "t": -1.3823636275365212,
+     "hitRate": 0.4691358024691358,
+     "avgWinBps": 223.74071021914835,
+     "avgLossBps": -231.13383280495566,
+     "costsPaid": 1471914
+    }
+   },
+   "maxDrawdownPct": -79.44428937031492,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Bollinger dip",
+    "entry": "close < bb_lower(20, 2)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the close is below the lower Bollinger Band (20 days, 2 deviations) at a session's close, Buy at the next session's open; hold up to 5 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 3645,
+    "netBps": -31.44207391686095,
+    "grossBps": -9.20296027819554,
+    "costBps": 22.23911363866541,
+    "t": -3.1289972635295626,
+    "hitRate": 0.4666666666666667,
+    "avgWinBps": 393.8660106070948,
+    "avgLossBps": -403.5866478753222,
+    "costsPaid": 41409430
+   },
+   "periods": {
+    "shaped": {
+     "trades": 2955,
+     "netBps": -36.63356798695852,
+     "grossBps": -14.400013956337485,
+     "costBps": 22.233554030621036,
+     "t": -3.2148611979721573,
+     "hitRate": 0.46903553299492384,
+     "avgWinBps": 397.74776551941585,
+     "avgLossBps": -420.35092186830644,
+     "costsPaid": 37438989
+    },
+    "checked": {
+     "trades": 362,
+     "netBps": -11.89309240367146,
+     "grossBps": 10.3677661608211,
+     "costBps": 22.260858564492544,
+     "t": -0.36060661471100486,
+     "hitRate": 0.4723756906077348,
+     "avgWinBps": 388.14331685597256,
+     "avgLossBps": -370.040872421468,
+     "costsPaid": 2149184
+    },
+    "unseen": {
+     "trades": 328,
+     "netBps": -6.246544437093479,
+     "grossBps": 16.018657551028305,
+     "costBps": 22.265201988121778,
+     "t": -0.25343055021200817,
+     "hitRate": 0.43902439024390244,
+     "avgWinBps": 363.29981840546225,
+     "avgLossBps": -295.456741444311,
+     "costsPaid": 1821257
+    }
+   },
+   "maxDrawdownPct": -79.9678585820785,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Gap-down buy",
+    "entry": "gap() < -5",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 3,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when today's gap from the previous close in percent is below minus 5 at a session's close, Buy at the next session's open; hold up to 3 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 1038,
+    "netBps": -110.60125722862433,
+    "grossBps": -88.4447826521496,
+    "costBps": 22.15647457647472,
+    "t": -3.733870961383224,
+    "hitRate": 0.3969171483622351,
+    "avgWinBps": 557.5940876399604,
+    "avgLossBps": -550.3719953849453,
+    "costsPaid": 15325740
+   },
+   "periods": {
+    "shaped": {
+     "trades": 863,
+     "netBps": -125.1048310804087,
+     "grossBps": -102.96344267537637,
+     "costBps": 22.141388405032313,
+     "t": -3.7126296266593437,
+     "hitRate": 0.3823870220162225,
+     "avgWinBps": 591.5406058914359,
+     "avgLossBps": -568.8065087552843,
+     "costsPaid": 14173745
+    },
+    "checked": {
+     "trades": 86,
+     "netBps": -30.50831331566948,
+     "grossBps": -8.269530401282795,
+     "costBps": 22.238782914386697,
+     "t": -0.3268796014837213,
+     "hitRate": 0.5348837209302325,
+     "avgWinBps": 376.2456258090855,
+     "avgLossBps": -498.27534330913767,
+     "costsPaid": 589660
+    },
+    "unseen": {
+     "trades": 89,
+     "netBps": -47.35866107608728,
+     "grossBps": -25.135435388439806,
+     "costBps": 22.223225687647464,
+     "t": -0.7086340055885908,
+     "hitRate": 0.4044943820224719,
+     "avgWinBps": 478.14070489644223,
+     "avgLossBps": -404.3016266423338,
+     "costsPaid": 562335
+    }
+   },
+   "maxDrawdownPct": -74.22377897505304,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Breakout",
+    "entry": "close > ref(highest(close, 55), 1)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the close is above the highest the close of the last 55 days 1 days earlier at a session's close, Buy at the next session's open; hold up to 5 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 3969,
+    "netBps": -39.47507375852457,
+    "grossBps": -17.24464673711267,
+    "costBps": 22.230427021411906,
+    "t": -4.425384538101681,
+    "hitRate": 0.4376417233560091,
+    "avgWinBps": 393.12426081179024,
+    "avgLossBps": -376.13503977493895,
+    "costsPaid": 41869147
+   },
+   "periods": {
+    "shaped": {
+     "trades": 3384,
+     "netBps": -36.64051512661445,
+     "grossBps": -14.407020066532539,
+     "costBps": 22.233495060081914,
+     "t": -3.7678012002840044,
+     "hitRate": 0.4373522458628842,
+     "avgWinBps": 396.1804006031063,
+     "avgLossBps": -373.07694121904444,
+     "costsPaid": 39172041
+    },
+    "checked": {
+     "trades": 319,
+     "netBps": -54.88541105983498,
+     "grossBps": -32.67281513287614,
+     "costBps": 22.212595926958834,
+     "t": -1.9638417722832886,
+     "hitRate": 0.4169278996865204,
+     "avgWinBps": 347.70452669493415,
+     "avgLossBps": -342.7588611748043,
+     "costsPaid": 1529721
+    },
+    "unseen": {
+     "trades": 266,
+     "netBps": -57.054956507644334,
+     "grossBps": -34.8421765679195,
+     "costBps": 22.21277993972483,
+     "t": -1.5872307856569046,
+     "hitRate": 0.46616541353383456,
+     "avgWinBps": 405.3640813472267,
+     "avgLossBps": -460.85749660626414,
+     "costsPaid": 1167385
+    }
+   },
+   "maxDrawdownPct": -83.04148278241257,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "RSI(2) dip in an uptrend",
+    "entry": "rsi(2) < 5 and close > sma(close, 200)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 2,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 2-day RSI is below 5 and the close is above the 200-day average of the close at a session's close, Buy at the next session's open; hold up to 2 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 6233,
+    "netBps": -16.608670532477593,
+    "grossBps": 5.645140604043471,
+    "costBps": 22.253811136521062,
+    "t": -3.7838616651859405,
+    "hitRate": 0.4684742499598909,
+    "avgWinBps": 236.79845936414674,
+    "avgLossBps": -239.9557334054456,
+    "costsPaid": 77272784
+   },
+   "periods": {
+    "shaped": {
+     "trades": 5110,
+     "netBps": -18.951576701758807,
+     "grossBps": 3.2999882023886746,
+     "costBps": 22.251564904147482,
+     "t": -3.8246648774450582,
+     "hitRate": 0.46771037181996084,
+     "avgWinBps": 240.2607467587708,
+     "avgLossBps": -246.71534621303297,
+     "costsPaid": 69310542
+    },
+    "checked": {
+     "trades": 576,
+     "netBps": -10.625765327266356,
+     "grossBps": 11.633582704471372,
+     "costBps": 22.259348031737733,
+     "t": -0.820286833608004,
+     "hitRate": 0.4670138888888889,
+     "avgWinBps": 212.1194894310672,
+     "avgLossBps": -205.79994620671826,
+     "costsPaid": 4088921
+    },
+    "unseen": {
+     "trades": 547,
+     "netBps": -1.0216556753928694,
+     "grossBps": 21.247309018320507,
+     "costBps": 22.268964693713375,
+     "t": -0.07770980743011698,
+     "hitRate": 0.47714808043875684,
+     "avgWinBps": 230.5294020417211,
+     "avgLossBps": -212.33223631933254,
+     "costsPaid": 3873321
+    }
+   },
+   "maxDrawdownPct": -68.72999444195924,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Gap-down buy",
+    "entry": "gap() < -3",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 3,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when today's gap from the previous close in percent is below minus 3 at a session's close, Buy at the next session's open; hold up to 3 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 2619,
+    "netBps": -73.78247297540165,
+    "grossBps": -51.58803078469477,
+    "costBps": 22.194442190706884,
+    "t": -4.973780010777005,
+    "hitRate": 0.413516609392898,
+    "avgWinBps": 491.85022991826764,
+    "avgLossBps": -472.5977185703521,
+    "costsPaid": 24910318
+   },
+   "periods": {
+    "shaped": {
+     "trades": 2184,
+     "netBps": -75.62900250622627,
+     "grossBps": -53.43610897190481,
+     "costBps": 22.192893534321467,
+     "t": -4.527246576900648,
+     "hitRate": 0.40796703296703296,
+     "avgWinBps": 520.4321081284465,
+     "avgLossBps": -486.3718096025089,
+     "costsPaid": 23699061
+    },
+    "checked": {
+     "trades": 194,
+     "netBps": -146.06096657132565,
+     "grossBps": -123.94320366838517,
+     "costBps": 22.117762902940505,
+     "t": -2.7350276089954257,
+     "hitRate": 0.41237113402061853,
+     "avgWinBps": 302.5990677931527,
+     "avgLossBps": -460.91011349376663,
+     "costsPaid": 605466
+    },
+    "unseen": {
+     "trades": 241,
+     "netBps": 1.1339098168399502,
+     "grossBps": 23.404111540212522,
+     "costBps": 22.270201723372562,
+     "t": 0.03279022919675236,
+     "hitRate": 0.46473029045643155,
+     "avgWinBps": 399.6505824605876,
+     "avgLossBps": -344.86506178083243,
+     "costsPaid": 605791
+    }
+   },
+   "maxDrawdownPct": -89.17338117327105,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Short-term reversal",
+    "entry": "ret(5) < -5",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 5-day return in percent is below minus 5 at a session's close, Buy at the next session's open; hold up to 5 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 4460,
+    "netBps": -49.4314152422276,
+    "grossBps": -27.21109294716879,
+    "costBps": 22.220322295058814,
+    "t": -4.900709264346425,
+    "hitRate": 0.4603139013452915,
+    "avgWinBps": 445.46259659203383,
+    "avgLossBps": -471.5408486845785,
+    "costsPaid": 32917261
+   },
+   "periods": {
+    "shaped": {
+     "trades": 3665,
+     "netBps": -54.10700414967486,
+     "grossBps": -31.89261305094535,
+     "costBps": 22.214391098729504,
+     "t": -4.780452293401754,
+     "hitRate": 0.4649386084583902,
+     "avgWinBps": 441.9601613590048,
+     "avgLossBps": -485.16179763605436,
+     "costsPaid": 31369531
+    },
+    "checked": {
+     "trades": 427,
+     "netBps": -14.254737649573675,
+     "grossBps": 8.00709921462951,
+     "costBps": 22.261836864203183,
+     "t": -0.44942767148552304,
+     "hitRate": 0.4613583138173302,
+     "avgWinBps": 472.5726038201587,
+     "avgLossBps": -431.23293882147493,
+     "costsPaid": 843899
+    },
+    "unseen": {
+     "trades": 368,
+     "netBps": -43.68252390056748,
+     "grossBps": -21.451301840502445,
+     "costBps": 22.23122206006502,
+     "t": -1.469078926891086,
+     "hitRate": 0.41304347826086957,
+     "avgWinBps": 449.59074273111696,
+     "avgLossBps": -390.8007485673083,
+     "costsPaid": 703831
+    }
+   },
+   "maxDrawdownPct": -92.96368584249792,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Bollinger dip",
+    "entry": "close < bb_lower(20, 2.5)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 3,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the close is below the lower Bollinger Band (20 days, 2.5 deviations) at a session's close, Buy at the next session's open; hold up to 3 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 2755,
+    "netBps": -58.666093325220615,
+    "grossBps": -36.45550925109592,
+    "costBps": 22.210584074124696,
+    "t": -5.222301346169735,
+    "hitRate": 0.4540834845735027,
+    "avgWinBps": 339.7869833531857,
+    "avgLossBps": -390.09215644003865,
+    "costsPaid": 26371151
+   },
+   "periods": {
+    "shaped": {
+     "trades": 2223,
+     "netBps": -65.56990002111776,
+     "grossBps": -43.366883689631244,
+     "costBps": 22.203016331486516,
+     "t": -4.958529043667609,
+     "hitRate": 0.44759334233018444,
+     "avgWinBps": 355.24293415335876,
+     "avgLossBps": -406.5379537699811,
+     "costsPaid": 24254301
+    },
+    "checked": {
+     "trades": 263,
+     "netBps": -31.590242342532402,
+     "grossBps": -9.349917115031431,
+     "costBps": 22.24032522750096,
+     "t": -1.0899888522885381,
+     "hitRate": 0.5095057034220533,
+     "avgWinBps": 288.2030671025672,
+     "avgLossBps": -363.778641301008,
+     "costsPaid": 1087367
+    },
+    "unseen": {
+     "trades": 269,
+     "netBps": -28.0853740816059,
+     "grossBps": -5.841328414370727,
+     "costBps": 22.24404566723517,
+     "t": -1.2689074858402767,
+     "hitRate": 0.45353159851301117,
+     "avgWinBps": 270.3900467254039,
+     "avgLossBps": -275.79966890102895,
+     "costsPaid": 1029483
+    }
+   },
+   "maxDrawdownPct": -83.46964067342448,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Short-term reversal",
+    "entry": "ret(5) < -5",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 3,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 5-day return in percent is below minus 5 at a session's close, Buy at the next session's open; hold up to 3 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 7743,
+    "netBps": -36.99225480495242,
+    "grossBps": -14.758722521095514,
+    "costBps": 22.233532283856903,
+    "t": -6.078663449701137,
+    "hitRate": 0.4589952214903784,
+    "avgWinBps": 354.6492232617907,
+    "avgLossBps": -369.2657838212344,
+    "costsPaid": 49163196
+   },
+   "periods": {
+    "shaped": {
+     "trades": 6360,
+     "netBps": -38.13516119781214,
+     "grossBps": -15.902842743420026,
+     "costBps": 22.23231845439212,
+     "t": -5.503218956802531,
+     "hitRate": 0.4591194968553459,
+     "avgWinBps": 361.95286300385544,
+     "avgLossBps": -377.744763136437,
+     "costsPaid": 47610412
+    },
+    "checked": {
+     "trades": 732,
+     "netBps": -32.298848063994306,
+     "grossBps": -10.05021706092112,
+     "costBps": 22.24863100307317,
+     "t": -1.9688036721336715,
+     "hitRate": 0.47540983606557374,
+     "avgWinBps": 300.4483060143609,
+     "avgLossBps": -333.8509564475037,
+     "costsPaid": 911225
+    },
+    "unseen": {
+     "trades": 651,
+     "netBps": -31.10391237145546,
+     "grossBps": -8.875498838858578,
+     "costBps": 22.228413532596893,
+     "t": -1.748177127915427,
+     "hitRate": 0.4393241167434716,
+     "avgWinBps": 346.03136016835265,
+     "avgLossBps": -326.6126464711407,
+     "costsPaid": 641559
+    }
+   },
+   "maxDrawdownPct": -96.10040520683285,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Bollinger dip",
+    "entry": "close < bb_lower(20, 2.5)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 5,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the close is below the lower Bollinger Band (20 days, 2.5 deviations) at a session's close, Buy at the next session's open; hold up to 5 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 2235,
+    "netBps": -76.54558112379885,
+    "grossBps": -54.35280603556942,
+    "costBps": 22.192775088229435,
+    "t": -5.545828147897193,
+    "hitRate": 0.46129753914988814,
+    "avgWinBps": 382.1984434798915,
+    "avgLossBps": -469.3737284380886,
+    "costsPaid": 19335749
+   },
+   "periods": {
+    "shaped": {
+     "trades": 1806,
+     "netBps": -86.17992111484938,
+     "grossBps": -63.997512511886804,
+     "costBps": 22.182408602962578,
+     "t": -5.5715510664884,
+     "hitRate": 0.4579180509413068,
+     "avgWinBps": 383.78827235087823,
+     "avgLossBps": -483.1806320404436,
+     "costsPaid": 17834258
+    },
+    "checked": {
+     "trades": 210,
+     "netBps": -44.695777528633805,
+     "grossBps": -22.46742415177041,
+     "costBps": 22.228353376863396,
+     "t": -0.8481699701526992,
+     "hitRate": 0.4857142857142857,
+     "avgWinBps": 399.34487853438196,
+     "avgLossBps": -464.06750825481544,
+     "costsPaid": 769743
+    },
+    "unseen": {
+     "trades": 219,
+     "netBps": -27.636178069677502,
+     "grossBps": -5.392031146841611,
+     "costBps": 22.244146922835892,
+     "t": -0.867268481003527,
+     "hitRate": 0.4657534246575342,
+     "avgWinBps": 352.16192532436224,
+     "avgLossBps": -358.74221692601975,
+     "costsPaid": 731748
+    }
+   },
+   "maxDrawdownPct": -86.85888782510152,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "RSI(2) dip in an uptrend",
+    "entry": "rsi(2) < 10 and close > sma(close, 200)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 2,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the 2-day RSI is below 10 and the close is above the 200-day average of the close at a session's close, Buy at the next session's open; hold up to 2 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 8427,
+    "netBps": -20.554989993342527,
+    "grossBps": 1.6954794002809928,
+    "costBps": 22.25046939362352,
+    "t": -5.768193302179179,
+    "hitRate": 0.45674617301530795,
+    "avgWinBps": 226.7547902962544,
+    "avgLossBps": -228.48319976500233,
+    "costsPaid": 71598580
+   },
+   "periods": {
+    "shaped": {
+     "trades": 7030,
+     "netBps": -22.492042213425666,
+     "grossBps": -0.24432665194845696,
+     "costBps": 22.247715561477214,
+     "t": -5.735994175718246,
+     "hitRate": 0.4564722617354196,
+     "avgWinBps": 226.87531532850824,
+     "avgLossBps": -231.91885465835261,
+     "costsPaid": 66513423
+    },
+    "checked": {
+     "trades": 740,
+     "netBps": -17.61621866115105,
+     "grossBps": 4.641115249398002,
+     "costBps": 22.25733391054905,
+     "t": -1.5612209976270037,
+     "hitRate": 0.4594594594594595,
+     "avgWinBps": 208.99199352763628,
+     "avgLossBps": -210.23319902162024,
+     "costsPaid": 2687487
+    },
+    "unseen": {
+     "trades": 657,
+     "netBps": -3.1382680430186602,
+     "grossBps": 19.133936049940697,
+     "costBps": 22.27220409295936,
+     "t": -0.24274990392851079,
+     "hitRate": 0.45662100456621,
+     "avgWinBps": 245.59674387234645,
+     "avgLossBps": -212.15928645929185,
+     "costsPaid": 2397670
+    }
+   },
+   "maxDrawdownPct": -83.63871700000011,
+   "discovered": false,
+   "survives": false
+  },
+  {
+   "rule": {
+    "name": "Bollinger dip",
+    "entry": "close < bb_lower(20, 2)",
+    "side": "long",
+    "product": "delivery",
+    "universeTop": 200,
+    "holdDays": 3,
+    "rank": "turnover",
+    "slots": 10,
+    "capital": 100000000,
+    "since": "2016-06-01",
+    "until": "2026-10-30"
+   },
+   "plain": "Among the 200 most traded NSE stocks at the time, when the close is below the lower Bollinger Band (20 days, 2 deviations) at a session's close, Buy at the next session's open; hold up to 3 sessions. At most 10 positions at a time from Rs 1,000,000, the most traded first. Tested from 2016-06-01 to 2026-10-30 with every Indian charge.",
+   "verdict": "Does not work: it loses money after charges.",
+   "overall": {
+    "trades": 4996,
+    "netBps": -41.34253775840733,
+    "grossBps": -19.114914275343654,
+    "costBps": 22.227623483063677,
+    "t": -5.939724704993232,
+    "hitRate": 0.45816653322658124,
+    "avgWinBps": 306.15689274837797,
+    "avgLossBps": -335.1830240642926,
+    "costsPaid": 39441895
+   },
+   "periods": {
+    "shaped": {
+     "trades": 4066,
+     "netBps": -49.13194180343489,
+     "grossBps": -26.9123502124464,
+     "costBps": 22.2195915909885,
+     "t": -6.091435097880925,
+     "hitRate": 0.4525332021642892,
+     "avgWinBps": 312.7603616879872,
+     "avgLossBps": -348.27023399760236,
+     "costsPaid": 37296927
+    },
+    "checked": {
+     "trades": 493,
+     "netBps": -11.369618858054995,
+     "grossBps": 10.887714943655473,
+     "costBps": 22.257333801710473,
+     "t": -0.6282614564332606,
+     "hitRate": 0.48884381338742394,
+     "avgWinBps": 287.8777995247978,
+     "avgLossBps": -297.55464993054517,
+     "costsPaid": 1169726
+    },
+    "unseen": {
+     "trades": 437,
+     "netBps": -2.681055311706235,
+     "grossBps": 19.58778209832494,
+     "costBps": 22.26883741003117,
+     "t": -0.16085072631222536,
+     "hitRate": 0.4759725400457666,
+     "avgWinBps": 268.92073225800203,
+     "avgLossBps": -249.3761287374674,
+     "costsPaid": 975242
+    }
+   },
+   "maxDrawdownPct": -90.16483067361192,
+   "discovered": false,
+   "survives": false
+  }
+ ]
+}

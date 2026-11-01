@@ -1,20 +1,23 @@
-// UI-SPEC 7.11 Strategy Builder: a person writes a trading rule, or has core's research brain draft
-// one from an idea in English, and polarbear-core reads it back in plain English and backtests it on
-// NSE data with every Indian charge. Ranges and limits are core's to check; its reason shows beside
-// the form.
+// UI-SPEC 7.11 Strategy Builder: a person writes a trading rule, has core's research brain draft
+// one from an idea in English, or opens a setup from core's playbook, and polarbear-core reads it back
+// in plain English and backtests it on NSE data with every Indian charge. Ranges and limits are core's
+// to check; its reason shows beside the form.
 
-import { lazy, Suspense, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../components/Button.tsx'
+import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { NumberInput } from '../components/NumberInput.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
-import type { StrategyReport, StrategyRule, StrategyTrade, StrategyYear, StressEpisode, TradeStats } from '../data/contract.ts'
-import { backtestStrategy, checkStrategy, draftStrategy } from '../data/trading.ts'
+import { Tabs } from '../components/Tabs.tsx'
+import type { StrategyReport, StrategyRule, StrategySetup, StrategyTrade, StrategyYear, StressEpisode, TradeStats } from '../data/contract.ts'
+import { backtestStrategy, checkStrategy, draftStrategy, fetchStrategyLibrary } from '../data/trading.ts'
+import { useRequest } from '../data/useRequest.ts'
 import { formatBps, formatMoney, formatMoneyChange, formatPercent, formatPrice, formatQty, formatSession, formatShare, MISSING } from '../format.ts'
 import forms from '../trading/forms.module.css'
-import { BRAIN_TEXT, describeFailure, EXAMPLE_RULE, fromHundredths, toHundredths } from './describe.ts'
+import { BRAIN_TEXT, describeFailure, EXAMPLE_RULE, fromHundredths, playbookFailure, playbookOrder, setupStatus, toHundredths } from './describe.ts'
 import styles from './Strategies.module.css'
 
 const CurveChart = lazy(() => import('./CurveChart.tsx'))
@@ -25,7 +28,9 @@ const UNIVERSE_STEP = 50
 const PCT_STEP = 50
 const LAKH_PAISE = 100_000 * 100
 const MAX_IDEA = 1000
+const VIEWS = [{ value: 'builder', label: 'Builder' }, { value: 'playbook', label: 'Playbook' }] as const
 
+type View = (typeof VIEWS)[number]['value']
 type Action = 'draft' | 'check' | 'backtest'
 type Answer = { key: string; plain?: string; reason?: string }
 
@@ -279,6 +284,80 @@ function Report({ report: r }: { report: StrategyReport }) {
   )
 }
 
+function Playbook({ busy, onOpen }: { busy: boolean; onOpen: (setup: StrategySetup) => void }) {
+  const library = useRequest('strategy-library', fetchStrategyLibrary)
+  if (library.failed) {
+    return (
+      <div className={styles.panel}>
+        <ErrorState message={playbookFailure(library.error)} onRetry={library.retry} />
+      </div>
+    )
+  }
+  if (!library.data) {
+    return (
+      <div className={styles.panel}>
+        <Skeleton rows={8} />
+      </div>
+    )
+  }
+  const { fdr, tried, discovered, survivors, setups } = library.data
+  return (
+    <section className={styles.panel} aria-label="Playbook">
+      <p className={styles.playbookLine}>
+        Every setup was tested on NSE from 2016 to 2026 with every Indian charge. It survives only if it passes a false discovery
+        test at {formatShare(fdr, 0)} on 2016 to 2024 and makes money in 2025 and in 2026, a year it never saw.
+      </p>
+      <dl className={styles.tiles} aria-label="Counts">
+        <div className={styles.tile}><dt>Tried</dt><dd>{formatQty(tried)}</dd></div>
+        <div className={styles.tile}><dt>Found</dt><dd>{formatQty(discovered)}</dd></div>
+        <div className={styles.tile}><dt>Survive</dt><dd>{formatQty(survivors)}</dd></div>
+      </dl>
+      <p className={styles.caption}>Net is bps a trade after every charge. Max fall is the account's largest drop from a peak, 2016 to 2026.</p>
+      <div className={table.wrap}>
+        <table className={table.table} aria-label="Setups">
+          <thead>
+            <tr>
+              <th>Setup</th>
+              <th className={table.num}>Net to 2024</th>
+              <th className={table.num}>t to 2024</th>
+              <th className={table.num}>Net 2025</th>
+              <th className={table.num}>Net 2026</th>
+              <th className={table.num}>Max fall</th>
+              <th>Status</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {playbookOrder(setups).map((s) => {
+              const { shaped, checked, unseen } = s.periods
+              const status = setupStatus(s)
+              return (
+                <tr key={JSON.stringify(s.rule)}>
+                  <td>
+                    <div className={styles.setup}>
+                      <span className={styles.setupName}>{s.rule.name}</span>
+                      <span className={styles.caption}>{s.plain}</span>
+                    </div>
+                  </td>
+                  <td className={table.num} data-sign={sign(shaped.netBps)}>{show(shaped.netBps, formatBps)}</td>
+                  <td className={table.num}>{show(shaped.t, twoDecimals)}</td>
+                  <td className={table.num} data-sign={sign(checked.netBps)}>{show(checked.netBps, formatBps)}</td>
+                  <td className={table.num} data-sign={sign(unseen.netBps)}>{show(unseen.netBps, formatBps)}</td>
+                  <td className={table.num}>{show(s.maxDrawdownPct, formatPercent)}</td>
+                  <td><Chip tone={status.tone}>{status.label}</Chip></td>
+                  <td>
+                    <Button variant="secondary" size={28} disabled={busy} onClick={() => onOpen(s)}>Open in builder</Button>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
 export function Strategies() {
   const hintId = useId()
   const ideaHintId = useId()
@@ -289,6 +368,8 @@ export function Strategies() {
   const [failure, setFailure] = useState<{ action: Action; message: string }>()
   const [idea, setIdea] = useState('')
   const [refusal, setRefusal] = useState<{ idea: string; reason: string }>()
+  const [view, setView] = useState<View>('builder')
+  const top = useRef<HTMLDivElement>(null)
   const ruleKey = JSON.stringify(rule)
   // Core's sentence or reason answers one exact rule; after an edit it no longer applies.
   const shown = answer?.key === ruleKey ? answer : undefined
@@ -298,6 +379,18 @@ export function Strategies() {
 
   const set = (change: Partial<StrategyRule>) => setRule((r) => ({ ...r, ...change }))
 
+  function fill(next: StrategyRule, plain: string) {
+    setRule(next)
+    setAnswer({ key: JSON.stringify(next), plain })
+  }
+
+  function open(setup: StrategySetup) {
+    fill(setup.rule, setup.plain)
+    setView('builder')
+    // The button may sit far down a long table; the form it filled starts at the top of the page.
+    top.current?.scrollIntoView()
+  }
+
   async function run(action: Action) {
     setBusy(action)
     setFailure(undefined)
@@ -306,8 +399,7 @@ export function Strategies() {
     try {
       if (action === 'draft') {
         const drafted = await draftStrategy({ idea: idea.trim() })
-        setRule(drafted.rule)
-        setAnswer({ key: JSON.stringify(drafted.rule), plain: drafted.plain })
+        fill(drafted.rule, drafted.plain)
       } else if (action === 'check') setAnswer({ key: ruleKey, plain: (await checkStrategy({ rule })).plain })
       else setReport({ key: ruleKey, report: await backtestStrategy({ rule }) })
     } catch (error) {
@@ -326,12 +418,16 @@ export function Strategies() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} ref={top}>
       <header className={styles.header}>
         <h1>Strategy Builder</h1>
         <span className={styles.subtitle}>Write a rule and see how it would have traded on NSE, after every Indian charge.</span>
       </header>
-      <div className={styles.layout}>
+      <div className={styles.views}>
+        <Tabs label="Strategy Builder" tabs={VIEWS} value={view} onChange={setView} />
+      </div>
+      {view === 'playbook' && <Playbook busy={busy !== undefined} onOpen={open} />}
+      <div className={styles.layout} hidden={view === 'playbook'}>
         <div className={styles.side}>
           <section className={styles.idea} aria-label="Idea">
             <label className={forms.field}>

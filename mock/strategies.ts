@@ -1,15 +1,17 @@
 import { readFileSync } from 'node:fs'
-import type { ApiErrorBody, StrategyCheck, StrategyReport } from '../src/data/contract.ts'
+import type { ApiErrorBody, StrategyCheck, StrategyLibrary, StrategyReport } from '../src/data/contract.ts'
 
-// Real polarbear-core answers for the contract's example rule, served whatever rule is sent.
+// Real polarbear-core answers for the contract's example rule, served whatever rule is sent, and its
+// real strategy library run.
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'))
 const CHECK: StrategyCheck = fixture('strategy-check.json')
 const REPORT: StrategyReport = fixture('strategy-report.json')
+const LIBRARY: StrategyLibrary = fixture('library.json')
 
 const FUNCTIONS = 'sma, ema, highest, lowest, std, ref, ret, rsi, atr, macd_hist, bb_upper, bb_lower, gap, volume_ratio'
 const MAX_IDEA = 1000
 
-type Reply = { status: number; body: StrategyCheck | StrategyReport | ApiErrorBody }
+type Reply = { status: number; body: StrategyCheck | StrategyReport | StrategyLibrary | ApiErrorBody }
 
 const fail = (status: number, code: string, message: string): Reply => ({ status, body: { code, message } })
 
@@ -23,6 +25,7 @@ function draft(body: unknown): Reply {
 
 /** The reply for a strategy route, or undefined when the route is not one of them. */
 export function strategyRoute(route: string, body: unknown): Reply | undefined {
+  if (route === 'GET /v0/strategies/library') return { status: 200, body: LIBRARY }
   if (route === 'POST /v0/strategies/draft') return draft(body)
   if (route !== 'POST /v0/strategies/check' && route !== 'POST /v0/strategies/backtest') return undefined
   const rule = (body as { rule?: { name?: unknown; entry?: unknown } } | undefined)?.rule

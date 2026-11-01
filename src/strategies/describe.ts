@@ -1,5 +1,5 @@
 import { ApiError } from '../data/api.ts'
-import type { StrategyRule } from '../data/contract.ts'
+import type { StrategyRule, StrategySetup } from '../data/contract.ts'
 
 /** The contract's example, so the page shows something worth running on first load. */
 export const EXAMPLE_RULE: StrategyRule = {
@@ -41,3 +41,19 @@ export function describeFailure(error: unknown, coreText = BACKTESTER_TEXT): Fai
 /** NumberInput's paise mode is fixed point in hundredths, so a 1.5% stop stays exact. */
 export const toHundredths = (pct: number | undefined) => (pct === undefined ? undefined : Math.round(pct * 100))
 export const fromHundredths = (n: number | undefined) => (n === undefined ? undefined : n / 100)
+
+/** Survivors first, then the rest, each in core's order (strongest first). */
+export const playbookOrder = (setups: StrategySetup[]) => [...setups.filter((s) => s.survives), ...setups.filter((s) => !s.survives)]
+
+export function setupStatus(setup: StrategySetup): { label: string; tone: 'aurora' | 'warn' | 'muted' } {
+  if (setup.survives) return { label: 'Survives', tone: 'aurora' }
+  return setup.discovered ? { label: 'Found, fails later', tone: 'warn' } : { label: 'Not found', tone: 'muted' }
+}
+
+/** Why the playbook is not on screen. */
+export function playbookFailure(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'Could not reach the engine.'
+  if (error.status === 404) return 'Core has not built the playbook yet.'
+  if (error.code === 'core_unavailable') return 'The playbook could not be read.'
+  return 'The engine could not answer. Try again.'
+}
