@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { ApiErrorBody, Disclaimer, DisclaimerAccept, DisclaimerAccepted, Me } from '../src/data/contract.ts'
 import { agentRoute } from './agent.ts'
 import { createCockpit } from './cockpit.ts'
+import { createEventsReplay } from './events.ts'
 import { Brain, scriptFor, stream, type Meter, type Script, type Streamed } from './live.ts'
 import { gateAlerts, isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockEdgeLive, mockTrackRecord } from './models.ts'
 import { chargesQuote, createPlatform, publicPlans, type SpendAction } from './platform.ts'
@@ -98,6 +99,7 @@ export function createMockServer(): Server {
   }
   // Sign-ins made with `public=1` see the agents as with the engine's PB_AGENT_PUBLIC, so parallel tests never share the flag.
   const shared = new Set<string>()
+  const eventsRoute = createEventsReplay()
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://mock')
@@ -146,7 +148,7 @@ export function createMockServer(): Server {
     const marketReply = signedIn ? cockpit.route(req.method ?? 'GET', url, body, sessionId, (feature) => platform.has(sessionId, feature)) : undefined
     if (marketReply) return send(res, marketReply.status, marketReply.body)
 
-    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, sessions.get(sessionId) === DEMO_USER, shared.has(sessionId)) ?? tradesRoute(route, body)
+    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, sessions.get(sessionId) === DEMO_USER, shared.has(sessionId)) ?? eventsRoute(route, url.searchParams, sessionId, sessions.get(sessionId) === DEMO_USER || shared.has(sessionId)) ?? tradesRoute(route, body)
     if (routed) {
       if (!signedIn) {
         if (streamed) return stream(res, [{ pause: 0, line: { type: 'error', status: 401, code: 'unauthenticated', error: 'Sign in required.' } }])

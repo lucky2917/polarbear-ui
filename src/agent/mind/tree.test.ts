@@ -1,0 +1,112 @@
+import { describe, expect, test } from 'vitest'
+import sample from '../../../mock/fixtures/agent-events-2026-10-30.ndjson?raw'
+import { mergeLines, parseLine, type MindLine } from './events.ts'
+import { layoutMind } from './layout.ts'
+import { buildTree, dayPnl, handOff, orderTally, story } from './tree.ts'
+
+// The real replay of Friday 30 Oct 2026 through core's agents: 8 agents, every order refused because it ran at night.
+const SAMPLE = sample
+  .trim()
+  .split('\n')
+  .map((line) => parseLine(JSON.parse(line))!)
+const tree = buildTree(mergeLines(new Map(), SAMPLE))
+const main = tree.agents[0]
+
+describe('buildTree on a real session', () => {
+  test('the plan at the root, the four inputs in order and the eight agents as they started', () => {
+    expect(SAMPLE).toHaveLength(231)
+    expect(tree.plan?.label).toBe('Morning plan for 30 Oct 2026')
+    expect(tree.plan?.detail).toBe('8 of 8 agents traded')
+    expect(tree.inputs.map((n) => n.stage)).toEqual(['edge', 'prices', 'bans', 'turnover'])
+    expect(tree.agents.map((b) => b.node.agent)).toEqual(['main', 'inr-10000', 'inr-15000', 'inr-25000', 'inr-50000', 'inr-100000', 'inr-250000', 'inr-500000'])
+  })
+
+  test("each agent's steps in order with its orders as leaves", () => {
+    expect(main.steps.map((s) => s.stage)).toEqual(['account', 'sizing', 'checks', 'basket', 'orders', 'seal'])
+    expect(main.orders).toHaveLength(24)
+    expect(main.orders[0].label).toBe('Buy 36 CIPLA')
+    expect(tree.agents.reduce((sum, b) => sum + b.orders.length, 0)).toBe(149)
+    expect(orderTally(main)).toEqual({ planned: 24, sent: 0, refused: 24, placed: 24 })
+  })
+
+  test('the numbers each step hands on come from its data', () => {
+    const [edge, prices, bans] = tree.inputs
+    const step = (stage: string) => main.steps.find((s) => s.stage === stage)!.node
+    expect(handOff(edge)).toBe('500 ranked → 50 picks')
+    expect(handOff(prices)).toBe('50 of 50 priced')
+    expect(handOff(bans)).toBe('0 banned')
+    expect(handOff(tree.inputs[3])).toBeUndefined()
+    expect(handOff(main.node)).toBe('₹10,00,000')
+    expect(handOff(step('account'))).toBe('equity ₹10,00,000')
+    expect(handOff(step('sizing'))).toBe('100% of equity')
+    expect(handOff(step('checks'))).toBe('no problems')
+    expect(handOff(step('basket'))).toBe('24 orders for ₹10,00,000')
+    expect(handOff(step('orders'), main)).toBe('0 sent, 24 refused')
+    expect(handOff(step('seal'))).toBeUndefined()
+  })
+
+  test('the story of the session, for all agents and for one', () => {
+    expect(story(tree)).toEqual(['500 ranked', '50 picks', '8 agents', '149 orders', '0 sent, 149 refused'])
+    expect(story(tree, main)).toEqual(['500 ranked', '50 picks', '24 orders for ₹10,00,000', '0 sent, 24 refused'])
+  })
+
+  test('a tree mid-growth shows only what has been written', () => {
+    const early = buildTree(mergeLines(new Map(), SAMPLE.slice(0, 14)))
+    expect(early.inputs.map((n) => n.state)).toEqual(['done', 'done', 'done', 'done'])
+    expect(early.agents).toHaveLength(1)
+    expect(early.agents[0].steps.map((s) => s.stage)).toEqual(['account', 'sizing', 'checks', 'basket'])
+    expect(story(early)).toEqual(['500 ranked', '50 picks', '1 agent'])
+    expect(buildTree(mergeLines(new Map(), SAMPLE.slice(0, 0)))).toEqual({ inputs: [], agents: [] })
+  })
+})
+
+describe('through the day', () => {
+  const day: MindLine[] = [
+    { t: 10, id: 'w1', parent: main.node.id, agent: 'main', stage: 'watch', state: 'done', label: 'Watching its day', data: { dayPnl: 1200.5 } },
+    { t: 20, id: 'w2', parent: main.node.id, agent: 'main', stage: 'watch', state: 'done', label: 'Watching its day', data: { dayPnl: -800 } },
+    { t: 30, id: 'c1', parent: main.node.id, agent: 'main', stage: 'close', state: 'done', label: 'Closed its day', data: { dayPnl: -1383.41, charges: 921.55, fills: 48 } },
+  ]
+  const later = buildTree(mergeLines(new Map(), [...SAMPLE, ...day])).agents[0]
+
+  test('watch notes are one step whose latest note speaks, and the close comes last', () => {
+    expect(later.steps.map((s) => s.stage)).toEqual(['account', 'sizing', 'checks', 'basket', 'orders', 'seal', 'watch', 'close'])
+    const watch = later.steps.find((s) => s.stage === 'watch')!
+    expect(watch.notes.map((n) => n.id)).toEqual(['w1', 'w2'])
+    expect(handOff(watch.node)).toBe('day P&L -₹800')
+    expect(dayPnl(later)).toBe(-1383.41)
+    expect(handOff(later.steps.at(-1)!.node)).toBe('day P&L -₹1,383')
+  })
+
+  test('a restarted session shows its latest plan', () => {
+    const again = buildTree(mergeLines(new Map(), [...SAMPLE, { t: 99, id: 'b-1', parent: null, agent: null, stage: 'plan', state: 'running', label: 'Morning plan for 30 Oct 2026' }]))
+    expect(again.plan?.id).toBe('b-1')
+    expect(again.agents).toEqual([])
+  })
+})
+
+describe('layoutMind', () => {
+  test('all agents: one column each, every order inside its orders step', () => {
+    const layout = layoutMind(tree, undefined, false)
+    expect(layout.compact).toBe(true)
+    expect(layout.boxes.filter((b) => b.kind === 'agent')).toHaveLength(8)
+    expect(layout.boxes.filter((b) => b.kind === 'leaf')).toHaveLength(0)
+    const ordersStep = layout.boxes.find((b) => b.branch === main && b.step?.stage === 'orders')!
+    expect(main.orders.every((o) => layout.boxOf.get(o.id) === ordersStep.id)).toBe(true)
+    expect(layout.links.filter((l) => l.to === tree.plan!.id)).toHaveLength(4)
+  })
+
+  test('one agent: its orders as leaves, buys on the left and short sells on the right', () => {
+    const layout = layoutMind(tree, 'main', false)
+    const ordersStep = layout.boxes.find((b) => b.step?.stage === 'orders')!
+    const leaves = layout.boxes.filter((b) => b.kind === 'leaf')
+    expect(leaves).toHaveLength(24)
+    expect(leaves.filter((b) => b.x < ordersStep.x).every((b) => b.node.data.side === 'buy')).toBe(true)
+    expect(leaves.filter((b) => b.x > ordersStep.x).every((b) => b.node.data.side === 'sell')).toBe(true)
+    expect(layout.links.find((l) => l.to === ordersStep.id)?.label).toBe('24 orders for ₹10,00,000')
+    expect(layout.boxes.some((b) => b.kind === 'agent' && b.node.agent !== 'main')).toBe(false)
+  })
+
+  test('an agent not started yet is shown with all the others', () => {
+    expect(layoutMind(buildTree(mergeLines(new Map(), SAMPLE.slice(0, 14))), 'inr-10000', true).compact).toBe(true)
+  })
+})

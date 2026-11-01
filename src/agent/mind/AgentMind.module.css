@@ -1,0 +1,901 @@
+/* The Agent Mind: an instrument that comes online step by step (UI-SPEC 5.6). Aurora marks the AI's work, red a
+   failure; up and down colour only P&L. Tokens only. */
+
+.mind {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  background: var(--line);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: var(--surface-1);
+}
+
+.focus {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.status,
+.behind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.status span {
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+}
+
+.status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+
+.status[data-live]::before {
+  background: var(--aurora-a);
+  box-shadow: 0 0 0 4px var(--aurora-a-weak);
+  animation: beat 1.6s var(--ease-in-out) infinite;
+}
+
+.behind {
+  color: var(--warn);
+}
+
+.story {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  margin: 0;
+  padding: 10px 16px;
+  list-style: none;
+  background: var(--surface-1);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.story li {
+  display: flex;
+  align-items: center;
+  animation: arrive var(--dur-panel) var(--ease-out) both;
+}
+
+.story li + li::before {
+  content: "→";
+  margin: 0 10px;
+  color: var(--text-dim);
+}
+
+.story li[data-latest] {
+  color: var(--aurora-a);
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  background: var(--line);
+}
+
+@media (min-width: 1280px) {
+  .stage[data-panel] {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+}
+
+.canvas {
+  position: relative;
+  min-width: 0;
+  background: var(--surface-1);
+}
+
+.frame {
+  position: relative;
+  height: clamp(420px, calc(100dvh - 248px), 1400px);
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background-image: radial-gradient(var(--line) 1px, transparent 1.2px);
+  background-size: 24px 24px;
+  user-select: none;
+}
+
+.frame:active {
+  cursor: grabbing;
+}
+
+.frame:focus-visible {
+  outline: 2px solid var(--aurora-a);
+  outline-offset: -2px;
+}
+
+.mind[data-compact] .frame {
+  height: 360px;
+}
+
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.links {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  fill: none;
+}
+
+.link {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw var(--dur-acquire) var(--ease-out) forwards;
+  transition: d var(--dur-panel) var(--ease-out), stroke var(--dur-state);
+}
+
+.links g[data-state="done"] .link {
+  stroke: url(#mind-aurora);
+}
+
+.links g[data-state="failed"] .link {
+  stroke: var(--down);
+  opacity: 0.55;
+}
+
+.links g[data-state="skipped"] .link {
+  stroke: var(--line-strong);
+  stroke-dasharray: 0.01 0.02;
+}
+
+.flow {
+  fill: none;
+  stroke: var(--aurora-a);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 2 9;
+  animation: march 700ms linear infinite;
+}
+
+.stopA {
+  stop-color: var(--aurora-a);
+}
+
+.stopB {
+  stop-color: var(--aurora-b);
+}
+
+.linkLabel {
+  position: absolute;
+  top: -10px;
+  left: 0;
+  padding: 1px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: arrive var(--dur-panel) var(--ease-out) both;
+  transition: transform var(--dur-panel) var(--ease-out);
+}
+
+/* Nodes */
+
+.box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 8px 10px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: arrive var(--dur-acquire) var(--ease-out) both;
+  animation-delay: var(--delay, 0ms);
+  transition:
+    transform var(--dur-panel) var(--ease-out),
+    width var(--dur-panel) var(--ease-out),
+    height var(--dur-panel) var(--ease-out),
+    border-color var(--dur-state),
+    background-color var(--dur-state),
+    box-shadow var(--dur-state);
+}
+
+.box:hover {
+  background: var(--surface-3);
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--aurora-a);
+  outline-offset: 2px;
+}
+
+.box[data-state="running"] {
+  border-color: var(--aurora-a);
+  box-shadow: 0 0 0 4px var(--aurora-a-weak);
+}
+
+.box[data-state="failed"] {
+  border-color: var(--down);
+}
+
+.box[data-state="skipped"] {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.box[aria-pressed="true"] {
+  border-color: var(--aurora-a);
+  box-shadow: 0 0 0 1px var(--aurora-a), 0 0 0 5px var(--aurora-a-weak);
+}
+
+.box[data-kind="plan"]::before,
+.box[data-kind="agent"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--aurora);
+}
+
+.box[data-kind="agent"][data-state="skipped"]::before {
+  background: var(--line-strong);
+}
+
+.box[data-kind="input"] {
+  padding: 7px 10px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.time {
+  margin-left: auto;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.title {
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.box[data-kind="input"] .title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.said {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.detail {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.box[data-kind="input"] .detail {
+  -webkit-line-clamp: 1;
+}
+
+.pnl {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+[data-sign="1"] {
+  color: var(--up);
+}
+
+[data-sign="-1"] {
+  color: var(--down);
+}
+
+/* All agents: steps strung down each column's line like stations. */
+
+.box[data-compact][data-kind="step"] {
+  padding: 5px 8px 5px 32px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.box[data-compact][data-kind="step"]:hover,
+.box[data-compact][data-kind="step"][aria-pressed="true"] {
+  background: var(--surface-3);
+}
+
+.box[data-compact][data-kind="step"][aria-pressed="true"] {
+  border-color: var(--aurora-a);
+}
+
+.box[data-compact][data-kind="step"] > .glyph {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+}
+
+.stepName {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.stepSaid {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.box[data-state="failed"] .stepSaid {
+  color: var(--down);
+}
+
+.dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--aurora-a);
+  animation: pop var(--dur-panel) var(--ease-out) both;
+}
+
+.dot[data-state="failed"] {
+  background: var(--down);
+}
+
+.dot[data-state="skipped"] {
+  background: var(--text-dim);
+}
+
+.dot[data-state="running"] {
+  animation: beat 1.2s var(--ease-in-out) infinite;
+}
+
+.spark {
+  fill: none;
+  width: 110px;
+  height: 12px;
+  margin-top: 2px;
+  overflow: visible;
+}
+
+.spark polyline {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+
+.spark[data-sign="1"] polyline {
+  stroke: var(--up);
+}
+
+.spark[data-sign="-1"] polyline {
+  stroke: var(--down);
+}
+
+/* One agent: orders hang off the orders step as leaves. */
+
+.box[data-kind="leaf"] {
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.leafLabel {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.leafLabel[data-side="buy"] {
+  color: var(--up);
+}
+
+.leafLabel[data-side="sell"] {
+  color: var(--down);
+}
+
+.leafSaid {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* The state glyph: a turning arc while running, a tick that draws itself when done. */
+
+.glyph {
+  flex: none;
+  fill: none;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+
+.ring {
+  fill: var(--surface-1);
+  stroke: var(--text-dim);
+  stroke-width: 1.5;
+}
+
+.glyph path {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glyph[data-state="running"] .ring {
+  stroke: var(--aurora-a);
+  stroke-dasharray: 28 13;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: turn 1.1s linear infinite;
+}
+
+.core {
+  fill: var(--aurora-a);
+  animation: beat 1.2s var(--ease-in-out) infinite;
+}
+
+.glyph[data-state="done"] .ring {
+  stroke: var(--aurora-a);
+}
+
+.tick {
+  stroke: var(--aurora-a);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw var(--dur-acquire) var(--ease-out) forwards;
+  animation-delay: calc(var(--delay, 0ms) + 120ms);
+}
+
+.glyph[data-state="failed"] .ring,
+.glyph[data-state="failed"] path {
+  stroke: var(--down);
+}
+
+.glyph[data-state="skipped"] .ring,
+.glyph[data-state="skipped"] path {
+  stroke: var(--text-dim);
+}
+
+/* Data moving along a link. */
+
+.particles {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.particle,
+.carry {
+  position: absolute;
+  top: 0;
+  left: 0;
+  offset-rotate: 0deg;
+  offset-distance: 0%;
+  opacity: 0;
+}
+
+.particle {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--aurora-a);
+  box-shadow: 0 0 0 4px var(--aurora-a-weak), 0 0 14px 2px var(--aurora-b-weak);
+}
+
+.carry {
+  offset-anchor: left center;
+  translate: 12px 0;
+  padding: 1px 7px;
+  border: 1px solid var(--aurora-a);
+  border-radius: 10px;
+  background: var(--surface-1);
+  color: var(--aurora-a);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.particle[data-tone="failed"] {
+  background: var(--down);
+  box-shadow: 0 0 0 4px var(--down-weak);
+}
+
+.carry[data-tone="failed"] {
+  border-color: var(--down);
+  color: var(--down);
+}
+
+.controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+.legend {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 4px 8px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend .glyph {
+  width: 12px;
+  height: 12px;
+}
+
+/* A node's data. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: clamp(420px, calc(100dvh - 248px), 1400px);
+  background: var(--surface-1);
+  animation: slide var(--dur-panel) var(--ease-out) both;
+}
+
+@media (max-width: 1279px) {
+  .panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    width: min(380px, 100%);
+    border-left: 1px solid var(--line-strong);
+    box-shadow: var(--shadow-pop);
+  }
+}
+
+@media (max-width: 767px) {
+  .panel {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-height: 72%;
+    border-top: 1px solid var(--line-strong);
+    border-left: 0;
+    animation-name: rise;
+  }
+}
+
+.panelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.panelHead h2 {
+  margin: 2px 0 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.panelBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 16px 16px;
+  overflow: auto;
+}
+
+.when {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.panelBody > .said {
+  margin: 0;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}
+
+.section h3 {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.symbols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.symbols li {
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rows li > :last-child {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: right;
+}
+
+.rows li[data-state="failed"] > :last-child,
+.orderStatus[data-state="failed"] {
+  color: var(--down);
+}
+
+.reason + .reason {
+  margin-top: 12px;
+}
+
+.reason p {
+  margin: 0 0 6px;
+}
+
+.symbol {
+  font-family: var(--font-mono);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Before the agents start. */
+
+.empty {
+  display: grid;
+  place-items: center;
+  gap: 16px;
+  min-height: 320px;
+  padding: 48px 16px;
+  background: var(--surface-1);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.empty p {
+  max-width: 40ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.beacon {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+
+.empty[data-live] .beacon {
+  background: var(--aurora-a);
+  box-shadow: 0 0 0 6px var(--aurora-a-weak), 0 0 0 14px var(--aurora-b-weak);
+  animation: beat 2.4s var(--ease-in-out) infinite;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes beat {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    translate: 16px 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+
+/* A calm, still tree: everything in its final state. */
+@media (prefers-reduced-motion: reduce) {
+  .box,
+  .link,
+  .tick,
+  .dot,
+  .story li,
+  .linkLabel,
+  .panel,
+  .glyph[data-state="running"] .ring,
+  .core,
+  .flow,
+  .status[data-live]::before,
+  .empty[data-live] .beacon {
+    animation: none;
+    transition: none;
+  }
+
+  .link,
+  .tick {
+    stroke-dashoffset: 0;
+  }
+}
