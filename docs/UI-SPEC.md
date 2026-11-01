@@ -1,6 +1,11 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision J, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision K, 2026-11-02. Owner: Gandreddi Ravi Sankar.
+
+Revision K rebuilds the Terminal as the cockpit (7.2a): a market pulse, AI chips and smart lists in the
+watchlist, chart overlays from the engine and core, a ticket that shows the round trip's charges and the
+order's status, Trades and Alerts in the dock with the day's loss budget, and the Ask PolarBear drawer, where
+the live log (8a) shows the research engine's real steps and its warm-up (7.12a) (D-56 to D-66).
 
 Revision J takes the station look from a quiet terminal to a station people want to enter (platform
 polish design, sections 6 to 8, 12a and 13): the evolved visual system and motion tokens (3, 5), Polar,
@@ -452,6 +457,69 @@ News: newest first, max 500 kept: time, symbol, category, headline. Clicking the
 headline opens the source document (NSE filing) in a new tab. A toggle filters to
 symbols in the current watchlist and positions.
 
+### 7.2a The cockpit (revision K)
+
+The Terminal is where a member spends most of their time, so it is built as a calm, dense,
+instrument-grade cockpit that can be watched for hours. It keeps 7.2's grid (watchlist, chart, ticket
+and depth, dock) and adds, top to bottom:
+
+```
++----------------------------------------------------------------------------------------------+
+| Pulse: NIFTY 50 ~ BANK ~ SENSEX ~ VIX ~ | breadth 312 ▲ ▓▓▓▓▓░░░ 188 ▼ | Open · 2h 14m to close | Live 12 ms |
++------------------+-------------------------------------------+-------------------------------+
+| Watchlist        | Chart header: symbol, rolling LTP, change, | Order ticket                  |
+| [lists][Leaders] |  day range bar, intervals, Ask about TCS   |  ... preview, risk limits,    |
+| rows: symbol,    +-------------------------------------------+  "This trade costs ₹53 ..."    |
+| spark, LTP, %,   | Chart: candles, volume, VWAP, previous    |  Place, then order status     |
+| AI chips         | day's high, low and close, the next       +-------------------------------+
+|                  | hour's 80% range band, your fills         | Market depth                  |
++------------------+-------------------------------------------+-------------------------------+
+| Dock: Positions | Orders | Holdings | Trades | Alerts | News        Day P&L · Charges · Loss budget |
++----------------------------------------------------------------------------------------------+
+                                                     Ask PolarBear drawer (right, 440 px) over it
+```
+
+- *Pulse* (40 px): the four indices with their change and a 5-minute sparkline of today (`GET
+  /v0/candles/:index?interval=5m`, extended by the `indices` topic), the breadth bar of advances against
+  declines from `GET /v0/markets` (refreshed every 30 s while open), the session clock from the `session`
+  topic (`Pre-open · opens in 4m 10s`, `Open · 2h 14m to close`, `Closed · opens Mon 09:15`, `Holiday`), and
+  the feed state (9.1). On the Terminal the TopBar's index strip gives way to it.
+- *Watchlist*: rows add a 56 x 20 px sparkline of today's 5-minute closes (fetched once per symbol in
+  view, extended by its quotes) and quiet AI chips: `Leader 3` or `Laggard 7` from today's Morning Edge
+  (never Buy or Sell), and `Move risk` in amber when today's alerts carry a big-move warning for the
+  symbol. The tabs add three read-only smart lists after the person's own: `Likely leaders`, `Likely
+  laggards` and `Big-move watch` (symbols with a big-move alert today), each built only from engine data
+  and empty with its reason when there is none.
+- *Chart*: the header's LTP digits roll (5.6), the change is signed and coloured, a day-range bar marks
+  the LTP between today's low and high, and `Ask about TCS` opens the drawer with suggested questions.
+  The candle pane draws the previous session's high, low and close as dashed lines (from the daily
+  bars), VWAP on intraday intervals (D-58), the person's fills as markers, and the next hour's 80% range from core's analysis as
+  a shaded band from the analysis price (`Next hour, 80% range`), shown only while the analysis is fresh
+  and never as a direction. While history loads a shimmering skeleton fills the pane; with no history
+  it reads "No price history for this symbol yet."
+- *Order ticket*: under the engine's preview, the risk limits in plain words (`Order value 4.1% of your
+  capital, limit 10%` with a pass or a block), then the round trip from `GET /v0/public/charges` at the
+  order's price and quantity: "A round trip costs ₹53.12 in charges; the price must move 0.11% to break
+  even." After `Place`, the button area becomes the order's status as the engine reports it: `Sent`,
+  `Working`, `Filled 25 at ₹2,934.50` (or `Rejected` with the reason), each step lit as it arrives.
+- *Dock*: adds `Trades` (today's fills from `GET /v0/trades`, with charges) and `Alerts` (today's big-move
+  and filing alerts from `GET /v0/alerts` and the `alerts` topic), and a day summary at the right of its
+  bar: day P&L (signed), charges today, and a loss-budget meter, the engine's `daily_loss` usage from
+  `GET /v0/portfolio` (OK, Near, Blocked). Positions add `Charges` (today's fills on that position) and
+  `Net` (live P&L less those charges).
+- *Ask PolarBear*: a drawer from the right (440 px; a full-height sheet on a phone) holding the Research
+  Desk for the selected symbol: the research engine's status line (7.12a), Polar beside the live log
+  (8a), three suggested questions for the symbol, the question box and `Ask · 3 credits` (the cost from
+  `GET /v0/billing`), and the last answer. It opens from the chart header, the palette (`Ask PolarBear`)
+  and the A key, and closes with Esc.
+- *Keys*: `/` search, B and S the ticket, Ctrl or Cmd+K the palette, A Ask PolarBear, ? the shortcut
+  sheet, 1 to 6 the interval. The dock height and the watchlist width are remembered in this browser.
+- *First run*: the starter watchlist (7.2) and, once, after the shell tour or on the first visit with no
+  orders, three coach marks for "Place your first paper trade": pick a stock, set the quantity, place it.
+
+States: every panel shimmers while it loads (9.2), shows its empty line, or its error with Retry. With the
+market closed every price shows its last close and no row flashes.
+
 ### 7.3 Markets (`/markets`)
 
 ```
@@ -753,6 +821,18 @@ brain is not available right now."; anything else as in 7.11. Each is the 9.2 er
 `Retry` asks the same question again. A question the engine refuses (`bad_request`) shows its
 message under the box.
 
+### 7.12a The research engine's status
+
+The research engine sleeps when no one asks and takes about four minutes to wake (contract section 5). Where
+it answers (the Ask PolarBear drawer now; the Research Desk and the strategy draft from revision L), a small
+line shows its state from `GET /v0/brain/status`: a lit aurora dot and "Research engine ready", a pulsing dot
+and "Waking, about 3 min" (from `etaSeconds`, rounded up to minutes; "Waking, under a minute" below 60 s), a dim
+dot and "Asleep: it wakes when you ask", or a `--down` dot and "Research engine unavailable". The screen sends
+one `POST /v0/brain/wake` when it opens and again when the person starts typing, at most once a minute, and
+asks for the status every 15 s while it is waking. Waking spends no credits. When a question arrives before the
+engine is ready, core's log opens with the real step "Waking the research engine", whose running updates
+("1 min 15 s so far") replace each other on the live line until it closes ("ready after 3 min 52 s").
+
 ### 7.13 Agent (`/agent`)
 
 polarbear-core's trading agent trades the Morning Edge long-short basket every session, once for
@@ -999,6 +1079,27 @@ Revision J adds: Button's `primary` variant (`--text` fill, `--bg` text, an auro
 the one main action of the landing, sign-in and onboarding, D-47), Polar (5.5), AuroraField (7.16),
 CountUp (counts once to a value when first in view; the value is the accessible text throughout) and
 Reveal (a section that comes online per 5.6 when first in view).
+
+### 8a The live log
+
+`StationLog` shows a streamed action's real work beside Polar (design section 9). The request carries
+`Accept: application/x-ndjson`; the body is read with `fetch` and a `ReadableStream`, one JSON line at a time
+(contract section 1), and an engine that answers plain JSON is read as before. Only lines that arrive are shown:
+
+- a step appears when its first line names it; the live step pulses on an `--aurora-a-weak` row with its
+  elapsed time ticking and its latest detail; a finished step gets an aurora tick, its detail and how long it
+  took; a failed step is marked `failed` in `--down`; a skipped one is muted;
+- a check reads its label and "4 of 4 match", in `--warn` when short;
+- the panel's head names the work ("Studying the data") with the total elapsed time;
+- Polar thinks with its eyes on the live line, waits calmly through a step over 10 s, then nods on a full pass,
+  tilts on a decline or refusal, and looks down on a failure;
+- when the result arrives the log folds to one line ("4 steps · 4 of 4 match", with `Show the log`) and the
+  result reveals with a short rise and an aurora edge;
+- the error line ends the log with `Stopped`; its code decides the words, as on the page (7.11, 7.12); a 401 or
+  `csrf` error sends the person to sign in with "Your session ended. Sign in again.".
+
+Nothing is resumed after a reload: the request is simply asked again. With reduced motion nothing pulses and
+Polar holds its poses.
 
 ## 9. States
 
@@ -1378,6 +1479,18 @@ its full design now.
 | D-53 | A profile that cannot be read skips onboarding | Onboarding is not a safety gate like the board; an engine without the profile route must not lock anyone out |
 | D-54 | Help is hidden on a phone, and the tour leaves its stop out there | Its two entries are keyboard shortcuts and the tour; the phone TopBar has no room to spare (E-11) |
 | D-55 | The display face's stylesheet loads without blocking the first paint | A slow or unreachable font host must never hold up a trading screen; until it loads, headings are Geist |
+| D-56 | The cockpit keeps 7.2's grid; on the Terminal the pulse strip takes the TopBar's place for the indices | One place for each number; the grid is proven by hours of use |
+| D-57 | AI chips come from today's Morning Edge and today's alerts only, and the range position and band only for the selected symbol | A leader label from an older session would mislead; core runs a model for every analysis, so one per row would flood it |
+| D-58 | VWAP is worked out in the browser from the engine's intraday bars (typical price times volume from the session's first bar) | Arithmetic on engine values (C-2); KLineChart has none (D-15), and the owner asked for it; every other indicator stays KLineChart's |
+| D-59 | The predicted band is the analysis's next-hour 80% range, drawn across the pane and named for its horizon | Core forecasts 30 and 60 minutes, not the whole day, so the screen claims no "today's range" and no direction |
+| D-60 | The ticket's round trip is `GET /v0/public/charges` at the order's price (LTP for market orders), bought and sold at that price | The engine's own model; the preview prices only the order's own leg |
+| D-61 | A position's Net subtracts the charges of today's fills on it (`GET /v0/trades`) | The only charges the engine sends per position; exit charges are not known until the exit |
+| D-62 | The loss budget is the engine's `daily_loss` usage from `GET /v0/portfolio`, read again when the account changes, at most every 10 s | The engine owns the limit and how it is measured (D-18) |
+| D-63 | Sparklines draw today's 5-minute closes, fetched once per row as it comes into view, then extended by its quotes | No stream topic carries history; one small request per visible row keeps the engine calm |
+| D-64 | The live log shows only lines the stream sent; its times are measured in the browser between arrivals | Real work only (design section 4); the clock is the browser's own measurement, not a claim about core |
+| D-65 | The mock serves a synthetic market only to sign-ins with `?market=open` or `?market=closed`; its fills are a minimal market-order fill for screens | CI keeps the quiet mock its tests expect; trading itself is still tested against the engine (D-14) |
+| D-66 | Coach marks for the first paper trade show once, on the first Terminal visit after onboarding | A returning person is never interrupted, and the first run still gets a guide |
+| D-67 | The Ask drawer does not block the cockpit | Prices keep moving behind it; the person can watch the chart while the log runs |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
