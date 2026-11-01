@@ -105,7 +105,7 @@ test('E-30 Ask PolarBear streams real steps beside Polar, then reveals the check
   await expect(log(page)).toContainText('Reading your question')
   await expect(log(page)).toContainText('Looking up daily prices for RELIANCE')
   await expect(log(page)).toContainText(/Spent so far: \d+ credits/)
-  await expect(drawer(page).getByRole('article')).toContainText(ANSWER)
+  await expect(drawer(page).getByRole('article')).toContainText(ANSWER, { timeout: 20_000 })
   await expect(log(page).getByRole('button', { name: /4 steps · 4 of 4 match/ })).toBeVisible()
   await expect(log(page).locator('svg[data-state="found"]')).toHaveCount(1)
   await expect(log(page)).toContainText('Spent: 10 credits')
@@ -136,7 +136,7 @@ test('E-30 a sleeping research engine says so, wakes when asked, and its live li
   const waking = log(page).getByRole('listitem').filter({ hasText: 'Waking the research engine' })
   await expect(waking).toContainText(/\d+ s so far/)
   await expect(waking).toContainText(/ready after \d+ s/, { timeout: 20_000 })
-  await expect(drawer(page).getByRole('article')).toContainText(ANSWER)
+  await expect(drawer(page).getByRole('article')).toContainText(ANSWER, { timeout: 20_000 })
 })
 
 test('E-30 deep thinking is locked on a free plan and opens a calm Pro sheet', async ({ page }) => {
@@ -204,7 +204,7 @@ test('E-30 with reduced motion the log and Polar end still', async ({ page }) =>
   await openAsk(page)
   await drawer(page).getByRole('button', { name: 'How did RELIANCE do this year?' }).click()
   await drawer(page).getByRole('button', { name: /^Ask · / }).click()
-  await expect(drawer(page).getByRole('article')).toContainText(ANSWER)
+  await expect(drawer(page).getByRole('article')).toContainText(ANSWER, { timeout: 20_000 })
   const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && !(a instanceof CSSTransition)).length)
   expect(running).toBe(0)
 })

@@ -105,7 +105,7 @@ export function AskDrawer({ symbol, open, seed, onClose }: Props) {
     else setDeep((d) => !d)
   }
 
-  const range = wallet ? formatCreditRange(deep ? wallet.costs.askDeep : wallet.costs.ask) : undefined
+  const range = wallet ? formatCreditRange(deep ? wallet.costs.askThinking : wallet.costs.ask) : undefined
   const outcome: Outcome | undefined = run?.state === 'done' ? run.outcome : run?.state === 'paused' ? 'paused' : run?.state === 'failed' ? 'error' : undefined
 
   return (

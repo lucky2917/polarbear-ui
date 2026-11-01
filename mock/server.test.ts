@@ -468,7 +468,10 @@ describe('mock engine public routes', () => {
 
   test('serves the plans, packs and costs without a session, paid plans closed until payments open', async () => {
     const plans = await (await fetch(`${base}/v0/public/plans`)).json()
-    expect(plans.costs).toEqual({ ask: { low: 8, high: 12 }, askDeep: { low: 15, high: 25 }, draft: { low: 8, high: 12 }, draftDeep: { low: 15, high: 25 }, backtest: 3, tradeCheck: 10 })
+    expect(plans.costs).toEqual({
+      ask: { min: 8, max: 12 }, askThinking: { min: 15, max: 25 }, draft: { min: 8, max: 12 }, draftThinking: { min: 15, max: 25 },
+      backtest: 3, tradeCheck: 10, firstTradeCheckFree: true,
+    })
     expect(plans.plans.map((p: { id: string; available: boolean }) => [p.id, p.available])).toEqual([
       ['free', true], ['pro_monthly', false], ['pro_yearly', false], ['founding', false],
     ])
@@ -489,8 +492,8 @@ describe('mock engine billing and profile', () => {
   test('a fresh free sign-in has its signup credits and nothing else; the demo owner is on Pro', async () => {
     const { cookie } = await signIn('?plan=free')
     const billing = await (await fetch(`${base}/v0/billing`, { headers: { cookie } })).json()
-    expect(billing).toMatchObject({ plan: 'free', status: 'none', periodEndT: null, balance: 15, monthlyGrant: 0, paymentsOpen: false, freeTradeCheck: true })
-    expect(billing.costs).toMatchObject({ ask: { low: 8, high: 12 }, backtest: 3, tradeCheck: 10 })
+    expect(billing).toMatchObject({ plan: 'free', status: 'none', periodEndT: null, balance: 15, monthlyGrant: 0, paymentsOpen: false, features: [], limits: { watchlists: 1, symbolsPerList: 15 } })
+    expect(billing.costs).toMatchObject({ ask: { min: 8, max: 12 }, backtest: 3, tradeCheck: 10, firstTradeCheckFree: true })
     expect(billing.nextGrantAt).toMatch(/^\d{4}-\d{2}-01$/)
     expect(billing.history.items).toEqual([{ t: expect.any(Number), delta: 15, reason: 'signup', detail: 'Signup credits' }])
     const owner = await (await fetch(`${base}/v0/billing`, { headers: { cookie: (await signIn()).cookie } })).json()
@@ -653,7 +656,7 @@ describe('mock engine plans and gates (contract section 9)', () => {
     const file = { name: 'x.csv', text: 'symbol,side,quantity,price,time\n' }
     expect((await postAs(free, '/v0/trades/analyse', file)).status).toBe(200)
     expect(await balanceOf(free.cookie)).toBe(15)
-    expect(await (await fetch(`${base}/v0/billing`, { headers: { cookie: free.cookie } })).json()).toMatchObject({ freeTradeCheck: false })
+    expect(await (await fetch(`${base}/v0/billing`, { headers: { cookie: free.cookie } })).json()).toMatchObject({ costs: { firstTradeCheckFree: false } })
     expect((await postAs(free, '/v0/trades/analyse', file)).status).toBe(200)
     expect(await balanceOf(free.cookie)).toBe(5)
     expect((await postAs(free, '/v0/trades/analyse', file)).status).toBe(402)

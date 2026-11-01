@@ -61,7 +61,7 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
             {costs && (
               <p className={styles.line}>
                 A Research Desk question usually costs {formatCreditRange(costs.ask)} and a backtest {formatCredits(costs.backtest)}
-                {wallet.freeTradeCheck ? ', and your first Trade check is free' : ''}. Every button shows its cost before you press it.
+                {costs.firstTradeCheckFree ? ', and your first Trade check is free' : ''}. Every button shows its cost before you press it.
               </p>
             )}
             <div className={styles.actions}>

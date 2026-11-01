@@ -133,6 +133,6 @@ export function formatCredits(n: number): string {
 }
 
 /** `8 to 12 credits`: what a question paid by effort usually costs. */
-export function formatCreditRange({ low, high }: { low: number; high: number }): string {
-  return low === high ? formatCredits(low) : `${formatQty(low)} to ${formatQty(high)} credits`
+export function formatCreditRange({ min, max }: { min: number; max: number }): string {
+  return min === max ? formatCredits(min) : `${formatQty(min)} to ${formatQty(max)} credits`
 }

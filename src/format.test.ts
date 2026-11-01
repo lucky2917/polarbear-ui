@@ -75,8 +75,8 @@ describe('prices and credits', () => {
   })
 
   test('a question paid by effort shows its usual range', () => {
-    expect(formatCreditRange({ low: 8, high: 12 })).toBe('8 to 12 credits')
-    expect(formatCreditRange({ low: 15, high: 25 })).toBe('15 to 25 credits')
-    expect(formatCreditRange({ low: 3, high: 3 })).toBe('3 credits')
+    expect(formatCreditRange({ min: 8, max: 12 })).toBe('8 to 12 credits')
+    expect(formatCreditRange({ min: 15, max: 25 })).toBe('15 to 25 credits')
+    expect(formatCreditRange({ min: 3, max: 3 })).toBe('3 credits')
   })
 })

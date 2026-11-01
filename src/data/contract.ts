@@ -693,13 +693,23 @@ export type PlanLimits = { watchlists: number; symbolsPerList: number }
 export type CreditPack = { id: string; name: string; pricePaise: number; credits: number }
 
 /** What a brain request usually costs, from the plans config: it is paid by effort (contract section 10). */
-export type CostRange = { low: number; high: number }
+export type CostRange = { min: number; max: number }
 
 /**
- * Credits each action costs the caller now (contract sections 9 and 10). Questions and drafts are paid by effort and
- * show a range; deep thinking is Pro only. Backtests and Trade checks have a fixed cost, 0 on Pro.
+ * Credits each action costs the caller now (contract sections 9 and 10): questions and drafts are paid by effort and
+ * show a range; backtests and Trade checks are fixed, 0 where Pro makes them unlimited. Whether the caller may think
+ * deeply is in `features`, not here.
  */
-export type CreditCosts = { ask: CostRange; askDeep: CostRange; draft: CostRange; draftDeep: CostRange; backtest: number; tradeCheck: number }
+export type CreditCosts = {
+  ask: CostRange
+  askThinking: CostRange
+  draft: CostRange
+  draftThinking: CostRange
+  backtest: number
+  tradeCheck: number
+  /** The first Trade check ever is free for everyone (the hook). */
+  firstTradeCheckFree: boolean
+}
 
 export type CreditReason = 'signup' | 'monthly' | 'spend' | 'refund' | 'purchase' | 'subscription'
 
@@ -722,8 +732,6 @@ export type Billing = {
   /** What the caller's plan unlocks. */
   features: string[]
   limits: PlanLimits
-  /** The first Trade check ever is free for everyone (the hook). */
-  freeTradeCheck: boolean
   history: Page<CreditItem>
 }
 

@@ -25,10 +25,10 @@ export const FEATURE_LINES: Record<string, string> = {
 export function costRows(costs: CreditCosts, proFeatures: readonly string[]): [string, string][] {
   const onPro = (feature: string) => (proFeatures.includes(feature) ? ', free on Pro' : '')
   return [
-    ['Research Desk question', `Usually ${formatCreditRange(costs.ask)}; ${formatCreditRange(costs.askDeep)} with deep thinking on Pro`],
-    ['Strategy draft from an idea', `Usually ${formatCreditRange(costs.draft)}; ${formatCreditRange(costs.draftDeep)} with deep thinking on Pro`],
+    ['Research Desk question', `Usually ${formatCreditRange(costs.ask)}; ${formatCreditRange(costs.askThinking)} with deep thinking on Pro`],
+    ['Strategy draft from an idea', `Usually ${formatCreditRange(costs.draft)}; ${formatCreditRange(costs.draftThinking)} with deep thinking on Pro`],
     ['Backtest', `${formatCredits(costs.backtest)}${onPro('unlimitedBacktests')}`],
-    ['Trade check', `First one free, then ${formatCredits(costs.tradeCheck)}${onPro('unlimitedTradeChecks')}`],
+    ['Trade check', `${costs.firstTradeCheckFree ? 'First one free, then ' : ''}${formatCredits(costs.tradeCheck)}${onPro('unlimitedTradeChecks')}`],
   ]
 }
 

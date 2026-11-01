@@ -4,7 +4,8 @@ import type { ApiErrorBody, Billing, ChargesQuote, CreditCosts, CreditItem, Cred
 // config/plans.toml; payments are closed until a provider is chosen, so every paid plan and pack is unavailable.
 // Contracts sections 9 and 10: a small trial, questions paid by effort, the best features in Pro.
 const FREE_COSTS: CreditCosts = {
-  ask: { low: 8, high: 12 }, askDeep: { low: 15, high: 25 }, draft: { low: 8, high: 12 }, draftDeep: { low: 15, high: 25 }, backtest: 3, tradeCheck: 10,
+  ask: { min: 8, max: 12 }, askThinking: { min: 15, max: 25 }, draft: { min: 8, max: 12 }, draftThinking: { min: 15, max: 25 },
+  backtest: 3, tradeCheck: 10, firstTradeCheckFree: true,
 }
 const PRO_COSTS: CreditCosts = { ...FREE_COSTS, backtest: 0, tradeCheck: 0 }
 const SIGNUP_CREDITS = 15
@@ -208,9 +209,8 @@ export function createPlatform() {
       monthlyGrant: account.pro ? MONTHLY_PRO : MONTHLY_FREE,
       features: account.pro ? PRO_FEATURES : [],
       limits: account.pro ? PRO_LIMITS : FREE_LIMITS,
-      freeTradeCheck: !account.checkedTrades,
       nextGrantAt: nextGrantDay(Date.now()),
-      costs: account.pro ? PRO_COSTS : FREE_COSTS,
+      costs: { ...(account.pro ? PRO_COSTS : FREE_COSTS), firstTradeCheckFree: !account.checkedTrades },
       plans: PLANS,
       packs: PACKS,
       paymentsOpen: false,

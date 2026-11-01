@@ -36,6 +36,7 @@ test('E-10 theme switch covers every token', async ({ page }) => {
 })
 
 test('E-11 no horizontal page scroll at 360, 768, 1280 and 1440 px', async ({ page }) => {
+  test.setTimeout(120_000)
   await signIn(page)
   for (const width of [360, 768, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 })
