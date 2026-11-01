@@ -10,8 +10,8 @@ import { DepthLadder } from '../components/DepthLadder.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Modal } from '../components/Modal.tsx'
 import { useSelectedAccountId } from '../data/accounts.ts'
-import { request } from '../data/api.ts'
-import type { CandleHistory, Side } from '../data/contract.ts'
+import { candleHistory } from '../data/candles.ts'
+import type { Side } from '../data/contract.ts'
 import { holdings, orders, positions, useDerived, useIstDay, useNow, useTopics, useValue } from '../data/live.ts'
 import { fetchAnalysis } from '../data/models.ts'
 import { billing } from '../data/platform.ts'
@@ -47,7 +47,7 @@ function rememberedWidth(): number {
 function useLevels(symbol: string): Levels {
   const day = useIstDay()
   const now = useNow()
-  const daily = useRequest(`daily|${symbol}|${day}`, () => request<CandleHistory>('GET', `/v0/candles/${encodeURIComponent(symbol)}?interval=1d`))
+  const daily = useRequest(`daily|${symbol}|${day}`, () => candleHistory(symbol, '1d'))
   const analysis = useRequest(`analysis|${symbol}`, () => fetchAnalysis(symbol))
   const ready = analysis.data?.state === 'ready' ? analysis.data.analysis : undefined
   const fresh = ready && ready.asofT !== undefined && now - ready.asofT < ANALYSIS_FRESH_MS ? ready : undefined

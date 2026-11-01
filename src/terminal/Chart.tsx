@@ -6,6 +6,7 @@ import { dispose, init, registerIndicator, registerOverlay, type Chart as KChart
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import { request } from '../data/api.ts'
 import type { Bar, CandleHistory, Interval, Layout, Trade } from '../data/contract.ts'
+import { candleHistory } from '../data/candles.ts'
 import { candleKey, candles } from '../data/live.ts'
 import { stream } from '../data/stream.ts'
 import { fetchLayout, fetchTrades, saveLayout } from '../data/trading.ts'
@@ -189,7 +190,8 @@ export default function Chart({ symbol, interval, accountId, onHover, onIndicato
         const to = type === 'forward' && timestamp ? `&to=${timestamp - 1}` : ''
         const of = `${symbol}|${interval}`
         try {
-          const history = await request<CandleHistory>('GET', `/v0/candles/${encodeURIComponent(symbol)}?interval=${interval}${to}`)
+          // The first page comes from the shared history, so a symbol already seen draws at once.
+          const history = to ? await request<CandleHistory>('GET', `/v0/candles/${encodeURIComponent(symbol)}?interval=${interval}${to}`) : await candleHistory(symbol, interval)
           if (!live.alive) return
           callback(history.bars.map(toKLine), { forward: history.bars.length > 0, backward: false })
           if (!to) onState(history.bars.length > 0 ? 'ready' : 'empty', of)
