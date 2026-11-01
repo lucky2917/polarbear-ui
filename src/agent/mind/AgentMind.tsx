@@ -73,7 +73,7 @@ function BoxBody({ box, compact }: { box: Box; compact: boolean }) {
       return (
         <>
           <Glyph state={n.state} />
-          <span className={styles.leafLabel} data-side={n.data.side === 'sell' ? 'sell' : 'buy'}>{n.label}</span>
+          <span className={styles.leafLabel}>{n.label}</span>
           {said && <span className={styles.leafSaid}>{said}</span>}
         </>
       )
@@ -186,18 +186,22 @@ type CanvasProps = {
   selected?: string
   onSelect: (id: string) => void
   revealed: ReadonlySet<string>
-  fill: 'contain' | 'width'
+  fill: 'contain' | 'width' | 'height'
+  /** The agent shown, or all of them; a change fits the view again. */
+  focus: string
+  /** The step that changed last: marked, and followed until the person moves the view. */
   latest?: string
 }
 
-function Canvas({ layout, nodes, selected, onSelect, revealed, fill, latest }: CanvasProps) {
+function Canvas({ layout, nodes, selected, onSelect, revealed, fill, focus, latest }: CanvasProps) {
   const layer = useRef<HTMLDivElement>(null)
   const size = useMemo(() => ({ width: layout.width, height: layout.height }), [layout.width, layout.height])
-  const { frame, world, handlers, fit, zoom, reveal } = useViewport(size, fill)
+  const { frame, world, handlers, fit, zoom, reveal } = useViewport(size, fill, focus)
   const boxes = useMemo(() => new Map(layout.boxes.map((b) => [b.id, b])), [layout])
   useParticles(layer, nodes, layout)
 
-  const following = latest === undefined ? undefined : boxes.get(layout.boxOf.get(latest) ?? '')
+  const latestBox = latest === undefined ? undefined : layout.boxOf.get(latest)
+  const following = latestBox === undefined ? undefined : boxes.get(latestBox)
   useEffect(() => {
     if (following) reveal(following, true)
   }, [following, reveal])
@@ -245,6 +249,7 @@ function Canvas({ layout, nodes, selected, onSelect, revealed, fill, latest }: C
               data-compact={layout.compact || undefined}
               data-state={box.node.state}
               data-stage={box.step?.stage ?? box.node.stage}
+              data-latest={box.id === latestBox || undefined}
               aria-pressed={selected === box.id}
               aria-label={describe(box)}
               style={{
@@ -329,7 +334,7 @@ export function AgentMind({ session, compact = false }: Props) {
   const focus = chosen ?? (narrow && !compact ? MAIN_AGENT : ALL)
   const branch = tree.agents.find((b) => b.node.agent === focus)
   const layout = useMemo(() => layoutMind(tree, branch?.node.agent ?? undefined, narrow), [tree, branch, narrow])
-  const latest = useMemo(() => [...feed.nodes.keys()].at(-1), [feed.nodes])
+  const latest = useMemo(() => [...feed.nodes.values()].reduce<MindNode | undefined>((last, n) => (last === undefined || n.t >= last.t ? n : last), undefined)?.id, [feed.nodes])
   const selectedBox = layout.boxes.find((b) => b.id === selected)
 
   const close = () => {
@@ -367,7 +372,8 @@ export function AgentMind({ session, compact = false }: Props) {
           selected={selected}
           onSelect={(id) => setSelected((s) => (s === id ? undefined : id))}
           revealed={feed.initial}
-          fill={branch ? 'width' : 'contain'}
+          fill={branch ? 'width' : narrow ? 'height' : 'contain'}
+          focus={branch ? focus : ALL}
           latest={latest}
         />
         {selectedBox && (

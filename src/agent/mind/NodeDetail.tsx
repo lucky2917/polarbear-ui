@@ -245,7 +245,8 @@ export function NodeDetail({ box, tree, onClose, onFocus }: Props) {
   const chip = STATE_CHIP[n.state]
   const panel = useRef<HTMLElement>(null)
   useEffect(() => panel.current?.querySelector('button')?.focus({ preventScroll: true }), [box.id])
-  const took = n.state === 'running' ? `running since ${formatTime(n.t0)}` : n.t > n.t0 ? `${formatTime(n.t0)}, took ${((n.t - n.t0) / 1000).toFixed(1)} s` : formatTime(n.t0)
+  const ms = n.t - n.t0
+  const took = n.state === 'running' ? `running since ${formatTime(n.t0)}` : ms > 0 ? `${formatTime(n.t0)}, took ${ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`}` : formatTime(n.t0)
   return (
     <aside ref={panel} className={styles.panel} aria-label={`${stageName(box.step?.stage ?? n.stage)} details`}>
       <header className={styles.panelHead}>

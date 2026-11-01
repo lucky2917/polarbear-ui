@@ -7,6 +7,8 @@ export const POLL_MS = 3_000
 // Lines that arrive together are played out one after another within the poll, so the tree grows as the agents worked.
 const PLAY_MS = 2_400
 const PLAY_STEP_MAX = 180
+// A backlog this long, as after the page was hidden for a while, lands at once.
+const PLAY_MAX = 80
 
 export type MindFeed = {
   nodes: MindNodes
@@ -48,7 +50,7 @@ export function useMind(session: string, live: boolean): MindFeed {
     }
 
     function play(lines: MindLine[]) {
-      if (reducedMotion() || lines.length === 1) return show(lines)
+      if (reducedMotion() || lines.length === 1 || lines.length > PLAY_MAX) return show(lines)
       const step = Math.min(PLAY_STEP_MAX, PLAY_MS / lines.length)
       lines.forEach((line, i) => {
         const timer = setTimeout(() => {

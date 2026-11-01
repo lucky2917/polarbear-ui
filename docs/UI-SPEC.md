@@ -659,6 +659,16 @@ happened. A chance always says what it is a chance of ("chance to beat the 500 t
    NSE's official open and close after 17:45." Once the track record holds this session, the
    card shows the official net with an `Official` chip instead and the live score is no
    longer asked for. The score covers every pick on every plan.
+   *How the picks were made* (platform contract section 11), under the score: a funnel from the
+   edge file's facts. The ranked stocks narrow through the gap check, whose dropped names peel off
+   with their pre-open gaps, and split into the likely leaders and likely laggards as tiles in the
+   call's order (a free plan's end in "+20 more with Pro"). A tile shows its chance until the live
+   score sends its move, then the move with ▲ or ▼, tinted by its sign, with an aurora edge when it
+   is right so far. The streams flow into the live score (the net, the leaders', the 500's and the
+   laggards' moves as bars around zero, the counts beating and lagging, and its time), into
+   `waiting`'s reason before the open, or into the official score once the session is scored, and
+   move with each refresh. Below 760 px the steps stack, joined by a line. Title: "How today's
+   picks were made", or "How these picks were made" for another session.
 3. *Likely leaders and Likely laggards*, side by side (25 rows each, in the call's order),
    each title with its line: "may do better than the market today" and "may do worse than the
    market today" (D-37). Columns: rank,
@@ -910,6 +920,33 @@ wrong under the box. The new agent's id is `inr-<rupees>` and its name `Agent �
 but main has a remove button. Each change sends the whole list (`PUT /v0/agent/agents`) and the cards
 show what the engine saved; a refusal (400, or 403 for a user who may not change the list) shows the
 engine's message under the bar.
+
+*Mind* (platform contract section 11): `Journal | Mind` in the header switches the page below it to
+the agents' thinking as a live tree (`?view=mind`), for the owner and, when the agents are public,
+for everyone. It reads `GET /v0/agent/events?session=` (`?session=` or today, IST) from cursor 0, then
+every 3 s while the page is visible for today's session, asking again at once while pages come back
+full, and merges the lines by id: a later line updates its step, and a line older than its step is
+ignored. Lines that arrive together play out one after another over the poll, so the tree grows in
+the order the agents worked; the first read appears as one reveal. The plan is the root and the four
+inputs feed it; the agents branch out of it; each agent's steps run down its column in core's order
+(account, sizing, checks, basket, orders, seal, then the watch notes as one step with a sparkline of
+the day's P&L, the loss stop and the close), its orders as dots. `All agents` shows every column;
+choosing an agent (a phone opens on the main agent) shows its steps as cards with the numbers each
+hands on written on the link to the next (`500 ranked → 50 picks`, `24 orders for ₹10,00,000`) and
+its orders as leaves, buys to the left and short sells to the right. A line above the tree tells the
+session in those numbers. A running step turns and glows, a done one draws its tick, a failed one is
+red and a skipped one dashed; a new step arrives with a dot carrying its number along the link into
+it, and the step that changed last wears a violet ring the view follows until the person moves it.
+Clicking a node, or Enter on it, opens its data beside the tree (a sheet on a phone; Escape closes
+it): the edge's lists and the gap check's drops, sizing, checks, the basket's orders and why picks
+were left out, each order's rank, chance, qty and status, the watch notes, stop and close. Drag, one
+finger, the wheel and the arrow keys pan; two fingers, Ctrl and the wheel, `+` and `-` zoom; `Fit`
+and `0` fit the tree. With reduced motion the tree is still. Before any line: "The agents start at
+09:03; their thinking appears here live." ("The agents wrote no thinking for this session." for an
+earlier one); a failed first read: "Could not load the agents' thinking." with `Retry`; a failed
+later poll keeps the tree and says "Not updated since 09:14:05; trying again every 3 s.". SVG and
+CSS with Web Animations, no library (D-78). `AgentMind` with `compact` is the same tree in a 360 px
+frame, for the cockpit.
 
 *Sessions* (left column, 260 px; a list up to 240 px tall above the day below 1280 px), newest
 first: the date, `Traded, 24 orders` or `Skipped`, and the day's P&L with signed colour when the
@@ -1338,6 +1375,10 @@ the free plan and gets the top 5 of each list with `lockedBuy` and `lockedSell`.
 makes up each default agent's account on every request, the ₹5,00,000 agent not traded yet, for the
 owner, and for a guest only when the sign-in asked for `public=1`, which stands for `PB_AGENT_PUBLIC`
 and adds `public` to the agent list. `/v0/auth/dev?guest=1` signs in a new guest each time.
+The events route replays a real session (30 Oct 2026, 8 agents, 231 lines) for that session and for
+today, one more line every 60 ms from each sign-in's first read, with byte-offset cursors and at most
+2,000 lines a page; any other session has no file (`{ items: [], next: "0" }`), and only the owner or
+a `public=1` sign-in may read it.
 The agent routes serve the agent's real journal from a sim run (30 Oct 2026, with a brain note
 added) and a skipped day (29 Oct 2026), refuse a session that is not a date with 400 `bad_request` and answer
 any other session with 404 `not_found`, like the engine. The agent list is the engine's eight default
@@ -1453,6 +1494,8 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-30 | The owner's cards show each agent's day live (P&L and its share of the budget, charges, open positions, filled of placed) and its state, including the loss stop from its journal and the 15:15 square-off; the board refreshes every 15 s and draws a sparkline; choosing a card switches the open positions and fills to that agent's own account; an engine without agent accounts fills the board live from the stream |
 | E-31 | With the agents public, a guest sees the cards, open positions and journals with the watching line, and no budget box, remove button or fills |
 | E-32 | The live score shows the net, the moves against the 500's average, the shares, the priced count and its time, and each pick's move with its arrow; it refreshes every 30 s; `waiting` shows its reason and no figures; a 404 reads "Live score is not available yet"; the official score replaces it and stops the asking; a free plan sees 5 rows a list, one line counting the rest with a `Pro` button, and the whole score |
+| E-33 | The Mind view grows the tree as the mock replays its lines, ends with every agent sealed and tells the session in numbers; a node opens its real data by click or Enter and Escape returns to it; one agent shows its orders as leaves with rank, chance and status; the agent's panel focuses it; no lines says when the agents start; a failed first read offers Retry and a failed poll keeps the tree with its time; reduced motion runs no animation and the tree uses only tokens; a public guest watches it too |
+| E-34 | The funnel shows the ranked count, the gap check's drops with their gaps, 25 tiles a list and the live score; a refresh moves the net, the counts, the time and each tile's colour; `waiting` shows its reason and a scored session its official score; a free plan sees 5 tiles a list and a count of the rest |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
 E-4, E-5, E-7, E-12 and E-15 on a dedicated `E2E` paper account reset before each test,
@@ -1573,6 +1616,8 @@ its full design now.
 | D-75 | A phone's tab bar keeps five pages (Cockpit, Predictions, Research, Trades, Agent) and a `More` sheet for the rest; the Terminal's nav label is `Cockpit` (supersedes D-25 and the ten-tab bar of 6.3) | Ten labels ran together at 390 px; five read clearly and More keeps every page one tap away |
 | D-76 | KLineChart's own high and low price tags are off; the TopBar search keeps its width and the index strip gives way first | The day-range bar and the previous session's levels carry the extremes, and on real data the tag lost its formatting; a wrapped "Search symbols" read as broken |
 | D-77 | At sign-in the UI asks `GET /v0/accounts` and chooses the first account when none is chosen | The engine opens an account made at sign-in only when it is asked for over REST, so a new guest otherwise saw `No account` and could not trade |
+| D-78 | The Agent Mind draws its tree with SVG, CSS and Web Animations along each link's path, and places it with its own few lines of layout; no graph library | The tree has one fixed shape (inputs, plan, agents, steps, orders), so a layout library would add bundle (P-1) and still need the same styling |
+| D-79 | Lines that arrive in one poll play out over the poll instead of landing at once | A 3 s poll would make the tree jump in steps; playing them in core's order shows how the agents worked without inventing anything |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

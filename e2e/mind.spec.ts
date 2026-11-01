@@ -6,6 +6,8 @@ import { expectTheme, signIn, visit, watchConsole } from './helpers.ts'
 // read, for that session and for today.
 
 test.beforeEach(async ({ page }) => {
+  // The whole replay takes about 17 s from the first read.
+  test.setTimeout(60_000)
   await signIn(page)
 })
 
@@ -13,7 +15,7 @@ const mind = (page: Page) => page.getByRole('region', { name: 'Agent Mind' })
 const agents = (page: Page) => mind(page).getByRole('button', { name: /^Agent: / })
 const showAll = (page: Page) => mind(page).getByRole('radio', { name: 'All agents' }).check()
 
-test('the Mind view grows the tree live from the agents’ steps', async ({ page }) => {
+test('E-33 the Mind view grows the tree live from the agents’ steps', async ({ page }) => {
   const errors = watchConsole(page)
   await visit(page, '/agent')
   await page.getByRole('radio', { name: 'Mind' }).click()
@@ -35,7 +37,7 @@ test('the Mind view grows the tree live from the agents’ steps', async ({ page
   expect(errors).toEqual([])
 })
 
-test('a node opens its real data, by pointer or keyboard', async ({ page }) => {
+test('E-33 a node opens its real data, by pointer or keyboard', async ({ page }) => {
   await visit(page, '/agent?view=mind')
   const basket = mind(page).getByRole('button', { name: /^Basket: Built its basket/ }).first()
   // Focus pans the tree to the node; on a phone the page's sticky bars cover a node until the person scrolls to it.
@@ -69,7 +71,7 @@ test('a node opens its real data, by pointer or keyboard', async ({ page }) => {
   await expect(sizing).toHaveCount(0)
 })
 
-test('one agent at a time, its orders as leaves with their rank, chance and status', async ({ page }) => {
+test('E-33 one agent at a time, its orders as leaves with their rank, chance and status', async ({ page }) => {
   await visit(page, '/agent?view=mind')
   await mind(page).getByRole('radio', { name: 'Agent ₹10,000' }).check({ timeout: 15_000 })
   await expect(agents(page)).toHaveCount(1)
@@ -82,6 +84,8 @@ test('one agent at a time, its orders as leaves with their rank, chance and stat
     '500 ranked', '50 picks', '7 orders for ₹10,000', '0 sent, 7 refused',
   ])
 
+  // Once the session's last line lands nothing moves the view under the pointer.
+  await expect(mind(page).getByRole('button', { name: /^Morning plan: .*done/ })).toBeVisible({ timeout: 20_000 })
   await mind(page).getByRole('button', { name: /^Orders: Placing its orders/ }).click()
   const orders = page.getByRole('complementary', { name: 'Orders details' }).getByRole('table', { name: 'Orders placed' })
   await expect(orders.getByRole('row').filter({ hasText: 'VEDPOWER' }).getByRole('cell')).toHaveText(['VEDPOWER', 'Sell short', '13', MISSING, MISSING, 'the engine refused it'])
@@ -91,7 +95,7 @@ test('one agent at a time, its orders as leaves with their rank, chance and stat
   await expect(agents(page).nth(1)).toBeVisible()
 })
 
-test('the agent node focuses its agent from its panel', async ({ page }) => {
+test('E-33 the agent node focuses its agent from its panel', async ({ page }) => {
   await visit(page, '/agent?view=mind')
   await showAll(page)
   await agents(page).first().click({ timeout: 15_000 })
@@ -102,7 +106,7 @@ test('the agent node focuses its agent from its panel', async ({ page }) => {
   await expect(mind(page).getByRole('button', { name: /^Order: / })).not.toHaveCount(0)
 })
 
-test('before the agents start, the Mind says when they will', async ({ page }) => {
+test('E-33 before the agents start, the Mind says when they will', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-04T08:00:00+05:30'))
   await visit(page, '/agent?view=mind')
   await expect(page.getByText('The agents start at 09:03; their thinking appears here live.')).toBeVisible()
@@ -111,7 +115,7 @@ test('before the agents start, the Mind says when they will', async ({ page }) =
   await expect(page.getByText('The agents wrote no thinking for this session.')).toBeVisible()
 })
 
-test('a failed first read offers Retry, and a later failure keeps the tree and says it is behind', async ({ page }) => {
+test('E-33 a failed first read offers Retry, and a later failure keeps the tree and says it is behind', async ({ page }) => {
   let fail = true
   await page.route('**/v0/agent/events?*', (route) => (fail ? route.fulfill({ status: 503, json: { code: 'engine_down', message: 'down' } }) : route.fallback()))
   await visit(page, '/agent?view=mind')
@@ -124,7 +128,7 @@ test('a failed first read offers Retry, and a later failure keeps the tree and s
   await expect(mind(page).getByRole('button', { name: /^Morning plan: / })).toBeVisible()
 })
 
-test('with reduced motion the tree is calm and still, in either theme’s tokens', async ({ page }) => {
+test('E-33 with reduced motion the tree is calm and still, in either theme’s tokens', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await visit(page, '/agent?view=mind')
   await showAll(page)
@@ -133,4 +137,13 @@ test('with reduced motion the tree is calm and still, in either theme’s tokens
   expect(moving).toBe(0)
   const theme = (await page.evaluate(() => document.documentElement.dataset.theme)) === 'light' ? 1 : 0
   await expectTheme(page, theme)
+})
+
+test('E-33 when the agents are public, a guest watches their thinking too', async ({ page, context }) => {
+  await context.clearCookies()
+  await page.goto('/v0/auth/dev?guest=1&public=1')
+  await page.getByRole('dialog', { name: 'Before you continue' }).getByRole('button', { name: 'I accept' }).click()
+  await visit(page, '/agent?view=mind')
+  await expect(page.getByText("Watching PolarBear's paper agents live")).toBeVisible()
+  await expect(mind(page).getByRole('button', { name: /^Morning plan: / })).toBeVisible()
 })

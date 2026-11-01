@@ -13,15 +13,17 @@ export type Area = { x: number; y: number; w: number; h: number }
 
 /**
  * Pan and zoom for the tree, written straight to the world's transform so a drag never re-renders the tree. Until the
- * person pans or zooms, the view fits the tree (all of it, or its width for one agent) as it grows; `Fit` hands it back.
+ * person pans or zooms, the view fits the tree as it grows (all of it, its width, or on a phone its height with the
+ * first columns in view); `Fit` hands it back.
  * Drag or one finger pans, two fingers or Ctrl and the wheel zoom, the wheel pans until the tree's edge and then
  * scrolls the page.
  */
-export function useViewport(size: Size, fill: 'contain' | 'width') {
+export function useViewport(size: Size, fill: 'contain' | 'width' | 'height', view0: string) {
   const frame = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)
   const view = useRef<View>({ k: 1, x: 0, y: 0 })
   const moved = useRef(false)
+  const pointing = useRef(false)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const drag = useRef({ distance: 0, swallowClick: false })
   const sizeRef = useRef(size)
@@ -52,10 +54,11 @@ export function useViewport(size: Size, fill: 'contain' | 'width') {
     const { width, height } = sizeRef.current
     if (vw === 0 || width === 0) return
     const byWidth = (vw - 2 * PAD) / width
-    const k = Math.min(1, fill === 'contain' ? Math.min(byWidth, (vh - 2 * PAD) / height) : byWidth)
+    const byHeight = (vh - 2 * PAD) / height
+    const k = Math.min(1, fill === 'contain' ? Math.min(byWidth, byHeight) : fill === 'height' ? Math.max(byWidth, byHeight) : byWidth)
     const h = height * k
     moved.current = false
-    apply({ k, x: (vw - width * k) / 2, y: fill === 'contain' && h + 2 * PAD < vh ? (vh - h) / 2 : PAD })
+    apply({ k, x: fill === 'height' ? PAD : (vw - width * k) / 2, y: fill === 'contain' && h + 2 * PAD < vh ? (vh - h) / 2 : PAD })
   }, [apply, fill, frameSize])
 
   const zoom = useCallback((factor: number, at?: { x: number; y: number }) => {
@@ -72,9 +75,13 @@ export function useViewport(size: Size, fill: 'contain' | 'width') {
     apply({ ...view.current, x: view.current.x + dx, y: view.current.y + dy })
   }, [apply])
 
-  /** Brings an area of the tree into view, as when a node gets keyboard focus or a new step lands below the fold. */
+  /**
+   * Brings an area of the tree into view, as when a node gets keyboard focus or a new step lands below the fold. Following
+   * new steps stops once the person moves the view, and waits while they point into it, so a node never slides from
+   * under the pointer.
+   */
   const reveal = useCallback((area: Area, onlyIfFollowing = false) => {
-    if (onlyIfFollowing && moved.current) return
+    if (onlyIfFollowing && (moved.current || pointing.current)) return
     const { vw, vh } = frameSize()
     const { k, x, y } = view.current
     const left = area.x * k + x
@@ -84,10 +91,15 @@ export function useViewport(size: Size, fill: 'contain' | 'width') {
     if (dx !== 0 || dy !== 0) apply({ k, x: x + dx, y: y + dy })
   }, [apply, frameSize])
 
+  // Another view of the tree (all agents, or one) starts fitted again.
+  useEffect(() => {
+    moved.current = false
+  }, [view0])
+
   useEffect(() => {
     if (moved.current) apply(view.current)
     else fit()
-  }, [size.width, size.height, fit, apply])
+  }, [size.width, size.height, fit, apply, view0])
 
   useEffect(() => {
     const el = frame.current
@@ -123,6 +135,12 @@ export function useViewport(size: Size, fill: 'contain' | 'width') {
   }, [frame, apply, fit, zoom])
 
   const handlers = {
+    onPointerEnter() {
+      pointing.current = true
+    },
+    onPointerLeave() {
+      pointing.current = false
+    },
     onPointerDown(e: PointerEvent<HTMLDivElement>) {
       if (e.pointerType === 'mouse' && e.button !== 0) return
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })

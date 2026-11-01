@@ -259,6 +259,11 @@
   color: var(--text-muted);
 }
 
+/* The step that changed last: where to look now. */
+.box[data-latest] {
+  box-shadow: 0 0 0 1px var(--aurora-b), 0 0 0 6px var(--aurora-b-weak);
+}
+
 .box[aria-pressed="true"] {
   border-color: var(--aurora-a);
   box-shadow: 0 0 0 1px var(--aurora-a), 0 0 0 5px var(--aurora-a-weak);
@@ -317,6 +322,10 @@
   text-overflow: ellipsis;
 }
 
+.box[data-kind="input"] .time {
+  display: none;
+}
+
 .box[data-kind="input"] .title {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -362,6 +371,10 @@
   border-color: transparent;
   background: transparent;
   box-shadow: none;
+}
+
+.box[data-compact][data-kind="step"][data-latest] {
+  box-shadow: 0 0 0 1px var(--aurora-b), 0 0 0 6px var(--aurora-b-weak);
 }
 
 .box[data-compact][data-kind="step"]:hover,
@@ -457,14 +470,6 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.leafLabel[data-side="buy"] {
-  color: var(--up);
-}
-
-.leafLabel[data-side="sell"] {
-  color: var(--down);
 }
 
 .leafSaid {
