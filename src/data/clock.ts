@@ -21,7 +21,7 @@ export function sessionClock(phase: SessionPhase, nextChange: number, now: numbe
     case 'preopen':
       return `Pre-open · opens in ${countdown(left)}`
     case 'open':
-      return `Open · ${countdown(left)} to close`
+      return `Open · ${countdown(left)} left`
     case 'closed':
       return left < 12 * 60 * MINUTE ? `Closed · opens in ${countdown(left)}` : `Closed · opens ${at}`
     case 'holiday':

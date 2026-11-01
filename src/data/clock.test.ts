@@ -13,7 +13,7 @@ describe('the session clock (UI-SPEC 7.2a)', () => {
 
   test('reads each phase from the engine, not the browser clock', () => {
     const now = at('2026-11-02T07:46:00Z')
-    expect(sessionClock('open', at('2026-11-02T10:00:00Z'), now)).toBe('Open · 2h 14m to close')
+    expect(sessionClock('open', at('2026-11-02T10:00:00Z'), now)).toBe('Open · 2h 14m left')
     expect(sessionClock('preopen', now + 250_000, now)).toBe('Pre-open · opens in 4m 10s')
     expect(sessionClock('closed', now + 3 * 3_600_000, now)).toBe('Closed · opens in 3h 0m')
     expect(sessionClock('closed', at('2026-11-02T03:45:00Z'), at('2026-10-31T12:00:00Z'))).toBe('Closed · opens Mon 09:15')
