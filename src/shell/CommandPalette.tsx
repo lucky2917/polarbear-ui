@@ -19,7 +19,7 @@ const SEARCH_DEBOUNCE_MS = 100
 type Item = { id: string; section: 'Symbols' | 'Pages' | 'Actions'; label: string; run: () => void; symbol?: SymbolInfo }
 
 const PAGES = [
-  ['Terminal', '/'],
+  ['Cockpit', '/'],
   ['Markets', '/markets'],
   ['Orders', '/orders'],
   ['Portfolio', '/portfolio'],
@@ -87,7 +87,7 @@ function PaletteBody() {
   }, [text])
 
   const close = () => paletteOpen.set(false)
-  const go = (to: string, state?: { side: 'buy' | 'sell' }) => {
+  const go = (to: string, state?: { side?: 'buy' | 'sell'; ask?: boolean }) => {
     close()
     navigate(to, { state })
   }
@@ -98,6 +98,7 @@ function PaletteBody() {
     ...(q ? found : []).map((info): Item => ({ id: `s:${info.symbol}`, section: 'Symbols', label: info.symbol, symbol: info, run: () => go(`/?s=${encodeURIComponent(info.symbol)}`) })),
     ...PAGES.filter(([label]) => matches(label)).map(([label, to]): Item => ({ id: `p:${to}`, section: 'Pages', label, run: () => go(to) })),
     ...[
+      { id: 'a:ask', label: 'Ask PolarBear', run: () => go(selected ? `/?s=${encodeURIComponent(selected)}` : '/', { ask: true }) },
       ...(selected
         ? [
             { id: 'a:buy', label: `Buy ${selected}`, run: () => go(`/?s=${encodeURIComponent(selected)}`, { side: 'buy' }) },

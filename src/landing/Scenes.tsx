@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { Chip } from '../components/Chip.tsx'
 import { reducedMotion, useSeen } from '../components/motion.ts'
 import { Polar } from '../components/Polar.tsx'
-import { formatBps, formatMoney, formatMoneyChange, formatQty, formatShare, MISSING } from '../format.ts'
+import type { CreditCosts } from '../data/contract.ts'
+import { formatBps, formatCreditRange, formatCredits, formatMoney, formatMoneyChange, formatQty, formatShare, MISSING } from '../format.ts'
 import { PREDICTIONS, RESEARCH, STRATEGY, TRADE_CHECK } from './examples.ts'
 import styles from './Scenes.module.css'
 
@@ -135,7 +136,8 @@ function AgentStage() {
   )
 }
 
-type Product = { id: string; name: string; title: string; line: string; cost: string; Stage: (props: { t: number }) => ReactNode }
+/** A product's price line, from the engine's costs (contract sections 9 and 10); none until they are read. */
+type Product = { id: string; name: string; title: string; line: string; cost: (c: CreditCosts) => string; Stage: (props: { t: number }) => ReactNode }
 
 const PRODUCTS: Product[] = [
   {
@@ -143,7 +145,7 @@ const PRODUCTS: Product[] = [
     name: 'Trade check',
     title: 'Drop your tradebook. See what charges took.',
     line: 'Your real P&L after every charge, and the habits that cost you. The file is read in memory and never stored.',
-    cost: 'Free',
+    cost: (c) => `Your first check is free, then ${formatCredits(c.tradeCheck)}`,
     Stage: TradeCheckStage,
   },
   {
@@ -151,7 +153,7 @@ const PRODUCTS: Product[] = [
     name: 'Strategy Builder',
     title: 'Test an idea on ten years of NSE.',
     line: 'Describe it in plain English. It becomes a rule, tested with every charge and through every market fall of 10% or more. An idea that peeks at the future is refused, and one that loses money is called what it is.',
-    cost: '3 credits to draft, 1 to backtest',
+    cost: (c) => `A draft usually costs ${formatCreditRange(c.draft)}; a backtest ${formatCredits(c.backtest)}`,
     Stage: StrategyStage,
   },
   {
@@ -159,7 +161,7 @@ const PRODUCTS: Product[] = [
     name: 'Research Desk',
     title: 'Ask about any NSE stock. Get only checked figures.',
     line: 'Every number in an answer is traced to NSE data. When a figure cannot be checked, the desk says so instead of guessing.',
-    cost: '3 credits a question',
+    cost: (c) => `A question usually costs ${formatCreditRange(c.ask)}`,
     Stage: ResearchStage,
   },
   {
@@ -167,7 +169,7 @@ const PRODUCTS: Product[] = [
     name: 'Predictions',
     title: 'Likely leaders and laggards, every morning.',
     line: 'Before the open, our models rank the 500 most traded stocks by their chance to beat the market today. AI predictions, not advice, with every losing day kept in the record.',
-    cost: 'Free',
+    cost: () => 'The top 5 of each list free; every pick with Pro',
     Stage: PredictionsStage,
   },
   {
@@ -175,7 +177,7 @@ const PRODUCTS: Product[] = [
     name: 'Agent',
     title: 'A trading agent, tested on paper first.',
     line: 'It trades our predictions on paper money every day, and opens to members once it has a verified track record.',
-    cost: 'Coming soon',
+    cost: () => 'Coming soon',
     Stage: AgentStage,
   },
 ]
@@ -199,7 +201,7 @@ function Stage({ product, t }: { product: Product; t: number }) {
 }
 
 /** Wide screens: one pinned scene; the scroll through its height picks the product and scrubs it. */
-function Pinned() {
+function Pinned({ costs }: { costs?: CreditCosts }) {
   const ref = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState({ index: 0, t: 0 })
 
@@ -251,7 +253,7 @@ function Pinned() {
           <div key={product.id} className={styles.detail}>
             <h3 className={styles.title}>{product.title}</h3>
             <p className={styles.text}>{product.line}</p>
-            <p className={styles.cost}>{product.cost}</p>
+            {costs && <p className={styles.cost}>{product.cost(costs)}</p>}
           </div>
         </div>
         <Stage product={product} t={at.t} />
@@ -261,15 +263,15 @@ function Pinned() {
 }
 
 /** Narrow screens and reduced motion: the scenes stack, each playing once when it comes into view. */
-function Stacked({ still }: { still: boolean }) {
+function Stacked({ still, costs }: { still: boolean; costs?: CreditCosts }) {
   return (
     <div className={styles.stacked}>
-      {PRODUCTS.map((product) => <StackedScene key={product.id} product={product} still={still} />)}
+      {PRODUCTS.map((product) => <StackedScene key={product.id} product={product} still={still} costs={costs} />)}
     </div>
   )
 }
 
-function StackedScene({ product, still }: { product: Product; still: boolean }) {
+function StackedScene({ product, still, costs }: { product: Product; still: boolean; costs?: CreditCosts }) {
   const ref = useRef<HTMLDivElement>(null)
   const seen = useSeen(ref, 0.3)
   const [t, setT] = useState(still ? 1 : 0)
@@ -293,15 +295,15 @@ function StackedScene({ product, still }: { product: Product; still: boolean }) 
         <p className={styles.stageName}>{product.name}</p>
         <h3 className={styles.title}>{product.title}</h3>
         <p className={styles.text}>{product.line}</p>
-        <p className={styles.cost}>{product.cost}</p>
+        {costs && <p className={styles.cost}>{product.cost(costs)}</p>}
       </div>
       <Stage product={product} t={t} />
     </div>
   )
 }
 
-export function Scenes() {
+export function Scenes({ costs }: { costs?: CreditCosts }) {
   const isWide = useSyncExternalStore(subscribeWide, () => wide.matches)
   const still = reducedMotion()
-  return isWide && !still ? <Pinned /> : <Stacked still={still} />
+  return isWide && !still ? <Pinned costs={costs} /> : <Stacked still={still} costs={costs} />
 }

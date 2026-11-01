@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import type { Analysis, ApiErrorBody, EdgeDay, EdgeLive, EdgeLivePick, EdgePick } from '../src/data/contract.ts'
+import type { Alert, Analysis, ApiErrorBody, EdgeDay, EdgeLive, EdgeLivePick, EdgePick } from '../src/data/contract.ts'
 
 // Fixtures are real polarbear-core output in the engine's shape, every free text marked
 // "Mock" (UI-SPEC 10.7). Sessions beyond these are `none`; 27 Oct is `unreadable`.
@@ -124,4 +124,12 @@ export function mockAnalyse(symbol: string, now: number): AnalyseReply {
   if (symbol === 'SBIN') return { status: 200, body: { ...base, status: 'abstain_no_data' } }
   const ok: Analysis = fixture('analyse-cipla.json')
   return { status: 200, body: { ...ok, symbol, computedT: now, mock: true } }
+}
+
+const ALERT_DELAY_MIN = 30
+
+/** Contract section 9: a free plan gets alerts once they are 30 minutes old. */
+export function gateAlerts<T extends { items: Alert[] }>(page: T, live: boolean, now: number): T & { delayedMinutes?: number } {
+  if (live) return page
+  return { ...page, items: page.items.filter((a) => now - a.t >= ALERT_DELAY_MIN * 60_000), delayedMinutes: ALERT_DELAY_MIN }
 }

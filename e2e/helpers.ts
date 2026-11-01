@@ -24,10 +24,13 @@ export const disclaimer = (page: Page) => page.getByRole('dialog', { name: 'Befo
 /**
  * Signs in as the demo user, who owns the platform and its agent, or with `guest` as the mock's user who does not,
  * then accepts the day's disclaimer, which every fresh sign-in on the mock is shown, unless `accept` is false.
+ * `query` passes the mock's sign-in hooks: `market=open`, `plan=free`, `credits=5`, `brain=asleep`.
  */
-export async function signIn(page: Page, { guest = false, accept = true } = {}) {
+export async function signIn(page: Page, { guest = false, accept = true, query = '' } = {}) {
   if (guest) {
     await page.goto('/v0/auth/dev?user=guest')
+  } else if (query) {
+    await page.goto(`/v0/auth/dev?${query}`)
   } else {
     await page.goto('/signin')
     await page.getByRole('link', { name: 'Continue as demo user' }).click()

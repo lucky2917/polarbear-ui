@@ -1,16 +1,19 @@
 // UI-SPEC 7.2 chart header and chart: symbol, hero price, change, the hovered bar's OHLCV,
 // interval switch (keys 1 to 6), indicators and drawing tools. Shared with the symbol page.
 
-import { ChartLine, PenLine } from 'lucide-react'
+import { ChartLine, Microscope, PenLine } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Digits } from '../components/Digits.tsx'
 import { Popover } from '../components/Popover.tsx'
+import { Skeleton } from '../components/Skeleton.tsx'
 import type { Bar, Interval } from '../data/contract.ts'
 import { orders, useAll, useQuote } from '../data/live.ts'
 import { useSymbolInfo } from '../data/symbols.ts'
 import { arrow, formatChange, formatPercent, formatPrice, formatVolume, MISSING } from '../format.ts'
 import { changePct } from '../shell/Indicators.tsx'
 import { isTyping } from '../shell/shortcuts.tsx'
-import { DRAWINGS, INDICATORS, type ChartHandle } from './chartTools.ts'
+import { rangePlace } from './ai.ts'
+import { DRAWINGS, INDICATORS, type ChartHandle, type ChartState, type Levels } from './chartTools.ts'
 import styles from './ChartPanel.module.css'
 
 const Chart = lazy(() => import('./Chart.tsx'))
@@ -36,7 +39,23 @@ function Ohlcv({ bar }: { bar: Bar | undefined }) {
   )
 }
 
-export function ChartHeader({ symbol, children }: { symbol: string; children?: ReactNode }) {
+/** UI-SPEC 7.2a: where the last price sits between today's low and high. */
+function DayRange({ low, high, ltp }: { low: number; high: number; ltp: number }) {
+  const at = high > low ? ((ltp - low) / (high - low)) * 100 : 50
+  return (
+    <span className={styles.range} aria-label={`Day range ${formatPrice(low)} to ${formatPrice(high)}`}>
+      <span className={styles.rangeEnd}>{formatPrice(low)}</span>
+      <span className={styles.rangeBar} aria-hidden="true">
+        <span className={styles.rangeMark} style={{ left: `${Math.min(100, Math.max(0, at))}%` }} />
+      </span>
+      <span className={styles.rangeEnd}>{formatPrice(high)}</span>
+    </span>
+  )
+}
+
+type HeaderProps = { symbol: string; band?: Levels['band']; onAsk?: () => void; children?: ReactNode }
+
+export function ChartHeader({ symbol, band, onAsk, children }: HeaderProps) {
   const info = useSymbolInfo(symbol)
   const q = useQuote(symbol)
   const pct = q && changePct(q.ltp, q.prevClose)
@@ -47,17 +66,31 @@ export function ChartHeader({ symbol, children }: { symbol: string; children?: R
         <h2 className={styles.symbol}>{symbol}</h2>
         <span className={styles.name}>{info?.name ?? ''}</span>
       </div>
-      <span className={styles.hero} data-delayed={q?.delayed ?? false}>{q ? formatPrice(q.ltp) : MISSING}</span>
+      <span className={styles.hero} data-delayed={q?.delayed ?? false}>{q ? <Digits text={formatPrice(q.ltp)} value={q.ltp} /> : MISSING}</span>
       <span className={styles.change} data-sign={sign}>
         {q && pct !== undefined ? `${arrow(pct)} ${formatChange(q.ltp - q.prevClose)} (${formatPercent(pct)})` : MISSING}
       </span>
+      {q && q.high >= q.low && q.high > 0 && <DayRange low={q.low} high={q.high} ltp={q.ltp} />}
+      {q && band && <span className={styles.place}>{rangePlace(q.ltp, band)}</span>}
+      {onAsk && (
+        <button type="button" className={styles.ask} onClick={onAsk}>
+          <Microscope size={14} strokeWidth={1.5} aria-hidden="true" />
+          Ask about {symbol}
+        </button>
+      )}
       {children}
     </div>
   )
 }
 
-export function ChartPanel({ symbol, accountId, toolbarExtra }: { symbol: string; accountId: string | undefined; toolbarExtra?: ReactNode }) {
+type PanelProps = { symbol: string; accountId: string | undefined; toolbarExtra?: ReactNode; levels?: Levels; onAsk?: () => void }
+
+export function ChartPanel({ symbol, accountId, toolbarExtra, levels, onAsk }: PanelProps) {
   const [interval, setInterval] = useState<Interval>('5m')
+  const [state, setState] = useState<{ key: string; state: ChartState }>()
+  const key = `${symbol}|${interval}`
+  const shown = state?.key === key ? state.state : 'loading'
+  const onState = useCallback((next: ChartState, of: string) => setState({ key: of, state: next }), [])
   const [hovered, setHovered] = useState<Bar>()
   const [active, setActive] = useState<string[]>([])
   const handle = useRef<ChartHandle>(null)
@@ -80,7 +113,7 @@ export function ChartPanel({ symbol, accountId, toolbarExtra }: { symbol: string
 
   return (
     <section className={styles.panel} aria-label="Chart">
-      <ChartHeader symbol={symbol}>
+      <ChartHeader symbol={symbol} band={levels?.band} onAsk={onAsk}>
         <div className={styles.toolbar}>
           <Ohlcv bar={hovered} />
           <div role="radiogroup" aria-label="Interval" className={styles.intervals}>
@@ -128,9 +161,22 @@ export function ChartPanel({ symbol, accountId, toolbarExtra }: { symbol: string
         </div>
       </ChartHeader>
       <div className={styles.chart}>
-        <Suspense fallback={<div className={styles.loading} />}>
-          <Chart ref={handle} symbol={symbol} interval={interval} accountId={accountId} onHover={onHover} onIndicators={onIndicators} fillsKey={fillsKey} />
+        <Suspense fallback={<div className={styles.cover}><Skeleton rows={6} /></div>}>
+          <Chart
+            ref={handle}
+            symbol={symbol}
+            interval={interval}
+            accountId={accountId}
+            onHover={onHover}
+            onIndicators={onIndicators}
+            onState={onState}
+            fillsKey={fillsKey}
+            levels={levels}
+          />
         </Suspense>
+        {shown === 'loading' && <div className={styles.cover}><Skeleton rows={6} /></div>}
+        {shown === 'empty' && <p className={`${styles.cover} ${styles.message}`}>No price history for this symbol yet.</p>}
+        {shown === 'error' && <p className={`${styles.cover} ${styles.message}`}>The price history could not be loaded.</p>}
       </div>
     </section>
   )

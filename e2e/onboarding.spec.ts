@@ -32,8 +32,8 @@ test('E-28 a new person answers onboarding, gets their credits, accepts the boar
   const saved = page.waitForRequest((r) => r.method() === 'PUT' && r.url().endsWith('/v0/me/profile'))
   await answer(page)
   expect((await saved).postDataJSON()).toEqual({ trades: 'intraday', experience: null, firstWant: 'trade_check', onboarded: true })
-  await expect(question(page)).toHaveText('50 free credits are yours.')
-  await expect(page.getByText('A Research Desk question costs 3 credits, a backtest 1 credit, and Trade check is free.')).toBeVisible()
+  await expect(question(page)).toHaveText('15 free credits are yours.')
+  await expect(page.getByText('A Research Desk question usually costs 8 to 12 credits and a backtest 3 credits, and your first Trade check is free.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Open Trade check' }).click()
   await expect(disclaimer(page)).toBeVisible()
@@ -41,7 +41,7 @@ test('E-28 a new person answers onboarding, gets their credits, accepts the boar
   await disclaimer(page).getByRole('button', { name: 'I accept' }).click()
   await expect(page).toHaveURL('/trades')
   await expect(page.getByRole('heading', { name: 'Trade check' })).toBeVisible()
-  await expect(page.getByRole('status', { name: 'Credits: 50' })).toBeVisible()
+  await expect(page.getByRole('status', { name: 'Credits: 15' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -60,7 +60,7 @@ test('E-28 a save the engine refuses offers Try again', async ({ page }) => {
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Skip' }).click()
   await expect(question(page)).toHaveText('Could not save your answers.')
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(question(page)).toHaveText('50 free credits are yours.')
+  await expect(question(page)).toHaveText('15 free credits are yours.')
   await page.getByRole('button', { name: 'Open Trade check' }).click()
   await expect(disclaimer(page)).toBeVisible()
 })

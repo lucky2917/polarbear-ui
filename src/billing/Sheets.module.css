@@ -1,0 +1,62 @@
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.line {
+  color: var(--text-muted);
+}
+
+.balance {
+  font-family: var(--font-mono);
+}
+
+.offer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--aurora-a);
+  border-radius: 6px;
+}
+
+.offerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.offerName {
+  font-weight: 600;
+}
+
+.offerPrice {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: 700 28px/1 var(--font-display);
+}
+
+.struck {
+  color: var(--text-muted);
+  font-size: 18px;
+}
+
+.note {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.cta {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 4px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}

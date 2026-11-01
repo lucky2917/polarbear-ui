@@ -20,6 +20,8 @@
 .indices {
   flex: 0 1 auto;
   min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .spacer {
@@ -28,6 +30,7 @@
 
 .search {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   width: 280px;
@@ -43,6 +46,7 @@
 .searchText {
   flex: 1;
   text-align: left;
+  white-space: nowrap;
 }
 
 .kbd {
@@ -127,7 +131,8 @@
     gap: 12px;
   }
 
-  .creditsWord {
+  .creditsWord,
+  .session {
     display: none;
   }
 
@@ -173,5 +178,18 @@
 
   .feedCompact {
     display: inline;
+  }
+}
+
+/* At 360 px every control the phone bar keeps must fit beside the PAPER badge (E-11). */
+@media (max-width: 399px) {
+  .bar {
+    gap: 5px;
+    padding: 0 6px;
+  }
+
+  .credits {
+    padding: 0 6px;
+    gap: 4px;
   }
 }

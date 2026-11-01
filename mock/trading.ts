@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs'
 import type { IncomingMessage, Server } from 'node:http'
-import { WebSocketServer } from 'ws'
+import { WebSocketServer, type WebSocket } from 'ws'
 import type { Account, Msg, OrderPreview, Pipeline, Profile, SymbolInfo } from '../src/data/contract.ts'
 
 const UNIVERSE: string[] = Object.keys(JSON.parse(readFileSync(new URL('./fixtures/universe.json', import.meta.url), 'utf8')))
@@ -109,8 +109,11 @@ function snapshotItems(topics: string[]): Msg[] {
   return items
 }
 
-/** The stream at `/v0/stream` for signed-in sessions: snapshots of the demo account and a closed session. */
-export function attachStream(server: Server, signedIn: (req: IncomingMessage) => boolean): void {
+/**
+ * The stream at `/v0/stream` for signed-in sessions: snapshots of the demo account and a closed session, unless
+ * `market` takes the socket over for a sign-in that watches the synthetic market.
+ */
+export function attachStream(server: Server, signedIn: (req: IncomingMessage) => boolean, market: (ws: WebSocket, req: IncomingMessage) => boolean): void {
   const wss = new WebSocketServer({ noServer: true })
   server.on('upgrade', (req, socket, head) => {
     if (new URL(req.url ?? '/', 'http://mock').pathname !== '/v0/stream' || !signedIn(req)) {
@@ -118,6 +121,7 @@ export function attachStream(server: Server, signedIn: (req: IncomingMessage) =>
       return
     }
     wss.handleUpgrade(req, socket, head, (ws) => {
+      if (market(ws, req)) return
       ws.on('message', (data) => {
         let msg: { op?: string; topics?: string[]; t?: number }
         try {

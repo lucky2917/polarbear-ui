@@ -131,7 +131,16 @@ export async function fetchEdge(session: string | null): Promise<EdgeDay | null>
 }
 
 export async function fetchAlerts(session: string | null): Promise<Alert[] | null> {
-  return parseAlerts(await request<unknown>('GET', `/v0/alerts${sessionQuery(session)}`))
+  return (await fetchAlertPage(session))?.items ?? null
+}
+
+/** Today's alerts and, on a free plan, how late they arrive (contract section 9). */
+export async function fetchAlertPage(session: string | null): Promise<{ items: Alert[]; delayedMinutes?: number } | null> {
+  const page = await request<unknown>('GET', `/v0/alerts${sessionQuery(session)}`)
+  const items = parseAlerts(page)
+  if (!items) return null
+  const delay = (page as { delayedMinutes?: unknown }).delayedMinutes
+  return { items, delayedMinutes: typeof delay === 'number' ? delay : undefined }
 }
 
 /** `missing`: the engine has no live score for the session, or no live score route yet. */

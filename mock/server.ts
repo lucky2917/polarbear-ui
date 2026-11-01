@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { ApiErrorBody, Disclaimer, DisclaimerAccept, DisclaimerAccepted, Me } from '../src/data/contract.ts'
 import { agentRoute } from './agent.ts'
-import { isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockEdgeLive, mockTrackRecord } from './models.ts'
-import { chargesQuote, createPlatform, publicPlans } from './platform.ts'
+import { createCockpit } from './cockpit.ts'
+import { Brain, scriptFor, stream, type Meter, type Script, type Streamed } from './live.ts'
+import { gateAlerts, isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockEdgeLive, mockTrackRecord } from './models.ts'
+import { chargesQuote, createPlatform, publicPlans, type SpendAction } from './platform.ts'
 import { researchRoute } from './research.ts'
 import { strategyRoute } from './strategies.ts'
 import { attachStream, tradingRoute } from './trading.ts'
@@ -26,6 +28,14 @@ function newGuest(): Me {
 // The wording in the engine's config/disclaimer.toml.
 const DISCLAIMER: Omit<Disclaimer, 'acceptedToday'> = JSON.parse(readFileSync(new URL('./fixtures/disclaimer.json', import.meta.url), 'utf8'))
 const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/edge/live', 'GET /v0/alerts', 'GET /v0/track-record'])
+// The routes that spend credits, and what each is (design section 10).
+const SPENDING: Record<string, SpendAction> = {
+  'POST /v0/ask': 'ask',
+  'POST /v0/strategies/draft': 'draft',
+  'POST /v0/strategies/backtest': 'backtest',
+  'POST /v0/trades/analyse': 'tradeCheck',
+}
+const BRAIN_STATES = new Set(['asleep', 'ready', 'unavailable'])
 
 function readCookies(req: IncomingMessage): Map<string, string> {
   const pairs = (req.headers.cookie ?? '').split(/;\s*/).filter(Boolean)
@@ -69,6 +79,23 @@ export function createMockServer(): Server {
   // Kept per sign-in rather than per user and day, so each test's fresh sign-in sees the board and parallel tests never share one.
   const accepted = new Set<string>()
   const platform = createPlatform()
+  const cockpit = createCockpit()
+  // Per sign-in, so a test can put its own research engine to sleep without waking anyone else's.
+  const brains = new Map<string, Brain>()
+  // Questions paused for credits, kept by their resume id like core keeps them for 24 hours.
+  const paused = new Map<string, { session: string; action: 'ask' | 'draft'; route: string; rest: Script; spent: number }>()
+
+  function meterFor(session: string, action: 'ask' | 'draft', route: string): Meter {
+    return {
+      budget: platform.balance(session),
+      charge: (spent) => platform.spend(session, action, spent),
+      pause: (rest, spent) => {
+        const id = randomBytes(12).toString('hex')
+        paused.set(id, { session, action, route, rest, spent })
+        return id
+      },
+    }
+  }
   // Sign-ins made with `public=1` see the agents as with the engine's PB_AGENT_PUBLIC, so parallel tests never share the flag.
   const shared = new Set<string>()
 
@@ -89,24 +116,68 @@ export function createMockServer(): Server {
     const platformReply = signedIn ? platform.route(route, url, body, sessionId) : undefined
     if (platformReply) return send(res, platformReply.status, platformReply.body)
 
-    // The demo user owns the platform on Pro; everyone else is on the free plan.
-    const owner = sessions.get(sessionId) === DEMO_USER
-    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, owner, shared.has(sessionId)) ?? tradesRoute(route, body)
+    const streamed = (req.headers.accept ?? '').includes('application/x-ndjson') && Object.hasOwn(SPENDING, route)
+    const brain = brains.get(sessionId)
+    if (signedIn && brain && route === 'GET /v0/brain/status') return send(res, 200, brain.status())
+    if (signedIn && brain && route === 'POST /v0/brain/wake') return send(res, 202, brain.wake())
+
+    if (signedIn && Object.hasOwn(SPENDING, route)) {
+      const refused = platform.admit(sessionId, SPENDING[route], (body as { thinking?: unknown } | undefined)?.thinking)
+      if (refused) {
+        if (!streamed) return send(res, refused.status, refused.body)
+        const { message, ...rest } = refused.body
+        return stream(res, [{ pause: 0.5, line: { type: 'error', status: refused.status, ...rest, error: message } }])
+      }
+    }
+
+    if (signedIn && route === 'PUT /v0/watchlists') {
+      const refused = platform.checkWatchlists(sessionId, body)
+      if (refused) return send(res, refused.status, refused.body)
+    }
+
+    if (signedIn && (route === 'POST /v0/ask/resume' || route === 'POST /v0/strategies/draft/resume')) {
+      const saved = paused.get(String((body as { resume?: unknown } | undefined)?.resume ?? ''))
+      if (!saved || saved.session !== sessionId) return fail(res, 404, 'not_found', 'This question is no longer saved; ask it again.')
+      paused.delete(String((body as { resume: string }).resume))
+      if (platform.balance(sessionId) < 1) return fail(res, 402, 'payment_required', `You need 1 credit for this; you have 0.`)
+      return stream(res, saved.rest, meterFor(sessionId, saved.action, saved.route), saved.spent)
+    }
+
+    const marketReply = signedIn ? cockpit.route(req.method ?? 'GET', url, body, sessionId, (feature) => platform.has(sessionId, feature)) : undefined
+    if (marketReply) return send(res, marketReply.status, marketReply.body)
+
+    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, sessions.get(sessionId) === DEMO_USER, shared.has(sessionId)) ?? tradesRoute(route, body)
     if (routed) {
-      if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
-      return send(res, routed.status, routed.body)
+      if (!signedIn) {
+        if (streamed) return stream(res, [{ pause: 0, line: { type: 'error', status: 401, code: 'unauthenticated', error: 'Sign in required.' } }])
+        return fail(res, 401, 'unauthenticated', 'Sign in required.')
+      }
+      const action = Object.hasOwn(SPENDING, route) ? SPENDING[route] : undefined
+      const script = action ? scriptFor(route as Streamed, routed, body, brain) : []
+      const byEffort = action === 'ask' || action === 'draft'
+      if (!streamed) {
+        if (routed.status !== 200 || !action) return send(res, routed.status, routed.body)
+        // Not streamed, a question runs to the end and is charged what it spent, at most the balance.
+        const spent = byEffort ? script.reduce((sum, { line }) => sum + (line.type === 'spend' ? (line.credits as number) : 0), 0) : undefined
+        platform.spend(sessionId, action, spent)
+        return send(res, 200, byEffort ? { ...(routed.body as object), spent } : routed.body)
+      }
+      // Credits go only as the result or a pause goes out, exactly what was spent (design section 9, contract section 10).
+      if (!byEffort) return stream(res, script, undefined, 0).then(() => routed.status === 200 && action && platform.spend(sessionId, action))
+      return stream(res, script, meterFor(sessionId, action, route))
     }
 
     if (MODEL_ROUTES.has(route) || route.startsWith('GET /v0/analyse/')) {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
       const session = url.searchParams.get('session') ?? LATEST_SESSION
       if (!isSession(session)) return fail(res, 400, 'bad_request', 'session must be a date like 2026-10-30')
-      if (route === 'GET /v0/edge') return send(res, 200, mockEdge(session, !owner))
+      const full = platform.has(sessionId, 'fullPredictions')
+      if (route === 'GET /v0/edge') return send(res, 200, mockEdge(session, !full))
       if (route === 'GET /v0/edge/live') {
-        const live = mockEdgeLive(session, Date.now(), !owner)
+        const live = mockEdgeLive(session, Date.now(), !full)
         return send(res, live.status, live.body)
       }
-      if (route === 'GET /v0/alerts') return send(res, 200, mockAlerts(session))
+      if (route === 'GET /v0/alerts') return send(res, 200, gateAlerts(mockAlerts(session), platform.has(sessionId, 'liveAlerts'), Date.now()))
       if (route === 'GET /v0/track-record') return send(res, 200, mockTrackRecord())
       const symbol = decodeURIComponent(url.pathname.slice('/v0/analyse/'.length)).toUpperCase()
       const reply = mockAnalyse(symbol, Date.now())
@@ -120,11 +191,19 @@ export function createMockServer(): Server {
 
       case 'GET /v0/auth/dev': {
         const id = randomBytes(32).toString('hex')
-        const query = url.searchParams
-        const user = query.get('guest') === '1' ? newGuest() : DEV_USERS.get(query.get('user') ?? '') ?? DEMO_USER
+        const params = url.searchParams
+        const user = params.get('guest') === '1' ? newGuest() : DEV_USERS.get(params.get('user') ?? '') ?? DEMO_USER
         sessions.set(id, user)
-        platform.signIn(id, user === NEW_USER, user === DEMO_USER)
-        if (query.get('public') === '1') shared.add(id)
+        // Test and screenshot hooks: a starting balance, a Pro plan, a market to watch, a sleeping research engine.
+        const credits = Number(params.get('credits') ?? NaN)
+        // The demo user owns the platform and is on Pro; everyone else starts free.
+        const plan = params.get('plan') ?? (user === DEMO_USER ? 'pro' : 'free')
+        platform.signIn(id, { fresh: user === NEW_USER, credits: Number.isInteger(credits) ? credits : undefined, pro: plan === 'pro' })
+        const market = params.get('market')
+        if (market === 'open' || market === 'closed') cockpit.open(id, market)
+        const brainState = params.get('brain') ?? 'ready'
+        brains.set(id, new Brain(BRAIN_STATES.has(brainState) ? (brainState as 'asleep' | 'ready' | 'unavailable') : 'ready'))
+        if (params.get('public') === '1') shared.add(id)
         res.setHeader('Set-Cookie', [
           `pb_session=${id}; Path=/; HttpOnly; SameSite=Lax`,
           `pb_csrf=${randomBytes(32).toString('hex')}; Path=/; SameSite=Lax`,
@@ -153,6 +232,8 @@ export function createMockServer(): Server {
         sessions.delete(sessionId)
         accepted.delete(sessionId)
         platform.forget(sessionId)
+        cockpit.forget(sessionId)
+        brains.delete(sessionId)
         shared.delete(sessionId)
         res.setHeader('Set-Cookie', ['pb_session=; Path=/; Max-Age=0', 'pb_csrf=; Path=/; Max-Age=0'])
         return send(res, 204)
@@ -162,7 +243,7 @@ export function createMockServer(): Server {
         return fail(res, 404, 'not_found', `No mock route for ${route}.`)
     }
   })
-  attachStream(server, (req) => sessions.has(readCookies(req).get('pb_session') ?? ''))
+  attachStream(server, (req) => sessions.has(readCookies(req).get('pb_session') ?? ''), (ws, req) => cockpit.attach(ws, readCookies(req).get('pb_session') ?? ''))
   return server
 }
 

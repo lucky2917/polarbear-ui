@@ -6,6 +6,7 @@ import { Orders } from './orders/Orders.tsx'
 import { Portfolio } from './portfolio/Portfolio.tsx'
 import { AnalysisPage, analysisLoader } from './predictions/Analysis.tsx'
 import { Predictions, PredictionsError, predictionsLoader } from './predictions/Predictions.tsx'
+import { Pricing } from './pricing/Pricing.tsx'
 import { Research } from './research/Research.tsx'
 import { Shell, ShellError, shellLoader } from './shell/Shell.tsx'
 import { SignIn } from './signin/SignIn.tsx'
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
       { path: 'research', Component: Research },
       { path: 'agent', Component: Agent },
       { path: 'trades', Component: TradeCheck },
+      { path: 'pricing', Component: Pricing },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

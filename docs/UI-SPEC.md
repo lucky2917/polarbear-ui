@@ -1,6 +1,12 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision K, 2026-11-02. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision L, 2026-11-02. Owner: Gandreddi Ravi Sankar.
+
+Revision L rebuilds the Terminal as the cockpit (7.2a): a market pulse, AI chips and smart lists in the
+watchlist, chart overlays from the engine and core, a ticket that shows the round trip's charges and the
+order's status, Trades and Alerts in the dock with the day's loss budget, and the Ask PolarBear drawer, where
+the live log (8a) shows the research engine's real steps, its warm-up (7.12a) and what it spends. Calm plan
+sheets (8b) explain the new free and Pro plans, and a phone keeps five tabs and a More sheet (D-58 to D-76).
 
 Revision K scores today's Morning Edge live on Predictions and gives free plans the top 5 of each list
 (7.9), puts each agent's day live on its card with three views of the Agent page: the owner, everyone
@@ -284,7 +290,7 @@ TopBar, left to right:
    (mono), percent change (signed, colored). Clicking opens that index's symbol page.
 5. Spacer.
 6. Search field, 280 px, placeholder "Search symbols  /". Opens the command palette.
-6a. Credits: the wallet balance from `GET /v0/billing` (`50 credits`, mono number), refreshed after
+6a. Credits: the wallet balance from `GET /v0/billing` (`15 credits`, mono number), refreshed after
     every action that spends credits; the missing-value glyph while it loads or fails (D-49).
 6b. Help (lucide `CircleHelp`): a menu with Keyboard shortcuts and Show the tour again (7.18).
 7. Market session pill: `Pre-open` (amber dot), `Open` (green dot), `Closed`
@@ -296,7 +302,7 @@ TopBar, left to right:
     (Comfortable, Compact), Keyboard shortcuts, Sign out.
 
 Nav rail, top to bottom (icon plus tooltip; active item shows a 2 px aurora bar on its
-left edge): Terminal, Markets, Orders, Portfolio, Predictions, Models, Strategies, Research, Agent, Trades.
+left edge): Cockpit (the Terminal), Markets, Orders, Portfolio, Predictions, Models, Strategies, Research, Agent, Trades.
 Agent carries a small lock and `Soon` under its icon (7.13).
 
 Under the page area, beside the nav rail: the disclaimer's footer line (7.15), 11 px `--text-muted`
@@ -317,8 +323,8 @@ bottom dock.
 TopBar becomes 48 px with wordmark, account switcher (name only), PAPER badge, feed
 dot, a search icon and the user menu (without it a phone could not change theme or
 sign out). The index strip becomes a horizontally scrolling row under it
-(32 px). The nav rail becomes a bottom tab bar (56 px) with the rail's items, labelled at
-10 px, and 9 px below 390 px so all ten fit at 360 px (D-25); Agent's label is the lock and `Soon`.
+(32 px). The nav rail becomes a bottom tab bar (56 px) with five pages, Cockpit, Predictions, Research, Trades and Agent,
+labelled at 11 px, and `More`, a sheet with the other pages (D-75); Agent's label is the lock and `Soon`.
 The footer line sits above the tab bar and wraps to two lines on a phone (D-35).
 Terminal shows the watchlist full width; tapping a row opens
 the symbol view with the chart (60% height), market depth (collapsed, tap to expand), and a
@@ -330,7 +336,7 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 ## 7. Screens
 
 Routes: `/signin`, `/` (Terminal, or the landing page when signed out, 7.16), `/markets`, `/symbol/:symbol`, `/orders`,
-`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`, `/agent`, `/trades`. All routes
+`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`, `/agent`, `/trades`, `/pricing` (8b). All routes
 except `/signin` and the signed-out `/` require a session, and show nothing until onboarding is done (7.17) and the
 day's disclaimer is accepted (7.15).
 
@@ -458,6 +464,73 @@ Current value, P&L, P&L %, Day change. Totals row pinned at the bottom.
 News: newest first, max 500 kept: time, symbol, category, headline. Clicking the
 headline opens the source document (NSE filing) in a new tab. A toggle filters to
 symbols in the current watchlist and positions.
+
+### 7.2a The cockpit (revision K)
+
+The Terminal is where a member spends most of their time, so it is built as a calm, dense,
+instrument-grade cockpit that can be watched for hours. It keeps 7.2's grid (watchlist, chart, ticket
+and depth, dock) and adds, top to bottom:
+
+```
++----------------------------------------------------------------------------------------------+
+| Pulse: NIFTY 50 ~ BANK NIFTY ~ SENSEX ~ VIX ~ | breadth 312 ▲ ▓▓▓░░ 188 ▼ |      Open · 2h 14m left    |
++------------------+-------------------------------------------+-------------------------------+
+| Watchlist        | Chart header: symbol, rolling LTP, change, | Order ticket                  |
+| [lists][Leaders] |  day range bar, intervals, Ask about TCS   |  ... preview, risk limits,    |
+| rows: symbol,    +-------------------------------------------+  "This trade costs ₹53 ..."    |
+| spark, LTP, %,   | Chart: candles, volume, VWAP, previous    |  Place, then order status     |
+| AI chips         | day's high, low and close, the next       +-------------------------------+
+|                  | hour's 80% range band, your fills         | Market depth                  |
++------------------+-------------------------------------------+-------------------------------+
+| Dock: Positions | Orders | Holdings | Trades | Alerts | News        Day P&L · Charges · Loss budget |
++----------------------------------------------------------------------------------------------+
+                                                     Ask PolarBear drawer (right, 440 px) over it
+```
+
+- *Pulse* (40 px): the four indices with their change and a 5-minute sparkline of today (`GET
+  /v0/candles/:index?interval=5m`, extended by the `indices` topic), the breadth bar of advances against
+  declines from `GET /v0/markets` (refreshed every 30 s while open), the session clock from the `session`
+  topic (`Pre-open · opens in 4m 10s`, `Open · 2h 14m left`, `Closed · opens Mon 09:15`, `Holiday · opens Tue 09:15`).
+  On the Terminal the TopBar's index strip and session pill give way to it; the feed state stays in the TopBar.
+- *Watchlist*: rows add a 56 x 20 px sparkline of today's 5-minute closes (fetched once per symbol in
+  view, extended by its quotes) and quiet AI chips: `Leader 3` or `Laggard 7` from today's Morning Edge
+  (never Buy or Sell), and `Move risk` in amber when today's alerts carry a big-move warning for the
+  symbol. The tabs add three read-only smart lists after the person's own: `Likely leaders`, `Likely
+  laggards` and `Big-move watch` (symbols with a big-move alert today), each built only from engine data
+  and empty with its reason when there is none.
+- *Chart*: the header's LTP digits roll (5.6), the change is signed and coloured, a day-range bar marks
+  the LTP between today's low and high, and `Ask about TCS` opens the drawer with suggested questions.
+  The candle pane draws the previous session's high, low and close as dashed lines (from the daily
+  bars), VWAP on intraday intervals, starting again each session (D-60), the person's fills as markers, and the next hour's 80% range from core's analysis as
+  a shaded band from the analysis price (`Next hour, 80% range`), shown only while the analysis is fresh
+  and never as a direction. While history loads a shimmering skeleton fills the pane; with no history
+  it reads "No price history for this symbol yet."
+- *Order ticket*: under the engine's preview, the risk limits in plain words (`Order value 4.1% of your
+  capital, limit 10%` with a pass or a block), then the round trip from `GET /v0/public/charges` at the
+  order's price and quantity: "A round trip costs ₹53.12 in charges; the price must move 0.11% to break
+  even." After `Place`, the button area becomes the order's status as the engine reports it: `Sent`,
+  `Working`, `Filled 25 at ₹2,934.50` (or `Rejected` with the reason), each step lit as it arrives.
+- *Dock*: adds `Trades` (today's fills from `GET /v0/trades`, with charges) and `Alerts` (today's big-move
+  and filing alerts from `GET /v0/alerts` and the `alerts` topic), and a day summary at the right of its
+  bar: day P&L (signed), charges today, and a loss-budget meter, the engine's `daily_loss` usage from
+  `GET /v0/portfolio` (OK, Near, Blocked). Positions add `Charges` (today's fills on that position) and
+  `Net` (live P&L less those charges).
+- *Ask PolarBear*: a drawer from the right (440 px; a full-height sheet on a phone) holding the Research
+  Desk for the selected symbol: the research engine's status line (7.12a), three suggested questions for
+  the symbol, the question box, a `Deep thinking` switch with a `Pro` badge (locked on a free plan, where it
+  opens the Pro sheet, 8b; it sends `thinking`), and the button with its usual cost, `Ask · usually 8 to 12
+  credits` (`15 to 25` with deep thinking), from the plans' `costs` (D-71). Then Polar beside the live log (8a)
+  and the answer. When the credits run out partway the log pauses: "Paused: you are out of credits. Your
+  progress is saved for 24 hours." with `Upgrade to Pro` (marked best value), `Add credits` and `Resume`
+  (`POST /v0/ask/resume`), which continues the same log. It opens from the chart header, the palette (`Ask
+  PolarBear`) and the A key, and closes with Esc.
+- *Keys*: `/` search, B and S the ticket, Ctrl or Cmd+K the palette, A Ask PolarBear, ? the shortcut
+  sheet, 1 to 6 the interval. The dock height and the watchlist width are remembered in this browser.
+- *First run*: the starter watchlist (7.2) and, once, after the shell tour or on the first visit with no
+  orders, three coach marks for "Place your first paper trade": pick a stock, set the quantity, place it.
+
+States: every panel shimmers while it loads (9.2), shows its empty line, or its error with Retry. With the
+market closed every price shows its last close and no row flashes.
 
 ### 7.3 Markets (`/markets`)
 
@@ -768,6 +841,18 @@ brain is not available right now."; anything else as in 7.11. Each is the 9.2 er
 `Retry` asks the same question again. A question the engine refuses (`bad_request`) shows its
 message under the box.
 
+### 7.12a The research engine's status
+
+The research engine sleeps when no one asks and takes about four minutes to wake (contract section 5). Where
+it answers (the Ask PolarBear drawer now; the Research Desk and the strategy draft from revision L), a small
+line shows its state from `GET /v0/brain/status`: a lit aurora dot and "Research engine ready", a pulsing dot
+and "Waking, about 3 min" (from `etaSeconds`, rounded up to minutes; "Waking, under a minute" below 60 s), a dim
+dot and "Asleep: it wakes when you ask", or a `--down` dot and "Research engine unavailable". The screen sends
+one `POST /v0/brain/wake` when it opens and again when the person starts typing, at most once a minute, and
+asks for the status every 15 s while it is waking. Waking spends no credits. When a question arrives before the
+engine is ready, core's log opens with the real step "Waking the research engine", whose running updates
+("1 min 15 s so far") replace each other on the live line until it closes ("ready after 3 min 52 s").
+
 ### 7.13 Agent (`/agent`)
 
 polarbear-core's trading agent trades the Morning Edge long-short basket every session, once for
@@ -944,7 +1029,7 @@ the engine's public routes (`GET /v0/public/charges`, `GET /v0/public/plans`). L
 | pinned scene, 5 stops on a rail: the product's name and line | the real component |
 | Trade check, Strategy Builder, Research Desk, Predictions, Agent (Coming soon)   |
 +----------------------------------------------------------------------------------+
-| Pricing: Free | Pro (founding ₹499, ₹699 struck, seats left) | 100-credit pack    |
+| Pricing: Free | Pro, best value (founding ₹499, ₹699 struck, seats left) | packs |
 | what each action costs                                                           |
 +----------------------------------------------------------------------------------+
 | Straight answers (FAQ)                                                           |
@@ -981,8 +1066,10 @@ the engine's public routes (`GET /v0/public/charges`, `GET /v0/public/plans`). L
   view.
 - *Pricing*: from `GET /v0/public/plans`: Free with its signup and monthly credits, Pro monthly and
   yearly, the founding price with Pro monthly's price struck through and the founding seats left while
-  any remain, and the credit pack; a plan or pack that is not `available` reads `Payments open soon`.
-  Then what each action costs from `costs`. One action: `Start free with 50 credits` (the number from
+  any remain, marked `Best value` with its features in one line each (D-68), and the credit packs with each one's
+  rupees a credit beside Pro's; a plan or pack that is not `available` reads `Payments open soon`. Then what each
+  action costs from `costs`: questions and drafts as their usual range ("Usually 8 to 12 credits"), backtests and
+  Trade checks as their price and what Pro changes. One action: `Start free with 15 credits` (the number from
   the free plan's `signupCredits`).
 - *Straight answers*: real orders, the tradebook, advice, where numbers come from, credits, cancelling,
   returns; each a native disclosure.
@@ -1004,7 +1091,7 @@ arrow keys move, Enter or a click chooses and moves on):
 
 Each step shows `Step 1 of 3`, `Back` from step 2, and `Skip`, which leaves that answer empty and moves on.
 After step 3 the answers go to `PUT /v0/me/profile` with `onboarded: true`, and the last screen says
-"50 free credits are yours." (the free plan's `signupCredits` from `GET /v0/billing`, or "Your free credits
+"15 free credits are yours." (the free plan's `signupCredits` from `GET /v0/billing`, or "Your free credits
 are in your wallet." when it cannot be read), with what each action costs and one button that opens the
 chosen first screen (`Open Trade check`; D-44). A save the engine refuses shows "Could not save your answers."
 with `Try again` and `Continue anyway`, which shows onboarding again at the next sign-in. The disclaimer board
@@ -1032,6 +1119,39 @@ Revision J adds: Button's `primary` variant (`--text` fill, `--bg` text, an auro
 the one main action of the landing, sign-in and onboarding, D-47), Polar (5.5), AuroraField (7.16),
 CountUp (counts once to a value when first in view; the value is the accessible text throughout) and
 Reveal (a section that comes online per 5.6 when first in view).
+
+### 8a The live log
+
+`StationLog` shows a streamed action's real work beside Polar (design section 9). The request carries
+`Accept: application/x-ndjson`; the body is read with `fetch` and a `ReadableStream`, one JSON line at a time
+(contract section 1), and an engine that answers plain JSON is read as before. Only lines that arrive are shown:
+
+- a step appears when its first line names it; the live step pulses on an `--aurora-a-weak` row with its
+  elapsed time ticking and its latest detail; a finished step gets an aurora tick, its detail and how long it
+  took; a failed step is marked `failed` in `--down`; a skipped one is muted;
+- a check reads its label and "4 of 4 match", in `--warn` when short;
+- the panel's head names the work ("Studying the data") with the total elapsed time;
+- Polar thinks with its eyes on the live line, waits calmly through a step over 10 s, then nods on a full pass,
+  tilts on a decline or refusal, and looks down on a failure;
+- when the result arrives the log folds to one line ("4 steps · 4 of 4 match", with `Show the log`) and the
+  result reveals with a short rise and an aurora edge;
+- a running "Spent so far: 6 credits" from `usage` lines, and "Spent: 10 credits" once it answers (contract
+  section 10);
+- the error line ends the log with `Stopped`, every line left in view; its code decides the words, as on the page
+  (7.11, 7.12); a 402 or `plan_required` 403 opens its sheet (8b); a 401 or `csrf` error sends the person to sign in
+  with "Your session ended. Sign in again.";
+- a `paused` line ends it with `Paused` and Polar waiting, and the screen offers `Resume`.
+
+Nothing is resumed after a reload: the request is simply asked again. With reduced motion nothing pulses and
+Polar holds its poses.
+
+### 8b Plan sheets
+
+A calm sheet, never an error, for a short balance (402) and for a Pro feature (403 `plan_required`, or a locked
+switch): what happened in the engine's words, the balance, Pro marked `Best value` with its price (the founding
+price with Pro's struck through while seats remain), the packs, and one link to `/pricing`. While `paymentsOpen`
+is false the sheet says "We are choosing a payment provider. Until then, everything runs on free credits." No
+countdown, no guilt. `/pricing` in the app shows the person's plan and balance above the landing's plan table.
 
 ## 9. States
 
@@ -1319,7 +1439,7 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-25 | After sign-in the disclaimer board comes before any page with the engine's wording, and accepting it sends its version and opens the page asked for; a reload the same day does not show it, and it comes back when the IST day turns; a 409 shows the new wording and its line; an engine error keeps the board with its message; a board that cannot load shows its error and Retry, never the app; Tab and Shift+Tab stay on `I accept`, and Escape or a click outside does not dismiss it; the footer line sits on every signed-in page |
 | E-26 | Someone who does not own the agent sees the coming soon panel on `/agent` at any address and no journal or account is asked for; the owner sees the full page; the nav entry shows the lock and `Soon`; `Look around as a guest` signs in a guest who sees the panel |
 | E-27 | Signed out, `/` is the landing page: the calculator opens on the engine's answer for its opening ₹50,000 intraday trade, recalculates from the engine when a field changes and shows the engine's 400 message; the number section shows the engine's figures; pricing shows the founding price with Pro's struck through, the seats left and `Payments open soon`; each call to action goes to sign in; no Buy or Sell label, no model or vendor name; no horizontal scroll at any width; with reduced motion everything shows its final state |
-| E-28 | A new person goes from sign-in through the three onboarding steps (one skipped) to "50 free credits are yours", the answers are sent with `onboarded: true`, then the board, then the chosen screen; a refused save offers `Try again`; someone already onboarded never sees it |
+| E-28 | A new person goes from sign-in through the three onboarding steps (one skipped) to "15 free credits are yours", the answers are sent with `onboarded: true`, then the board, then the chosen screen; a refused save offers `Try again`; someone already onboarded never sees it |
 | E-29 | The tour follows onboarding once with its three stops, `Skip tour` and Esc end it, it does not return after a reload, and Help replays it |
 | E-30 | The owner's cards show each agent's day live (P&L and its share of the budget, charges, open positions, filled of placed) and its state, including the loss stop from its journal and the 15:15 square-off; the board refreshes every 15 s and draws a sparkline; choosing a card switches the open positions and fills to that agent's own account; an engine without agent accounts fills the board live from the stream |
 | E-31 | With the agents public, a guest sees the cards, open positions and journals with the watching line, and no budget box, remove button or fills |
@@ -1424,6 +1544,25 @@ its full design now.
 | D-55 | The display face's stylesheet loads without blocking the first paint | A slow or unreachable font host must never hold up a trading screen; until it loads, headings are Geist |
 | D-56 | The live board lives in the agent cards instead of a second row of cards, and the live score and the board never stop refreshing on a failed answer: the failure replaces the figures until an answer comes | One card per agent keeps selection in one place; an owner watching the market should not have to press Retry after a passing blip, and old figures never pass for current ones (C-3) |
 | D-57 | `public` on the agent list opens the page read-only to every signed-in user; fills stay owner-only because the engine lets only the owner read an agent's account | The owner shares one link to watch the agents without anyone touching them (owner, 2026-11-02) |
+| D-58 | The cockpit keeps 7.2's grid; on the Terminal the pulse strip takes the TopBar's place for the indices | One place for each number; the grid is proven by hours of use |
+| D-59 | AI chips come from today's Morning Edge and today's alerts only, and the range position and band only for the selected symbol | A leader label from an older session would mislead; core runs a model for every analysis, so one per row would flood it |
+| D-60 | VWAP is worked out in the browser from the engine's intraday bars (typical price times volume from the session's first bar) | Arithmetic on engine values (C-2); KLineChart has none (D-15), and the owner asked for it; every other indicator stays KLineChart's |
+| D-61 | The predicted band is the analysis's next-hour 80% range, drawn across the pane and named for its horizon | Core forecasts 30 and 60 minutes, not the whole day, so the screen claims no "today's range" and no direction |
+| D-62 | The ticket's round trip is `GET /v0/public/charges` at the order's price (LTP for market orders), bought and sold at that price | The engine's own model; the preview prices only the order's own leg |
+| D-63 | A position's Net subtracts the charges of today's fills on it (`GET /v0/trades`) | The only charges the engine sends per position; exit charges are not known until the exit |
+| D-64 | The loss budget is the engine's `daily_loss` usage from `GET /v0/portfolio`, read again when the account changes, at most every 10 s | The engine owns the limit and how it is measured (D-18) |
+| D-65 | Sparklines draw today's 5-minute closes, fetched once per row as it comes into view, then extended by its quotes | No stream topic carries history; one small request per visible row keeps the engine calm |
+| D-66 | The live log shows only lines the stream sent; its times are measured in the browser between arrivals | Real work only (design section 4); the clock is the browser's own measurement, not a claim about core |
+| D-67 | The mock serves a synthetic market only to sign-ins with `?market=open` or `?market=closed`; its fills are a minimal market-order fill for screens | CI keeps the quiet mock its tests expect; trading itself is still tested against the engine (D-14) |
+| D-68 | Coach marks for the first paper trade show once, on the first Terminal visit after onboarding | A returning person is never interrupted, and the first run still gets a guide |
+| D-69 | The Ask drawer does not block the cockpit | Prices keep moving behind it; the person can watch the chart while the log runs |
+| D-70 | Plans, costs, features and limits come from the engine (contract sections 9 and 10); the UI only words them, and compares rupees a credit across Pro and the packs from their prices | One source for every number; "best value" is then a sum anyone can check |
+| D-71 | Questions and drafts show the usual range from `costs.ask` and `costs.askThinking` (`{ min, max }`, the same for drafts), and the live log shows what was spent from `usage` lines | Paid by effort, a flat price would be untrue; the costs are what this caller pays now, and deep thinking's availability is in `features` |
+| D-72 | Short credits and Pro features open one calm sheet comparing Pro with the packs, from `GET /v0/billing` | One honest place for every gate; the person learns what is behind it in one line and decides |
+| D-73 | The in-app `/pricing` page arrives with the cockpit | Its sheets and locked rows link there; the full page polish follows with the other pages |
+| D-74 | Smart list tabs read `Leaders`, `Laggards` and `Big moves`, named in full for screen readers and on the list | The watchlist is 296 px wide; the full names would push the person's own lists out of view |
+| D-75 | A phone's tab bar keeps five pages (Cockpit, Predictions, Research, Trades, Agent) and a `More` sheet for the rest; the Terminal's nav label is `Cockpit` (supersedes D-25 and the ten-tab bar of 6.3) | Ten labels ran together at 390 px; five read clearly and More keeps every page one tap away |
+| D-76 | KLineChart's own high and low price tags are off; the TopBar search keeps its width and the index strip gives way first | The day-range bar and the previous session's levels carry the extremes, and on real data the tag lost its formatting; a wrapped "Search symbols" read as broken |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

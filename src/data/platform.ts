@@ -18,12 +18,16 @@ export const fetchBilling = () => request<Billing>('GET', '/v0/billing')
 
 /** The wallet as last read; undefined while loading or after a failure, so an old balance never passes for the current one. */
 export const billing = new ValueStore<Billing | undefined>(undefined)
+/** Whether the last read failed, so a screen can tell loading from an error. */
+export const billingFailed = new ValueStore(false)
 
 /** Reads the wallet again, after sign-in and after anything that may have spent credits. */
 export async function refreshBilling(): Promise<void> {
   try {
     billing.set(await fetchBilling())
+    billingFailed.set(false)
   } catch {
     billing.set(undefined)
+    billingFailed.set(true)
   }
 }

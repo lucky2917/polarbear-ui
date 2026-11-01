@@ -115,10 +115,11 @@
 .row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 76px;
+  grid-template-columns: minmax(0, 1fr) 56px minmax(84px, auto);
   gap: 8px;
   align-items: center;
   height: 44px;
+  transition: background-color var(--dur-state) var(--ease-out);
   padding: 0 8px 0 10px;
   border-bottom: 1px solid var(--line);
 }
@@ -175,7 +176,64 @@
 }
 
 .symbol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   font-weight: 500;
+}
+
+.chips {
+  display: inline-flex;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Quiet by design: model output wears the aurora as a hairline, never a fill (UI-SPEC 3). */
+.chip {
+  padding: 0 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  color: var(--text-muted);
+  font: 500 10px/14px var(--font-sans);
+  white-space: nowrap;
+}
+
+.chip[data-side] {
+  border-color: var(--aurora-a);
+  color: var(--text);
+}
+
+.chip[data-risk] {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.smartTab {
+  color: var(--text-dim);
+}
+
+.smartNote {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.locked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--aurora-a);
+  font-size: 12px;
+}
+
+.locked:hover {
+  background: var(--surface-3);
 }
 
 .name {
@@ -187,10 +245,16 @@
   white-space: nowrap;
 }
 
-.ltp {
+.quote {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+}
+
+.ltp {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
   font-family: var(--font-mono);
   font-weight: 500;
 }
@@ -205,7 +269,7 @@
 }
 
 .change {
-  font: 12px/16px var(--font-mono);
+  font: 11px/14px var(--font-mono);
   text-align: right;
 }
 
