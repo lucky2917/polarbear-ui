@@ -17,6 +17,7 @@ import { ShortcutHelp, useGlobalShortcuts } from './shortcuts.tsx'
 import { StatusBar } from './StatusBar.tsx'
 import { TopBar } from './TopBar.tsx'
 import { firstRun, startTour, Tour } from './Tour.tsx'
+import { Wallet } from '../billing/Wallet.tsx'
 import styles from './Shell.module.css'
 
 const Landing = lazy(() => import('../landing/Landing.tsx'))
@@ -143,6 +144,7 @@ function SignedIn({ me, footer, tour }: { me: Me; footer: string; tour: boolean 
       <CommandPalette />
       <ShortcutHelp />
       <Tour />
+      <Wallet />
       <Toasts />
     </div>
   )

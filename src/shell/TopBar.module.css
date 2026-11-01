@@ -59,6 +59,7 @@
 
 .credits {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   height: 28px;
@@ -67,6 +68,13 @@
   border-radius: 14px;
   color: var(--text-muted);
   white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--dur-state) var(--ease-out), box-shadow var(--dur-state) var(--ease-out);
+}
+
+.credits:hover {
+  border-color: var(--aurora-a);
+  box-shadow: 0 0 0 3px var(--aurora-a-weak);
 }
 
 .coins {
