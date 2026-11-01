@@ -1,0 +1,201 @@
+/* UI-SPEC 5.5. Each state's pose lives in base styles, so with reduced motion (no keyframes, zero
+   durations) Polar still holds the pose; the keyframes only add life on top. */
+
+.polar {
+  --look-x: 0;
+  --look-y: 0;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stopA {
+  stop-color: var(--aurora-a);
+}
+
+.stopB {
+  stop-color: var(--aurora-b);
+}
+
+.figure,
+.head,
+.earLeft,
+.earRight,
+.eyes,
+.eye {
+  transform-box: view-box;
+}
+
+.figure {
+  transform-origin: 60px 119px;
+}
+
+.head {
+  transform-origin: 60px 88px;
+  transition: transform var(--dur-panel) var(--ease-out);
+}
+
+.earLeft {
+  transform-origin: 42px 32px;
+  transition: transform var(--dur-panel) var(--ease-out);
+}
+
+.earRight {
+  transform-origin: 78px 32px;
+  transition: transform var(--dur-panel) var(--ease-out);
+}
+
+.shoulders,
+.line {
+  stroke: var(--text);
+}
+
+.face {
+  fill: var(--surface-1);
+  stroke: var(--text);
+}
+
+.facet {
+  stroke: var(--text-dim);
+  stroke-width: 1;
+}
+
+.snout {
+  stroke: var(--text-muted);
+  stroke-width: 1.25;
+}
+
+.nose {
+  fill: var(--text);
+  stroke: var(--text);
+  stroke-width: 1;
+}
+
+.eyes {
+  transform: translate(calc(var(--look-x) * 2.6px), calc(var(--look-y) * 2px));
+  transition: transform var(--dur-state) var(--ease-out);
+}
+
+.eye {
+  fill: var(--text);
+  stroke: none;
+}
+
+.eye:first-child {
+  transform-origin: 49px 49.5px;
+}
+
+.eye:last-child {
+  transform-origin: 71px 49.5px;
+}
+
+.rim,
+.shoulderRim {
+  stroke-width: 2.25;
+  transition: opacity var(--dur-panel) var(--ease-out);
+}
+
+.shoulderRim {
+  opacity: 0.55;
+}
+
+/* idle: breathing and a blink */
+.polar[data-state="idle"] .figure,
+.polar[data-state="listening"] .figure {
+  animation: breathe 4s ease-in-out infinite;
+}
+
+.polar[data-state="idle"] .eye,
+.polar[data-state="listening"] .eye {
+  animation: blink 7s infinite;
+}
+
+/* listening: ears lift and turn forward */
+.polar[data-state="listening"] .earLeft {
+  transform: translate(-1px, -2.5px) rotate(-10deg);
+}
+
+.polar[data-state="listening"] .earRight {
+  transform: translate(1px, -2.5px) rotate(10deg);
+}
+
+/* thinking: the eyes follow the live line and the rim light travels */
+.polar[data-state="thinking"] .rim {
+  stroke-dasharray: 22 60;
+  animation: travel 2.4s linear infinite;
+}
+
+/* waiting: a calm, slow breath, eyes half closed, the rim glowing and fading */
+.polar[data-state="waiting"] .figure {
+  animation: breathe 6s ease-in-out infinite;
+}
+
+.polar[data-state="waiting"] .eye {
+  transform: scaleY(0.45);
+}
+
+.polar[data-state="waiting"] .rim {
+  animation: glow 3s ease-in-out infinite;
+}
+
+/* found: one small nod, rim bright */
+.polar[data-state="found"] .head {
+  animation: nod 640ms var(--ease-out) 1;
+}
+
+.polar[data-state="found"] .shoulderRim {
+  opacity: 1;
+}
+
+/* unsure: a held head tilt, one ear lower */
+.polar[data-state="unsure"] .head {
+  transform: rotate(-9deg);
+}
+
+.polar[data-state="unsure"] .earRight {
+  transform: translate(0, 1.5px) rotate(14deg);
+}
+
+/* error: looks down, rim dim */
+.polar[data-state="error"] .head {
+  transform: translateY(4px);
+}
+
+.polar[data-state="error"] .eyes {
+  transform: translate(0, 2.4px);
+}
+
+.polar[data-state="error"] .rim,
+.polar[data-state="error"] .shoulderRim {
+  opacity: 0.25;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+
+@keyframes blink {
+  0%, 96%, 100% { transform: scaleY(1); }
+  98% { transform: scaleY(0.1); }
+}
+
+@keyframes travel {
+  to { stroke-dashoffset: -82; }
+}
+
+@keyframes glow {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@keyframes nod {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(3px); }
+  50% { transform: translateY(0); }
+  75% { transform: translateY(2px); }
+}
