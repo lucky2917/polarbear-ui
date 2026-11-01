@@ -28,6 +28,7 @@ import { formatMoney, formatMoneyChange, formatPercent, formatPrice, formatQty, 
 import { sparkPoints } from '../portfolio/curve.ts'
 import { istToday, sectorName } from '../predictions/describe.ts'
 import forms from '../trading/forms.module.css'
+import { MindView, mindOpen, ViewSwitch } from './mind/MindView.tsx'
 import { Loaded } from '../trading/Paged.tsx'
 import { TradesTable } from '../trading/TradesTable.tsx'
 import {
@@ -546,20 +547,27 @@ function Journal({ agents, editable }: { agents: AgentConfig[]; editable: boolea
           fixed risk rules, and every trade carries its reason.
         </span>
         {!editable && <span className={styles.watching}>Watching PolarBear's paper agents live</span>}
+        <ViewSwitch />
       </header>
-      {editable && polled.data?.state === 'missing' ? <StreamBoard agents={agents}>{live}</StreamBoard> : live(boardOf(polled.data))}
-      <div className={styles.layout}>
-        <nav className={styles.sessions} aria-label="Sessions">
-          {days.failed ? (
-            <ErrorState message="Could not load the agent's journal." onRetry={days.retry} />
-          ) : days.data ? (
-            <SessionList agent={agent} days={days.data.items} selected={session} />
-          ) : (
-            <Skeleton rows={6} />
-          )}
-        </nav>
-        <div className={styles.day}>{session !== undefined && <SelectedDay agent={agent} session={session} />}</div>
-      </div>
+      {mindOpen(params) ? (
+        <MindView />
+      ) : (
+        <>
+          {editable && polled.data?.state === 'missing' ? <StreamBoard agents={agents}>{live}</StreamBoard> : live(boardOf(polled.data))}
+          <div className={styles.layout}>
+            <nav className={styles.sessions} aria-label="Sessions">
+              {days.failed ? (
+                <ErrorState message="Could not load the agent's journal." onRetry={days.retry} />
+              ) : days.data ? (
+                <SessionList agent={agent} days={days.data.items} selected={session} />
+              ) : (
+                <Skeleton rows={6} />
+              )}
+            </nav>
+            <div className={styles.day}>{session !== undefined && <SelectedDay agent={agent} session={session} />}</div>
+          </div>
+        </>
+      )}
     </div>
   )
 }
