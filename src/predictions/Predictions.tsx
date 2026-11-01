@@ -1,20 +1,24 @@
 import { ChevronLeft, ChevronRight, CircleX } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useLoaderData, useNavigate, useRevalidator, type LoaderFunctionArgs } from 'react-router'
-import { Button } from '../components/Button.tsx'
+import { Button, LinkButton } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Segmented } from '../components/Segmented.tsx'
-import type { Alert, EdgeDay, EdgePick, TrackRecord } from '../data/contract.ts'
-import { fetchAlerts, fetchEdge, fetchTrackRecord } from '../data/models.ts'
-import { formatBps, formatPercent, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
-import { EDGE_LISTS, istToday, sectorName, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
+import type { Alert, EdgeDay, EdgeLive, EdgeLivePick, EdgePick, SessionScore, TrackRecord } from '../data/contract.ts'
+import { fetchAlerts, fetchEdge, fetchEdgeLive, fetchTrackRecord, type EdgeLiveResult } from '../data/models.ts'
+import { useRequest } from '../data/useRequest.ts'
+import { arrow, formatBps, formatPercent, formatPrice, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
+import { EDGE_LISTS, istToday, lockedLine, sectorName, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
 import styles from './Predictions.module.css'
 
 const RecordChart = lazy(() => import('./RecordChart.tsx'))
 
 // UI-SPEC 7.9: polled until the stream client exists (M2).
 const POLL_MS = 15_000
+const LIVE_MS = 30_000
+// The in-app pricing page the billing work adds (platform design section 10).
+const PRICING = '/pricing'
 const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 
 export async function predictionsLoader({ request }: LoaderFunctionArgs) {
@@ -22,6 +26,22 @@ export async function predictionsLoader({ request }: LoaderFunctionArgs) {
   const [edge, alerts, record] = await Promise.all([fetchEdge(session), fetchAlerts(session), fetchTrackRecord()])
   return { edge, alerts, record, now: Date.now() }
 }
+
+function subscribeVisibility(listener: () => void) {
+  document.addEventListener('visibilitychange', listener)
+  return () => document.removeEventListener('visibilitychange', listener)
+}
+
+const usePageVisible = () => useSyncExternalStore(subscribeVisibility, () => document.visibilityState === 'visible')
+
+/** The session's live score, asked for on load and every 30 s while the page is visible, until the official score exists. */
+function useEdgeLive(edge: EdgeDay | null, official: SessionScore | undefined): EdgeLiveResult | undefined {
+  const visible = usePageVisible()
+  const session = edge?.call && !official ? edge.session : undefined
+  return useRequest(session && visible ? `edge-live|${session}` : undefined, () => fetchEdgeLive(session ?? ''), LIVE_MS).data
+}
+
+const movePercent = (move: number) => formatPercent(move * 100)
 
 function Unreadable({ children }: { children: ReactNode }) {
   return <p className={styles.unreadable}><CircleX {...ICON} />{children}</p>
@@ -90,45 +110,88 @@ function EdgeHeader({ edge, today }: { edge: EdgeDay; today: string }) {
   )
 }
 
-function ScoreCard({ edge, record }: { edge: EdgeDay; record: TrackRecord | null }) {
-  const official = record?.edge.bySession.find((s) => s.session === edge.session)
-  if (official) {
-    return (
-      <section aria-label="Score" className={styles.score}>
-        <div className={styles.scoreHead}><h3>Score</h3><Chip tone="aurora">Official</Chip></div>
-        <p className={styles.net} data-sign={Math.sign(official.netBps)}>
-          {formatBps(official.netBps)} <span>net per trade after 7 bps</span>
-        </p>
-        <dl className={styles.scoreFacts}>
-          <div><dt>Leaders beat the 500</dt><dd>{formatShare(official.buysBeat, 0)}</dd></div>
-          <div><dt>Laggards lagged the 500</dt><dd>{formatShare(official.sellsLagged, 0)}</dd></div>
-          <div><dt>Model said</dt><dd>{formatShare(official.said)}</dd></div>
-        </dl>
-        <p className={styles.caption}>From NSE's official open and close.</p>
-      </section>
-    )
-  }
-  if (!edge.call) return null
+function OfficialScore({ official }: { official: SessionScore }) {
+  return (
+    <section aria-label="Score" className={styles.score}>
+      <div className={styles.scoreHead}><h3>Score</h3><Chip tone="aurora">Official</Chip></div>
+      <p className={styles.net} data-sign={Math.sign(official.netBps)}>
+        {formatBps(official.netBps)} <span>net per trade after 7 bps</span>
+      </p>
+      <dl className={styles.scoreFacts}>
+        <div><dt>Leaders beat the 500</dt><dd>{formatShare(official.buysBeat, 0)}</dd></div>
+        <div><dt>Laggards lagged the 500</dt><dd>{formatShare(official.sellsLagged, 0)}</dd></div>
+        <div><dt>Model said</dt><dd>{formatShare(official.said)}</dd></div>
+      </dl>
+      <p className={styles.caption}>From NSE's official open and close.</p>
+    </section>
+  )
+}
+
+const LIVE_STATE_TEXT = {
+  missing: 'Live score is not available yet',
+  unreadable: 'The live score could not be read.',
+  failed: 'Could not load the live score. Trying again in 30 s.',
+} as const
+
+const show = (value: number | undefined, format: (n: number) => string) => (value === undefined ? MISSING : format(value))
+const signOf = (value: number | undefined) => (value === undefined ? undefined : Math.sign(value))
+
+function LiveFigures({ live }: { live: EdgeLive | undefined }) {
+  return (
+    <>
+      <p className={styles.net} data-sign={signOf(live?.netBps)}>
+        {show(live?.netBps, formatBps)} <span>net per trade after 7 bps</span>
+      </p>
+      <dl className={styles.scoreFacts}>
+        <div><dt>Leaders' move</dt><dd data-sign={signOf(live?.leadersMove)}>{show(live?.leadersMove, movePercent)}</dd></div>
+        <div><dt>Laggards' move</dt><dd data-sign={signOf(live?.laggardsMove)}>{show(live?.laggardsMove, movePercent)}</dd></div>
+        <div><dt>The 500's average</dt><dd data-sign={signOf(live?.average)}>{show(live?.average, movePercent)}</dd></div>
+        <div><dt>Leaders beating</dt><dd>{show(live?.leadersBeating, (p) => formatShare(p, 0))}</dd></div>
+        <div><dt>Laggards lagging</dt><dd>{show(live?.laggardsLagging, (p) => formatShare(p, 0))}</dd></div>
+      </dl>
+    </>
+  )
+}
+
+function LiveBody({ result }: { result: EdgeLiveResult | undefined }) {
+  if (result === undefined) return <LiveFigures live={undefined} />
+  if (result.state !== 'ready') return <p className={styles.waiting}>{LIVE_STATE_TEXT[result.state]}</p>
+  if (result.live.waiting !== undefined) return <p className={styles.waiting}>{result.live.waiting}</p>
+  return <LiveFigures live={result.live} />
+}
+
+function LiveScore({ result }: { result: EdgeLiveResult | undefined }) {
+  const live = result?.state === 'ready' ? result.live : undefined
   return (
     <section aria-label="Live score" className={styles.score}>
-      <div className={styles.scoreHead}><h3>Live score</h3></div>
-      <p className={styles.net}>{MISSING} <span>net per trade after 7 bps</span></p>
-      <dl className={styles.scoreFacts}>
-        <div><dt>Leaders' move</dt><dd>{MISSING}</dd></div>
-        <div><dt>Laggards' move</dt><dd>{MISSING}</dd></div>
-        <div><dt>The 500's average</dt><dd>{MISSING}</dd></div>
-        <div><dt>Leaders beating</dt><dd>{MISSING}</dd></div>
-        <div><dt>Laggards lagging</dt><dd>{MISSING}</dd></div>
-      </dl>
+      <div className={styles.scoreHead}>
+        <h3>Live score</h3>
+        {live && (
+          <span className={styles.caption}>
+            {live.priced !== undefined && live.picks !== undefined && `Priced ${live.priced} of ${live.picks}, `}as of {formatTime(live.asOfT)}
+          </span>
+        )}
+      </div>
+      <LiveBody result={result} />
       <p className={styles.caption}>
-        Live score needs market data. Unofficial, from live prices since the open. The official score uses NSE's
-        official open and close after 17:45.
+        Unofficial, from live prices since the open. The official score uses NSE's official open and close after 17:45.
       </p>
     </section>
   )
 }
 
-function PickTable({ side, picks }: { side: keyof typeof EDGE_LISTS; picks: EdgePick[] }) {
+/** A move that already happened, so it carries its arrow (UI-SPEC 5.1); `data-move` marks the only cells that may. */
+function MoveCell({ move }: { move: number | undefined }) {
+  return (
+    <td className={styles.num} data-sign={signOf(move)} data-move>
+      {move === undefined ? MISSING : `${arrow(move)} ${movePercent(move)}`}
+    </td>
+  )
+}
+
+type PickTableProps = { side: keyof typeof EDGE_LISTS; picks: EdgePick[]; live: Map<string, EdgeLivePick>; locked: number }
+
+function PickTable({ side, picks, live, locked }: PickTableProps) {
   return (
     <div className={styles.tableWrap}>
       <table className={styles.table}>
@@ -155,29 +218,36 @@ function PickTable({ side, picks }: { side: keyof typeof EDGE_LISTS; picks: Edge
               <td className={styles.num}>{formatShare(pick.chance)}</td>
               <td className={styles.num}>{pick.weight === undefined ? MISSING : formatShare(pick.weight)}</td>
               <td className={styles.num}>{MISSING}</td>
-              <td className={styles.num}>{MISSING}</td>
-              <td className={styles.num}>{MISSING}</td>
+              <td className={styles.num}>{show(live.get(pick.symbol)?.ltp ?? undefined, formatPrice)}</td>
+              <MoveCell move={live.get(pick.symbol)?.move ?? undefined} />
               <td>{MISSING}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {locked > 0 && (
+        <p className={styles.locked}>
+          {lockedLine(side, locked)}
+          <LinkButton variant="secondary" size={28} href={PRICING}>Pro</LinkButton>
+        </p>
+      )}
     </div>
   )
 }
 
-function Lists({ edge }: { edge: EdgeDay }) {
+function Lists({ edge, live }: { edge: EdgeDay; live: EdgeLivePick[] }) {
   const [side, setSide] = useState<'buy' | 'sell'>('buy')
   if (!edge.call) return null
   const { buy, sell, dropped } = edge.call
+  const bySymbol = new Map(live.map((p) => [p.symbol, p]))
   return (
     <div className={styles.lists} data-side={side}>
       <div className={styles.sideTabs}>
         <Segmented label="List" options={[{ value: 'buy', label: EDGE_LISTS.buy.tab }, { value: 'sell', label: EDGE_LISTS.sell.tab }] as const} value={side} onChange={setSide} />
       </div>
       <div className={styles.pair}>
-        <div data-list="buy"><PickTable side="buy" picks={buy} /></div>
-        <div data-list="sell"><PickTable side="sell" picks={sell} /></div>
+        <div data-list="buy"><PickTable side="buy" picks={buy} live={bySymbol} locked={edge.lockedBuy ?? 0} /></div>
+        <div data-list="sell"><PickTable side="sell" picks={sell} live={bySymbol} locked={edge.lockedSell ?? 0} /></div>
       </div>
       {dropped.length > 0 && (
         <section aria-label="Dropped by the gap check" className={styles.dropped}>
@@ -317,6 +387,9 @@ export function Predictions() {
     return () => clearInterval(timer)
   }, [revalidate])
 
+  const official = edge ? record?.edge.bySession.find((s) => s.session === edge.session) : undefined
+  const live = useEdgeLive(edge, official)
+
   const mock = Boolean(edge?.mock || record?.mock || alerts?.some((a) => a.mock))
   const picks = new Set([...(edge?.call?.buy ?? []), ...(edge?.call?.sell ?? [])].map((p) => p.symbol))
   return (
@@ -329,8 +402,8 @@ export function Predictions() {
           ) : (
             <>
               <EdgeHeader edge={edge} today={istToday(now)} />
-              <ScoreCard edge={edge} record={record} />
-              <Lists edge={edge} />
+              {official ? <OfficialScore official={official} /> : edge.call && <LiveScore result={live} />}
+              <Lists edge={edge} live={live?.state === 'ready' ? live.live.byPick : []} />
             </>
           )}
         </section>

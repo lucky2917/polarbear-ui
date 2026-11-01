@@ -2,7 +2,7 @@
 // Anything that does not match becomes null, which the screen shows as unreadable.
 
 import { ApiError, request } from './api.ts'
-import type { Alert, Analysis, EdgeDay, TrackRecord } from './contract.ts'
+import type { Alert, Analysis, EdgeDay, EdgeLive, TrackRecord } from './contract.ts'
 
 type Fields = Record<string, unknown>
 
@@ -35,8 +35,10 @@ const isCall = (v: unknown) =>
 const WITH_LISTS = ['preview', 'final', 'final_unchecked'] as const
 const WITHOUT_LISTS = ['none', 'unreadable'] as const
 
+const isCount = (v: unknown) => isNumber(v) && Number.isInteger(v) && v >= 0
+
 export function parseEdgeDay(v: unknown): EdgeDay | null {
-  if (!isFields(v) || !isText(v.session)) return null
+  if (!isFields(v) || !isText(v.session) || !optional(v.lockedBuy, isCount) || !optional(v.lockedSell, isCount)) return null
   if (oneOf(WITH_LISTS)(v.status) && isCall(v.call)) return v as EdgeDay
   if (oneOf(WITHOUT_LISTS)(v.status) && v.call === undefined) return v as EdgeDay
   return null
@@ -101,6 +103,27 @@ export function parseAnalysis(v: unknown): Analysis | null {
   return oneOf(['abstain_stale', 'abstain_no_data'])(v.status) ? (v as Analysis) : null
 }
 
+const isMove = (v: unknown) => v === null || (isNumber(v) && Math.abs(v) <= 0.2)
+
+const isLivePick = (v: unknown) =>
+  isFields(v) && isText(v.symbol) && oneOf(['buy', 'sell'])(v.side) && isMove(v.move) && (v.ltp === null || isNumber(v.ltp))
+
+const LIVE_COUNTS = ['picks', 'priced', 'universe', 'universePriced'] as const
+const LIVE_MOVES = ['leadersMove', 'laggardsMove', 'average'] as const
+const LIVE_SHARES = ['leadersBeating', 'laggardsLagging', 'said'] as const
+
+export function parseEdgeLive(v: unknown): EdgeLive | null {
+  if (!isFields(v) || !isText(v.session) || !isNumber(v.asOfT) || !optional(v.byPick, (b) => listOf(b, isLivePick))) return null
+  const live = { ...v, byPick: v.byPick ?? [] } as EdgeLive
+  if (isText(v.waiting)) return LIVE_COUNTS.every((k) => optional(v[k], isNumber)) ? live : null
+  const scored =
+    isNumber(v.netBps) &&
+    LIVE_COUNTS.every((k) => isNumber(v[k])) &&
+    LIVE_MOVES.every((k) => isNumber(v[k])) &&
+    LIVE_SHARES.every((k) => isChance(v[k]))
+  return scored ? live : null
+}
+
 const sessionQuery = (session: string | null) => (session ? `?session=${encodeURIComponent(session)}` : '')
 
 export async function fetchEdge(session: string | null): Promise<EdgeDay | null> {
@@ -109,6 +132,23 @@ export async function fetchEdge(session: string | null): Promise<EdgeDay | null>
 
 export async function fetchAlerts(session: string | null): Promise<Alert[] | null> {
   return parseAlerts(await request<unknown>('GET', `/v0/alerts${sessionQuery(session)}`))
+}
+
+/** `missing`: the engine has no live score for the session, or no live score route yet. */
+export type EdgeLiveResult =
+  | { state: 'ready'; live: EdgeLive }
+  | { state: 'missing' }
+  | { state: 'unreadable' }
+  | { state: 'failed' }
+
+/** Never rejects, so a refresh keeps running through a failed answer; the failure is shown instead of old figures. */
+export async function fetchEdgeLive(session: string): Promise<EdgeLiveResult> {
+  try {
+    const live = parseEdgeLive(await request<unknown>('GET', `/v0/edge/live${sessionQuery(session)}`))
+    return live ? { state: 'ready', live } : { state: 'unreadable' }
+  } catch (error) {
+    return error instanceof ApiError && error.status === 404 ? { state: 'missing' } : { state: 'failed' }
+  }
 }
 
 const NO_RECORD: TrackRecord = { edge: { sessions: 0, bySession: [] } }

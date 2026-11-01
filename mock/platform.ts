@@ -5,6 +5,7 @@ import type { ApiErrorBody, Billing, ChargesQuote, CreditCosts, CreditItem, Cred
 const COSTS: CreditCosts = { ask: 3, draft: 3, backtest: 1, tradeCheck: 0 }
 const SIGNUP_CREDITS = 50
 const MONTHLY_FREE = 30
+const PRO_MONTHLY = 600
 const PLANS: Plan[] = [
   { id: 'free', name: 'Free', pricePaise: 0, interval: null, monthlyCredits: MONTHLY_FREE, signupCredits: SIGNUP_CREDITS, seatsLeft: null, available: true },
   { id: 'pro_monthly', name: 'Pro', pricePaise: 69_900, interval: 'month', monthlyCredits: 600, signupCredits: null, seatsLeft: null, available: false },
@@ -112,16 +113,18 @@ function nextGrantDay(now: number): string {
   return next.toISOString().slice(0, 10)
 }
 
-type Account = { profile: MeProfile; history: CreditItem[] }
+type Account = { profile: MeProfile; history: CreditItem[]; pro: boolean }
 
 /** Each sign-in is its own person, like the disclaimer's acceptance, so parallel tests never share a wallet. */
 export function createPlatform() {
   const accounts = new Map<string, Account>()
 
-  function signIn(sessionId: string, fresh: boolean): void {
+  /** `pro`: the demo owner is on Pro, so the mock has a Pro user and free ones. */
+  function signIn(sessionId: string, fresh: boolean, pro: boolean): void {
     accounts.set(sessionId, {
       profile: fresh ? FRESH : ONBOARDED,
       history: [{ t: Date.now(), delta: SIGNUP_CREDITS, reason: 'signup', detail: 'Signup credits' }],
+      pro,
     })
   }
 
@@ -130,12 +133,12 @@ export function createPlatform() {
     const items = account.history.slice(start, start + HISTORY_PAGE)
     const next = start + HISTORY_PAGE < account.history.length ? String(start + HISTORY_PAGE) : null
     return {
-      plan: 'free',
-      status: 'none',
+      plan: account.pro ? 'pro_monthly' : 'free',
+      status: account.pro ? 'active' : 'none',
       periodEndT: null,
       cancelAtPeriodEnd: false,
       balance: account.history.reduce((sum, item) => sum + item.delta, 0),
-      monthlyGrant: MONTHLY_FREE,
+      monthlyGrant: account.pro ? PRO_MONTHLY : MONTHLY_FREE,
       nextGrantAt: nextGrantDay(Date.now()),
       costs: COSTS,
       plans: PLANS,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { istToday, sectorName, statusLine, stepSession } from './describe.ts'
+import { istToday, lockedLine, sectorName, statusLine, stepSession } from './describe.ts'
 
 describe('stepSession', () => {
   test('skips the weekend both ways', () => {
@@ -35,4 +35,9 @@ describe('statusLine', () => {
     const note = 'not run: NSE pre-open unavailable'
     expect(statusLine({ session: '2026-10-28', status: 'final_unchecked', call: { ...call, gapCheckNote: note } })).toBe(note)
   })
+})
+
+test("lockedLine counts a free plan's locked rows in the list's own words", () => {
+  expect(lockedLine('buy', 20)).toBe('20 more likely leaders with Pro')
+  expect(lockedLine('sell', 1)).toBe('1 more likely laggard with Pro')
 })

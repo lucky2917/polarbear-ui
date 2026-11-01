@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { ApiErrorBody, Disclaimer, DisclaimerAccept, DisclaimerAccepted, Me } from '../src/data/contract.ts'
 import { agentRoute } from './agent.ts'
-import { isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
+import { isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockEdgeLive, mockTrackRecord } from './models.ts'
 import { chargesQuote, createPlatform, publicPlans } from './platform.ts'
 import { researchRoute } from './research.ts'
 import { strategyRoute } from './strategies.ts'
@@ -17,9 +17,15 @@ const GUEST_USER: Me = { id: 'guest', email: 'guest@polarbear.local', name: 'Gue
 // Signs in with `/v0/auth/dev?user=new`: someone on their first sign-in, who has not been through onboarding.
 const NEW_USER: Me = { id: 'new', email: 'new@polarbear.local', name: 'New User', engineVersion: 'mock' }
 const DEV_USERS = new Map([['guest', GUEST_USER], ['new', NEW_USER]])
+
+/** `/v0/auth/dev?guest=1` makes a new guest each time, as the engine does with PB_DEV_GUESTS. */
+function newGuest(): Me {
+  const id = randomBytes(4).toString('hex')
+  return { id: `guest-${id}`, email: `guest-${id}@guest.polarbear`, name: 'Guest', engineVersion: 'mock' }
+}
 // The wording in the engine's config/disclaimer.toml.
 const DISCLAIMER: Omit<Disclaimer, 'acceptedToday'> = JSON.parse(readFileSync(new URL('./fixtures/disclaimer.json', import.meta.url), 'utf8'))
-const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/alerts', 'GET /v0/track-record'])
+const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/edge/live', 'GET /v0/alerts', 'GET /v0/track-record'])
 
 function readCookies(req: IncomingMessage): Map<string, string> {
   const pairs = (req.headers.cookie ?? '').split(/;\s*/).filter(Boolean)
@@ -63,6 +69,8 @@ export function createMockServer(): Server {
   // Kept per sign-in rather than per user and day, so each test's fresh sign-in sees the board and parallel tests never share one.
   const accepted = new Set<string>()
   const platform = createPlatform()
+  // Sign-ins made with `public=1` see the agents as with the engine's PB_AGENT_PUBLIC, so parallel tests never share the flag.
+  const shared = new Set<string>()
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://mock')
@@ -81,7 +89,9 @@ export function createMockServer(): Server {
     const platformReply = signedIn ? platform.route(route, url, body, sessionId) : undefined
     if (platformReply) return send(res, platformReply.status, platformReply.body)
 
-    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, sessions.get(sessionId) === DEMO_USER) ?? tradesRoute(route, body)
+    // The demo user owns the platform on Pro; everyone else is on the free plan.
+    const owner = sessions.get(sessionId) === DEMO_USER
+    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, owner, shared.has(sessionId)) ?? tradesRoute(route, body)
     if (routed) {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
       return send(res, routed.status, routed.body)
@@ -91,7 +101,11 @@ export function createMockServer(): Server {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
       const session = url.searchParams.get('session') ?? LATEST_SESSION
       if (!isSession(session)) return fail(res, 400, 'bad_request', 'session must be a date like 2026-10-30')
-      if (route === 'GET /v0/edge') return send(res, 200, mockEdge(session))
+      if (route === 'GET /v0/edge') return send(res, 200, mockEdge(session, !owner))
+      if (route === 'GET /v0/edge/live') {
+        const live = mockEdgeLive(session, Date.now(), !owner)
+        return send(res, live.status, live.body)
+      }
       if (route === 'GET /v0/alerts') return send(res, 200, mockAlerts(session))
       if (route === 'GET /v0/track-record') return send(res, 200, mockTrackRecord())
       const symbol = decodeURIComponent(url.pathname.slice('/v0/analyse/'.length)).toUpperCase()
@@ -106,9 +120,11 @@ export function createMockServer(): Server {
 
       case 'GET /v0/auth/dev': {
         const id = randomBytes(32).toString('hex')
-        const user = DEV_USERS.get(url.searchParams.get('user') ?? '') ?? DEMO_USER
+        const query = url.searchParams
+        const user = query.get('guest') === '1' ? newGuest() : DEV_USERS.get(query.get('user') ?? '') ?? DEMO_USER
         sessions.set(id, user)
-        platform.signIn(id, user === NEW_USER)
+        platform.signIn(id, user === NEW_USER, user === DEMO_USER)
+        if (query.get('public') === '1') shared.add(id)
         res.setHeader('Set-Cookie', [
           `pb_session=${id}; Path=/; HttpOnly; SameSite=Lax`,
           `pb_csrf=${randomBytes(32).toString('hex')}; Path=/; SameSite=Lax`,
@@ -137,6 +153,7 @@ export function createMockServer(): Server {
         sessions.delete(sessionId)
         accepted.delete(sessionId)
         platform.forget(sessionId)
+        shared.delete(sessionId)
         res.setHeader('Set-Cookie', ['pb_session=; Path=/; Max-Age=0', 'pb_csrf=; Path=/; Max-Age=0'])
         return send(res, 204)
       }

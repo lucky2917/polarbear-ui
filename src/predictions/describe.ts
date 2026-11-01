@@ -3,8 +3,8 @@ import { formatTime } from '../format.ts'
 
 /** The Morning Edge's two lists by their side on the wire. They are AI predictions, not calls, so they are never labelled buy and sell. */
 export const EDGE_LISTS = {
-  buy: { title: 'Likely leaders', tab: 'Leaders', subtitle: 'may do better than the market today', owner: "leaders'" },
-  sell: { title: 'Likely laggards', tab: 'Laggards', subtitle: 'may do worse than the market today', owner: "laggards'" },
+  buy: { title: 'Likely leaders', one: 'likely leader', tab: 'Leaders', subtitle: 'may do better than the market today', owner: "leaders'" },
+  sell: { title: 'Likely laggards', one: 'likely laggard', tab: 'Laggards', subtitle: 'may do worse than the market today', owner: "laggards'" },
 } as const
 
 export const STATUS_CHIP: Record<EdgeStatus, { label: string; tone: 'aurora' | 'warn' }> = {
@@ -67,3 +67,8 @@ export function istToday(now: number): string {
 }
 
 export const TOO_FEW_SESSIONS = 20
+
+/** The one line a free plan sees in place of a list's locked rows. */
+export function lockedLine(side: keyof typeof EDGE_LISTS, locked: number): string {
+  return `${locked} more ${locked === 1 ? EDGE_LISTS[side].one : EDGE_LISTS[side].title.toLowerCase()} with Pro`
+}

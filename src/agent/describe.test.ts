@@ -1,7 +1,21 @@
 import { expect, test } from 'vitest'
 import { ApiError } from '../data/api.ts'
-import type { AgentConfig } from '../data/contract.ts'
-import { agentHref, agentStatus, dayFailure, groupDigits, istClock, newAgent, saveFailure, sizeLabel, wholeRupees } from './describe.ts'
+import type { Account, AgentAccount, AgentConfig, Order, Position } from '../data/contract.ts'
+import {
+  addSample,
+  agentAccountsFrom,
+  agentHref,
+  agentStatus,
+  dayFailure,
+  groupDigits,
+  istClock,
+  liveState,
+  newAgent,
+  SAMPLE_MS,
+  saveFailure,
+  sizeLabel,
+  wholeRupees,
+} from './describe.ts'
 
 test('names the three sizes the agent trades at and shows any other as a percent', () => {
   expect(sizeLabel(1)).toBe('Full')
@@ -84,4 +98,79 @@ test("shows the engine's message when it refuses the list or the user may not ch
   )
   expect(saveFailure(new ApiError(500, { code: 'internal', message: 'x' }))).toBe('The engine could not answer. Try again.')
   expect(saveFailure(new TypeError('fetch failed'))).toBe('Could not reach the engine.')
+})
+
+const ist = (at: string) => Date.parse(`${at}+05:30`)
+
+const LIVE: AgentAccount = {
+  agentId: 'inr-25000',
+  name: 'Agent ₹25,000',
+  capital: 2_500_000,
+  accountId: 'acc-25',
+  equity: 2_512_000,
+  dayPnl: 12_000,
+  chargesToday: 1_800,
+  openPositions: 8,
+  ordersPlaced: 10,
+  ordersFilled: 8,
+  positions: [],
+}
+
+test("an agent's state today: its journal's loss stop or skip first, then its orders and the 15:15 square-off", () => {
+  const morning = ist('2026-11-02T10:30:00')
+  const lossStop = { at: '2026-11-02T11:42:05', dayPnl: -22_500, closed: ['CIPLA'] }
+  expect(liveState(LIVE, { session: '2026-11-02', account: 'a', lossStop }, morning)).toBe('Stopped by its loss limit at 11:42:05')
+  expect(liveState(undefined, { session: '2026-11-02', account: 'a', skipped: 'gap check failed' }, morning)).toBe('Skipped today')
+  expect(liveState(undefined, null, morning)).toBeUndefined()
+  expect(liveState({ ...LIVE, ordersPlaced: 0, ordersFilled: 0, openPositions: 0 }, null, morning)).toBe('Not traded yet today')
+  expect(liveState(LIVE, null, morning)).toBe('Trading')
+  expect(liveState(LIVE, null, ist('2026-11-02T15:14:59'))).toBe('Trading')
+  expect(liveState(LIVE, null, ist('2026-11-02T15:15:00'))).toBe('Squaring off at 15:15')
+  expect(liveState({ ...LIVE, openPositions: 0 }, null, ist('2026-11-02T15:20:00'))).toBe('Squared off at 15:15')
+})
+
+test('sparkline samples stay 15 s apart with the newest following the latest value, and a new day starts afresh', () => {
+  const t0 = ist('2026-11-02T09:20:00')
+  let points = addSample([], t0, 100)
+  points = addSample(points, t0 + 1_000, 120)
+  expect(points).toEqual([{ t: t0, value: 100 }, { t: t0 + 1_000, value: 120 }])
+  points = addSample(points, t0 + 5_000, 130)
+  expect(points).toEqual([{ t: t0, value: 100 }, { t: t0 + 5_000, value: 130 }])
+  points = addSample(points, t0 + SAMPLE_MS, 90)
+  expect(points.map((p) => p.value)).toEqual([100, 130, 90])
+  expect(addSample(points, t0 + SAMPLE_MS, 95), 'the same answer again changes nothing').toBe(points)
+  expect(addSample(points, t0, 95), 'an older answer changes nothing').toBe(points)
+  expect(addSample(points, ist('2026-11-03T09:20:00'), 7)).toEqual([{ t: ist('2026-11-03T09:20:00'), value: 7 }])
+})
+
+test("an engine without agent accounts: each agent's day from the account named after it, main's named Morning Edge agent", () => {
+  const day = ist('2026-11-02T00:00:00')
+  const account = (id: string, name: string): Account => ({
+    id, name, profile: 'aggressive', startingCapital: 1, equity: 2, cash: 0, usedMargin: 0, availableMargin: 0, dayPnl: 3, totalPnl: 0,
+    realisedPnlToday: 0, chargesToday: 4, exposurePct: 0, maxDrawdownPct: 0, tradesTotal: 0, catchingUp: false,
+  })
+  const position = (accountId: string, symbol: string, qty: number): Position => ({
+    accountId, symbol, product: 'intraday', qty, avgPrice: 100, ltp: 101, pnl: qty, dayPnl: qty, realisedPnl: 0,
+  })
+  const order = (accountId: string, status: Order['status'], createdT: number): Order => ({
+    id: `${accountId}-${status}-${createdT}`, accountId, symbol: 'CIPLA', side: 'buy', product: 'intraday', kind: 'market', qty: 1, filledQty: 0,
+    validity: 'day', status, createdT, updatedT: createdT,
+  })
+  const agents: AgentConfig[] = [
+    { id: 'main', name: 'The big one', capital: 100_000_000 },
+    { id: 'inr-25000', name: 'Agent ₹25,000', capital: 2_500_000 },
+    { id: 'inr-50000', name: 'Agent ₹50,000', capital: 5_000_000 },
+  ]
+  const items = agentAccountsFrom(
+    agents,
+    [account('a-main', 'Morning Edge agent'), account('a-25', 'Agent ₹25,000'), account('a-other', 'Mine')],
+    [position('a-main', 'CIPLA', 36), position('a-main', 'ONGC', 0), position('a-25', 'TCS', -2), position('a-other', 'INFY', 5)],
+    [order('a-main', 'filled', day + 1), order('a-main', 'rejected', day + 2), order('a-main', 'filled', day - 1), order('a-25', 'working', day + 3)],
+    day,
+  )
+  expect(items.map((a) => [a.agentId, a.accountId, a.capital, a.equity, a.dayPnl, a.chargesToday, a.openPositions, a.ordersPlaced, a.ordersFilled])).toEqual([
+    ['main', 'a-main', 100_000_000, 2, 3, 4, 1, 2, 1],
+    ['inr-25000', 'a-25', 2_500_000, 2, 3, 4, 1, 1, 0],
+  ])
+  expect(items[0].positions).toEqual([{ symbol: 'CIPLA', qty: 36, avgPrice: 100, ltp: 101, pnl: 36 }])
 })
