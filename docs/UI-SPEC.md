@@ -1065,18 +1065,21 @@ the engine's public routes (`GET /v0/public/charges`, `GET /v0/public/plans`). L
 - *The number*: one sentence with the engine's own figures for a flat ₹50,000 intraday round trip
   (`buy=sell=₹50,000, qty 1`), the charges counting up in the readout face, the break-even move, and
   the engine's six lines for it printed one by one like a receipt.
-- *Products*: a pinned scene (sticky, 5 screen heights) whose stops are scrubbed by the scroll: each
-  stop is the product's name, one honest line, its cost, and the real component playing a recorded
-  example labelled `Example` (D-41). Predictions show the list's shape with symbols masked; Agent shows
-  its "Coming soon" panel with Polar. Below 768 px the stops stack and each plays once as it comes into
-  view.
+- *Products*: a pinned scene (sticky, 0.6 screen heights a stop plus one screen) whose stops are
+  scrubbed by the scroll: each stop is the product's name, one honest line, its cost, and the real
+  component playing a recorded example labelled `Example` (D-41). The Research Desk's cost is the usual
+  range from the plans' `costs.ask` (`Usually 8 to 12 credits a question`), or `Priced by effort`
+  without them; its example answer is one whole sentence, never typed out, over a 5:1 sparkline.
+  Predictions show the list's shape with symbols masked; Agent shows its "Coming soon" panel with
+  Polar. Below 768 px the stops stack and each plays once as it comes into view.
 - *Pricing*: from `GET /v0/public/plans`: Free with its signup and monthly credits, Pro monthly and
   yearly, the founding price with Pro monthly's price struck through and the founding seats left while
   any remain, marked `Best value` with its features in one line each (D-68), and the credit packs with each one's
   rupees a credit beside Pro's; a plan or pack that is not `available` reads `Payments open soon`. Then what each
   action costs from `costs`: questions and drafts as their usual range ("Usually 8 to 12 credits"), backtests and
   Trade checks as their price and what Pro changes. One action: `Start free with 15 credits` (the number from
-  the free plan's `signupCredits`).
+  the free plan's `signupCredits`). Without the plans it reads "Plans are being updated. Check back
+  shortly." and shows no price.
 - *Straight answers*: real orders, the tradebook, advice, where numbers come from, credits, cancelling,
   returns; each a native disclosure.
 - *Footer*: the wordmark and the platform disclaimer.

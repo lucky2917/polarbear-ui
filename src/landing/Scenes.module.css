@@ -306,6 +306,18 @@
   stroke: var(--aurora-a);
 }
 
+/* The viewBox's own 5:1 shape, so the line is never stretched. */
+.spark {
+  width: min(100%, 360px);
+  height: auto;
+  aspect-ratio: 5 / 1;
+}
+
+/* Drawn at about 0.6 of the viewBox, so this reads as the other lines' 1.5 px. */
+.spark polyline {
+  stroke-width: 2.5;
+}
+
 .checked {
   align-self: flex-start;
 }
