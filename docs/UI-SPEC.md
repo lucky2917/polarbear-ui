@@ -1,6 +1,9 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision G, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision H, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+
+Revision H runs the agent at many budgets, one card each on the Agent page (7.13), and adds Trade
+check (7.14): a broker's tradebook read in memory and scored by polarbear-core (D-27 to D-30).
 
 Revision G adds the Agent page (7.13): the journal polarbear-core's trading agent writes for each
 session it runs on its paper account, as the engine serves it (D-24, D-25).
@@ -205,7 +208,7 @@ TopBar, left to right:
     (Comfortable, Compact), Keyboard shortcuts, Sign out.
 
 Nav rail, top to bottom (icon plus tooltip; active item shows a 2 px aurora bar on its
-left edge): Terminal, Markets, Orders, Portfolio, Predictions, Models, Strategies, Research, Agent.
+left edge): Terminal, Markets, Orders, Portfolio, Predictions, Models, Strategies, Research, Agent, Trades.
 
 StatusBar, mono 11 px, `--text-dim`, left to right: engine build version, feed sources
 with their state dots (for example Fyers, Angel One, NSE news), message rate
@@ -223,7 +226,7 @@ TopBar becomes 48 px with wordmark, account switcher (name only), PAPER badge, f
 dot, a search icon and the user menu (without it a phone could not change theme or
 sign out). The index strip becomes a horizontally scrolling row under it
 (32 px). The nav rail becomes a bottom tab bar (56 px) with the rail's items, labelled at
-10 px, and 9 px below 375 px so all nine fit at 360 px even before the web font loads (D-25).
+10 px, and 9 px below 390 px so all ten fit at 360 px (D-25).
 Terminal shows the watchlist full width; tapping a row opens
 the symbol view with the chart (60% height), market depth (collapsed, tap to expand), and a
 sticky footer with `Buy` and `Sell` buttons that open the order ticket as a bottom
@@ -234,7 +237,7 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 ## 7. Screens
 
 Routes: `/signin`, `/` (Terminal), `/markets`, `/symbol/:symbol`, `/orders`,
-`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`, `/agent`. All routes
+`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`, `/agent`, `/trades`. All routes
 except `/signin` require a session.
 
 ### 7.1 Sign in (`/signin`)
@@ -662,18 +665,38 @@ message under the box.
 
 ### 7.13 Agent (`/agent`)
 
-polarbear-core's trading agent trades the Morning Edge long-short basket on its own paper account
-every session and writes a journal of the day: whether it traded or why it skipped, the safety and
-gap checks, every pick it sent with its rank, calibrated chance, weight and sector, why the other
-picks were left out, every order and its outcome, and the close. The page shows each day as the
-engine serves it (`GET /v0/agent/days`, `GET /v0/agent/days/:session`) and computes nothing (D-24).
-Nav icon: lucide `Bot`. The header line reads "It trades the Morning Edge long-short basket on its
-paper account under fixed risk rules, and every trade carries its reason."
+polarbear-core's trading agent trades the Morning Edge long-short basket every session, once for
+each budget in the platform's list of agents, each on its own paper account, and writes a journal of
+the day: whether it traded or why it skipped, the safety and gap checks, every pick it sent with its
+rank, calibrated chance, weight and sector, why the other picks were left out, every order and its
+outcome, and the close. The page shows each day as the engine serves it (`GET /v0/agent/days`,
+`GET /v0/agent/days/:session`, with `?agent=` for any agent but `main`) and computes nothing (D-24).
+Nav icon: lucide `Bot`. The header line reads "Every agent trades the same Morning Edge long-short
+picks, sized to its own budget, on its own paper account under fixed risk rules, and every trade
+carries its reason."
+
+*Agents* (full width under the header): one card per agent in the list (`GET /v0/agent/agents`) with
+its name, its budget in whole rupees with Indian digit grouping (`₹10,00,000`), its latest day's P&L
+with signed colour when the engine sends one, and its status: `Traded 30 Oct 2026`, `Skipped 29 Oct
+2026` or `Not run yet`. Cards wrap in rows on desktop and tablet and scroll sideways in one row on a
+phone. The selected card has the aurora edge and its agent is in the URL (`?agent=inr-25000`); the
+main agent, the ₹10 lakh one that traded first, keeps the page's original addresses with no
+`?agent=`. Selecting a card shows that agent's sessions and day below.
+
+When the list is `editable` (its owner), the panel's bar has a budget box and `Add an agent`. The box
+takes whole rupees and groups them as typed (`35,00,000`); `Add an agent` checks the amount (₹5,000
+to ₹1 crore), that no agent already trades it (D-27) and that the list is under 12, and says what is
+wrong under the box. The new agent's id is `inr-<rupees>` and its name `Agent ₹35,00,000`. Every card
+but main has a remove button. Each change sends the whole list (`PUT /v0/agent/agents`) and the cards
+show what the engine saved; a refusal (400, or 403 for a user who may not change the list) shows the
+engine's message under the bar. When the list is not editable, the bar reads "Budgets are set by
+PolarBear; every agent trades the same Morning Edge picks on its own paper account." with no box or
+remove buttons (D-28).
 
 *Sessions* (left column, 260 px; a list up to 240 px tall above the day below 1280 px), newest
 first: the date, `Traded, 24 orders` or `Skipped`, and the day's P&L with signed colour when the
 engine sends it. The selected session is in the URL (`?session=2026-10-30`); without one the
-newest is shown.
+newest is shown. Removing the agent on screen opens the main agent.
 
 *The day*, top to bottom:
 - Header: weekday and date, the account's name, then equity, capital used, size (`Full`, `Half`
@@ -697,7 +720,48 @@ A field the engine did not send is the missing-value glyph (C-2); a panel with n
 left out. States: loading skeletons; no sessions "The agent has not run a session yet."; the list
 failing "Could not load the agent's journal."; a day not found "The agent wrote no journal for
 this session."; `core_unavailable` "This session's journal could not be read."; anything else as
-in 7.11. Each failure is the 9.2 error state with `Retry`.
+in 7.11; the agent list failing "Could not load the agents.". Each failure is the 9.2 error state
+with `Retry`.
+
+### 7.14 Trade check (`/trades`)
+
+A person drops a broker's tradebook CSV, or picks one, and gets an honest look at what the trades
+made after charges. The browser reads the file as text and sends it with its name to the engine
+(`POST /v0/trades/analyse`), which passes it to polarbear-core; core matches the fills into round
+trips, first in first out, prices each at the engine's standard Indian charges and writes plain
+findings. Nothing is stored (D-29). Nav label `Trades`, icon lucide `FileSearch`; the page title is
+"Trade check" (D-30).
+
+*Tradebook* panel: a drop zone ("Drop your tradebook CSV here, or choose a file", up to 2 MB) that
+opens the file picker when clicked, and two lines: "Your file is read in memory and not stored." and
+"Zerodha tradebooks work as exported. Other brokers' exports work when their columns are named, such
+as symbol, side, quantity, price and time." A file over 2,000,000 bytes is refused in the browser and
+never sent. While core works, a panel says "Matching your trades and pricing every charge." over
+skeleton bars. Before any file, the panel reads "Your report shows here. Nothing is kept after you
+leave the page."
+
+*Report*, top to bottom, as core sent it (D-18):
+- Head: the file's name, the broker as a chip (`Zerodha` or `Columns by name`), and one line with the
+  dates, the fills read, the round trips and the positions still open (`01 Oct 2026 to 30 Oct 2026:
+  140 fills read, 69 round trips, 2 still open.`).
+- Tiles: net P&L with signed colour; charges, with their share of the profit before charges under
+  them when core sends one; win rate; average win; average loss; trades a day. Under them: "Charges
+  are estimates at standard Indian charges, not your broker's contract notes."
+- Findings: core's sentences as a list, each with a chip for its tone: `Good` (`--up`), `Warning`
+  (`--warn`) or `Info` (muted); a tone the UI does not know reads as `Info`.
+- P&L by symbol: symbol, trades, win rate and net P&L with signed colour, largest P&L first (up to
+  20).
+- Trades: symbol, product, side, quantity, entry and exit time (IST), entry and exit price, gross,
+  charges and net with signed colour, newest first (up to 500; when there are more, the caption
+  says which part is shown).
+- Skipped rows, when core skipped any: the row in the file and core's reason.
+
+States: a file core cannot read (422 `unreadable_file`), one the engine finds too large (413) or a
+request it refuses (400) shows a panel with "The file could not be checked", core's or the engine's
+message as sent, and a `Download a CSV template` button for `trade-check-template.csv` (the header
+`symbol,side,quantity,price,time` and two example rows); the same for a file refused in the
+browser. `core_unavailable` "Trade check is not available right now."; anything else as in 7.11;
+each is the 9.2 error state, and `Retry` sends the same file again.
 
 ## 8. Components
 
@@ -844,7 +908,9 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | `POST /v0/strategies/check`, `POST /v0/strategies/backtest` | Read a rule back in plain English; backtest it (7.11) |
 | `POST /v0/strategies/draft`, `POST /v0/ask` | Draft a rule from an idea in English (7.11); answer a research question (7.12) |
 | `GET /v0/strategies/library` | Core's strategy library, the playbook (7.11) |
-| `GET /v0/agent/days`, `GET /v0/agent/days/:session` | The trading agent's journal: its sessions, then one day (7.13) |
+| `GET /v0/agent/days?agent=`, `GET /v0/agent/days/:session?agent=` | An agent's journal: its sessions, then one day; no `agent` is the main agent (7.13) |
+| `GET/PUT /v0/agent/agents` | The platform's agents and whether this user may change them; the owner's change replaces the list (7.13) |
+| `POST /v0/trades/analyse` | Score a tradebook CSV, read in memory and not stored (7.14) |
 
 Request and response shapes for REST follow the entities above; anything not covered
 is designed by the builder in `contract.ts` and listed in the pull request.
@@ -876,7 +942,13 @@ containing `predict` with the same source, and answers a question naming TCS, IN
 the same core error as their analysis.
 The agent routes serve the agent's real journal from a sim run (30 Oct 2026, with a brain note
 added) and a skipped day (29 Oct 2026), refuse a session that is not a date with 400 `bad_request` and answer
-any other session with 404 `not_found`, like the engine.
+any other session with 404 `not_found`, like the engine. The agent list is the engine's eight default
+agents, editable by the demo user; a PUT that passes the engine's rules is echoed and not kept, and one
+that breaks a rule gets 400 `bad_request`. Every agent but main has an empty journal, and an agent id
+that is not 1 to 32 characters of `a-z`, `0-9` and `-` gets 400.
+The trade check route answers a Zerodha tradebook, or any file with the columns by name, with one
+realistic report (a month of NSE cash trades, 69 round trips), a file missing columns with core's 422
+`unreadable_file` message naming them, and a body over 2,000,000 bytes with 413.
 
 ### 10.7 Model outputs
 
@@ -968,6 +1040,8 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-19 | The track record shows every session, losing days included, and the alerts filters narrow the rail |
 | E-20 | The Strategy Builder opens on the example rule and Short sets Intraday; Check rule shows core's reading, and a rule core refuses shows its reason; Run backtest disables both buttons while it runs, then shows the verdict, key numbers, equity curve and every table; `core_busy` shows its line and Retry recovers; an idea fills the form with the brain's rule and core's reading while every button waits, a refused idea shows its reason, and a busy brain shows its line and Retry recovers; the Playbook shows the counts and every setup, survivors first, with their status; `Open in builder` fills the form with the setup's rule and core's reading and the backtest sends that rule; an unreadable playbook shows its line and Retry recovers |
 | E-21 | The Research Desk blocks a second ask while studying, then shows the answer, its chart, sources and data date; a declined answer shows its reason and sources, newest first above the earlier answer; `core_busy` shows its line and Retry asks the same question |
+| E-23 | The Agent page shows a card for every agent with its budget, latest P&L and status, and a card opens its own sessions and day; `Add an agent` groups the digits, refuses a budget out of range, one already traded and a thirteenth agent, and sends the whole list with the new agent; remove sends the list without it and opens main when it was selected; the engine's 400 and 403 messages show; a list that is not editable shows the cards read-only with the line on budgets; a list that fails to load shows its line and Retry recovers |
+| E-24 | Trade check reads a Zerodha tradebook and shows the head, tiles, findings with their chips, P&L by symbol, every trade and the skipped rows; a dropped file works like a chosen one; a file core cannot read shows core's message and the template downloads; a file over 2 MB is refused and never sent; `core_unavailable` shows its line and Retry sends the same file |
 | E-22 | The Agent page lists both sessions newest first; the traded day shows its header, the brain's note, every order with its outcome and the refused orders' errors, what was left out and the close; the skipped day shows its reason in a calm panel, no orders and no note when only the note's skip reason is sent; an unreadable day shows its line and Retry recovers |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
@@ -1000,6 +1074,7 @@ and in both themes; nothing is deferred to a later "responsive" pass.
 | MS | Strategy Builder | 7.11 from the mock and the engine's strategy routes, every state, at every width and in both themes. E-20 passes |
 | MR | Research Desk | 7.12 and 7.11's idea box from the mock and the engine's `ask` and `draft` routes, every state, at every width and in both themes. E-20 and E-21 pass |
 | MA | Agent | 7.13 from the mock and the engine's agent routes, every state, at every width and in both themes. E-22 passes |
+| MT | Agents and Trade check | 7.13's agents and 7.14 from the mock and the engine's agent list and trade check routes, every state, at every width and in both themes. E-23 and E-24 pass |
 
 Until engine E5 (D-12), M2 to M5 ship plain screens: the tokens, both themes, every
 width and every state, built from section 8's components, with no motion, no
@@ -1034,8 +1109,12 @@ its full design now.
 | D-22 | Research replies are kept for the visit only, the last five, newest first | Nothing to store or secure until there is a reason to keep them |
 | D-23 | Stress episodes show core's list as sent, with no line counting the episodes the rule made money in | Such a count is a statistic made in the browser (D-18); core can send one if it is worth showing |
 | D-24 | The Agent page shows the journal as core wrote it: no totals, win counts or returns made in the browser, and core's error and reason texts as sent | The owner trusts the agent by reading what it did; a figure made in the browser could disagree with the paper account (D-18) |
-| D-25 | Nav labels drop to 9 px below 375 px | The ninth item needs 365 px at 10 px in the fallback font, so a 360 px phone would scroll sideways until Geist loads |
+| D-25 | Nav labels drop to 9 px below 390 px, and on a phone each item may shrink below its label, which clips | The ten labels need 382 px at 10 px in Geist and more in the fallback font, so without both a phone would scroll sideways, at least until Geist loads |
 | D-26 | The playbook is a tab inside the Strategy Builder, shown as core sent it apart from putting survivors first; `Open in builder` only fills the form, like a drafted rule | One click from a tested setup to the builder, with no second form or route to keep in step; ordering is not a statistic (D-18), and the person still checks and runs the rule (D-21) |
+| D-27 | `Add an agent` refuses a budget an agent already trades | A second agent at the same budget would place exactly the same trades; the engine only requires unique ids |
+| D-28 | The agent list is the platform's one list: everyone sees the same cards, and only a list the engine marks `editable` shows the budget box and remove buttons; a list without the mark is read-only | The cards match the journals on disk; showing controls the engine would refuse with 403 would only mislead |
+| D-29 | Trade check reads the file in the browser and sends its text; the browser refuses a file over 2 MB before sending it | Nothing to upload or store; the person learns at once instead of after sending 2 MB |
+| D-30 | The nav label is `Trades`, the page title "Trade check" | Ten labels must fit a 360 px phone (D-25); short labels with longer page titles already stand for Strategies and Research |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

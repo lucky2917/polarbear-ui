@@ -33,7 +33,10 @@ through the engine's strategy routes (UI-SPEC 7.11). `/research` is the Research
 every figure checked against the data, its sources and charts, or its reason for declining
 (UI-SPEC 7.12). `/agent` is the trading agent's journal: each session it ran on its paper
 account, with its checks, every order and its outcome, what it left out and why, and the close
-(UI-SPEC 7.13). M6 (budgets and visual snapshots) remains.
+(UI-SPEC 7.13), one card per budget the agent trades at, each on its own paper account. `/trades` is Trade
+check: drop a broker's tradebook CSV and core reports what the trades made after standard Indian charges, with
+plain findings, P&L by symbol and every round trip; the file is read in memory and not stored (UI-SPEC 7.14).
+M6 (budgets and visual snapshots) remains.
 
 ## Development
 
