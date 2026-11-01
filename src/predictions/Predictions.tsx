@@ -99,7 +99,6 @@ function EdgeHeader({ edge, today }: { edge: EdgeDay; today: string }) {
       <p className={styles.statusLine}>{statusLine(edge)}</p>
       {call && (
         <dl className={styles.facts}>
-          <div><dt>Model</dt><dd><Chip tone="aurora">{call.model}</Chip></dd></div>
           <div><dt>NSE data through</dt><dd>{formatSession(call.dataThrough)}</dd></div>
           <div><dt>Filings through</dt><dd>{call.filingsThroughT === undefined ? MISSING : formatTime(call.filingsThroughT)}</dd></div>
           <div><dt>Ranked</dt><dd>{call.stocks} stocks</dd></div>

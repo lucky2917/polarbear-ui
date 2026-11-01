@@ -26,7 +26,7 @@ test('a traded day shows the header, every order with its outcome, what was left
   await expect(header).toContainText('Equity₹9,99,208.60')
   await expect(header).toContainText('Capital used₹9,99,208.60')
   await expect(header).toContainText('SizeFull')
-  await expect(header).toContainText('edge-2026-10-21')
+  await expect(header).not.toContainText('edge-2026-10-21')
   await expect(header).toContainText('Gap check: ran at 09:06:15 on 488 stocks; dropped GALLANTT -2.9%, KRN -5.0%')
 
   const note = page.getByRole('region', { name: "The brain's note" })

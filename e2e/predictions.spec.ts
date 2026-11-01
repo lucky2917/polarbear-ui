@@ -16,7 +16,8 @@ test('E-16 the session shows its lists, labels and no short-term direction', asy
   await expect(page.getByText('These numbers are invented.', { exact: false })).toBeVisible()
   await expect(lists(page).getByRole('heading', { name: 'Friday 30 Oct 2026' })).toBeVisible()
   await expect(lists(page).getByText('Final at 09:06:15 after the gap check')).toBeVisible()
-  await expect(lists(page).getByText('edge-2026-10-21')).toBeVisible()
+  // Design section 11: no model name or internal id in member-facing text.
+  await expect(page.locator('main')).not.toContainText('edge-2026-10-21')
   await expect(table(page, 'Likely leaders')).toHaveAccessibleName('Likely leaders may do better than the market today')
   await expect(table(page, 'Likely leaders').locator('tbody tr')).toHaveCount(25)
   if (isMobile(page)) {

@@ -190,13 +190,14 @@
 }
 
 .soon {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
   max-width: 640px;
 }
 
 .soon h1 {
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 600;
+  font: 700 28px/32px var(--font-display);
 }
 
 .soon p {
