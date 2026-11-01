@@ -1,0 +1,145 @@
+.calculator {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-pop);
+}
+
+.title {
+  max-width: 24ch;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.product {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.readout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 4px;
+  color: var(--text-muted);
+}
+
+.amount {
+  color: var(--text);
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.bar {
+  grid-column: 1 / -1;
+  height: 2px;
+  background: var(--line);
+}
+
+.bar::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: calc(var(--share) * 100%);
+  background: var(--text-dim);
+  transition: width var(--dur-panel) var(--ease-out);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.totals dt {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.total,
+.net {
+  font: 800 48px/1 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.net[data-sign="1"] {
+  color: var(--up);
+}
+
+.net[data-sign="-1"] {
+  color: var(--down);
+}
+
+.breakeven {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.breakeven strong {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.caption,
+.hint {
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.problem {
+  color: var(--down);
+}
+
+.waiting {
+  height: 248px;
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+
+@media (max-width: 479px) {
+  .calculator {
+    padding: 16px;
+  }
+
+  .total,
+  .net {
+    font-size: 40px;
+  }
+}

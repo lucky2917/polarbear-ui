@@ -51,3 +51,13 @@ button, input {
   outline: 2px solid var(--aurora-a);
   outline-offset: 2px;
 }
+
+/* UI-SPEC 5.6: a safety net for keyframe motion; components hold their reduced-motion poses in base styles. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

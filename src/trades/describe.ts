@@ -19,6 +19,10 @@ export const TEMPLATE = [
   '',
 ].join('\n')
 
+/** A month of made-up Zerodha fills shipped with the UI, so anyone can see a report (D-51). */
+export const SAMPLE_HREF = '/sample-tradebook.csv'
+export const SAMPLE_NAME = 'sample-tradebook.csv'
+
 export const TEMPLATE_HREF = `data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE)}`
 
 const plural = (n: number, word: string) => `${formatQty(n)} ${word}${n === 1 ? '' : 's'}`

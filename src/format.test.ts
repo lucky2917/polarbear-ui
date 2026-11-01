@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { arrow, formatChange, formatMoney, formatMoneyChange, formatMoneyCompact, formatPercent, formatStamp, formatTime, formatVolume } from './format.ts'
+import { arrow, formatChange, formatCredits, formatRupees, formatMoney, formatMoneyChange, formatMoneyCompact, formatPercent, formatStamp, formatTime, formatVolume } from './format.ts'
 
 describe('formatPercent', () => {
   test('signs and rounds to 2 decimals by default (UI-SPEC 5.4)', () => {
@@ -55,5 +55,22 @@ describe('money and volume (UI-SPEC 5.4)', () => {
     expect(formatVolume(45_210)).toBe('45,210')
     expect(formatVolume(18_400_000)).toBe('1.84 Cr')
     expect([arrow(1), arrow(-1), arrow(0)]).toEqual(['▲', '▼', ''])
+  })
+})
+
+describe('prices and credits', () => {
+  test('plan prices are whole rupees with Indian grouping', () => {
+    expect(formatRupees(69_900)).toBe('₹699')
+    expect(formatRupees(599_900)).toBe('₹5,999')
+    expect(formatRupees(1_00_00_000)).toBe('₹1,00,000')
+    expect(formatRupees(0)).toBe('₹0')
+    expect(formatRupees(9_950)).toBe('₹99.50')
+  })
+
+  test('credits read as a count, and none reads as free', () => {
+    expect(formatCredits(3)).toBe('3 credits')
+    expect(formatCredits(1)).toBe('1 credit')
+    expect(formatCredits(0)).toBe('Free')
+    expect(formatCredits(1200)).toBe('1,200 credits')
   })
 })

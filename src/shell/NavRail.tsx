@@ -1,5 +1,6 @@
 import { Bot, BrainCircuit, BriefcaseBusiness, ChartCandlestick, FileSearch, FlaskConical, LayoutGrid, ListOrdered, Lock, Microscope, Telescope } from 'lucide-react'
-import { NavLink } from 'react-router'
+import { useLayoutEffect, useRef } from 'react'
+import { NavLink, useLocation } from 'react-router'
 import { Tooltip } from '../components/Tooltip.tsx'
 import styles from './NavRail.module.css'
 
@@ -17,9 +18,37 @@ const ITEMS = [
   { to: '/trades', label: 'Trades', Icon: FileSearch },
 ]
 
+/** UI-SPEC 5.6: one aurora marker that slides to the active item instead of jumping. */
+function useMarker() {
+  const nav = useRef<HTMLElement>(null)
+  const marker = useRef<HTMLSpanElement>(null)
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    function place() {
+      const m = marker.current!
+      const active = nav.current!.querySelector('[aria-current="page"]')
+      m.hidden = !active
+      if (!active) return
+      const a = active.getBoundingClientRect()
+      const n = nav.current!.getBoundingClientRect()
+      m.style.transform = `translate(${a.left - n.left}px, ${a.top - n.top}px)`
+      m.style.width = `${a.width}px`
+      m.style.height = `${a.height}px`
+      // Placed once without motion, so the first paint does not slide in from the corner.
+      requestAnimationFrame(() => (m.dataset.ready = ''))
+    }
+    place()
+    addEventListener('resize', place)
+    return () => removeEventListener('resize', place)
+  }, [pathname])
+  return { nav, marker }
+}
+
 export function NavRail() {
+  const { nav, marker } = useMarker()
   return (
-    <nav aria-label="Main" className={styles.nav}>
+    <nav ref={nav} aria-label="Main" className={styles.nav}>
+      <span ref={marker} className={styles.marker} aria-hidden="true" />
       {ITEMS.map(({ to, label, Icon, soon }) => (
         <Tooltip key={to} label={label}>
           <NavLink to={to} end aria-label={soon ? `${label}, coming soon` : label} className={styles.item}>

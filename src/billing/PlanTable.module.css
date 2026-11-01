@@ -1,0 +1,124 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.table {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-1);
+}
+
+.plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 28px 24px 24px;
+}
+
+.plan + .plan {
+  border-left: 1px solid var(--line);
+}
+
+/* The aurora marks the plan most people should look at, as it marks where you are in the app. */
+.pro::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: var(--aurora);
+}
+
+.name {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.price {
+  font: 800 56px/1 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.per {
+  color: var(--text-muted);
+  font: 400 15px/20px var(--font-sans);
+  letter-spacing: 0;
+}
+
+.struck {
+  color: var(--text-muted);
+  font: 600 28px/1 var(--font-display);
+  text-decoration-thickness: 2px;
+}
+
+.founding {
+  color: var(--text);
+}
+
+.grant {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.note {
+  color: var(--text-muted);
+}
+
+.action {
+  display: flex;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.action > * {
+  flex: 1;
+}
+
+.reason {
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.costs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+
+.costs > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 16px 0 0;
+}
+
+.costs dt {
+  color: var(--text-muted);
+}
+
+.costs dd {
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 899px) {
+  .table {
+    grid-template-columns: 1fr;
+  }
+
+  .plan + .plan {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .costs {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 8px;
+  }
+}

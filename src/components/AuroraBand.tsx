@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import styles from './SignIn.module.css'
+import styles from './AuroraField.module.css'
 
 // rAF timestamps jitter; without the slack a 60 Hz display would drop to 20 fps.
 const MIN_FRAME_MS = 1000 / 30 - 2
@@ -39,7 +39,7 @@ function draw(canvas: HTMLCanvasElement, ms: number): void {
   }
 }
 
-export function AuroraBand() {
+export function AuroraBand({ className }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -63,5 +63,5 @@ export function AuroraBand() {
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  return <canvas ref={ref} aria-hidden="true" className={styles.aurora} />
+  return <canvas ref={ref} aria-hidden="true" className={[styles.field, styles.band, className].filter(Boolean).join(' ')} />
 }

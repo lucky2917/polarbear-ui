@@ -1,0 +1,135 @@
+.station {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 48px 16px;
+  overflow: hidden;
+}
+
+.field {
+  opacity: 0.7;
+}
+
+.column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  animation: arrive var(--dur-panel) var(--ease-out);
+}
+
+.count {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.question {
+  font: 700 40px/44px var(--font-display);
+  letter-spacing: -0.005em;
+}
+
+.line {
+  max-width: 52ch;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choice {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+  padding: 14px 16px 14px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-1);
+  cursor: pointer;
+  transition: border-color var(--dur-state) var(--ease-out), background-color var(--dur-state) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+
+.choice:hover {
+  background: var(--surface-2);
+}
+
+.choice:active {
+  transform: translateY(1px);
+}
+
+.choice:has(:checked) {
+  border-color: var(--aurora-a);
+  background: var(--surface-3);
+}
+
+.choice:has(:checked)::before {
+  content: "";
+  position: absolute;
+  inset: -1px auto -1px -1px;
+  width: 3px;
+  border-radius: 6px 0 0 6px;
+  background: var(--aurora);
+}
+
+.choice:has(:focus-visible) {
+  outline: 2px solid var(--aurora-a);
+  outline-offset: 2px;
+}
+
+/* The real radio covers its card, so a click or tap lands on it and the keyboard reaches it. */
+.radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choiceLabel {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.choiceLine {
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (max-width: 479px) {
+  .question {
+    font-size: 34px;
+    line-height: 38px;
+  }
+}

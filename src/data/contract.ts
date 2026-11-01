@@ -662,3 +662,76 @@ export type TradeReport = {
   /** At most 50. */
   skipped: { row: number; reason: string }[]
 }
+
+// Platform polish (UI-SPEC revision J): plans and credits, the onboarding profile and the public charges
+// calculator, as the engine's platform contract fixes them. Credits are whole numbers, money whole paise and
+// times milliseconds since the epoch.
+
+export type PlanId = 'free' | 'pro_monthly' | 'pro_yearly' | 'founding'
+
+export type Plan = {
+  id: PlanId
+  name: string
+  pricePaise: number
+  interval: 'month' | 'year' | null
+  monthlyCredits: number
+  signupCredits: number | null
+  /** Founding seats left; null for every other plan. */
+  seatsLeft: number | null
+  /** False for every paid plan while payments are closed, and for founding with no seats left. */
+  available: boolean
+}
+
+export type CreditPack = { id: string; name: string; pricePaise: number; credits: number }
+
+export type CreditCosts = { ask: number; draft: number; backtest: number; tradeCheck: number }
+
+export type CreditReason = 'signup' | 'monthly' | 'spend' | 'refund' | 'purchase' | 'subscription'
+
+export type CreditItem = { t: number; delta: number; reason: CreditReason; detail: string }
+
+/** Engine `GET /v0/billing`. */
+export type Billing = {
+  plan: PlanId
+  status: 'active' | 'cancelled' | 'halted' | 'none'
+  periodEndT: number | null
+  cancelAtPeriodEnd: boolean
+  balance: number
+  monthlyGrant: number
+  /** `YYYY-MM-DD`. */
+  nextGrantAt: string
+  costs: CreditCosts
+  plans: Plan[]
+  packs: CreditPack[]
+  paymentsOpen: boolean
+  history: Page<CreditItem>
+}
+
+/** Engine `GET /v0/public/plans`, no session. */
+export type PublicPlans = { plans: Plan[]; packs: CreditPack[]; costs: CreditCosts }
+
+/** A spending route's 402. */
+export type PaymentRequired = ApiErrorBody & { code: 'payment_required'; balance: number; cost: number }
+
+export type TradesKind = 'intraday' | 'delivery' | 'both'
+export type Experience = 'new' | 'some' | 'experienced'
+export type FirstWant = 'trade_check' | 'strategy' | 'research' | 'predictions'
+
+/** Engine `GET` and `PUT /v0/me/profile`: the onboarding answers. */
+export type MeProfile = { trades: TradesKind | null; experience: Experience | null; firstWant: FirstWant | null; onboarded: boolean }
+
+export type ChargeLineId = 'brokerage' | 'stt' | 'exchange' | 'sebi' | 'stamp' | 'gst'
+
+/** Engine `GET /v0/public/charges`: one round trip priced by the engine's charges model. */
+export type ChargesQuote = {
+  product: 'intraday' | 'delivery'
+  buyValue: number
+  sellValue: number
+  gross: number
+  /** `exchange` includes NSE's IPFT. */
+  lines: { id: ChargeLineId; label: string; amount: number }[]
+  charges: number
+  net: number
+  /** charges / buyValue x 100. */
+  breakevenPct: number
+}

@@ -1,4 +1,5 @@
 .nav {
+  position: relative;
   grid-area: nav;
   z-index: 1;
   display: flex;
@@ -16,6 +17,10 @@
   color: var(--text-muted);
 }
 
+.item {
+  transition: background-color var(--dur-state) var(--ease-out), color var(--dur-state) var(--ease-out);
+}
+
 .item:hover {
   background: var(--surface-3);
   color: var(--text);
@@ -25,7 +30,21 @@
   color: var(--text);
 }
 
-.item[aria-current="page"]::before {
+.marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.marker[data-ready] {
+  transition:
+    transform var(--dur-panel) var(--ease-in-out),
+    width var(--dur-panel) var(--ease-in-out),
+    height var(--dur-panel) var(--ease-in-out);
+}
+
+.marker::before {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
@@ -78,7 +97,7 @@
     height: 100%;
   }
 
-  .item[aria-current="page"]::before {
+  .marker::before {
     inset: 0 0 auto;
     width: auto;
     height: 2px;

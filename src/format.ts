@@ -120,3 +120,14 @@ export function formatLimit(value: number, unit: 'percent' | 'count'): string {
 export function arrow(n: number): string {
   return n > 0 ? '▲' : n < 0 ? '▼' : ''
 }
+
+/** A plan or pack price in whole rupees: `₹699`, `₹5,999`; paise show only when there are any. */
+export function formatRupees(paise: number): string {
+  return paise % 100 === 0 ? `₹${whole.format(paise / 100)}` : formatMoney(paise)
+}
+
+/** `1 credit`, `3 credits`, `Free` for none. */
+export function formatCredits(n: number): string {
+  if (n === 0) return 'Free'
+  return `${formatQty(n)} credit${n === 1 ? '' : 's'}`
+}

@@ -4,15 +4,19 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { ApiErrorBody, Disclaimer, DisclaimerAccept, DisclaimerAccepted, Me } from '../src/data/contract.ts'
 import { agentRoute } from './agent.ts'
 import { isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
+import { chargesQuote, createPlatform, publicPlans } from './platform.ts'
 import { researchRoute } from './research.ts'
 import { strategyRoute } from './strategies.ts'
 import { attachStream, tradingRoute } from './trading.ts'
 import { tradesRoute } from './trades.ts'
 
-const PORT = 7400
+const PORT = Number(process.env.MOCK_PORT ?? 7400)
 const DEMO_USER: Me = { id: 'demo', email: 'demo@polarbear.local', name: 'Demo User', engineVersion: 'mock' }
 // Signs in with `/v0/auth/dev?user=guest`, so tests and screens can see the platform as someone who does not own it.
 const GUEST_USER: Me = { id: 'guest', email: 'guest@polarbear.local', name: 'Guest User', engineVersion: 'mock' }
+// Signs in with `/v0/auth/dev?user=new`: someone on their first sign-in, who has not been through onboarding.
+const NEW_USER: Me = { id: 'new', email: 'new@polarbear.local', name: 'New User', engineVersion: 'mock' }
+const DEV_USERS = new Map([['guest', GUEST_USER], ['new', NEW_USER]])
 // The wording in the engine's config/disclaimer.toml.
 const DISCLAIMER: Omit<Disclaimer, 'acceptedToday'> = JSON.parse(readFileSync(new URL('./fixtures/disclaimer.json', import.meta.url), 'utf8'))
 const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/alerts', 'GET /v0/track-record'])
@@ -58,6 +62,7 @@ export function createMockServer(): Server {
   const sessions = new Map<string, Me>()
   // Kept per sign-in rather than per user and day, so each test's fresh sign-in sees the board and parallel tests never share one.
   const accepted = new Set<string>()
+  const platform = createPlatform()
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://mock')
@@ -66,6 +71,16 @@ export function createMockServer(): Server {
     const sessionId = cookies.get('pb_session') ?? ''
 
     const body = await readBody(req)
+    if (route === 'GET /v0/public/charges') {
+      const quote = chargesQuote(url.searchParams)
+      return send(res, quote.status, quote.body)
+    }
+    if (route === 'GET /v0/public/plans') return send(res, 200, publicPlans())
+    const signedIn = sessions.has(sessionId)
+    if (!signedIn && /^\w+ \/v0\/(billing|me\/profile)/.test(route)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
+    const platformReply = signedIn ? platform.route(route, url, body, sessionId) : undefined
+    if (platformReply) return send(res, platformReply.status, platformReply.body)
+
     const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, sessions.get(sessionId) === DEMO_USER) ?? tradesRoute(route, body)
     if (routed) {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
@@ -91,7 +106,9 @@ export function createMockServer(): Server {
 
       case 'GET /v0/auth/dev': {
         const id = randomBytes(32).toString('hex')
-        sessions.set(id, url.searchParams.get('user') === 'guest' ? GUEST_USER : DEMO_USER)
+        const user = DEV_USERS.get(url.searchParams.get('user') ?? '') ?? DEMO_USER
+        sessions.set(id, user)
+        platform.signIn(id, user === NEW_USER)
         res.setHeader('Set-Cookie', [
           `pb_session=${id}; Path=/; HttpOnly; SameSite=Lax`,
           `pb_csrf=${randomBytes(32).toString('hex')}; Path=/; SameSite=Lax`,
@@ -119,6 +136,7 @@ export function createMockServer(): Server {
         if (!csrf || req.headers['x-pb-csrf'] !== csrf) return fail(res, 403, 'csrf', 'Missing or wrong CSRF header.')
         sessions.delete(sessionId)
         accepted.delete(sessionId)
+        platform.forget(sessionId)
         res.setHeader('Set-Cookie', ['pb_session=; Path=/; Max-Age=0', 'pb_csrf=; Path=/; Max-Age=0'])
         return send(res, 204)
       }

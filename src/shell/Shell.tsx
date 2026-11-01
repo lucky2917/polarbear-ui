@@ -1,12 +1,14 @@
-import { useState } from 'react'
-import { Outlet, redirect, useLoaderData, useRevalidator } from 'react-router'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Outlet, redirect, useLoaderData, useLocation, useNavigate, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Toasts } from '../components/Toast.tsx'
 import { ApiError, request } from '../data/api.ts'
 import type { Me } from '../data/contract.ts'
 import { useIstDay, useTopics } from '../data/live.ts'
+import { fetchProfile, refreshBilling } from '../data/platform.ts'
 import { fetchDisclaimer } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
+import { Onboarding } from '../onboarding/Onboarding.tsx'
 import { CommandPalette } from './CommandPalette.tsx'
 import { DisclaimerBoard } from './Disclaimer.tsx'
 import { IndexStrip } from './Indicators.tsx'
@@ -14,18 +16,67 @@ import { NavRail } from './NavRail.tsx'
 import { ShortcutHelp, useGlobalShortcuts } from './shortcuts.tsx'
 import { StatusBar } from './StatusBar.tsx'
 import { TopBar } from './TopBar.tsx'
+import { startTour, Tour } from './Tour.tsx'
 import styles from './Shell.module.css'
+
+const Landing = lazy(() => import('../landing/Landing.tsx'))
 
 // Every page shows the selected account's trading and the TopBar's indicators.
 const GLOBAL_TOPICS = ['accounts', 'orders', 'positions', 'holdings', 'feeds', 'session', 'indices']
 
-export async function shellLoader(): Promise<Me> {
+/** The signed-in person, or null for a visitor on `/`, who sees the landing page (D-42). */
+export async function shellLoader({ request: req }: LoaderFunctionArgs): Promise<Me | null> {
+  const home = new URL(req.url).pathname === '/'
+  // Every sign-in sets the readable csrf cookie, so without it the visitor is signed out and asking would only log a 401.
+  if (home && !document.cookie.includes('pb_csrf=')) return null
   try {
     return await request<Me>('GET', '/v0/me')
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) throw redirect('/signin')
+    if (error instanceof ApiError && error.status === 401) {
+      if (home) return null
+      throw redirect('/signin')
+    }
     throw error
   }
+}
+
+export function Shell() {
+  const me = useLoaderData<typeof shellLoader>()
+  if (!me) {
+    return (
+      <Suspense fallback={null}>
+        <Landing />
+      </Suspense>
+    )
+  }
+  return <Onboarded me={me} />
+}
+
+/**
+ * UI-SPEC 7.17: onboarding comes first, only while the profile says it is not done (D-43). It is not a safety
+ * gate, so a profile that cannot be read lets the person straight through to the board.
+ */
+function Onboarded({ me }: { me: Me }) {
+  const profile = useRequest('profile', fetchProfile)
+  const navigate = useNavigate()
+  const [finished, setFinished] = useState(false)
+
+  useEffect(() => {
+    void refreshBilling()
+  }, [])
+
+  if (!profile.data && !profile.failed) return null
+  if (profile.data && !profile.data.onboarded && !finished) {
+    return (
+      <Onboarding
+        onDone={(path) => {
+          setFinished(true)
+          navigate(path)
+        }}
+      />
+    )
+  }
+  return <Board me={me} tour={finished} />
 }
 
 /**
@@ -33,8 +84,7 @@ export async function shellLoader(): Promise<Me> {
  * shortcut runs behind the board. It is asked for again when the IST day turns, so a tab left open overnight
  * shows the board before it is used the next day.
  */
-export function Shell() {
-  const me = useLoaderData<typeof shellLoader>()
+function Board({ me, tour }: { me: Me; tour: boolean }) {
   const today = useIstDay()
   const disclaimer = useRequest(`disclaimer|${today}`, fetchDisclaimer)
   const [acceptedOn, setAcceptedOn] = useState<number>()
@@ -48,7 +98,7 @@ export function Shell() {
     )
   }
   if (!disclaimer.data) return null
-  if (disclaimer.data.acceptedToday || acceptedOn === today) return <SignedIn me={me} footer={disclaimer.data.footer} />
+  if (disclaimer.data.acceptedToday || acceptedOn === today) return <SignedIn me={me} footer={disclaimer.data.footer} tour={tour} />
   return (
     <DisclaimerBoard
       disclaimer={disclaimer.data}
@@ -65,9 +115,13 @@ export function Shell() {
   )
 }
 
-function SignedIn({ me, footer }: { me: Me; footer: string }) {
+function SignedIn({ me, footer, tour }: { me: Me; footer: string; tour: boolean }) {
+  const { pathname } = useLocation()
   useTopics(GLOBAL_TOPICS)
   useGlobalShortcuts()
+  useEffect(() => {
+    if (tour) startTour({ once: true })
+  }, [tour])
   return (
     <div className={styles.shell}>
       <TopBar name={me.name} />
@@ -76,12 +130,15 @@ function SignedIn({ me, footer }: { me: Me; footer: string }) {
       </div>
       <NavRail />
       <main className={styles.page}>
-        <Outlet />
+        <div key={pathname} className={styles.route}>
+          <Outlet />
+        </div>
       </main>
       <p className={styles.footer}>{footer}</p>
       <StatusBar version={me.engineVersion} />
       <CommandPalette />
       <ShortcutHelp />
+      <Tour />
       <Toasts />
     </div>
   )

@@ -4,7 +4,7 @@
 
 import { FileUp } from 'lucide-react'
 import { useState, type DragEvent, type ReactNode } from 'react'
-import { LinkButton } from '../components/Button.tsx'
+import { Button, LinkButton } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
@@ -19,6 +19,8 @@ import {
   istStamp,
   MAX_FILE_BYTES,
   MAX_NAME,
+  SAMPLE_HREF,
+  SAMPLE_NAME,
   TEMPLATE_HREF,
   TOO_LARGE,
   TRADE_CHECK_TEXT,
@@ -212,6 +214,13 @@ export function TradeCheck() {
     }
   }
 
+  // UI-SPEC D-51: a first report within a minute for someone without a file to hand.
+  async function trySample() {
+    const res = await fetch(SAMPLE_HREF).catch(() => undefined)
+    if (!res?.ok) return setFailure({ retry: 'Could not load the sample tradebook.' })
+    void check(new File([await res.text()], SAMPLE_NAME, { type: 'text/csv' }))
+  }
+
   function drop(event: DragEvent) {
     event.preventDefault()
     setDragging(false)
@@ -255,6 +264,9 @@ export function TradeCheck() {
         </label>
         <div className={styles.about}>
           <p>Your file is read in memory and not stored.</p>
+          <div>
+            <Button variant="secondary" size={28} disabled={busy} onClick={() => void trySample()}>Try a sample tradebook</Button>
+          </div>
           <p className={styles.muted}>
             Zerodha tradebooks work as exported. Other brokers' exports work when their columns are named, such as symbol, side,
             quantity, price and time.
@@ -279,9 +291,9 @@ export function TradeCheck() {
             <span className={styles.caption}>It has the columns the check needs: symbol, side, quantity, price and time.</span>
           </div>
         </section>
-      ) : failure && file ? (
+      ) : failure ? (
         <div className={styles.panel}>
-          <ErrorState message={failure.retry} onRetry={() => void check(file)} />
+          <ErrorState message={failure.retry} onRetry={() => void (file ? check(file) : trySample())} />
         </div>
       ) : report && file ? (
         <Report name={file.name} report={report} />

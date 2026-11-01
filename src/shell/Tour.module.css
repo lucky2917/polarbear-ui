@@ -1,0 +1,73 @@
+.tour {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
+}
+
+.tour::backdrop {
+  background: none;
+}
+
+/* The page dims around the control in focus; the ring is the aurora, the mark of where you are. */
+.spotlight {
+  position: absolute;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--aurora-a), 0 0 0 100vmax var(--scrim);
+  transition:
+    top var(--dur-panel) var(--ease-in-out),
+    left var(--dur-panel) var(--ease-in-out),
+    width var(--dur-panel) var(--ease-in-out),
+    height var(--dur-panel) var(--ease-in-out);
+  pointer-events: none;
+}
+
+.card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: var(--shadow-pop);
+  animation: arrive var(--dur-panel) var(--ease-out);
+}
+
+.count {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.title {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.line {
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

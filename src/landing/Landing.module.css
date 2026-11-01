@@ -1,0 +1,439 @@
+.page {
+  --gutter: max(24px, calc((100% - 1200px) / 2));
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+/* Nav: sits over the aurora; its backing is the page colour at reduced opacity, so it follows the theme. */
+.nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 56px;
+  padding: 0 var(--gutter);
+  isolation: isolate;
+}
+
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  opacity: 0.82;
+  backdrop-filter: blur(12px);
+}
+
+.wordmark {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.links {
+  display: flex;
+  gap: 24px;
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+.links a,
+.signIn {
+  transition: color var(--dur-state) var(--ease-out);
+}
+
+.links a:hover,
+.signIn:hover {
+  color: var(--text);
+}
+
+.signIn {
+  padding: 6px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+/* Hero */
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 100dvh;
+  padding: 96px var(--gutter) 64px;
+}
+
+.field {
+  z-index: 0;
+}
+
+.heroInner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 64px;
+  width: 100%;
+}
+
+.thesis {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.headline {
+  font: 800 clamp(56px, 7.6vw, 112px) / 0.92 var(--font-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  animation: arrive var(--dur-acquire) var(--ease-out) both;
+}
+
+.lede {
+  max-width: 52ch;
+  text-wrap: pretty;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 29px;
+  animation: arrive var(--dur-acquire) var(--ease-out) 120ms both;
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+  animation: arrive var(--dur-acquire) var(--ease-out) 240ms both;
+}
+
+.fine {
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.proof {
+  position: relative;
+  animation: arrive var(--dur-acquire) var(--ease-out) 360ms both;
+}
+
+/* Polar perches on the calculator's top edge, shoulders on the border, watching the numbers. */
+.polar {
+  position: absolute;
+  top: -103px;
+  right: 24px;
+  z-index: 1;
+}
+
+/* Instruments */
+.instruments {
+  padding: 0 var(--gutter);
+}
+
+.instrumentList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.instrument {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 32px 24px 40px 0;
+}
+
+.instrument + .instrument {
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+}
+
+.instrumentIcon {
+  color: var(--aurora-a);
+}
+
+.instrumentTitle {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.instrumentLine {
+  color: var(--text-muted);
+}
+
+/* The number */
+.number {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 64px;
+  padding: 0 var(--gutter);
+}
+
+/* The engine's own lines for that trade, printed one after another like a receipt as the section arrives. */
+.receipt {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-1);
+  list-style: none;
+}
+
+.receipt li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--line-strong);
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--dur-panel) var(--ease-out) calc(var(--dur-acquire) + var(--i) * 140ms);
+}
+
+.receipt li:last-child {
+  border-bottom: 0;
+}
+
+[data-seen] .receipt li {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .receipt li {
+    opacity: 1;
+  }
+}
+
+.receiptAmount {
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+
+.receiptTotal {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.receiptTotal .receiptAmount {
+  color: var(--down);
+}
+
+.numberInner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 96px 0;
+}
+
+.numberLead {
+  font: 700 clamp(28px, 3.4vw, 44px) / 1.05 var(--font-display);
+}
+
+.readout {
+  font: 800 clamp(120px, 18vw, 232px) / 0.85 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.numberText {
+  max-width: 52ch;
+  margin: 16px 0 24px;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 29px;
+}
+
+/* Sections */
+.section {
+  padding: 0 var(--gutter);
+  scroll-margin-top: 56px;
+}
+
+.sectionInner {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 96px 0;
+}
+
+.sectionHead {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sectionTitle {
+  max-width: 18ch;
+  font: 700 clamp(40px, 5vw, 64px) / 0.95 var(--font-display);
+  letter-spacing: -0.005em;
+}
+
+.sectionText {
+  max-width: 56ch;
+  color: var(--text-muted);
+  font-size: 17px;
+  line-height: 28px;
+}
+
+.products {
+  border-top: 1px solid var(--line);
+}
+
+.planSkeleton {
+  height: 360px;
+  border-radius: 6px;
+  background: var(--surface-1);
+}
+
+/* Questions */
+.faq {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+}
+
+.answers {
+  border-top: 1px solid var(--line);
+}
+
+.question {
+  border-bottom: 1px solid var(--line);
+}
+
+.question summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+.question summary::-webkit-details-marker {
+  display: none;
+}
+
+.question summary::after {
+  content: "+";
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  transition: transform var(--dur-state) var(--ease-out);
+}
+
+.question[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.question p {
+  max-width: 60ch;
+  padding: 0 0 20px;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+/* Footer */
+.footer {
+  padding: 0 var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--surface-1);
+}
+
+.footerInner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 40px 0 48px;
+  color: var(--text-muted);
+}
+
+.fineFooter {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 1023px) {
+  .number {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-bottom: 64px;
+  }
+
+  .heroInner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 96px;
+  }
+
+  .faq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    --gutter: 16px;
+  }
+
+  .nav {
+    gap: 16px;
+  }
+
+  .links {
+    display: none;
+  }
+
+  .signIn {
+    margin-left: auto;
+  }
+
+  .hero {
+    min-height: 0;
+    padding-top: 104px;
+  }
+
+  .lede,
+  .numberText {
+    font-size: 16px;
+    line-height: 26px;
+  }
+
+  .instrumentList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .instrument,
+  .instrument + .instrument {
+    padding: 24px 0;
+    border-left: 0;
+  }
+
+  .instrument + .instrument {
+    border-top: 1px solid var(--line);
+  }
+
+  .numberInner,
+  .sectionInner {
+    padding: 64px 0;
+  }
+}

@@ -1,89 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { ROUTES, signIn, visit, watchConsole } from './helpers.ts'
-
-// UI-SPEC 5.1 color tokens as [dark, light].
-const TOKENS: Record<string, [string, string]> = {
-  '--bg': ['#06090F', '#F4F7FB'],
-  '--surface-1': ['#0B1018', '#FFFFFF'],
-  '--surface-2': ['#111824', '#F8FAFD'],
-  '--surface-3': ['#18212F', '#EEF2F8'],
-  '--line': ['#1D2738', '#DFE5EE'],
-  '--line-strong': ['#2A3649', '#C9D2DF'],
-  '--text': ['#E6EDF7', '#0A1220'],
-  '--text-muted': ['#93A1B5', '#4F5D72'],
-  '--text-dim': ['#5C6A7F', '#7D8A9D'],
-  '--up': ['#22C98A', '#0B9D66'],
-  '--up-weak': ['rgba(34,201,138,.14)', 'rgba(11,157,102,.12)'],
-  '--down': ['#FF5468', '#D7263D'],
-  '--down-weak': ['rgba(255,84,104,.14)', 'rgba(215,38,61,.10)'],
-  '--warn': ['#F2B544', '#B7791F'],
-  '--aurora-a': ['#4FE3E0', '#0FB5B2'],
-  '--aurora-b': ['#9B8CFF', '#6B5BE6'],
-}
-// UI-SPEC 5.3 popover shadow colors as [dark, light].
-const SHADOW: [string, string] = ['rgba(0,0,0,.45)', 'rgba(10,18,32,.14)']
-
-async function openUserMenu(page: Page) {
-  await page.getByRole('button', { name: 'User menu' }).click()
-}
-
-async function chooseTheme(page: Page, name: 'Dark' | 'Light' | 'System') {
-  await openUserMenu(page)
-  await page.getByRole('radio', { name }).check()
-  await page.keyboard.press('Escape')
-}
-
-// Resolves colors through the browser so '#06090F' and 'rgb(6, 9, 15)' compare equal.
-async function computedColors(page: Page, colors: string[]): Promise<string[]> {
-  return page.evaluate((colors) => {
-    const probe = document.createElement('i')
-    document.body.append(probe)
-    const out = colors.map((color) => {
-      probe.style.color = color
-      return getComputedStyle(probe).color
-    })
-    probe.remove()
-    return out
-  }, colors)
-}
-
-async function expectTokens(page: Page, theme: 0 | 1) {
-  const names = Object.keys(TOKENS)
-  const actual = await computedColors(page, names.map((name) => `var(${name})`))
-  const expected = await computedColors(page, names.map((name) => TOKENS[name][theme]))
-  expect(actual).toEqual(expected)
-}
-
-async function foreignColors(page: Page, allowed: string[]): Promise<string[]> {
-  return page.evaluate((allowed) => {
-    const ok = new Set([...allowed, 'rgba(0, 0, 0, 0)'])
-    const plain = ['color', 'background-color', 'outline-color',
-      'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color']
-    const out: string[] = []
-    for (const el of document.querySelectorAll('*')) {
-      const style = getComputedStyle(el)
-      const used = plain.map((prop) => [prop, style.getPropertyValue(prop)])
-      for (const prop of ['background-image', 'box-shadow']) {
-        for (const color of style.getPropertyValue(prop).match(/rgba?\([^)]*\)/g) ?? []) used.push([prop, color])
-      }
-      if (el instanceof SVGElement) {
-        for (const prop of ['fill', 'stroke']) {
-          if (style.getPropertyValue(prop) !== 'none') used.push([prop, style.getPropertyValue(prop)])
-        }
-      }
-      for (const [prop, value] of used) {
-        if (!ok.has(value)) out.push(`${el.tagName.toLowerCase()}.${el.getAttribute('class')} ${prop}: ${value}`)
-      }
-    }
-    return out
-  }, allowed)
-}
-
-async function expectTheme(page: Page, theme: 0 | 1) {
-  await expectTokens(page, theme)
-  const allowed = await computedColors(page, [...Object.values(TOKENS).map((pair) => pair[theme]), SHADOW[theme]])
-  expect(await foreignColors(page, allowed)).toEqual([])
-}
+import { expect, test } from '@playwright/test'
+import { chooseTheme, expectTheme, expectTokens, openUserMenu, ROUTES, signIn, visit, watchConsole } from './helpers.ts'
 
 test('E-1 sign in lands on Terminal with the PAPER badge', async ({ page }) => {
   await signIn(page)
@@ -143,13 +59,20 @@ test('a Google account the engine has not invited sees the invite-only message',
   await expect(page.getByRole('alert')).toHaveText('PolarBear is invite-only right now.')
 })
 
+test('a session that ended says so on sign in', async ({ page }) => {
+  await page.goto('/signin?error=session_ended')
+  await expect(page.getByRole('alert')).toHaveText('Your session ended. Sign in again.')
+})
+
 test('signing out ends the session', async ({ page }) => {
   await signIn(page)
   await openUserMenu(page)
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL('/signin')
-  await page.goto('/')
+  await page.goto('/orders')
   await expect(page).toHaveURL('/signin')
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Your trade pays six charges before it pays you.' })).toBeVisible()
 })
 
 test('signing out with an already expired session still lands on sign in', async ({ page }) => {

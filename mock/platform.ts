@@ -1,0 +1,174 @@
+import type { ApiErrorBody, Billing, ChargesQuote, CreditCosts, CreditItem, CreditPack, MeProfile, Plan, PublicPlans } from '../src/data/contract.ts'
+
+// The engine's plans and charges as its platform contract serves them. The plans mirror the owner's
+// config/plans.toml; payments are closed until a provider is chosen, so every paid plan and pack is unavailable.
+const COSTS: CreditCosts = { ask: 3, draft: 3, backtest: 1, tradeCheck: 0 }
+const SIGNUP_CREDITS = 50
+const MONTHLY_FREE = 30
+const PLANS: Plan[] = [
+  { id: 'free', name: 'Free', pricePaise: 0, interval: null, monthlyCredits: MONTHLY_FREE, signupCredits: SIGNUP_CREDITS, seatsLeft: null, available: true },
+  { id: 'pro_monthly', name: 'Pro', pricePaise: 69_900, interval: 'month', monthlyCredits: 600, signupCredits: null, seatsLeft: null, available: false },
+  { id: 'pro_yearly', name: 'Pro yearly', pricePaise: 599_900, interval: 'year', monthlyCredits: 600, signupCredits: null, seatsLeft: null, available: false },
+  { id: 'founding', name: 'Founding Pro', pricePaise: 49_900, interval: 'month', monthlyCredits: 600, signupCredits: null, seatsLeft: 100, available: false },
+]
+const PACKS: CreditPack[] = [{ id: 'credits_100', name: '100 credits', pricePaise: 9_900, credits: 100 }]
+const HISTORY_PAGE = 20
+
+// The engine's config/charges.toml in parts per billion of turnover; the mock prices like the engine so the
+// calculator shows the engine's figures. The UI never holds these.
+const RATES = {
+  brokerageIntraday: 300_000,
+  brokerageIntradayCapPaise: 2_000,
+  brokerageDelivery: 0,
+  sttIntradaySell: 250_000,
+  sttDelivery: 1_000_000,
+  exchange: 30_699,
+  sebi: 1_000,
+  stampIntradayBuy: 30_000,
+  stampDeliveryBuy: 150_000,
+  ipft: 1,
+  gst: 180_000_000,
+}
+const MAX_PRICE_PAISE = 10_00_000_00
+const MAX_QTY = 1_00_000
+
+type Reply = { status: number; body: unknown }
+const fail = (status: number, code: string, message: string): Reply => ({ status, body: { code, message } satisfies ApiErrorBody })
+
+const part = (value: number, ppb: number) => Number((BigInt(value) * BigInt(ppb) + 500_000_000n) / 1_000_000_000n)
+
+function leg(side: 'buy' | 'sell', product: 'intraday' | 'delivery', value: number) {
+  const intraday = product === 'intraday'
+  const brokerage = intraday ? Math.min(part(value, RATES.brokerageIntraday), RATES.brokerageIntradayCapPaise) : part(value, RATES.brokerageDelivery)
+  const stt = intraday ? (side === 'sell' ? part(value, RATES.sttIntradaySell) : 0) : part(value, RATES.sttDelivery)
+  const stamp = side === 'buy' ? part(value, intraday ? RATES.stampIntradayBuy : RATES.stampDeliveryBuy) : 0
+  const exchange = part(value, RATES.exchange)
+  const sebi = part(value, RATES.sebi)
+  const ipft = part(value, RATES.ipft)
+  const gst = part(brokerage + exchange + sebi + ipft, RATES.gst)
+  return { brokerage, stt, exchange: exchange + ipft, sebi, stamp, gst }
+}
+
+function wholeIn(text: string | null, min: number, max: number): number | undefined {
+  if (text === null || !/^\d+$/.test(text)) return undefined
+  const n = Number(text)
+  return n >= min && n <= max ? n : undefined
+}
+
+/** `GET /v0/public/charges`: one round trip, bought and sold at the given prices. */
+export function chargesQuote(params: URLSearchParams): Reply {
+  const buy = wholeIn(params.get('buy'), 1, MAX_PRICE_PAISE)
+  const sell = wholeIn(params.get('sell'), 1, MAX_PRICE_PAISE)
+  const qty = wholeIn(params.get('qty'), 1, MAX_QTY)
+  const product = params.get('product')
+  if (buy === undefined || sell === undefined) return fail(400, 'bad_request', 'prices must be 1 paise to ₹10,00,000')
+  if (qty === undefined) return fail(400, 'bad_request', 'quantity must be 1 to 1,00,000')
+  if (product !== 'intraday' && product !== 'delivery') return fail(400, 'bad_request', 'product must be intraday or delivery')
+  const buyValue = buy * qty
+  const sellValue = sell * qty
+  const a = leg('buy', product, buyValue)
+  const b = leg('sell', product, sellValue)
+  const lines: ChargesQuote['lines'] = [
+    { id: 'brokerage', label: 'Brokerage', amount: a.brokerage + b.brokerage },
+    { id: 'stt', label: 'Securities transaction tax', amount: a.stt + b.stt },
+    { id: 'exchange', label: 'Exchange charges', amount: a.exchange + b.exchange },
+    { id: 'sebi', label: 'SEBI fee', amount: a.sebi + b.sebi },
+    { id: 'stamp', label: 'Stamp duty', amount: a.stamp + b.stamp },
+    { id: 'gst', label: 'GST', amount: a.gst + b.gst },
+  ]
+  const charges = lines.reduce((sum, line) => sum + line.amount, 0)
+  const gross = sellValue - buyValue
+  const quote: ChargesQuote = { product, buyValue, sellValue, gross, lines, charges, net: gross - charges, breakevenPct: (charges / buyValue) * 100 }
+  return { status: 200, body: quote }
+}
+
+export const publicPlans = (): PublicPlans => ({ plans: PLANS, packs: PACKS, costs: COSTS })
+
+const ONBOARDED: MeProfile = { trades: 'both', experience: 'some', firstWant: 'research', onboarded: true }
+const FRESH: MeProfile = { trades: null, experience: null, firstWant: null, onboarded: false }
+const ALLOWED = {
+  trades: ['intraday', 'delivery', 'both'],
+  experience: ['new', 'some', 'experienced'],
+  firstWant: ['trade_check', 'strategy', 'research', 'predictions'],
+} as const
+
+function readProfile(body: unknown): MeProfile | undefined {
+  if (typeof body !== 'object' || body === null) return undefined
+  const fields = body as Record<string, unknown>
+  const keys = Object.keys(fields)
+  if (keys.length !== 4 || !keys.every((k) => k in ALLOWED || k === 'onboarded')) return undefined
+  if (typeof fields.onboarded !== 'boolean') return undefined
+  for (const [key, allowed] of Object.entries(ALLOWED)) {
+    const value = fields[key]
+    if (value !== null && !(allowed as readonly unknown[]).includes(value)) return undefined
+  }
+  return fields as MeProfile
+}
+
+/** The first day of next month in IST, when the next free credits arrive. */
+function nextGrantDay(now: number): string {
+  const ist = new Date(now + 5.5 * 3_600_000)
+  const next = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + 1, 1))
+  return next.toISOString().slice(0, 10)
+}
+
+type Account = { profile: MeProfile; history: CreditItem[] }
+
+/** Each sign-in is its own person, like the disclaimer's acceptance, so parallel tests never share a wallet. */
+export function createPlatform() {
+  const accounts = new Map<string, Account>()
+
+  function signIn(sessionId: string, fresh: boolean): void {
+    accounts.set(sessionId, {
+      profile: fresh ? FRESH : ONBOARDED,
+      history: [{ t: Date.now(), delta: SIGNUP_CREDITS, reason: 'signup', detail: 'Signup credits' }],
+    })
+  }
+
+  function billing(account: Account, cursor: string | null): Billing {
+    const start = cursor === null ? 0 : Number(cursor)
+    const items = account.history.slice(start, start + HISTORY_PAGE)
+    const next = start + HISTORY_PAGE < account.history.length ? String(start + HISTORY_PAGE) : null
+    return {
+      plan: 'free',
+      status: 'none',
+      periodEndT: null,
+      cancelAtPeriodEnd: false,
+      balance: account.history.reduce((sum, item) => sum + item.delta, 0),
+      monthlyGrant: MONTHLY_FREE,
+      nextGrantAt: nextGrantDay(Date.now()),
+      costs: COSTS,
+      plans: PLANS,
+      packs: PACKS,
+      paymentsOpen: false,
+      history: { items, next },
+    }
+  }
+
+  /** The reply for a signed-in platform route, or undefined when the route is not one of them. */
+  function route(route: string, url: URL, body: unknown, sessionId: string): Reply | undefined {
+    const account = accounts.get(sessionId)
+    switch (route) {
+      case 'GET /v0/billing':
+        return account && { status: 200, body: billing(account, null) }
+      case 'GET /v0/billing/history': {
+        if (!account) return undefined
+        const { items, next } = billing(account, url.searchParams.get('cursor')).history
+        return { status: 200, body: { items, next } }
+      }
+      case 'GET /v0/me/profile':
+        return account && { status: 200, body: account.profile }
+      case 'PUT /v0/me/profile': {
+        if (!account) return undefined
+        const profile = readProfile(body)
+        if (!profile) return fail(400, 'bad_request', 'profile fields must be trades, experience, firstWant and onboarded, each from its list')
+        account.profile = profile
+        return { status: 200, body: profile }
+      }
+      default:
+        return undefined
+    }
+  }
+
+  return { signIn, route, forget: (sessionId: string) => accounts.delete(sessionId) }
+}

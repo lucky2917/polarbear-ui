@@ -1,0 +1,9 @@
+/* The value for screen readers and tests; the counting copy beside it is what the eye sees. */
+.value {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
