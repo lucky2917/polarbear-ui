@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { istToday, lockedLine, sectorName, statusLine, stepSession } from './describe.ts'
+import { istToday, lockedLine, sectorName, showsLive, statusLine, stepSession } from './describe.ts'
 
 describe('stepSession', () => {
   test('skips the weekend both ways', () => {
@@ -40,4 +40,13 @@ describe('statusLine', () => {
 test("lockedLine counts a free plan's locked rows in the list's own words", () => {
   expect(lockedLine('buy', 20)).toBe('20 more likely leaders with Pro')
   expect(lockedLine('sell', 1)).toBe('1 more likely laggard with Pro')
+})
+
+test("the lists show live prices on today's session only, until the official score exists", () => {
+  const morning = Date.parse('2026-11-02T10:30:00+05:30')
+  expect(showsLive('2026-11-02', morning, false)).toBe(true)
+  expect(showsLive('2026-11-02', morning, true)).toBe(false)
+  expect(showsLive('2026-10-30', morning, false)).toBe(false)
+  expect(showsLive('2026-10-30', morning, true)).toBe(false)
+  expect(showsLive('2026-11-02', Date.parse('2026-11-01T23:59:00+05:30'), false), 'a session not yet begun is not today').toBe(false)
 })

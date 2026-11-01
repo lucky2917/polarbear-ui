@@ -4,6 +4,7 @@
 import type { Account } from './contract.ts'
 import { accounts, useAll, useDerived, useValue } from './live.ts'
 import { ValueStore } from './store.ts'
+import { fetchAccounts } from './trading.ts'
 
 const KEY = 'pb-account'
 
@@ -24,6 +25,17 @@ export function selectAccount(id: string): void {
   } catch {
     // Private windows can refuse storage; the choice then lasts for this tab only.
   }
+}
+
+/**
+ * Reads the user's accounts at sign-in and chooses the first when none of them is chosen yet. The engine opens an
+ * account made at sign-in, such as a new guest's, only when it is asked for over REST, so until then the stream
+ * carries none of it.
+ */
+export async function loadAccounts(): Promise<void> {
+  const { items } = await fetchAccounts()
+  for (const account of items) accounts.set(account.id, account)
+  if (items.length > 0 && !items.some((a) => a.id === selectedAccountId.get())) selectAccount(items[0].id)
 }
 
 /** The chosen account, or the first one when the remembered account no longer exists. */

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Outlet, redirect, useLoaderData, useLocation, useNavigate, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Toasts } from '../components/Toast.tsx'
+import { loadAccounts } from '../data/accounts.ts'
 import { ApiError, request } from '../data/api.ts'
 import type { Me } from '../data/contract.ts'
 import { useIstDay, useTopics } from '../data/live.ts'
@@ -120,6 +121,10 @@ function SignedIn({ me, footer, tour }: { me: Me; footer: string; tour: boolean 
   const { pathname } = useLocation()
   useTopics(GLOBAL_TOPICS)
   useGlobalShortcuts()
+  useEffect(() => {
+    // A failed read changes nothing on screen: the stream still carries every account the engine already holds.
+    loadAccounts().catch(() => undefined)
+  }, [])
   useEffect(() => {
     if (!tour) return
     firstRun.set(true)

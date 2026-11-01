@@ -126,3 +126,68 @@ test('Polar idles in the hero and its eyes follow the pointer', async ({ page })
   await page.mouse.move(Math.max(0, box.x - 300), box.y + box.height / 2)
   await expect.poll(() => polar.evaluate((el) => Number((el as SVGElement).style.getPropertyValue('--look-x')))).toBeLessThan(0)
 })
+
+/** Brings the Research Desk scene on screen: picked on the wide screen's rail, scrolled to on a phone. */
+async function showResearch(page: Page) {
+  const stop = page.getByRole('button', { name: 'Research Desk', exact: true })
+  if (await stop.isVisible()) await stop.click()
+  await page.getByText('Ask about any NSE stock. Get only checked figures.').scrollIntoViewIfNeeded()
+}
+
+test("E-27 the Research Desk example is whole and true, and its cost comes from the engine's plans", async ({ page }) => {
+  const errors = watchConsole(page)
+  await open(page)
+  await showResearch(page)
+  await expect(page.getByText('Usually 8 to 12 credits a question')).toBeVisible()
+  await expect(page.locator('main')).not.toContainText('3 credits a question')
+  const answer = page.getByText(/^RELIANCE fell 25\.82% this year/)
+  await expect(answer).toHaveText('RELIANCE fell 25.82% this year, from ₹1,570.40 at the end of 2025 to ₹1,164.90 at the close on 30 Oct 2026.')
+  const spark = page.getByRole('img', { name: 'RELIANCE close, 2026' })
+  await expect(spark).toBeVisible()
+  const box = (await spark.boundingBox())!
+  expect(box.width / box.height, 'the sparkline keeps its 5:1 shape').toBeCloseTo(5, 1)
+  expect(box.width).toBeLessThanOrEqual(360)
+  expect(errors).toEqual([])
+})
+
+test('E-27 without the plans, pricing says it is being updated and the Research Desk is priced by effort', async ({ page }) => {
+  await page.route('**/v0/public/plans', (route) => route.fulfill({ status: 503, json: { code: 'unavailable', message: 'down' } }))
+  await open(page)
+  const pricing = page.getByRole('region', { name: 'Pricing' })
+  await pricing.scrollIntoViewIfNeeded()
+  await expect(pricing).toContainText('Plans are being updated. Check back shortly.')
+  await expect(pricing).not.toContainText(/Sign in|₹|credits? a/)
+  await showResearch(page)
+  await expect(page.getByText('Priced by effort')).toBeVisible()
+})
+
+/** Characters of text a visitor can read between the fixed nav and the bottom of the screen. */
+function readableText(): number {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  let chars = 0
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent?.trim() ?? ''
+    if (text === '' || !node.parentElement) continue
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    const box = range.getBoundingClientRect()
+    if (box.width === 0 || box.bottom < 56 || box.top > innerHeight) continue
+    let opacity = 1
+    for (let el: Element | null = node.parentElement; el; el = el.parentElement) opacity *= Number(getComputedStyle(el).opacity)
+    if (opacity >= 0.5) chars += text.length
+  }
+  return chars
+}
+
+test('E-27 every screen of scrolling shows something, and the pinned tour adds no empty stretches', async ({ page }) => {
+  await open(page)
+  const screen = await page.evaluate(() => innerHeight)
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight)
+  // The page grows as the engine's figures and plans arrive, so its end is read again each screen.
+  for (let y = 0; y < (await height()); y += screen) {
+    await page.evaluate((top) => scrollTo(0, top), y)
+    await expect.poll(() => page.evaluate(readableText), { message: `the screen at ${y} px` }).toBeGreaterThan(40)
+  }
+  // It was 9.6 screens at 1440 x 900 when the pinned tour took 0.9 of a screen a product.
+  if (await page.getByRole('list', { name: 'Products' }).isVisible()) expect((await height()) / screen, 'screens of scrolling').toBeLessThan(8.5)
+})

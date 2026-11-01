@@ -5,9 +5,10 @@ import { billing } from '../data/platform.ts'
 import { formatQty, MISSING } from '../format.ts'
 import styles from './TopBar.module.css'
 
-/** UI-SPEC 6.1: the wallet's balance, the missing-value glyph until the engine has said it (D-49); it opens the wallet. */
+/** UI-SPEC 6.1: the wallet's balance, the missing-value glyph until the engine has said it (D-49), nothing on an engine without credits; it opens the wallet. */
 export function Credits() {
   const wallet = useValue(billing)
+  if (wallet === null) return null
   const balance = wallet === undefined ? MISSING : formatQty(wallet.balance)
   return (
     <button type="button" className={styles.credits} data-tour="credits" aria-label={`Credits: ${balance}. Open your wallet`} onClick={() => walletOpen.set(true)}>

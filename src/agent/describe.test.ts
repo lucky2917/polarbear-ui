@@ -11,6 +11,7 @@ import {
   istClock,
   liveState,
   newAgent,
+  refusal,
   SAMPLE_MS,
   saveFailure,
   sizeLabel,
@@ -89,6 +90,17 @@ test("says how an agent's latest session went, or that it has not run", () => {
   expect(agentStatus({ session: '2026-10-30', orders: 24, dayPnl: -138_341 })).toBe('Traded 30 Oct 2026')
   expect(agentStatus({ session: '2026-10-29', orders: 0, skipped: 'no edge file' })).toBe('Skipped 29 Oct 2026')
   expect(agentStatus(undefined)).toBe('Not run yet')
+})
+
+test("a refused order reads as the engine's message, with its code kept for the tooltip and never the raw text", () => {
+  expect(refusal(`POST /orders: http 422 b'{"code":"limit_blocked","message":"order value is over the profile\\'s limit"}'`)).toEqual({
+    text: "Refused: order value is over the profile's limit",
+    code: 'limit_blocked',
+  })
+  expect(refusal(`POST /orders: http 422 b'{"code":"x","message":"say \\\\"no\\\\""}'`).text).toBe('Refused: say "no"')
+  expect(refusal(`POST /orders: http 502 b'Bad Gateway'`)).toEqual({ text: 'Refused by the engine' })
+  expect(refusal(`POST /orders: http 422 b'{"code":"limit_blocked"}'`)).toEqual({ text: 'Refused by the engine', code: 'limit_blocked' })
+  expect(refusal('timed out')).toEqual({ text: 'Refused by the engine' })
 })
 
 test("shows the engine's message when it refuses the list or the user may not change it", () => {

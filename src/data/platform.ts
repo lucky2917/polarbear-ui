@@ -1,6 +1,6 @@
 // Plans and credits, the onboarding profile and the public charges calculator (UI-SPEC revision J).
 
-import { request } from './api.ts'
+import { ApiError, request } from './api.ts'
 import type { Billing, ChargesQuote, MeProfile, Memory, PublicPlans } from './contract.ts'
 import { ValueStore } from './store.ts'
 
@@ -16,8 +16,11 @@ export const saveProfile = (body: MeProfile) => request<MeProfile>('PUT', '/v0/m
 
 export const fetchBilling = () => request<Billing>('GET', '/v0/billing')
 
-/** The wallet as last read; undefined while loading or after a failure, so an old balance never passes for the current one. */
-export const billing = new ValueStore<Billing | undefined>(undefined)
+/**
+ * The wallet as last read; undefined while loading or after a failure, so an old balance never passes for the current one,
+ * and null when the engine has no credits at all.
+ */
+export const billing = new ValueStore<Billing | null | undefined>(undefined)
 /** Whether the last read failed, so a screen can tell loading from an error. */
 export const billingFailed = new ValueStore(false)
 
@@ -26,8 +29,8 @@ export async function refreshBilling(): Promise<void> {
   try {
     billing.set(await fetchBilling())
     billingFailed.set(false)
-  } catch {
-    billing.set(undefined)
+  } catch (error) {
+    billing.set(error instanceof ApiError && error.status === 404 ? null : undefined)
     billingFailed.set(true)
   }
 }

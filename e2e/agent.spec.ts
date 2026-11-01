@@ -38,8 +38,10 @@ test('a traded day shows the header, every order with its outcome, what was left
   const cipla = orders.getByRole('row').filter({ hasText: 'CIPLA' })
   await expect(cipla.getByRole('cell')).toHaveText(['1', 'CIPLA', 'Buy', '36', '1,364.00', 'Pharma', '55.2%', '6.2%', 'filled', '-₹15.56', '₹15.56'])
   await expect(cipla.getByRole('cell').nth(9)).toHaveAttribute('data-sign', '-1')
-  const refused = orders.getByRole('row').filter({ hasText: 'limit_blocked' })
+  const refused = orders.getByRole('row').filter({ hasText: "Refused: order value is over the profile's limit" })
   await expect(refused).toHaveCount(7)
+  await expect(refused.first().getByRole('cell')).toHaveAttribute('title', 'limit_blocked')
+  await expect(orders, "the engine's raw reply is never shown").not.toContainText(/POST \/orders|http 422|limit_blocked/)
   await expect(orders.getByRole('row').filter({ hasText: 'ONGC' }).getByRole('cell').nth(8)).toHaveText(MISSING)
 
   const leftOut = page.getByRole('region', { name: 'Left out' }).getByRole('listitem')
