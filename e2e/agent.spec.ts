@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { MISSING } from '../src/format.ts'
 import { signIn, visit, watchConsole } from './helpers.ts'
 
@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 test('a traded day shows the header, every order with its outcome, what was left out and the close', async ({ page }) => {
   const errors = watchConsole(page)
   await visit(page, '/agent')
-  await expect(page.getByText('It trades the Morning Edge long-short basket on its paper account under fixed risk rules')).toBeVisible()
+  await expect(page.getByText('Every agent trades the same Morning Edge long-short picks, sized to its own budget')).toBeVisible()
 
   const sessions = page.getByRole('navigation', { name: 'Sessions' }).getByRole('link')
   await expect(sessions).toHaveCount(2)
@@ -87,4 +87,135 @@ test('a day core could not write cleanly says so and Retry recovers', async ({ p
   await page.unroute('/v0/agent/days/2026-10-30')
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(page.getByRole('table', { name: 'Orders' })).toBeVisible()
+})
+
+const cards = (page: Page) => page.getByRole('region', { name: 'Agents' }).getByRole('listitem')
+const card = (page: Page, name: string) => cards(page).filter({ has: page.getByText(name, { exact: true }) })
+const budget = (page: Page) => page.getByRole('textbox', { name: "New agent's budget in rupees" })
+const AGENTS_ROUTE = '/v0/agent/agents'
+
+test('E-23 a card for every budget, with the latest P&L when there is one, and each card opens its own journal', async ({ page }) => {
+  const errors = watchConsole(page)
+  await visit(page, '/agent')
+  await expect(cards(page)).toHaveCount(8)
+  const main = card(page, 'Morning Edge agent')
+  await expect(main).toContainText('₹10,00,000')
+  await expect(main.getByText('-₹1,383.41')).toHaveAttribute('data-sign', '-1')
+  await expect(main).toContainText('Traded 30 Oct 2026')
+  await expect(main.getByRole('link')).toHaveAttribute('aria-current', 'true')
+  await expect(main.getByRole('button')).toHaveCount(0)
+  await expect(card(page, 'Agent ₹2,50,000')).toContainText('₹2,50,000Not run yet')
+
+  const asked = page.waitForRequest((r) => r.url().endsWith('/v0/agent/days?agent=inr-10000'))
+  await card(page, 'Agent ₹10,000').getByRole('link').click()
+  await asked
+  await expect(page).toHaveURL('/agent?agent=inr-10000')
+  await expect(card(page, 'Agent ₹10,000').getByRole('link')).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByRole('navigation', { name: 'Sessions' })).toContainText('The agent has not run a session yet.')
+
+  await main.getByRole('link').click()
+  await expect(page).toHaveURL('/agent')
+  await expect(page.getByRole('navigation', { name: 'Sessions' }).getByRole('link')).toHaveCount(2)
+  expect(errors).toEqual([])
+})
+
+test("E-23 another agent's sessions and days are asked for with its id", async ({ page }) => {
+  await page.route('/v0/agent/days?agent=inr-25000', (route) =>
+    route.fulfill({ json: { items: [{ session: '2026-10-30', orders: 3, dayPnl: 1_234 }], next: null } }),
+  )
+  await page.route('/v0/agent/days/2026-10-30?agent=inr-25000', (route) =>
+    route.fulfill({ json: { session: '2026-10-30', account: 'Agent ₹25,000', close: { equity: 2_501_234, dayPnl: 1_234, chargesToday: 410 } } }),
+  )
+  await visit(page, '/agent?agent=inr-25000')
+  await expect(card(page, 'Agent ₹25,000').getByText('+₹12.34')).toHaveAttribute('data-sign', '1')
+  const session = page.getByRole('navigation', { name: 'Sessions' }).getByRole('link')
+  await expect(session).toHaveAttribute('href', '/agent?agent=inr-25000&session=2026-10-30')
+  await expect(page.getByRole('region', { name: 'Session' })).toContainText('Agent ₹25,000')
+  await expect(page.getByRole('region', { name: 'Close' })).toContainText('Equity₹25,012.34')
+})
+
+test('E-23 adding an agent checks the budget as typed and sends the whole list', async ({ page }) => {
+  const errors = watchConsole(page)
+  await visit(page, '/agent')
+  await budget(page).fill('2500')
+  await expect(budget(page)).toHaveValue('2,500')
+  await page.getByRole('button', { name: 'Add an agent' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Enter a budget from ₹5,000 to ₹1 crore.')
+  await expect(budget(page)).toHaveAttribute('aria-invalid', 'true')
+  await budget(page).fill('25000')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Add an agent' }).click()
+  await expect(page.getByRole('alert')).toHaveText('An agent already trades ₹25,000.')
+
+  await budget(page).fill('3500000')
+  await expect(budget(page)).toHaveValue('35,00,000')
+  const sent = page.waitForRequest((r) => r.method() === 'PUT' && r.url().endsWith(AGENTS_ROUTE))
+  await page.getByRole('button', { name: 'Add an agent' }).click()
+  const { items } = (await sent).postDataJSON()
+  expect(items).toHaveLength(9)
+  expect(items.at(-1)).toEqual({ id: 'inr-3500000', name: 'Agent ₹35,00,000', capital: 350_000_000 })
+  await expect(cards(page)).toHaveCount(9)
+  await expect(card(page, 'Agent ₹35,00,000')).toContainText('₹35,00,000')
+  await expect(budget(page)).toHaveValue('')
+  expect(errors).toEqual([])
+})
+
+test("E-23 removing an agent sends the list without it, and the engine's refusal shows its message", async ({ page }) => {
+  await page.route(AGENTS_ROUTE, (route) =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 400, json: { code: 'bad_request', message: 'an agent capital must be ₹5,000 to ₹1,00,00,000' } })
+      : route.fallback(),
+  )
+  await visit(page, '/agent?agent=inr-15000')
+  await card(page, 'Agent ₹15,000').getByRole('button', { name: 'Remove Agent ₹15,000' }).click()
+  await expect(page.getByRole('alert')).toHaveText('an agent capital must be ₹5,000 to ₹1,00,00,000')
+  await expect(cards(page)).toHaveCount(8)
+
+  await page.unroute(AGENTS_ROUTE)
+  const sent = page.waitForRequest((r) => r.method() === 'PUT' && r.url().endsWith(AGENTS_ROUTE))
+  await card(page, 'Agent ₹15,000').getByRole('button', { name: 'Remove Agent ₹15,000' }).click()
+  expect((await sent).postDataJSON().items.map((a: { id: string }) => a.id)).not.toContain('inr-15000')
+  await expect(cards(page)).toHaveCount(7)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page, 'the removed agent was open, so the main agent opens').toHaveURL('/agent')
+})
+
+test('E-23 a user who may not change the list sees the cards read-only and who sets the budgets', async ({ page }) => {
+  await page.route(AGENTS_ROUTE, async (route) => {
+    if (route.request().method() === 'PUT') return route.fulfill({ status: 403, json: { code: 'forbidden', message: 'Only the owner can change the agents.' } })
+    const list = await (await route.fetch()).json()
+    await route.fulfill({ json: { ...list, editable: false } })
+  })
+  await visit(page, '/agent')
+  const agents = page.getByRole('region', { name: 'Agents' })
+  await expect(agents).toContainText('Budgets are set by PolarBear; every agent trades the same Morning Edge picks on its own paper account.')
+  await expect(cards(page)).toHaveCount(8)
+  await expect(agents.getByRole('button')).toHaveCount(0)
+  await expect(budget(page)).toHaveCount(0)
+})
+
+test('E-23 an owner refused by the engine anyway sees its message', async ({ page }) => {
+  await page.route(AGENTS_ROUTE, (route) =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 403, json: { code: 'forbidden', message: 'Only the owner can change the agents.' } })
+      : route.fallback(),
+  )
+  await visit(page, '/agent')
+  await card(page, 'Agent ₹50,000').getByRole('button', { name: 'Remove Agent ₹50,000' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Only the owner can change the agents.')
+  await expect(cards(page)).toHaveCount(8)
+})
+
+test('E-23 twelve agents is the most, and a list that fails to load offers Retry', async ({ page }) => {
+  const twelve = Array.from({ length: 12 }, (_, i) => ({ id: `inr-${(i + 1) * 10_000}`, name: `Agent ${i + 1}`, capital: (i + 1) * 1_000_000 }))
+  await page.route(AGENTS_ROUTE, (route) => route.fulfill({ status: 500, json: { code: 'internal', message: 'x' } }))
+  await visit(page, '/agent')
+  await expect(page.getByRole('region', { name: 'Agents' }).getByRole('alert')).toContainText('Could not load the agents.')
+  await page.unroute(AGENTS_ROUTE)
+  await page.route(AGENTS_ROUTE, (route) => route.fulfill({ json: { items: twelve, editable: true } }))
+  await page.getByRole('region', { name: 'Agents' }).getByRole('button', { name: 'Retry' }).click()
+  await expect(cards(page)).toHaveCount(12)
+  await budget(page).fill('7000')
+  await page.getByRole('button', { name: 'Add an agent' }).click()
+  await expect(page.getByRole('alert')).toHaveText('You can run at most 12 agents. Remove one to add another.')
 })

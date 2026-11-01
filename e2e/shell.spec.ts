@@ -165,9 +165,9 @@ test('signing out with an already expired session still lands on sign in', async
 test('the nav reaches every page and marks the active one', async ({ page }) => {
   await signIn(page)
   for (const [name, path] of [['Markets', '/markets'], ['Orders', '/orders'], ['Portfolio', '/portfolio'], ['Predictions', '/predictions'], ['Strategies', '/strategies'], ['Research', '/research'], ['Agent', '/agent'], ['Terminal', '/']]) {
-    await page.getByRole('link', { name }).click()
+    await page.getByRole('link', { name, exact: true }).click()
     await expect(page).toHaveURL(path)
-    await expect(page.getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page')
   }
 })
 
