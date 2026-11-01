@@ -1,4 +1,4 @@
-import type { ApiErrorBody, Billing, ChargesQuote, CreditCosts, CreditItem, CreditPack, MeProfile, Plan, PublicPlans } from '../src/data/contract.ts'
+import type { ApiErrorBody, Billing, ChargesQuote, CreditCosts, CreditItem, CreditPack, MeProfile, Memory, MemoryTopic, Plan, PublicPlans } from '../src/data/contract.ts'
 
 // The engine's plans and charges as its platform contract serves them. The plans mirror the owner's
 // config/plans.toml; payments are closed until a provider is chosen, so every paid plan and pack is unavailable.
@@ -48,7 +48,7 @@ const RATES = {
 const MAX_PRICE_PAISE = 10_00_000_00
 const MAX_QTY = 1_00_000
 
-type Reply = { status: number; body: unknown }
+type Reply = { status: number; body?: unknown }
 const fail = (status: number, code: string, message: string): Reply => ({ status, body: { code, message } satisfies ApiErrorBody })
 
 const part = (value: number, ppb: number) => Number((BigInt(value) * BigInt(ppb) + 500_000_000n) / 1_000_000_000n)
@@ -129,19 +129,40 @@ function nextGrantDay(now: number): string {
   return next.toISOString().slice(0, 10)
 }
 
-type Account = { profile: MeProfile; history: CreditItem[]; pro: boolean; checkedTrades: boolean }
+type Account = {
+  profile: MeProfile
+  history: CreditItem[]
+  pro: boolean
+  checkedTrades: boolean
+  /** Contract section 10: with an SMS provider the signup credits wait for a verified phone. */
+  phone?: { number?: string; verified: boolean }
+  topics: MemoryTopic[]
+}
+
+// Mock only: the code every verification accepts, so tests and screens can claim the credits.
+export const MOCK_CODE = '246810'
+const PHONE = /^(?:\+91)?[6-9]\d{9}$/
+// A number that has claimed its free credits before, as the engine refuses a second claim.
+const CLAIMED = '9999999999'
+const FAKE_TOPICS: MemoryTopic[] = [
+  { t: 0, question: 'How did RELIANCE do this year?', topic: 'RELIANCE this year' },
+  { t: 0, question: 'Is TCS on today\'s Morning Edge lists?', topic: 'TCS and the Morning Edge' },
+]
 
 export type SpendAction = 'ask' | 'draft' | 'backtest' | 'tradeCheck'
-export type SignInOptions = { fresh?: boolean; credits?: number; pro?: boolean }
+export type SignInOptions = { fresh?: boolean; credits?: number; pro?: boolean; sms?: boolean }
 
 /** Each sign-in is its own person, like the disclaimer's acceptance, so parallel tests never share a wallet. */
 export function createPlatform() {
   const accounts = new Map<string, Account>()
 
-  function signIn(sessionId: string, { fresh = false, credits = SIGNUP_CREDITS, pro = false }: SignInOptions = {}): void {
-    const history: CreditItem[] = [{ t: Date.now(), delta: credits, reason: 'signup', detail: 'Signup credits' }]
+  function signIn(sessionId: string, { fresh = false, credits = SIGNUP_CREDITS, pro = false, sms = false }: SignInOptions = {}): void {
+    // With an SMS provider, a new person's free credits wait for a verified phone; without one they come at signup.
+    const waiting = sms && fresh
+    const history: CreditItem[] = waiting ? [] : [{ t: Date.now(), delta: credits, reason: 'signup', detail: 'Signup credits' }]
     if (pro) history.unshift({ t: Date.now(), delta: MONTHLY_PRO, reason: 'subscription', detail: 'Pro, this month' })
-    accounts.set(sessionId, { profile: fresh ? FRESH : ONBOARDED, history, pro, checkedTrades: false })
+    const topics = fresh ? [] : FAKE_TOPICS.map((t, i) => ({ ...t, t: Date.now() - (i + 1) * 3_600_000 }))
+    accounts.set(sessionId, { profile: fresh ? FRESH : ONBOARDED, history, pro, checkedTrades: false, phone: sms ? { verified: false } : undefined, topics })
   }
 
   /** A fixed-price action's cost now: the first Trade check ever is free. Questions and drafts are paid by effort. */
@@ -238,6 +259,33 @@ export function createPlatform() {
         account.profile = profile
         return { status: 200, body: profile }
       }
+      case 'POST /v0/me/phone': {
+        if (!account) return undefined
+        if (!account.phone) return fail(503, 'sms_unavailable', 'Phone checks are not switched on here; your free credits came with your account.')
+        const number = String((body as { phone?: unknown } | undefined)?.phone ?? '').replace(/\s/g, '')
+        if (!PHONE.test(number)) return fail(400, 'bad_request', 'Enter a 10-digit Indian mobile number.')
+        if (number.endsWith(CLAIMED)) return fail(409, 'phone_used', 'This number has already claimed its free credits.')
+        account.phone = { number, verified: false }
+        return { status: 202, body: {} }
+      }
+      case 'POST /v0/me/phone/verify': {
+        if (!account) return undefined
+        if (!account.phone?.number) return fail(400, 'bad_request', 'Ask for a code first.')
+        if ((body as { code?: unknown } | undefined)?.code !== MOCK_CODE) return fail(400, 'bad_code', 'That code does not match. Check the SMS and try again.')
+        if (!account.phone.verified) account.history.unshift({ t: Date.now(), delta: SIGNUP_CREDITS, reason: 'signup', detail: 'Signup credits' })
+        account.phone.verified = true
+        return { status: 200, body: { granted: SIGNUP_CREDITS } }
+      }
+      case 'GET /v0/me/memory': {
+        if (!account) return undefined
+        const { trades, experience, firstWant } = account.profile
+        const memory: Memory = { profile: { trades, experience, firstWant }, watchlist: [], strategies: [], topics: account.topics, tradeChecks: [] }
+        return { status: 200, body: memory }
+      }
+      case 'DELETE /v0/me/memory':
+        if (!account) return undefined
+        account.topics = []
+        return { status: 204 }
       default:
         return undefined
     }

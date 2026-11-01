@@ -25,6 +25,8 @@ const PAGES = [
   ['Portfolio', '/portfolio'],
   ['Predictions', '/predictions'],
   ['Track record', '/track-record'],
+  ['Your PolarBear', '/you'],
+  ['Plans and credits', '/pricing'],
   ['Strategies', '/strategies'],
   ['Research', '/research'],
   ['Agent', '/agent'],

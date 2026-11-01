@@ -810,3 +810,18 @@ export type ChargesQuote = {
   /** charges / buyValue x 100. */
   breakevenPct: number
 }
+
+/** One question the person asked lately, as PolarBear remembers it (contract section 10). */
+export type MemoryTopic = { t: number; question: string; topic: string }
+
+/**
+ * Engine `GET /v0/me/memory`: what PolarBear remembers about the person, so they can see it. Only non-identifying
+ * facts; `DELETE /v0/me/memory` clears the recent topics.
+ */
+export type Memory = {
+  profile: Pick<MeProfile, 'trades' | 'experience' | 'firstWant'>
+  watchlist: string[]
+  strategies: { name: string; plain: string }[]
+  topics: MemoryTopic[]
+  tradeChecks: { t: number; summary: string }[]
+}

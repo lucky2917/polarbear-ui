@@ -52,6 +52,16 @@ export function UserMenu({ name }: { name: string }) {
             className={styles.signOut}
             onClick={() => {
               document.getElementById('user-menu')?.hidePopover()
+              navigate('/you')
+            }}
+          >
+            Your PolarBear
+          </Button>
+          <Button
+            variant="ghost"
+            className={styles.signOut}
+            onClick={() => {
+              document.getElementById('user-menu')?.hidePopover()
               walletOpen.set(true)
             }}
           >

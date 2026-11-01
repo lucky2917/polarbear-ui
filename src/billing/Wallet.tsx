@@ -13,6 +13,7 @@ import { useIstDay, useValue } from '../data/live.ts'
 import { billing } from '../data/platform.ts'
 import { ValueStore } from '../data/store.ts'
 import { formatDate, formatQty, formatRupees, formatSession, formatStamp, MISSING } from '../format.ts'
+import { ClaimCredits } from '../onboarding/ClaimCredits.tsx'
 import { CLOSED_REASON } from './PlanTable.tsx'
 import styles from './Wallet.module.css'
 
@@ -96,6 +97,11 @@ export function Wallet() {
               <p className={styles.note}>+{formatQty(wallet.monthlyGrant)} more on {formatSession(wallet.nextGrantAt)}.</p>
             )}
           </section>
+          {!wallet.history.items.some((i) => i.reason === 'signup') && wallet.history.next === null && (
+            <section className={styles.section} aria-label="Free credits">
+              <ClaimCredits credits={wallet.plans.find((p) => p.id === 'free')?.signupCredits ?? undefined} onDone={() => undefined} skippable={false} />
+            </section>
+          )}
           <section className={styles.section} id="manage-plan" aria-label="Manage plan">
             <h3 className={styles.label}>Manage plan</h3>
             <p className={styles.plan}>

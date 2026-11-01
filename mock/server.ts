@@ -112,7 +112,7 @@ export function createMockServer(): Server {
     }
     if (route === 'GET /v0/public/plans') return send(res, 200, publicPlans())
     const signedIn = sessions.has(sessionId)
-    if (!signedIn && /^\w+ \/v0\/(billing|me\/profile)/.test(route)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
+    if (!signedIn && /^\w+ \/v0\/(billing|me\/(profile|phone|memory))/.test(route)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
     const platformReply = signedIn ? platform.route(route, url, body, sessionId) : undefined
     if (platformReply) return send(res, platformReply.status, platformReply.body)
 
@@ -198,7 +198,7 @@ export function createMockServer(): Server {
         const credits = Number(params.get('credits') ?? NaN)
         // The demo user owns the platform and is on Pro; everyone else starts free.
         const plan = params.get('plan') ?? (user === DEMO_USER ? 'pro' : 'free')
-        platform.signIn(id, { fresh: user === NEW_USER, credits: Number.isInteger(credits) ? credits : undefined, pro: plan === 'pro' })
+        platform.signIn(id, { fresh: user === NEW_USER, credits: Number.isInteger(credits) ? credits : undefined, pro: plan === 'pro', sms: params.get('sms') === '1' })
         const market = params.get('market')
         if (market === 'open' || market === 'closed') cockpit.open(id, market)
         const brainState = params.get('brain') ?? 'ready'

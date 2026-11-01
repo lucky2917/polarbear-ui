@@ -1,7 +1,7 @@
 // Plans and credits, the onboarding profile and the public charges calculator (UI-SPEC revision J).
 
 import { request } from './api.ts'
-import type { Billing, ChargesQuote, MeProfile, PublicPlans } from './contract.ts'
+import type { Billing, ChargesQuote, MeProfile, Memory, PublicPlans } from './contract.ts'
 import { ValueStore } from './store.ts'
 
 export type ChargesQuery = { buy: number; sell: number; qty: number; product: 'intraday' | 'delivery' }
@@ -31,3 +31,10 @@ export async function refreshBilling(): Promise<void> {
     billingFailed.set(true)
   }
 }
+
+/** Contract section 10: the free credits wait for a phone verified by a code; one claim per number. */
+export const claimPhone = (phone: string) => request<Record<string, never>>('POST', '/v0/me/phone', { phone })
+export const verifyPhone = (code: string) => request<{ granted: number }>('POST', '/v0/me/phone/verify', { code })
+
+export const fetchMemory = () => request<Memory>('GET', '/v0/me/memory')
+export const clearTopics = () => request<void>('DELETE', '/v0/me/memory')

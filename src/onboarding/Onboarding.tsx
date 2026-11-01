@@ -9,13 +9,17 @@ import { useValue } from '../data/live.ts'
 import { billing, saveProfile } from '../data/platform.ts'
 import type { MeProfile } from '../data/contract.ts'
 import { formatCreditRange, formatCredits, formatQty } from '../format.ts'
+import { ClaimCredits } from './ClaimCredits.tsx'
 import { firstScreen, NO_ANSWERS, STEPS } from './steps.ts'
 import styles from './Onboarding.module.css'
 
 // Long enough to see the choice light up before the next question replaces it.
 const ADVANCE_MS = 220
 
-type Phase = { step: number } | { saving: true } | { failed: true } | { done: true }
+type Phase = { step: number } | { saving: true } | { failed: true } | { claim: true } | { done: true }
+
+/** Free credits that wait for a verified phone: an engine with SMS sends no signup grant until then (contract section 10). */
+const waitingForPhone = (history: { reason: string }[] | undefined) => history !== undefined && !history.some((i) => i.reason === 'signup')
 
 export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
   const [answers, setAnswers] = useState<MeProfile>(NO_ANSWERS)
@@ -26,7 +30,7 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
     setPhase({ saving: true })
     try {
       await saveProfile({ ...final, onboarded: true })
-      setPhase({ done: true })
+      setPhase(waitingForPhone(billing.get()?.history.items) ? { claim: true } : { done: true })
     } catch {
       setPhase({ failed: true })
     }
@@ -37,9 +41,19 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
     else void save(final)
   }
 
+  if ('claim' in phase) {
+    return (
+      <Station>
+        <Polar state="listening" size={112} />
+        <ClaimCredits credits={wallet?.plans.find((p) => p.id === 'free')?.signupCredits ?? undefined} onDone={() => setPhase({ done: true })} />
+      </Station>
+    )
+  }
+
   if ('done' in phase || 'failed' in phase || 'saving' in phase) {
     const screen = firstScreen(answers.firstWant)
-    const signup = wallet?.plans.find((p) => p.id === 'free')?.signupCredits
+    const claimed = !waitingForPhone(wallet?.history.items)
+    const signup = claimed ? wallet?.plans.find((p) => p.id === 'free')?.signupCredits : undefined
     const costs = wallet?.costs
     return (
       <Station>
@@ -56,7 +70,7 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
         ) : (
           <>
             <h1 className={styles.question} aria-live="polite">
-              {signup ? `${formatQty(signup)} free credits are yours.` : 'Your free credits are in your wallet.'}
+              {signup ? `${formatQty(signup)} free credits are yours.` : claimed ? 'Your free credits are in your wallet.' : 'You can claim your free credits from your wallet any time.'}
             </h1>
             {costs && (
               <p className={styles.line}>
