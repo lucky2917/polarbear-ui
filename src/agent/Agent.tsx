@@ -3,23 +3,71 @@
 // and computes nothing (D-24).
 
 import { X } from 'lucide-react'
-import { Fragment, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
-import type { AgentConfig, AgentDay, AgentDaySummary, AgentOrder } from '../data/contract.ts'
-import { fetchAgentDay, fetchAgentDays, fetchAgents, MAIN_AGENT, saveAgents } from '../data/trading.ts'
+import type { AgentAccount, AgentConfig, AgentDay, AgentDaySummary, AgentOrder, AgentPosition, Point } from '../data/contract.ts'
+import { accounts, orders, positions, useAll, useIstDay, useKey, useNow } from '../data/live.ts'
+import { KeyedStore } from '../data/store.ts'
+import {
+  fetchAgentAccounts,
+  fetchAgentDay,
+  fetchAgentDays,
+  fetchAgents,
+  fetchTrades,
+  MAIN_AGENT,
+  saveAgents,
+  type AgentAccountsResult,
+} from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
-import { formatMoney, formatMoneyChange, formatPrice, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
-import { sectorName } from '../predictions/describe.ts'
+import { formatMoney, formatMoneyChange, formatPercent, formatPrice, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
+import { sparkPoints } from '../portfolio/curve.ts'
+import { istToday, sectorName } from '../predictions/describe.ts'
 import forms from '../trading/forms.module.css'
-import { agentHref, agentStatus, dayFailure, groupDigits, istClock, newAgent, saveFailure, sizeLabel, wholeRupees } from './describe.ts'
+import { Loaded } from '../trading/Paged.tsx'
+import { TradesTable } from '../trading/TradesTable.tsx'
+import {
+  addSample,
+  agentAccountsFrom,
+  agentHref,
+  agentStatus,
+  dayFailure,
+  groupDigits,
+  istClock,
+  liveState,
+  newAgent,
+  saveFailure,
+  sizeLabel,
+  wholeRupees,
+} from './describe.ts'
 import styles from './Agent.module.css'
 
 const ORDER_COLUMNS = 11
+const BOARD_MS = 15_000
+// The journal changes twice a day, at the morning orders and after the close, and the engine reads it from files.
+const JOURNAL_MS = 60_000
+const SPARK = { width: 144, height: 24 }
+
+// Collected while the app is open, so a sparkline keeps its morning when the page is left and opened again.
+const samples = new KeyedStore<Point[]>()
+
+/** The board's live numbers by agent, the engine's time for them, or a quiet line saying why there are none. */
+type Board = { items?: AgentAccount[]; asOfT?: number; note?: string }
+
+const BOARD_NOTES = {
+  missing: 'Live numbers are not available yet.',
+  failed: 'Could not load the live numbers. Trying again in 15 s.',
+} as const
+
+function boardOf(result: AgentAccountsResult | undefined): Board {
+  if (result === undefined) return {}
+  if (result.state === 'ready') return { items: result.accounts.items, asOfT: result.accounts.asOfT }
+  return { note: BOARD_NOTES[result.state] }
+}
 
 const show = (value: number | undefined, format: (n: number) => string) => (value === undefined ? MISSING : format(value))
 const sign = (value: number | undefined) => (value === undefined ? undefined : Math.sign(value))
@@ -80,9 +128,49 @@ function AddAgent({ agents, saving, onAdd }: { agents: AgentConfig[]; saving: bo
   )
 }
 
-function AgentCard({ agent, selected, saving, onRemove }: { agent: AgentConfig; selected: boolean; saving: boolean; onRemove?: () => void }) {
-  const days = useRequest(`agent-days|${agent.id}`, () => fetchAgentDays(agent.id))
+function Sparkline({ agentId }: { agentId: string }) {
+  const values = (useKey(samples, agentId) ?? []).map((p) => p.value)
+  const line = sparkPoints(values, SPARK.width, SPARK.height)
+  return (
+    <svg
+      className={styles.spark}
+      viewBox={`0 0 ${SPARK.width} ${SPARK.height}`}
+      preserveAspectRatio="none"
+      data-sign={Math.sign(values.at(-1) ?? 0)}
+      role="img"
+      aria-label="Day P&L since this page opened"
+    >
+      {line && <polyline points={line} vectorEffect="non-scaling-stroke" />}
+    </svg>
+  )
+}
+
+function Today({ agentId, live, state }: { agentId: string; live?: AgentAccount; state?: string }) {
+  return (
+    <span className={styles.today}>
+      <span className={styles.todayPnl} data-sign={sign(live?.dayPnl)}>
+        {show(live?.dayPnl, formatMoneyChange)}
+        {live && <span>{formatPercent((live.dayPnl / live.capital) * 100)}</span>}
+      </span>
+      <Sparkline agentId={agentId} />
+      <span className={styles.todayFacts}>
+        <span>Charges {show(live?.chargesToday, formatMoney)}</span>
+        <span>Open {show(live?.openPositions, formatQty)}</span>
+        <span>Filled {live ? `${formatQty(live.ordersFilled)} of ${formatQty(live.ordersPlaced)}` : MISSING}</span>
+      </span>
+      {state !== undefined && <span className={styles.todayState}>{state}</span>}
+    </span>
+  )
+}
+
+type CardProps = { agent: AgentConfig; selected: boolean; saving: boolean; onRemove?: () => void; board: Board; today: string }
+
+function AgentCard({ agent, selected, saving, onRemove, board, today }: CardProps) {
+  const days = useRequest(`agent-days|${agent.id}`, () => fetchAgentDays(agent.id), JOURNAL_MS)
   const latest = days.data?.items[0]
+  // Asked for only once the journal lists today, so a day core has not written yet is never a failed request.
+  const journal = useRequest(latest?.session === today ? `agent-today|${agent.id}|${today}` : undefined, () => fetchAgentDay(agent.id, today), JOURNAL_MS)
+  const live = board.items?.find((a) => a.agentId === agent.id)
   return (
     <li className={styles.card} data-removable={onRemove !== undefined || undefined}>
       <Link to={agentHref(agent.id)} className={styles.cardLink} aria-current={selected ? 'true' : undefined}>
@@ -92,6 +180,7 @@ function AgentCard({ agent, selected, saving, onRemove }: { agent: AgentConfig; 
           <span className={styles.cardPnl} data-sign={Math.sign(latest.dayPnl)}>{formatMoneyChange(latest.dayPnl)}</span>
         )}
         <span className={styles.cardStatus}>{days.failed ? 'Journal not loaded' : days.data ? agentStatus(latest) : '\u00a0'}</span>
+        <Today agentId={agent.id} live={live} state={liveState(live, journal.data, board.asOfT ?? 0)} />
       </Link>
       {onRemove && (
         <Button variant="ghost" size={28} className={styles.remove} aria-label={`Remove ${agent.name}`} disabled={saving} onClick={onRemove}>
@@ -102,13 +191,25 @@ function AgentCard({ agent, selected, saving, onRemove }: { agent: AgentConfig; 
   )
 }
 
-/** The platform's agents, one card per budget. Only its owner sees them, and each change sends the list whole, as the engine keeps it. */
-function Agents({ selected, loaded }: { selected: string; loaded: AgentConfig[] }) {
+type AgentsProps = { selected: string; loaded: AgentConfig[]; editable: boolean; board: Board }
+
+/** The platform's agents, one card per budget with its live day. Only its owner may change them, and each change sends the list whole, as the engine keeps it. */
+function Agents({ selected, loaded, editable, board }: AgentsProps) {
   const navigate = useNavigate()
+  const today = istToday(useIstDay())
   const [saved, setSaved] = useState<AgentConfig[]>()
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState<string>()
   const agents = saved ?? loaded
+
+  useEffect(() => {
+    if (board.asOfT === undefined) return
+    for (const a of board.items ?? []) {
+      const before = samples.get(a.agentId) ?? []
+      const after = addSample(before, board.asOfT, a.dayPnl)
+      if (after !== before) samples.set(a.agentId, after)
+    }
+  }, [board])
 
   async function save(items: AgentConfig[]): Promise<boolean> {
     setSaving(true)
@@ -132,9 +233,10 @@ function Agents({ selected, loaded }: { selected: string; loaded: AgentConfig[] 
     <section className={styles.panel} aria-label="Agents">
       <div className={styles.agentsHead}>
         <h2>Agents</h2>
-        <AddAgent agents={agents} saving={saving} onAdd={(agent) => save([...agents, agent])} />
+        {editable && <AddAgent agents={agents} saving={saving} onAdd={(agent) => save([...agents, agent])} />}
       </div>
       {problem !== undefined && <p className={`${styles.problem} ${forms.error}`} role="alert">{problem}</p>}
+      {board.note !== undefined && <p className={styles.boardNote}>{board.note}</p>}
       <ul className={styles.cards}>
         {agents.map((a) => (
           <AgentCard
@@ -142,11 +244,90 @@ function Agents({ selected, loaded }: { selected: string; loaded: AgentConfig[] 
             agent={a}
             selected={a.id === selected}
             saving={saving}
-            onRemove={a.id === MAIN_AGENT ? undefined : () => void remove(a.id)}
+            onRemove={!editable || a.id === MAIN_AGENT ? undefined : () => void remove(a.id)}
+            board={board}
+            today={today}
           />
         ))}
       </ul>
     </section>
+  )
+}
+
+/** The owner's agents worked out live from the stream, for an engine without `GET /v0/agent/accounts`. */
+function StreamBoard({ agents, children }: { agents: AgentConfig[]; children: (board: Board) => ReactNode }) {
+  const list = useAll(accounts)
+  const held = useAll(positions)
+  const placed = useAll(orders)
+  const day = useIstDay()
+  const now = useNow()
+  const items = useMemo(() => agentAccountsFrom(agents, list, held, placed, day), [agents, list, held, placed, day])
+  const board = useMemo(() => ({ items, asOfT: now }), [items, now])
+  return children(board)
+}
+
+function OpenPositions({ held }: { held: AgentPosition[] }) {
+  if (held.length === 0) return <p className={table.empty}>No open positions.</p>
+  return (
+    <div className={table.wrap}>
+      <table className={table.table} aria-label="Open positions">
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th className={table.num}>Qty</th>
+            <th className={table.num}>Avg price</th>
+            <th className={table.num}>LTP</th>
+            <th className={table.num}>P&amp;L</th>
+          </tr>
+        </thead>
+        <tbody>
+          {held.map((p) => (
+            <tr key={p.symbol}>
+              <td className={styles.symbol}>{p.symbol}</td>
+              <td className={table.num} data-sign={Math.sign(p.qty)}>{formatQty(p.qty)}</td>
+              <td className={table.num}>{formatPrice(p.avgPrice)}</td>
+              <td className={table.num}>{formatPrice(p.ltp)}</td>
+              <td className={table.num} data-sign={Math.sign(p.pnl)}>{formatMoneyChange(p.pnl)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** The account's fills today; the engine lets only the owner read an agent's account. */
+function Fills({ accountId }: { accountId: string }) {
+  const day = useIstDay()
+  const fills = useRequest(`agent-fills|${accountId}|${day}`, () => fetchTrades({ account: accountId, from: day }), BOARD_MS)
+  return (
+    <Panel title="Fills today">
+      <Loaded request={fills} failed="Could not load the fills.">
+        {({ items, next }) =>
+          items.length === 0 ? (
+            <p className={table.empty}>No fills yet today.</p>
+          ) : (
+            <>
+              <TradesTable trades={items} today={day} />
+              {next !== null && <p className={`${styles.caption} ${styles.more}`}>The newest {items.length} fills.</p>}
+            </>
+          )
+        }
+      </Loaded>
+    </Panel>
+  )
+}
+
+/** The selected agent's live day; a panel with nothing to show is left out. */
+function LiveDay({ live, owner }: { live?: AgentAccount; owner: boolean }) {
+  if (live === undefined) return null
+  return (
+    <div className={styles.liveDay}>
+      <Panel title="Open positions">
+        <OpenPositions held={live.positions} />
+      </Panel>
+      {owner && <Fills accountId={live.accountId} />}
+    </div>
   )
 }
 
@@ -316,7 +497,7 @@ export function Agent() {
   const list = useRequest('agents', fetchAgents)
   if (list.failed) return <Whole><ErrorState message="Could not load the agents." onRetry={list.retry} /></Whole>
   if (!list.data) return <Whole><Skeleton rows={6} /></Whole>
-  if (!list.data.editable) {
+  if (!list.data.editable && !list.data.public) {
     return (
       <Whole>
         <div className={styles.soon}>
@@ -326,7 +507,7 @@ export function Agent() {
       </Whole>
     )
   }
-  return <Journal agents={list.data.items} />
+  return <Journal agents={list.data.items} editable={list.data.editable} />
 }
 
 function Whole({ children }: { children: ReactNode }) {
@@ -337,11 +518,19 @@ function Whole({ children }: { children: ReactNode }) {
   )
 }
 
-function Journal({ agents }: { agents: AgentConfig[] }) {
+/** The owner's page, or with `editable` false the read-only page everyone may watch when the agents are public. */
+function Journal({ agents, editable }: { agents: AgentConfig[]; editable: boolean }) {
   const [params] = useSearchParams()
   const agent = params.get('agent') ?? MAIN_AGENT
   const days = useRequest(`agent-days|${agent}`, () => fetchAgentDays(agent))
   const session = params.get('session') ?? days.data?.items[0]?.session
+  const polled = useRequest('agent-accounts', fetchAgentAccounts, BOARD_MS)
+  const live = (board: Board) => (
+    <>
+      <Agents selected={agent} loaded={agents} editable={editable} board={board} />
+      <LiveDay live={board.items?.find((a) => a.agentId === agent)} owner={editable} />
+    </>
+  )
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -350,8 +539,9 @@ function Journal({ agents }: { agents: AgentConfig[] }) {
           Every agent trades the same Morning Edge long-short picks, sized to its own budget, on its own paper account under
           fixed risk rules, and every trade carries its reason.
         </span>
+        {!editable && <span className={styles.watching}>Watching PolarBear's paper agents live</span>}
       </header>
-      <Agents selected={agent} loaded={agents} />
+      {editable && polled.data?.state === 'missing' ? <StreamBoard agents={agents}>{live}</StreamBoard> : live(boardOf(polled.data))}
       <div className={styles.layout}>
         <nav className={styles.sessions} aria-label="Sessions">
           {days.failed ? (

@@ -633,8 +633,27 @@ export type AgentConfig = { id: string; name: string; capital: number }
 
 export type AgentConfigs = { items: AgentConfig[] }
 
-/** The platform's one list of agents; only its owner may change it. */
-export type AgentList = AgentConfigs & { editable: boolean }
+/** The platform's one list of agents; only its owner may change it. `public` lets every signed-in user watch them. */
+export type AgentList = AgentConfigs & { editable: boolean; public?: boolean }
+
+export type AgentPosition = { symbol: string; qty: number; avgPrice: number; ltp: number; pnl: number }
+
+/** An agent's paper account today (engine `GET /v0/agent/accounts`). Money is paise. */
+export type AgentAccount = {
+  agentId: string
+  name: string
+  capital: number
+  accountId: string
+  equity: number
+  dayPnl: number
+  chargesToday: number
+  openPositions: number
+  ordersPlaced: number
+  ordersFilled: number
+  positions: AgentPosition[]
+}
+
+export type AgentAccounts = { items: AgentAccount[]; asOfT: number }
 
 // Trade check (engine `POST /v0/trades/analyse`): core reads a broker's tradebook CSV in memory, matches its
 // fills into round trips and prices each at the engine's Indian charges. Nothing is stored. Money is paise.

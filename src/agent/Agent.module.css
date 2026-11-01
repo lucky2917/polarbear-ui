@@ -366,10 +366,96 @@
   line-height: 18px;
 }
 
+.cardStatus {
+  padding-bottom: 8px;
+}
+
 .cardCapital,
 .cardPnl {
   font-family: var(--font-mono);
   white-space: nowrap;
+}
+
+/* The live day under each card's journal line, set off by a hairline and lined up along the row's bottom. */
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.todayPnl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  font: 500 15px/20px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.todayPnl span {
+  font-size: 12px;
+}
+
+.spark {
+  display: block;
+  width: 100%;
+  height: 24px;
+  color: var(--text-dim);
+}
+
+.spark[data-sign="1"] {
+  color: var(--up);
+}
+
+.spark[data-sign="-1"] {
+  color: var(--down);
+}
+
+.spark polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.todayFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.todayState {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.boardNote {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-muted);
+}
+
+.watching {
+  flex-basis: 100%;
+  color: var(--text-muted);
+}
+
+.liveDay {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 1px;
+}
+
+.more {
+  padding: 8px 12px;
 }
 
 .remove {
@@ -379,6 +465,10 @@
 }
 
 @media (max-width: 1279px) {
+  .liveDay {
+    grid-auto-flow: row;
+  }
+
   .layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;

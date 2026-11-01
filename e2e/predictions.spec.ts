@@ -126,7 +126,7 @@ const liveScore = (page: Page) => page.getByRole('region', { name: 'Live score' 
 const net = (page: Page) => liveScore(page).getByText(/^[+-]?\d+\.\d bps net per trade after 7 bps$/)
 const sinceOpen = (page: Page, symbol: string) => table(page, 'Likely leaders').getByRole('row').filter({ hasText: symbol }).getByRole('cell').nth(7)
 
-test("the live score shows today's net, moves, shares and coverage, each pick's move, and refreshes every 30 s", async ({ page }) => {
+test("E-32 the live score shows today's net, moves, shares and coverage, each pick's move, and refreshes every 30 s", async ({ page }) => {
   const errors = watchConsole(page)
   await page.clock.install()
   const first = page.waitForResponse((r) => r.url().includes('/v0/edge/live?session=2026-10-30'))
@@ -150,7 +150,7 @@ test("the live score shows today's net, moves, shares and coverage, each pick's 
   expect(errors).toEqual([])
 })
 
-test('before the open the live score gives its reason and no figures', async ({ page }) => {
+test('E-32 before the open the live score gives its reason and no figures', async ({ page }) => {
   await page.route(LIVE_ROUTE, (route) =>
     route.fulfill({ json: { session: '2026-10-30', asOfT: Date.now(), waiting: 'The market opens at 09:15.', byPick: [] } }),
   )
@@ -161,7 +161,7 @@ test('before the open the live score gives its reason and no figures', async ({ 
   await expect(sinceOpen(page, 'CIPLA')).toHaveText(MISSING)
 })
 
-test('an engine without the live score says so quietly, and the official score replaces it once scored', async ({ page }) => {
+test('E-32 an engine without the live score says so quietly, and the official score replaces it once scored', async ({ page }) => {
   await page.route(LIVE_ROUTE, (route) => route.fulfill({ status: 404, json: { code: 'not_found', message: 'no route' } }))
   await visit(page, '/predictions')
   await expect(liveScore(page)).toContainText('Live score is not available yet')
@@ -176,7 +176,7 @@ test('an engine without the live score says so quietly, and the official score r
   expect(asked, 'no live score is asked for once the official one exists').toEqual([])
 })
 
-test('a free plan sees the top 5 of each list with one line for the rest, and the whole live score', async ({ page }) => {
+test('E-32 a free plan sees the top 5 of each list with one line for the rest, and the whole live score', async ({ page }) => {
   await signIn(page, { guest: true })
   await visit(page, '/predictions')
   await expect(table(page, 'Likely leaders').locator('tbody tr')).toHaveCount(5)

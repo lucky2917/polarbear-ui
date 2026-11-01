@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
-import type { AgentConfig, AgentConfigs, AgentDay, AgentDaySummary, AgentList, ApiErrorBody, Page } from '../src/data/contract.ts'
-import { isSession } from './models.ts'
+import type { AgentAccount, AgentAccounts, AgentConfig, AgentConfigs, AgentDay, AgentDaySummary, AgentList, AgentPosition, ApiErrorBody, Page } from '../src/data/contract.ts'
+import { isSession, LATEST_SESSION, mockEdge, mockMove, mockPrice } from './models.ts'
 
 // The agent's real journal from a sim run, with a brain note added, and a hand-made skipped day, newest first.
 const fixture = (name: string): AgentDay => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'))
@@ -21,7 +21,42 @@ export const DEFAULT_AGENTS: AgentConfig[] = [
   ...[10_000, 15_000, 25_000, 50_000, 100_000, 250_000, 500_000].map(inr),
 ]
 
-type Reply = { status: number; body: AgentList | AgentConfigs | Page<AgentDaySummary> | AgentDay | ApiErrorBody }
+type Reply = { status: number; body: AgentList | AgentConfigs | AgentAccounts | Page<AgentDaySummary> | AgentDay | ApiErrorBody }
+
+// Orders each default agent placed today and how many filled; the last one has not traded yet.
+const PLACED = [24, 6, 8, 10, 14, 18, 22, 0]
+const REFUSED = [7, 1, 1, 2, 2, 3, 4, 0]
+const CHARGES_RATE = 0.0009
+const PICKS = mockEdge(LATEST_SESSION).call!
+let accountsStep = 0
+
+/** One agent's account at this step: its filled orders are open positions on the latest lists, alternating leader and laggard. */
+function mockAccount(agent: AgentConfig, i: number, step: number): AgentAccount {
+  const filled = PLACED[i] - REFUSED[i]
+  const positions: AgentPosition[] = Array.from({ length: filled }, (_, k) => {
+    const long = k % 2 === 0
+    const symbol = (long ? PICKS.buy : PICKS.sell)[Math.floor(k / 2)].symbol
+    const avgPrice = mockPrice(symbol)
+    const qty = Math.max(1, Math.floor(agent.capital / filled / avgPrice)) * (long ? 1 : -1)
+    const ltp = Math.round(avgPrice * (1 + mockMove(symbol, step, long ? 0.004 : -0.003)))
+    return { symbol, qty, avgPrice, ltp, pnl: (ltp - avgPrice) * qty }
+  })
+  const chargesToday = Math.round(agent.capital * CHARGES_RATE * (filled / Math.max(1, PLACED[i])))
+  const dayPnl = positions.reduce((sum, p) => sum + p.pnl, 0) - (filled > 0 ? chargesToday : 0)
+  return {
+    agentId: agent.id,
+    name: agent.name,
+    capital: agent.capital,
+    accountId: `agent-account-${agent.id}`,
+    equity: agent.capital + dayPnl,
+    dayPnl,
+    chargesToday: filled > 0 ? chargesToday : 0,
+    openPositions: filled,
+    ordersPlaced: PLACED[i],
+    ordersFilled: filled,
+    positions,
+  }
+}
 
 const badRequest = (message: string): Reply => ({ status: 400, body: { code: 'bad_request', message } })
 
@@ -44,12 +79,18 @@ function listProblem(items: unknown): string | undefined {
 
 /**
  * The reply for an agent route, or undefined when the route is not one of them. Only the platform's owner
- * may change the list, as on the engine. It is not kept: a PUT that passes the engine's rules is echoed, so
+ * may change the list, as on the engine; `shared` is the engine's PB_AGENT_PUBLIC, which lets everyone watch the
+ * agents' accounts, made up here so each refresh moves. It is not kept: a PUT that passes the engine's rules is echoed, so
  * parallel tests never see each other's agents. Agents other than main have not run yet, so their journals
  * are empty.
  */
-export function agentRoute(route: string, query: URLSearchParams, body: unknown, owner: boolean): Reply | undefined {
-  if (route === 'GET /v0/agent/agents') return { status: 200, body: { items: DEFAULT_AGENTS, editable: owner } }
+export function agentRoute(route: string, query: URLSearchParams, body: unknown, owner: boolean, shared: boolean): Reply | undefined {
+  if (route === 'GET /v0/agent/agents') return { status: 200, body: { items: DEFAULT_AGENTS, editable: owner, ...(shared && { public: true }) } }
+  if (route === 'GET /v0/agent/accounts') {
+    if (!owner && !shared) return { status: 403, body: { code: 'forbidden', message: 'Only the owner can see the agents\' accounts.' } }
+    const step = ++accountsStep
+    return { status: 200, body: { items: DEFAULT_AGENTS.map((a, i) => mockAccount(a, i, step)), asOfT: Date.now() } }
+  }
   if (route === 'PUT /v0/agent/agents') {
     if (!owner) return { status: 403, body: { code: 'forbidden', message: 'Only the owner can change the agents.' } }
     const items = (body as { items?: unknown } | undefined)?.items

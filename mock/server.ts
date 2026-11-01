@@ -17,6 +17,12 @@ const GUEST_USER: Me = { id: 'guest', email: 'guest@polarbear.local', name: 'Gue
 // Signs in with `/v0/auth/dev?user=new`: someone on their first sign-in, who has not been through onboarding.
 const NEW_USER: Me = { id: 'new', email: 'new@polarbear.local', name: 'New User', engineVersion: 'mock' }
 const DEV_USERS = new Map([['guest', GUEST_USER], ['new', NEW_USER]])
+
+/** `/v0/auth/dev?guest=1` makes a new guest each time, as the engine does with PB_DEV_GUESTS. */
+function newGuest(): Me {
+  const id = randomBytes(4).toString('hex')
+  return { id: `guest-${id}`, email: `guest-${id}@guest.polarbear`, name: 'Guest', engineVersion: 'mock' }
+}
 // The wording in the engine's config/disclaimer.toml.
 const DISCLAIMER: Omit<Disclaimer, 'acceptedToday'> = JSON.parse(readFileSync(new URL('./fixtures/disclaimer.json', import.meta.url), 'utf8'))
 const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/edge/live', 'GET /v0/alerts', 'GET /v0/track-record'])
@@ -63,6 +69,8 @@ export function createMockServer(): Server {
   // Kept per sign-in rather than per user and day, so each test's fresh sign-in sees the board and parallel tests never share one.
   const accepted = new Set<string>()
   const platform = createPlatform()
+  // Sign-ins made with `public=1` see the agents as with the engine's PB_AGENT_PUBLIC, so parallel tests never share the flag.
+  const shared = new Set<string>()
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://mock')
@@ -83,7 +91,7 @@ export function createMockServer(): Server {
 
     // The demo user owns the platform on Pro; everyone else is on the free plan.
     const owner = sessions.get(sessionId) === DEMO_USER
-    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, owner) ?? tradesRoute(route, body)
+    const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, owner, shared.has(sessionId)) ?? tradesRoute(route, body)
     if (routed) {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
       return send(res, routed.status, routed.body)
@@ -112,9 +120,11 @@ export function createMockServer(): Server {
 
       case 'GET /v0/auth/dev': {
         const id = randomBytes(32).toString('hex')
-        const user = DEV_USERS.get(url.searchParams.get('user') ?? '') ?? DEMO_USER
+        const query = url.searchParams
+        const user = query.get('guest') === '1' ? newGuest() : DEV_USERS.get(query.get('user') ?? '') ?? DEMO_USER
         sessions.set(id, user)
         platform.signIn(id, user === NEW_USER, user === DEMO_USER)
+        if (query.get('public') === '1') shared.add(id)
         res.setHeader('Set-Cookie', [
           `pb_session=${id}; Path=/; HttpOnly; SameSite=Lax`,
           `pb_csrf=${randomBytes(32).toString('hex')}; Path=/; SameSite=Lax`,
@@ -143,6 +153,7 @@ export function createMockServer(): Server {
         sessions.delete(sessionId)
         accepted.delete(sessionId)
         platform.forget(sessionId)
+        shared.delete(sessionId)
         res.setHeader('Set-Cookie', ['pb_session=; Path=/; Max-Age=0', 'pb_csrf=; Path=/; Max-Age=0'])
         return send(res, 204)
       }

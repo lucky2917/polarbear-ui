@@ -1,6 +1,11 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision J, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision K, 2026-11-02. Owner: Gandreddi Ravi Sankar.
+
+Revision K scores today's Morning Edge live on Predictions and gives free plans the top 5 of each list
+(7.9), puts each agent's day live on its card with three views of the Agent page: the owner, everyone
+when the agents are public, and the coming soon panel (7.13), and adds the guest sign-in in development
+(7.1) (D-56, D-57).
 
 Revision J takes the station look from a quiet terminal to a station people want to enter (platform
 polish design, sections 6 to 8, 12a and 13): the evolved visual system and motion tokens (3, 5), Polar,
@@ -344,8 +349,10 @@ redirects to `/` (or to `/signin?error=<code>`, shown inline under the button).
 PolarBear is invite-only: the engine admits only Google accounts on its allowlist, and
 `error=not_invited` shows "PolarBear is invite-only right now." The first sign-in
 creates the user and their first paper account. In development and tests only, the
-mock adds a `Continue as demo user` button that signs in without Google, and `Continue as a new user`,
-who has not been through onboarding (7.17). `error=session_ended` shows "Your session ended. Sign in again.".
+mock adds a `Continue as demo user` button that signs in without Google, `Continue as a new user`,
+who has not been through onboarding (7.17), and `Look around as a guest` (`/v0/auth/dev?guest=1`), which signs
+in a new guest user each time when the engine runs with `PB_DEV_GUESTS=1`. `error=session_ended` shows "Your
+session ended. Sign in again.".
 
 ### 7.2 Terminal (`/`)
 
@@ -563,21 +570,29 @@ happened. A chance always says what it is a chance of ("chance to beat the 500 t
    `No lists` ("No Morning Edge for this session"), `Unreadable` ("The lists could not be
    read; nothing is shown"). Then the model, NSE data through, filings through, and the
    count of fund units skipped. A session picker steps through earlier sessions.
-2. *Live score* (from engine E2; until then, and whenever no quote has arrived, the
-   card reads "Live score needs market data" with the missing-value glyph in every
-   field): net per trade after 7 bps in large type, coloured by sign; leaders' move;
-   laggards' move; the 500's average move; `16 of 25 leaders beating`, `14 of 25 laggards
-   lagging`; `unpriced` when above zero. Caption: "Unofficial, from live prices since
-   the open. The official score uses NSE's official open and close after 17:45." Once
-   the track record holds this session, the card shows the official net with an
-   `Official` chip instead.
+2. *Live score* (`GET /v0/edge/live?session=`, asked for when the page opens and every 30 s
+   while it is visible): net per trade after 7 bps in large type, coloured by sign; the
+   leaders' move, the laggards' move and the 500's average move since the open, signed and
+   coloured; leaders beating and laggards lagging as shares; and next to the title
+   `Priced 48 of 50, as of 10:42:15`. While loading every figure is the missing-value glyph.
+   When the engine sends `waiting`, its reason replaces the figures. A 404 (no Morning Edge
+   for the session, or an engine without the route) reads "Live score is not available yet"
+   in `--text-muted`; an answer that does not parse "The live score could not be read.";
+   any other failure "Could not load the live score. Trying again in 30 s." and the refresh
+   goes on. Caption: "Unofficial, from live prices since the open. The official score uses
+   NSE's official open and close after 17:45." Once the track record holds this session, the
+   card shows the official net with an `Official` chip instead and the live score is no
+   longer asked for. The score covers every pick on every plan.
 3. *Likely leaders and Likely laggards*, side by side (25 rows each, in the call's order),
    each title with its line: "may do better than the market today" and "may do worse than the
    market today" (D-37). Columns: rank,
    symbol, sector, chance to beat the 500 (1 decimal), money share of its side, today's
    open, last price, move since the open (▲ or ▼ with colour), and `Right so far` (a leader
    beating the 500's average, a laggard lagging it). Price columns show the missing-value
-   glyph until the engine streams quotes. Below them, `Dropped by the gap check`:
+   glyph until the engine streams quotes; the live score's `byPick` fills each pick's last
+   price and move since the open. A free plan gets the top 5 of each list; under each table
+   one line in `--text-muted` counts the rest, "20 more likely leaders with Pro", with a
+   `Pro` button to the pricing page (`/pricing`). Below them, `Dropped by the gap check`:
    symbol, side and its pre-open gap. A row opens the stock's analysis.
 4. *Track record*: sessions, average net per trade, t, winning sessions, leaders beat, laggards
    lagged, and what the model said; a line of cumulative net bps by session (ECharts);
@@ -766,7 +781,11 @@ picks, sized to its own budget, on its own paper account under fixed risk rules,
 carries its reason."
 
 *Closed to the public for now* (D-36): the agent keeps trading on paper every day, but only its owner,
-the user whose agent list (`GET /v0/agent/agents`) is `editable`, sees this page. Everyone else sees one
+the user whose agent list (`GET /v0/agent/agents`) is `editable`, sees this page. When the list also
+says `public` (the engine's `PB_AGENT_PUBLIC=1`, D-57), everyone signed in sees the page read-only:
+the live cards, the selected agent's open positions and the journals, with the line "Watching
+PolarBear's paper agents live" under the header, and no budget box, `Add an agent`, remove buttons
+or fills. Everyone else sees one
 calm panel with a `--line-strong` edge: "AI trading agent" and "The agent is being tested on paper money
 and opens once it has a verified track record." No numbers, results or budgets, and no journal is asked
 for. Until the list answers, the page shows skeleton bars, and when it fails, "Could not load the agents."
@@ -780,6 +799,20 @@ with signed colour when the engine sends one, and its status: `Traded 30 Oct 202
 phone. The selected card has the aurora edge and its agent is in the URL (`?agent=inr-25000`); the
 main agent, the ₹10 lakh one that traded first, keeps the page's original addresses with no
 `?agent=`. Selecting a card shows that agent's sessions and day below.
+
+*Live day* (D-56): under its journal line each card shows the agent's paper account today, from
+`GET /v0/agent/accounts` every 15 s: the day's P&L in rupees with signed colour and as a percent of its
+budget, a sparkline of the day's P&L from samples taken while the app is open (at least 15 s apart,
+the newest following the latest value, a new IST day starting afresh), charges today, open positions,
+`Filled 17 of 24` orders, and one state: "Stopped by its loss limit at 11:42:05" when today's journal has
+a loss stop, "Skipped today" when it skipped, "Not traded yet today" before its morning orders,
+"Squaring off at 15:15" and then "Squared off at 15:15" from the engine's time of the numbers, and
+"Trading" otherwise. Today's journal is asked for only once the agent's sessions list today. An engine
+without the route answers 404: the owner's cards then come live from the stream's accounts, positions
+and orders, an agent's account being the one named after it (main's is "Morning Edge agent"), and
+everyone else reads "Live numbers are not available yet.". Below the cards, the selected agent's
+`Open positions` (symbol, quantity, average price, last price, P&L) and, for the owner only, `Fills
+today` (`GET /v0/trades?account=&from=` every 15 s, the newest 50), side by side from 1280 px.
 
 The panel's bar has a budget box and `Add an agent`. The box
 takes whole rupees and groups them as typed (`35,00,000`); `Add an agent` checks the amount (₹5,000
@@ -1131,6 +1164,8 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | `GET /v0/portfolio?account=&range=` | Equity curve, allocation, risk limits, trade history |
 | `GET /v0/news?symbol=&cursor=` | Announcement history |
 | `GET /v0/edge?session=`, `GET /v0/alerts?session=`, `GET /v0/track-record`, `GET /v0/analyse/:symbol` | Our models' outputs (10.7) |
+| `GET /v0/edge/live?session=` | The session's Morning Edge scored from live prices, unofficial (7.9) |
+| `GET /v0/agent/accounts` | Every agent's paper account today with its open positions; the owner, and everyone when the agents are public (7.13) |
 | `GET /v0/pipeline` | The engine's live timings and core's state, for the models view (7.10) |
 | `POST /v0/strategies/check`, `POST /v0/strategies/backtest` | Read a rule back in plain English; backtest it (7.11) |
 | `POST /v0/strategies/draft`, `POST /v0/ask` | Draft a rule from an idea in English (7.11); answer a research question (7.12) |
@@ -1168,6 +1203,12 @@ The draft route answers any idea with that same check, and refuses one containin
 real `symbol_history` result for RELIANCE in 2026 (one source, one chart), declines a question
 containing `predict` with the same source, and answers a question naming TCS, INFY or WIPRO with
 the same core error as their analysis.
+The live score route moves its figures on every request from made-up moves since the open, waits on
+the preview session and is 404 for a session without lists. The demo user is on Pro; every guest is on
+the free plan and gets the top 5 of each list with `lockedBuy` and `lockedSell`. `GET /v0/agent/accounts`
+makes up each default agent's account on every request, the ₹5,00,000 agent not traded yet, for the
+owner, and for a guest only when the sign-in asked for `public=1`, which stands for `PB_AGENT_PUBLIC`
+and adds `public` to the agent list. `/v0/auth/dev?guest=1` signs in a new guest each time.
 The agent routes serve the agent's real journal from a sim run (30 Oct 2026, with a brain note
 added) and a skipped day (29 Oct 2026), refuse a session that is not a date with 400 `bad_request` and answer
 any other session with 404 `not_found`, like the engine. The agent list is the engine's eight default
@@ -1276,10 +1317,13 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-24 | Trade check reads a Zerodha tradebook and shows the head, tiles, findings with their chips, P&L by symbol, every trade and the skipped rows; a dropped file works like a chosen one; a file core cannot read shows core's message and the template downloads; a file over 2 MB is refused and never sent; `core_unavailable` shows its line and Retry sends the same file |
 | E-22 | The Agent page lists both sessions newest first; the traded day shows its header, the brain's note, every order with its outcome and the refused orders' errors, what was left out and the close; the skipped day shows its reason in a calm panel, no orders and no note when only the note's skip reason is sent; an unreadable day shows its line and Retry recovers |
 | E-25 | After sign-in the disclaimer board comes before any page with the engine's wording, and accepting it sends its version and opens the page asked for; a reload the same day does not show it, and it comes back when the IST day turns; a 409 shows the new wording and its line; an engine error keeps the board with its message; a board that cannot load shows its error and Retry, never the app; Tab and Shift+Tab stay on `I accept`, and Escape or a click outside does not dismiss it; the footer line sits on every signed-in page |
-| E-26 | Someone who does not own the agent sees the coming soon panel on `/agent` at any address and no journal is asked for; the owner sees the full page; the nav entry shows the lock and `Soon` |
+| E-26 | Someone who does not own the agent sees the coming soon panel on `/agent` at any address and no journal or account is asked for; the owner sees the full page; the nav entry shows the lock and `Soon`; `Look around as a guest` signs in a guest who sees the panel |
 | E-27 | Signed out, `/` is the landing page: the calculator opens on the engine's answer for its opening ₹50,000 intraday trade, recalculates from the engine when a field changes and shows the engine's 400 message; the number section shows the engine's figures; pricing shows the founding price with Pro's struck through, the seats left and `Payments open soon`; each call to action goes to sign in; no Buy or Sell label, no model or vendor name; no horizontal scroll at any width; with reduced motion everything shows its final state |
 | E-28 | A new person goes from sign-in through the three onboarding steps (one skipped) to "50 free credits are yours", the answers are sent with `onboarded: true`, then the board, then the chosen screen; a refused save offers `Try again`; someone already onboarded never sees it |
 | E-29 | The tour follows onboarding once with its three stops, `Skip tour` and Esc end it, it does not return after a reload, and Help replays it |
+| E-30 | The owner's cards show each agent's day live (P&L and its share of the budget, charges, open positions, filled of placed) and its state, including the loss stop from its journal and the 15:15 square-off; the board refreshes every 15 s and draws a sparkline; choosing a card switches the open positions and fills to that agent's own account; an engine without agent accounts fills the board live from the stream |
+| E-31 | With the agents public, a guest sees the cards, open positions and journals with the watching line, and no budget box, remove button or fills |
+| E-32 | The live score shows the net, the moves against the 500's average, the shares, the priced count and its time, and each pick's move with its arrow; it refreshes every 30 s; `waiting` shows its reason and no figures; a 404 reads "Live score is not available yet"; the official score replaces it and stops the asking; a free plan sees 5 rows a list, one line counting the rest with a `Pro` button, and the whole score |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
 E-4, E-5, E-7, E-12 and E-15 on a dedicated `E2E` paper account reset before each test,
@@ -1378,6 +1422,8 @@ its full design now.
 | D-53 | A profile that cannot be read skips onboarding | Onboarding is not a safety gate like the board; an engine without the profile route must not lock anyone out |
 | D-54 | Help is hidden on a phone, and the tour leaves its stop out there | Its two entries are keyboard shortcuts and the tour; the phone TopBar has no room to spare (E-11) |
 | D-55 | The display face's stylesheet loads without blocking the first paint | A slow or unreachable font host must never hold up a trading screen; until it loads, headings are Geist |
+| D-56 | The live board lives in the agent cards instead of a second row of cards, and the live score and the board never stop refreshing on a failed answer: the failure replaces the figures until an answer comes | One card per agent keeps selection in one place; an owner watching the market should not have to press Retry after a passing blip, and old figures never pass for current ones (C-3) |
+| D-57 | `public` on the agent list opens the page read-only to every signed-in user; fills stay owner-only because the engine lets only the owner read an agent's account | The owner shares one link to watch the agents without anyone touching them (owner, 2026-11-02) |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

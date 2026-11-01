@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import type { AgentConfig } from '../src/data/contract.ts'
+import type { AgentAccount, AgentConfig } from '../src/data/contract.ts'
 import { parseAlerts, parseAnalysis, parseEdgeDay, parseEdgeLive, parseTrackRecord } from '../src/data/models.ts'
 import WebSocket from 'ws'
 import { createMockServer } from './server.ts'
@@ -66,6 +66,14 @@ describe('mock engine auth', () => {
     const { cookie } = await signIn('?user=guest')
     const res = await fetch(`${base}/v0/me`, { headers: { cookie } })
     expect(await res.json()).toMatchObject({ id: 'guest', name: 'Guest User' })
+  })
+
+  test('each guest sign-in is a new guest, as the engine does with PB_DEV_GUESTS', async () => {
+    const me = async (cookie: string) => (await fetch(`${base}/v0/me`, { headers: { cookie } })).json()
+    const [first, second] = await Promise.all([signIn('?guest=1'), signIn('?guest=1')])
+    const [a, b] = [await me(first.cookie), await me(second.cookie)]
+    expect(a).toMatchObject({ name: 'Guest', email: expect.stringMatching(/^guest-\w+@guest\.polarbear$/) })
+    expect(a.id).not.toBe(b.id)
   })
 
   test('sign-out without the matching csrf header is refused', async () => {
@@ -361,7 +369,30 @@ describe('mock engine agent journal', () => {
   }
 
   test('every route needs a session', async () => {
-    for (const path of ['/v0/agent/agents', '/v0/agent/days', '/v0/agent/days/2026-10-30']) expect((await fetch(`${base}${path}`)).status, path).toBe(401)
+    for (const path of ['/v0/agent/agents', '/v0/agent/accounts', '/v0/agent/days', '/v0/agent/days/2026-10-30']) expect((await fetch(`${base}${path}`)).status, path).toBe(401)
+  })
+
+  test("serves every agent's account today to the owner, moving on each request, with one agent not traded yet", async () => {
+    const first = (await get('/v0/agent/accounts')).body
+    const second = (await get('/v0/agent/accounts')).body
+    expect(first.asOfT).toEqual(expect.any(Number))
+    const main: AgentAccount = first.items[0]
+    expect([main.agentId, main.name, main.ordersPlaced, main.ordersFilled, main.openPositions, main.positions.length]).toEqual(['main', 'Morning Edge agent', 24, 17, 17, 17])
+    expect(main.equity).toBe(main.capital + main.dayPnl)
+    expect(first.items.at(-1)).toMatchObject({ agentId: 'inr-500000', ordersPlaced: 0, openPositions: 0, dayPnl: 0, chargesToday: 0 })
+    expect(second.items[0].dayPnl).not.toBe(main.dayPnl)
+  })
+
+  test('a guest watches the agents only when they are public', async () => {
+    const watch = async (query: string) => {
+      const { cookie } = await signIn(query)
+      const list = await (await fetch(`${base}/v0/agent/agents`, { headers: { cookie } })).json()
+      const accounts = await fetch(`${base}/v0/agent/accounts`, { headers: { cookie } })
+      return [list.editable, list.public, accounts.status]
+    }
+    expect(await watch('?guest=1')).toEqual([false, undefined, 403])
+    expect(await watch('?guest=1&public=1')).toEqual([false, true, 200])
+    expect(await watch('?public=1')).toEqual([true, true, 200])
   })
 
   test("serves the engine's default agents, main first, named in Indian digit grouping, editable by the demo owner", async () => {
