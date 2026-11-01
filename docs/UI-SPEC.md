@@ -293,7 +293,8 @@ TopBar, left to right:
 5. Spacer.
 6. Search field, 280 px, placeholder "Search symbols  /". Opens the command palette.
 6a. Credits: the wallet balance from `GET /v0/billing` (`15 credits`, mono number), refreshed after
-    every action that spends credits; the missing-value glyph while it loads or fails (D-49).
+    every action that spends credits; the missing-value glyph while it loads or fails (D-49), and no
+    meter at all when the engine has no credits (`GET /v0/billing` answers 404).
 6b. Help (lucide `CircleHelp`): a menu with Keyboard shortcuts and Show the tour again (7.18).
 7. Market session pill: `Pre-open` (amber dot), `Open` (green dot), `Closed`
    (dim dot), `Holiday` (dim dot). Value from the engine, never from the browser clock.

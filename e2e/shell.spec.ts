@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { MISSING } from '../src/format.ts'
 import { chooseTheme, expectTheme, expectTokens, openUserMenu, ROUTES, signIn, visit, watchConsole } from './helpers.ts'
 
 test('E-1 sign in lands on Terminal with the PAPER badge', async ({ page }) => {
@@ -81,6 +82,21 @@ test('a remembered account that is gone gives way to the first account', async (
   await signIn(page)
   await expect(page.getByRole('button', { name: 'Paper account' })).toContainText('Mock account')
   await expect.poll(() => page.evaluate(() => localStorage.getItem('pb-account'))).toBe('demo-account')
+})
+
+test('an engine without credits shows no credits meter rather than a dash', async ({ page }) => {
+  await page.route('**/v0/billing', (route) => route.fulfill({ status: 404, json: { code: 'not_found', message: 'no route' } }))
+  await signIn(page)
+  await expect(page.getByRole('button', { name: 'Paper account' })).toBeVisible()
+  await expect(page.getByRole('status', { name: /^Credits/ })).toHaveCount(0)
+})
+
+test('the credits meter shows the balance, and a dash while it cannot be read', async ({ page }) => {
+  await signIn(page)
+  await expect(page.getByRole('status', { name: /^Credits: [\d,]+$/ })).toBeVisible()
+  await page.route('**/v0/billing', (route) => route.fulfill({ status: 503, json: { code: 'unavailable', message: 'down' } }))
+  await page.reload()
+  await expect(page.getByRole('status', { name: `Credits: ${MISSING}` })).toBeVisible()
 })
 
 test('signed-out visitors are sent to sign in', async ({ page }) => {
