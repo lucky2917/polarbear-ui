@@ -1,7 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { signIn, visit, watchConsole } from './helpers.ts'
-
-const ROUTES = ['/', '/markets', '/symbol/RELIANCE', '/orders', '/portfolio', '/predictions', '/predictions/RELIANCE', '/strategies', '/research', '/agent', '/trades']
+import { ROUTES, signIn, visit, watchConsole } from './helpers.ts'
 
 // UI-SPEC 5.1 color tokens as [dark, light].
 const TOKENS: Record<string, [string, string]> = {

@@ -1,0 +1,59 @@
+.board {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+  padding: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-pop);
+}
+
+.title {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.changed {
+  padding: 8px 12px;
+  border-left: 2px solid var(--warn);
+  background: var(--surface-2);
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.points li::marker {
+  color: var(--text-dim);
+}
+
+.accept {
+  color: var(--text-muted);
+}
+
+@media (max-width: 767px) {
+  .panel {
+    padding: 16px;
+  }
+}

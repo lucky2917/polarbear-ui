@@ -162,6 +162,11 @@ const DAY_MS = 86_400_000
 export function istDayStart(now: number): number {
   return Math.floor((now + IST_OFFSET_MS) / DAY_MS) * DAY_MS - IST_OFFSET_MS
 }
+
+/** Midnight IST of today, re-rendering only when the day turns. */
+export function useIstDay(): number {
+  return useSyncExternalStore(subscribeClock, () => istDayStart(clock.get()))
+}
 export const useDepth = (symbol: string | undefined) => useKey(depths, symbol)
 
 /** UI-SPEC 9.1: a symbol is stale when its price is not live or no tick came for 10 s while open. */

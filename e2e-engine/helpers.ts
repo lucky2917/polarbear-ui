@@ -3,9 +3,14 @@ import type { Account, Page as Paged } from '../src/data/contract.ts'
 
 const TEST_ACCOUNT = 'E2E'
 
+/** Signs in and accepts the day's disclaimer, which the engine shows only once a day for each user. */
 export async function signIn(page: Page) {
   await page.goto('/v0/auth/dev')
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  const accept = page.getByRole('dialog').getByRole('button', { name: 'I accept' })
+  await expect(nav.or(accept)).toBeVisible()
+  if (await accept.isVisible()) await accept.click()
+  await expect(nav).toBeVisible()
 }
 
 export async function api<T>(page: Page, method: string, path: string, data?: unknown): Promise<T> {

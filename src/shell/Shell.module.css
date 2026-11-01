@@ -3,6 +3,7 @@
   grid-template:
     "top top" 48px
     "nav page" minmax(0, 1fr)
+    "nav footer" auto
     "status status" 24px
     / 56px minmax(0, 1fr);
   height: 100dvh;
@@ -18,6 +19,18 @@
   display: none;
 }
 
+/* Muted rather than dim: the disclaimer's footer must stay readable at 11 px. */
+.footer {
+  grid-area: footer;
+  min-width: 0;
+  padding: 4px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
 .error {
   height: 100dvh;
 }
@@ -28,6 +41,7 @@
       "top" 48px
       "strip" 32px
       "page" minmax(0, 1fr)
+      "footer" auto
       "nav" 56px
       / minmax(0, 1fr);
   }
