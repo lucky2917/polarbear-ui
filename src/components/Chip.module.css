@@ -16,6 +16,11 @@
   color: var(--warn);
 }
 
+.up {
+  border-color: var(--up);
+  color: var(--up);
+}
+
 .down {
   border-color: var(--down);
   color: var(--down);

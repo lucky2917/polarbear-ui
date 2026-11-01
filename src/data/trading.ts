@@ -33,6 +33,8 @@ import type {
   StrategyReport,
   StrategyRequest,
   Trade,
+  TradeCheckRequest,
+  TradeReport,
 } from './contract.ts'
 import { request } from './api.ts'
 
@@ -92,3 +94,5 @@ export const saveAgents = (items: AgentConfig[]) => request<AgentConfigs>('PUT',
 export const fetchAgentDays = (agent: string) => request<Page<AgentDaySummary>>('GET', withQuery('/v0/agent/days', agentQuery(agent)))
 export const fetchAgentDay = (agent: string, session: string) =>
   request<AgentDay>('GET', withQuery(`/v0/agent/days/${encodeURIComponent(session)}`, agentQuery(agent)))
+
+export const analyseTrades = (body: TradeCheckRequest) => request<TradeReport>('POST', '/v0/trades/analyse', body)

@@ -12,6 +12,7 @@ import { SignIn } from './signin/SignIn.tsx'
 import { Strategies } from './strategies/Strategies.tsx'
 import { SymbolPage } from './symbol/SymbolPage.tsx'
 import { Terminal } from './terminal/Terminal.tsx'
+import { TradeCheck } from './trades/TradeCheck.tsx'
 
 export const router = createBrowserRouter([
   { path: '/signin', Component: SignIn },
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
       { path: 'strategies', Component: Strategies },
       { path: 'research', Component: Research },
       { path: 'agent', Component: Agent },
+      { path: 'trades', Component: TradeCheck },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

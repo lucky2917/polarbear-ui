@@ -44,11 +44,14 @@
     border-right: 0;
   }
 
+  /* Sized by their labels; while the web font loads, the wider fallback clips a few pixels instead of scrolling sideways. */
   .nav > * {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .item {
+    grid-template-columns: minmax(0, 1fr);
     align-content: center;
     gap: 2px;
     width: 100%;
@@ -63,13 +66,15 @@
 
   .label {
     display: block;
+    max-width: 100%;
+    overflow: hidden;
     font-size: 10px;
     line-height: 16px;
   }
 }
 
-/* At 10 px the nine labels need 365 px in the fallback font, so phones under 375 px use 9 px and never scroll sideways while the web font loads. */
-@media (max-width: 374px) {
+/* At 10 px the ten labels need 382 px in Geist, so phones under 390 px use 9 px (344 px). */
+@media (max-width: 389px) {
   .label {
     font-size: 9px;
   }
