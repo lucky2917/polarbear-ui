@@ -445,3 +445,71 @@ describe('mock engine trade check', () => {
     expect((await post('/v0/trades/analyse', { name: '', text: ZERODHA })).status).toBe(400)
   })
 })
+
+describe('mock engine public routes', () => {
+  test('prices a flat ₹50,000 intraday round trip like the engine, without a session', async () => {
+    const res = await fetch(`${base}/v0/public/charges?buy=5000000&sell=5000000&qty=1&product=intraday`)
+    expect(res.status).toBe(200)
+    const quote = await res.json()
+    expect(quote.lines.map((l: { id: string }) => l.id)).toEqual(['brokerage', 'stt', 'exchange', 'sebi', 'stamp', 'gst'])
+    // Per leg, rounded like the engine: ₹15 brokerage, ₹1.53 exchange, ₹0.05 SEBI, 18% GST on ₹16.58; ₹12.50 STT on the sell, ₹1.50 stamp on the buy.
+    expect(quote.lines.map((l: { amount: number }) => l.amount)).toEqual([3000, 1250, 306, 10, 150, 596])
+    expect(quote).toMatchObject({ gross: 0, charges: 5312, net: -5312 })
+    expect(quote.breakevenPct).toBeCloseTo(0.10624, 5)
+  })
+
+  test('refuses prices, quantities and products out of range', async () => {
+    for (const query of ['buy=0&sell=1&qty=1&product=intraday', 'buy=1&sell=100000001&qty=1&product=intraday', 'buy=1&sell=1&qty=100001&product=intraday', 'buy=1&sell=1&qty=1&product=futures', 'buy=1.5&sell=1&qty=1&product=intraday']) {
+      const res = await fetch(`${base}/v0/public/charges?${query}`)
+      expect(res.status, query).toBe(400)
+      expect((await res.json()).code).toBe('bad_request')
+    }
+  })
+
+  test('serves the plans, packs and costs without a session, paid plans closed until payments open', async () => {
+    const plans = await (await fetch(`${base}/v0/public/plans`)).json()
+    expect(plans.costs).toEqual({ ask: 3, draft: 3, backtest: 1, tradeCheck: 0 })
+    expect(plans.plans.map((p: { id: string; available: boolean }) => [p.id, p.available])).toEqual([
+      ['free', true], ['pro_monthly', false], ['pro_yearly', false], ['founding', false],
+    ])
+    expect(plans.packs).toEqual([{ id: 'credits_100', name: '100 credits', pricePaise: 9900, credits: 100 }])
+  })
+})
+
+describe('mock engine billing and profile', () => {
+  test('need a session', async () => {
+    for (const path of ['/v0/billing', '/v0/billing/history', '/v0/me/profile']) expect((await fetch(`${base}${path}`)).status, path).toBe(401)
+  })
+
+  test('a fresh sign-in has its signup credits and nothing else', async () => {
+    const { cookie } = await signIn()
+    const billing = await (await fetch(`${base}/v0/billing`, { headers: { cookie } })).json()
+    expect(billing).toMatchObject({ plan: 'free', status: 'none', periodEndT: null, balance: 50, monthlyGrant: 30, paymentsOpen: false })
+    expect(billing.nextGrantAt).toMatch(/^\d{4}-\d{2}-01$/)
+    expect(billing.history.items).toEqual([{ t: expect.any(Number), delta: 50, reason: 'signup', detail: 'Signup credits' }])
+    expect(billing.history.next).toBeNull()
+  })
+
+  test('the demo user is onboarded and a new user is not', async () => {
+    const demo = await signIn()
+    expect(await (await fetch(`${base}/v0/me/profile`, { headers: { cookie: demo.cookie } })).json()).toMatchObject({ onboarded: true })
+    const fresh = await signIn('?user=new')
+    expect(await (await fetch(`${base}/v0/me/profile`, { headers: { cookie: fresh.cookie } })).json()).toEqual({
+      trades: null, experience: null, firstWant: null, onboarded: false,
+    })
+  })
+
+  test('saves answers from the allowlists and refuses anything else', async () => {
+    const { cookie, csrf } = await signIn('?user=new')
+    const put = (body: unknown) =>
+      fetch(`${base}/v0/me/profile`, { method: 'PUT', headers: { cookie, 'x-pb-csrf': csrf, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    const answers = { trades: 'intraday', experience: null, firstWant: 'trade_check', onboarded: true }
+    const saved = await put(answers)
+    expect(saved.status).toBe(200)
+    expect(await saved.json()).toEqual(answers)
+    expect(await (await fetch(`${base}/v0/me/profile`, { headers: { cookie } })).json()).toEqual(answers)
+    expect((await put({ ...answers, trades: 'futures' })).status).toBe(400)
+    expect((await put({ ...answers, extra: 1 })).status).toBe(400)
+    expect((await put({ trades: null, experience: null, firstWant: null })).status).toBe(400)
+  })
+})

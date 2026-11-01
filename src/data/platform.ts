@@ -1,0 +1,29 @@
+// Plans and credits, the onboarding profile and the public charges calculator (UI-SPEC revision J).
+
+import { request } from './api.ts'
+import type { Billing, ChargesQuote, MeProfile, PublicPlans } from './contract.ts'
+import { ValueStore } from './store.ts'
+
+export type ChargesQuery = { buy: number; sell: number; qty: number; product: 'intraday' | 'delivery' }
+
+export const fetchCharges = ({ buy, sell, qty, product }: ChargesQuery) =>
+  request<ChargesQuote>('GET', `/v0/public/charges?${new URLSearchParams({ buy: String(buy), sell: String(sell), qty: String(qty), product })}`)
+
+export const fetchPublicPlans = () => request<PublicPlans>('GET', '/v0/public/plans')
+
+export const fetchProfile = () => request<MeProfile>('GET', '/v0/me/profile')
+export const saveProfile = (body: MeProfile) => request<MeProfile>('PUT', '/v0/me/profile', body)
+
+export const fetchBilling = () => request<Billing>('GET', '/v0/billing')
+
+/** The wallet as last read; undefined while loading or after a failure, so an old balance never passes for the current one. */
+export const billing = new ValueStore<Billing | undefined>(undefined)
+
+/** Reads the wallet again, after sign-in and after anything that may have spent credits. */
+export async function refreshBilling(): Promise<void> {
+  try {
+    billing.set(await fetchBilling())
+  } catch {
+    billing.set(undefined)
+  }
+}
