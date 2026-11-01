@@ -143,3 +143,22 @@
   font-family: var(--font-mono);
   color: var(--text-muted);
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+/* The answer arrives with a short rise: the strong ending of design section 13. */
+.reveal {
+  animation: reveal var(--dur-acquire) var(--ease-out);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

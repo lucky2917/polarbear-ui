@@ -12,10 +12,17 @@ import { Segmented } from '../components/Segmented.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
 import { Tabs } from '../components/Tabs.tsx'
-import type { StrategyReport, StrategyRule, StrategySetup, StrategyTrade, StrategyYear, StressEpisode, TradeStats } from '../data/contract.ts'
-import { backtestStrategy, checkStrategy, draftStrategy, fetchStrategyLibrary } from '../data/trading.ts'
+import { PlanSheet, sheetFor, type Sheet } from '../billing/Sheets.tsx'
+import { BrainLine, DeepThinking, PausedPanel } from '../components/AiControls.tsx'
+import { StationLog, type Outcome } from '../components/StationLog.tsx'
+import { useBrain } from '../data/brain.ts'
+import type { StrategyCheck, StrategyReport, StrategyRule, StrategySetup, StrategyTrade, StrategyYear, StressEpisode, TradeStats } from '../data/contract.ts'
+import { useValue } from '../data/live.ts'
+import { billing, refreshBilling } from '../data/platform.ts'
+import { Paused, postStreamed, type Log } from '../data/steps.ts'
+import { checkStrategy, fetchStrategyLibrary } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
-import { formatBps, formatMoney, formatMoneyChange, formatPercent, formatPrice, formatQty, formatSession, formatShare, MISSING } from '../format.ts'
+import { formatBps, formatCreditRange, formatCredits, formatMoney, formatMoneyChange, formatPercent, formatPrice, formatQty, formatSession, formatShare, MISSING } from '../format.ts'
 import forms from '../trading/forms.module.css'
 import { BRAIN_TEXT, describeFailure, EXAMPLE_RULE, fromHundredths, playbookFailure, playbookOrder, setupStatus, toHundredths } from './describe.ts'
 import styles from './Strategies.module.css'
@@ -32,6 +39,12 @@ const VIEWS = [{ value: 'builder', label: 'Builder' }, { value: 'playbook', labe
 
 type View = (typeof VIEWS)[number]['value']
 type Action = 'draft' | 'check' | 'backtest'
+/** The live log of the streamed draft or backtest (UI-SPEC 8a), with a pause for credits on a draft. */
+type Live = { action: 'draft' | 'backtest'; log?: Log; outcome?: Outcome; resume?: string; estimate?: number }
+
+const DRAFT_WAIT = 'Writing a rule from your idea. This can take up to a minute.'
+const BACKTEST_WAIT = 'Testing the rule over its whole period with every Indian charge. This usually takes about 15 s.'
+const costWord = (n: number) => (n === 0 ? 'free' : formatCredits(n))
 type Answer = { key: string; plain?: string; reason?: string }
 
 const show = (value: number | undefined, format: (n: number) => string) => (value === undefined ? MISSING : format(value))
@@ -369,6 +382,12 @@ export function Strategies() {
   const [idea, setIdea] = useState('')
   const [refusal, setRefusal] = useState<{ idea: string; reason: string }>()
   const [view, setView] = useState<View>('builder')
+  const [live, setLive] = useState<Live>()
+  const [sheet, setSheet] = useState<Sheet>()
+  const [deep, setDeep] = useState(false)
+  const wallet = useValue(billing)
+  const brain = useBrain()
+  const canThink = wallet?.features.includes('deepThinking') ?? false
   const top = useRef<HTMLDivElement>(null)
   const ruleKey = JSON.stringify(rule)
   // Core's sentence or reason answers one exact rule; after an edit it no longer applies.
@@ -391,24 +410,44 @@ export function Strategies() {
     top.current?.scrollIntoView()
   }
 
-  async function run(action: Action) {
+  async function run(action: Action, resume?: { id: string; log?: Log }) {
     setBusy(action)
     setFailure(undefined)
     if (action === 'backtest') setReport(undefined)
     if (action === 'draft') setRefusal(undefined)
+    let log = resume?.log
+    const streamed = action === 'check' ? undefined : action
+    const onLog = (next: Log) => {
+      log = next
+      if (streamed) setLive({ action: streamed, log: next })
+    }
+    if (streamed) setLive({ action: streamed, log })
     try {
       if (action === 'draft') {
-        const drafted = await draftStrategy({ idea: idea.trim() })
+        const drafted = resume
+          ? await postStreamed<StrategyCheck>('/v0/strategies/draft/resume', { resume: resume.id }, onLog, resume.log)
+          : await postStreamed<StrategyCheck>('/v0/strategies/draft', { idea: idea.trim(), thinking: deep }, onLog)
         fill(drafted.rule, drafted.plain)
       } else if (action === 'check') setAnswer({ key: ruleKey, plain: (await checkStrategy({ rule })).plain })
-      else setReport({ key: ruleKey, report: await backtestStrategy({ rule }) })
+      else setReport({ key: ruleKey, report: await postStreamed<StrategyReport>('/v0/strategies/backtest', { rule }, onLog) })
+      if (streamed) setLive({ action: streamed, log, outcome: 'found' })
     } catch (error) {
+      if (error instanceof Paused && streamed) {
+        setLive({ action: streamed, log, outcome: 'paused', resume: error.resume, estimate: error.estimate })
+        return
+      }
+      const plan = sheetFor(error)
+      if (plan) setSheet(plan)
       const failed = describeFailure(error, action === 'draft' ? BRAIN_TEXT : undefined)
+      // A refused idea or rule tilts Polar's head; anything else is a failure, said plainly.
+      if (streamed) setLive({ action: streamed, log, outcome: 'reason' in failed ? 'unsure' : 'error' })
       if (!('reason' in failed)) setFailure({ action, message: failed.retry })
       else if (action === 'draft') setRefusal({ idea, reason: failed.reason })
       else setAnswer({ key: ruleKey, reason: failed.reason })
     } finally {
       setBusy(undefined)
+      if (streamed) void refreshBilling()
+      if (action === 'draft') brain.refresh()
     }
   }
 
@@ -430,6 +469,7 @@ export function Strategies() {
       <div className={styles.layout} hidden={view === 'playbook'}>
         <div className={styles.side}>
           <section className={styles.idea} aria-label="Idea">
+            <BrainLine status={brain.status} />
             <label className={forms.field}>
               <span className={forms.label}>Describe your idea</span>
               <textarea
@@ -438,7 +478,10 @@ export function Strategies() {
                 maxLength={MAX_IDEA}
                 rows={3}
                 aria-describedby={ideaHintId}
-                onChange={(e) => setIdea(e.target.value)}
+                onChange={(e) => {
+                  setIdea(e.target.value)
+                  brain.nudge()
+                }}
               />
             </label>
             <p id={ideaHintId} className={styles.hint}>
@@ -446,10 +489,19 @@ export function Strategies() {
             </p>
             <div className={styles.actions}>
               <Button variant="secondary" disabled={idea.trim() === '' || busy !== undefined} onClick={() => void run('draft')}>
-                {busy === 'draft' ? 'Writing the rule' : 'Write the rule'}
+                {busy === 'draft' ? 'Writing the rule' : wallet ? `Write the rule · usually ${formatCreditRange(deep ? wallet.costs.draftThinking : wallet.costs.draft)}` : 'Write the rule'}
               </Button>
+              <DeepThinking
+                on={deep}
+                allowed={canThink}
+                disabled={busy !== undefined}
+                onToggle={() => (canThink ? setDeep((d) => !d) : setSheet({ kind: 'pro', feature: 'deepThinking', message: 'Deep thinking is part of Pro.' }))}
+              />
             </div>
-            {busy === 'draft' && <p className={styles.hint} role="status">Writing a rule from your idea. This can take up to a minute.</p>}
+            {live?.action === 'draft' && <StationLog log={live.log} outcome={live.outcome} waiting={DRAFT_WAIT} />}
+            {live?.action === 'draft' && live.resume && (
+              <PausedPanel estimate={live.estimate} onResume={() => void run('draft', { id: live.resume!, log: live.log })} />
+            )}
             {refusal?.idea === idea && <p className={`${styles.plain} ${forms.error}`} role="alert">{refusal.reason}</p>}
           </section>
           <form className={styles.form} aria-label="Rule" onSubmit={submit}>
@@ -528,7 +580,7 @@ export function Strategies() {
                 {busy === 'check' ? 'Checking rule' : 'Check rule'}
               </Button>
               <Button variant="secondary" disabled={!ready || busy !== undefined} onClick={() => void run('backtest')}>
-                {busy === 'backtest' ? 'Running backtest' : 'Run backtest'}
+                {busy === 'backtest' ? 'Running backtest' : wallet ? `Run backtest · ${costWord(wallet.costs.backtest)}` : 'Run backtest'}
               </Button>
             </div>
           </form>
@@ -541,21 +593,27 @@ export function Strategies() {
             </section>
           )}
           {failure ? (
-            <div className={styles.panel}>
-              <ErrorState message={failure.message} onRetry={() => void run(failure.action)} />
-            </div>
+            <>
+              {failure.action === 'backtest' && live?.action === 'backtest' && <StationLog log={live.log} outcome={live.outcome} waiting={BACKTEST_WAIT} />}
+              <div className={styles.panel}>
+                <ErrorState message={failure.message} onRetry={() => void run(failure.action)} />
+              </div>
+            </>
           ) : busy === 'backtest' ? (
-            <div className={styles.panel}>
-              <p className={styles.running} role="status">Testing the rule over its whole period with every Indian charge. This usually takes about 15 s.</p>
-              <Skeleton rows={6} />
-            </div>
+            <StationLog log={live?.log} waiting={BACKTEST_WAIT} />
           ) : report ? (
-            <Report report={report.report} />
+            <>
+              {live?.action === 'backtest' && <StationLog log={live.log} outcome={live.outcome} waiting={BACKTEST_WAIT} />}
+              <div className={styles.reveal}>
+                <Report report={report.report} />
+              </div>
+            </>
           ) : (
             <p className={`${styles.panel} ${table.empty}`}>Check the rule to read it back in plain English, then run the backtest.</p>
           )}
         </div>
       </div>
+      <PlanSheet sheet={sheet} onClose={() => setSheet(undefined)} />
     </div>
   )
 }

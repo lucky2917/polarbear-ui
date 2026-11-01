@@ -284,3 +284,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  animation: reveal var(--dur-acquire) var(--ease-out);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

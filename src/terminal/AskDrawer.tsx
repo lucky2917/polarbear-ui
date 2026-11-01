@@ -2,22 +2,22 @@
 // research engine's status and warm-up (7.12a), the honest cost range on the button, deep thinking for Pro, and a
 // pause when credits run out that can be resumed from the same step (contract sections 1, 5, 8 and 10).
 
-import { Lock, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
-import { PlanSheet, sheetFor, type Sheet } from '../billing/Sheets.tsx'
+import { PlanSheet } from '../billing/Sheets.tsx'
+import { BrainLine, DeepThinking, PausedPanel } from '../components/AiControls.tsx'
 import { Button } from '../components/Button.tsx'
-import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { StationLog, type Outcome } from '../components/StationLog.tsx'
-import { brainText, useBrain } from '../data/brain.ts'
+import { useStreamed } from '../components/useStreamed.ts'
+import { useBrain } from '../data/brain.ts'
 import type { AskAnswer } from '../data/contract.ts'
 import { useValue } from '../data/live.ts'
-import { billing, refreshBilling } from '../data/platform.ts'
-import { Paused, postStreamed, type Log } from '../data/steps.ts'
-import { formatCreditRange, formatCredits } from '../format.ts'
-import { Reply, type Pair } from '../research/Research.tsx'
-import { BRAIN_TEXT, describeFailure } from '../strategies/describe.ts'
+import { billing } from '../data/platform.ts'
+import { formatCreditRange } from '../format.ts'
+import { answerOutcome } from '../research/describe.ts'
+import { Reply } from '../research/Research.tsx'
+import { BRAIN_TEXT } from '../strategies/describe.ts'
 import forms from '../trading/forms.module.css'
 import styles from './AskDrawer.module.css'
 
@@ -28,24 +28,20 @@ export function suggestions(symbol: string): string[] {
   return [`How did ${symbol} do this year?`, `What was ${symbol}'s lowest close this year, and when?`, `Is ${symbol} on today's Morning Edge lists?`]
 }
 
-type Run =
-  | { state: 'running'; question: string; log?: Log }
-  | { state: 'done'; question: string; log?: Log; pair: Pair; outcome: Outcome }
-  | { state: 'paused'; question: string; log?: Log; resume: string; estimate?: number }
-  | { state: 'failed'; question: string; log?: Log; message: string; retry: boolean }
-
 type Props = { symbol: string; open: boolean; seed?: string; onClose: () => void }
 
 export function AskDrawer({ symbol, open, seed, onClose }: Props) {
   const box = useRef<HTMLTextAreaElement>(null)
   const noteId = useId()
   const [question, setQuestion] = useState('')
+  const [asked, setAsked] = useState('')
   const [deep, setDeep] = useState(false)
-  const [run, setRun] = useState<Run>()
-  const [sheet, setSheet] = useState<Sheet>()
   const [seenSeed, setSeenSeed] = useState(seed)
+  const [locked, setLocked] = useState(false)
   const wallet = useValue(billing)
   const brain = useBrain()
+  const ask = useStreamed<AskAnswer>('/v0/ask', '/v0/ask/resume', BRAIN_TEXT)
+  const { run } = ask
   const canThink = wallet?.features.includes('deepThinking') ?? false
   const busy = run?.state === 'running'
 
@@ -65,33 +61,10 @@ export function AskDrawer({ symbol, open, seed, onClose }: Props) {
     return () => removeEventListener('keydown', onKey)
   }, [open, onClose])
 
-  async function go(text: string, resume?: { id: string; log?: Log }) {
-    let latest: Log | undefined = resume?.log
-    const onLog = (log: Log) => {
-      latest = log
-      setRun({ state: 'running', question: text, log })
-    }
-    setRun({ state: 'running', question: text, log: resume?.log })
-    try {
-      const reply = resume
-        ? await postStreamed<AskAnswer>('/v0/ask/resume', { resume: resume.id }, onLog, resume.log)
-        : await postStreamed<AskAnswer>('/v0/ask', { question: text, thinking: deep }, onLog)
-      const checks = latest?.checks ?? []
-      const fullPass = checks.every((c) => c.passed === c.total)
-      setRun({ state: 'done', question: text, log: latest, pair: { id: Date.now(), question: text, reply }, outcome: reply.answer !== undefined && fullPass ? 'found' : 'unsure' })
-    } catch (error) {
-      if (error instanceof Paused) {
-        setRun({ state: 'paused', question: text, log: latest, resume: error.resume, estimate: error.estimate })
-        return
-      }
-      const plan = sheetFor(error)
-      if (plan) setSheet(plan)
-      const failed = describeFailure(error, BRAIN_TEXT)
-      setRun({ state: 'failed', question: text, log: latest, message: 'reason' in failed ? failed.reason : failed.retry, retry: 'retry' in failed })
-    } finally {
-      void refreshBilling()
-      brain.refresh()
-    }
+  async function go(text: string) {
+    setAsked(text)
+    await ask.start({ question: text, thinking: deep })
+    brain.refresh()
   }
 
   function submit(event: FormEvent) {
@@ -101,12 +74,15 @@ export function AskDrawer({ symbol, open, seed, onClose }: Props) {
   }
 
   function toggleDeep() {
-    if (!canThink) setSheet({ kind: 'pro', feature: 'deepThinking', message: 'Deep thinking is part of Pro.' })
+    if (!canThink) setLocked(true)
     else setDeep((d) => !d)
   }
 
+  const lockedSheet = locked ? ({ kind: 'pro', feature: 'deepThinking', message: 'Deep thinking is part of Pro.' } as const) : undefined
+
   const range = wallet ? formatCreditRange(deep ? wallet.costs.askThinking : wallet.costs.ask) : undefined
-  const outcome: Outcome | undefined = run?.state === 'done' ? run.outcome : run?.state === 'paused' ? 'paused' : run?.state === 'failed' ? 'error' : undefined
+  const outcome: Outcome | undefined =
+    run?.state === 'done' ? answerOutcome(run.result, run.log) : run?.state === 'paused' ? 'paused' : run?.state === 'failed' ? 'error' : undefined
 
   return (
     <aside className={styles.drawer} data-open={open || undefined} aria-label="Ask PolarBear" aria-hidden={!open} inert={!open}>
@@ -116,12 +92,7 @@ export function AskDrawer({ symbol, open, seed, onClose }: Props) {
           <X size={16} strokeWidth={1.5} aria-hidden="true" />
         </button>
       </header>
-      {brain.status && (
-        <p className={styles.brain} data-state={brain.status.state} role="status">
-          <span className={styles.dot} aria-hidden="true" />
-          {brainText(brain.status)}
-        </p>
-      )}
+      <div className={styles.brain}><BrainLine status={brain.status} /></div>
       <form className={styles.form} onSubmit={submit} aria-label="Question">
         <div className={styles.suggestions} aria-label={`Suggested questions about ${symbol}`}>
           {suggestions(symbol).map((s) => (
@@ -145,11 +116,7 @@ export function AskDrawer({ symbol, open, seed, onClose }: Props) {
         </label>
         <p id={noteId} className={styles.note}>Answers come only from NSE data its tools can check. It never predicts prices.</p>
         <div className={styles.actions}>
-          <button type="button" role="switch" aria-checked={deep} className={styles.deep} onClick={toggleDeep} data-locked={!canThink || undefined}>
-            <span className={styles.track} aria-hidden="true"><span /></span>
-            Deep thinking
-            {canThink ? <Chip tone="aurora">Pro</Chip> : <Lock size={12} strokeWidth={2} aria-label="Pro" />}
-          </button>
+          <DeepThinking on={deep} allowed={canThink} onToggle={toggleDeep} />
           <Button type="submit" variant="primary" disabled={!question.trim() || busy}>
             {busy ? 'Studying' : range ? `Ask · usually ${range}` : 'Ask'}
           </Button>
@@ -159,33 +126,26 @@ export function AskDrawer({ symbol, open, seed, onClose }: Props) {
         {run && (
           <StationLog log={run.log} outcome={outcome} waiting="Studying the data" />
         )}
-        {run?.state === 'paused' && (
-          <div className={styles.paused} role="alert">
-            <p>Paused: you are out of credits. Your progress is saved for 24 hours.</p>
-            {run.estimate !== undefined && <p className={styles.note}>About {formatCredits(run.estimate)} more would finish it.</p>}
-            <div className={styles.pausedActions}>
-              <span className={styles.best}>
-                <Link to="/pricing" className={styles.upgrade}>Upgrade to Pro</Link>
-                <Chip tone="aurora">Best value</Chip>
-              </span>
-              <Link to="/pricing" className={styles.link}>Add credits</Link>
-              <Button variant="secondary" onClick={() => void go(run.question, { id: run.resume, log: run.log })}>Resume</Button>
-            </div>
-          </div>
-        )}
-        {run?.state === 'failed' && (run.retry ? (
-          <ErrorState message={run.message} onRetry={() => void go(run.question)} />
+        {run?.state === 'paused' && <PausedPanel estimate={run.estimate} onResume={() => void ask.resume()} />}
+        {run?.state === 'failed' && ('retry' in run.failed ? (
+          <ErrorState message={run.failed.retry} onRetry={() => void go(asked)} />
         ) : (
-          <p className={`${styles.note} ${forms.error}`} role="alert">{run.message}</p>
+          <p className={`${styles.note} ${forms.error}`} role="alert">{run.failed.reason}</p>
         ))}
         {run?.state === 'done' && (
           <div className={styles.reveal}>
-            <Reply pair={run.pair} />
+            <Reply pair={{ id: 0, question: asked, reply: run.result }} />
           </div>
         )}
         {!run && <p className={styles.empty}>Ask about {symbol} or any NSE stock. Polar shows every step it takes while it works.</p>}
       </div>
-      <PlanSheet sheet={sheet} onClose={() => setSheet(undefined)} />
+      <PlanSheet
+        sheet={ask.sheet ?? lockedSheet}
+        onClose={() => {
+          ask.closeSheet()
+          setLocked(false)
+        }}
+      />
     </aside>
   )
 }

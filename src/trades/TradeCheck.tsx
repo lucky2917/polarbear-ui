@@ -7,11 +7,14 @@ import { useState, type DragEvent, type ReactNode } from 'react'
 import { Button, LinkButton } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
-import { Skeleton } from '../components/Skeleton.tsx'
+import { StationLog, type Outcome } from '../components/StationLog.tsx'
 import table from '../components/Table.module.css'
 import type { CheckedTrade, TradeReport, TradeSymbol } from '../data/contract.ts'
-import { analyseTrades } from '../data/trading.ts'
-import { formatMoney, formatMoneyChange, formatPrice, formatQty, formatShare } from '../format.ts'
+import { PlanSheet, sheetFor, type Sheet } from '../billing/Sheets.tsx'
+import { useValue } from '../data/live.ts'
+import { billing, refreshBilling } from '../data/platform.ts'
+import { postStreamed, type Log } from '../data/steps.ts'
+import { formatCredits, formatMoney, formatMoneyChange, formatPrice, formatQty, formatShare } from '../format.ts'
 import { describeFailure, type Failure } from '../strategies/describe.ts'
 import {
   coverage,
@@ -189,28 +192,47 @@ function Report({ name, report: r }: { name: string; report: TradeReport }) {
   )
 }
 
+const READING = 'Matching your trades and pricing every charge.'
+
 export function TradeCheck() {
   const [file, setFile] = useState<File>()
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [report, setReport] = useState<TradeReport>()
   const [failure, setFailure] = useState<Failure>()
+  const [live, setLive] = useState<{ log?: Log; outcome?: Outcome }>()
+  const [sheet, setSheet] = useState<Sheet>()
+  const wallet = useValue(billing)
 
   async function check(picked: File) {
     if (busy) return
     setFile(picked)
     setReport(undefined)
     setFailure(undefined)
+    setLive(undefined)
     if (picked.size > MAX_FILE_BYTES) return setFailure({ reason: TOO_LARGE })
     setBusy(true)
+    let log: Log | undefined
+    setLive({})
     try {
       const text = await picked.text().catch(() => undefined)
       if (text === undefined) return setFailure({ reason: UNREADABLE })
-      setReport(await analyseTrades({ name: picked.name.slice(0, MAX_NAME), text }))
+      setReport(
+        await postStreamed<TradeReport>('/v0/trades/analyse', { name: picked.name.slice(0, MAX_NAME), text }, (next) => {
+          log = next
+          setLive({ log: next })
+        }),
+      )
+      setLive({ log, outcome: 'found' })
     } catch (error) {
-      setFailure(describeFailure(error, TRADE_CHECK_TEXT))
+      const plan = sheetFor(error)
+      if (plan) setSheet(plan)
+      const failed = describeFailure(error, TRADE_CHECK_TEXT)
+      setLive({ log, outcome: 'reason' in failed ? 'unsure' : 'error' })
+      setFailure(failed)
     } finally {
       setBusy(false)
+      void refreshBilling()
     }
   }
 
@@ -248,7 +270,9 @@ export function TradeCheck() {
         >
           <FileUp size={24} strokeWidth={1.5} aria-hidden="true" />
           <span className={styles.dropLead}>Drop your tradebook CSV here, or choose a file</span>
-          <span className={styles.caption}>Up to 2 MB</span>
+          <span className={styles.caption}>
+            Up to 2 MB{wallet && ` · ${wallet.costs.firstTradeCheckFree ? 'your first check is free' : wallet.costs.tradeCheck === 0 ? 'free on your plan' : formatCredits(wallet.costs.tradeCheck)}`}
+          </span>
           <input
             type="file"
             accept=".csv,text/csv"
@@ -273,12 +297,8 @@ export function TradeCheck() {
           </p>
         </div>
       </section>
-      {busy ? (
-        <section className={`${styles.panel} ${styles.reading}`} aria-label="Reading">
-          <p className={styles.muted} role="status">Matching your trades and pricing every charge.</p>
-          <Skeleton rows={6} />
-        </section>
-      ) : failure && 'reason' in failure ? (
+      {live && <StationLog log={live.log} outcome={busy ? undefined : live.outcome} waiting={READING} />}
+      {busy ? null : failure && 'reason' in failure ? (
         <section className={styles.panel} aria-label="Not checked">
           <div className={styles.refused} role="alert">
             <p className={styles.refusedLead}>The file could not be checked</p>
@@ -296,10 +316,13 @@ export function TradeCheck() {
           <ErrorState message={failure.retry} onRetry={() => void (file ? check(file) : trySample())} />
         </div>
       ) : report && file ? (
-        <Report name={file.name} report={report} />
+        <div className={styles.reveal}>
+          <Report name={file.name} report={report} />
+        </div>
       ) : (
         <p className={`${styles.panel} ${table.empty}`}>Your report shows here. Nothing is kept after you leave the page.</p>
       )}
+      <PlanSheet sheet={sheet} onClose={() => setSheet(undefined)} />
     </div>
   )
 }
