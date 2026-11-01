@@ -1,6 +1,12 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision I, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision J, 2026-11-01. Owner: Gandreddi Ravi Sankar.
+
+Revision J takes the station look from a quiet terminal to a station people want to enter (platform
+polish design, sections 6 to 8, 12a and 13): the evolved visual system and motion tokens (3, 5), Polar,
+the animated avatar (5.5, 8), the public landing page at `/` for signed-out visitors (7.16), onboarding
+(7.17), the one-time shell tour (7.18), the credits balance in the TopBar (6.1) and a sample tradebook on
+Trade check (7.14) (D-38 to D-51).
 
 Revision I puts a daily disclaimer board before any page and its footer line on every signed-in page
 (7.15), closes the Agent page to everyone but its owner behind a "Coming soon" panel (7.13), and
@@ -66,13 +72,23 @@ decoration. It carries exactly four meanings:
 
 - green and red: price up and price down, profit and loss, Buy and Sell;
 - amber: warnings, staleness, and the PAPER badge;
-- the aurora gradient (cyan to violet): the PolarBear signature. In Phase 1 it marks
-  focus, the selected row, the active navigation item, and the sign-in band. In the
-  agent layer it will also mark everything the AI says.
+- the aurora gradient (cyan to violet): the PolarBear signature. It marks focus, the
+  selected row, the active navigation item, and everything the AI does: Polar, the
+  thinking log, AI answers and model output. It stays rare, so it always means "this
+  is the AI, or this is where you are".
 
 Everything else is ice-white type on polar-night surfaces separated by hairlines.
 Panels butt against each other with 1 px lines, no gutters, no drop shadows, no cards
 floating on backgrounds.
+
+**The station look (revision J).** Outside the dense app, on the landing page, sign-in and
+onboarding, the station opens up into a polar survey: a slow, living aurora field over fine
+contour lines, like a survey map of the ice, that leans toward the pointer. Big condensed type
+(5.2) carries the thesis, and instrument-style readouts carry the product's real numbers, each
+from the engine. The memorable thing is that field and Polar; everything around them stays quiet:
+left-aligned text, hairline rules, one primary action per screen, no floating cards, no
+decorative gradients. Inside the app the panels stay hairline-separated and dense; polish
+means rhythm, hierarchy, empty and loading states and motion that answers an action (5.6).
 
 ## 4. Platform
 
@@ -111,6 +127,9 @@ theme setting is "System". Components use tokens only, never literal colors.
 | `--aurora-a` | `#4FE3E0` | `#0FB5B2` | Signature gradient start, focus ring |
 | `--aurora-b` | `#9B8CFF` | `#6B5BE6` | Signature gradient end |
 | `--aurora` | `linear-gradient(90deg, var(--aurora-a), var(--aurora-b))` | same | Selection and active markers |
+| `--aurora-a-weak` | `rgba(79,227,224,.14)` | `rgba(15,181,178,.12)` | The AI's live line, glows behind AI work, the primary button's hover ring |
+| `--aurora-b-weak` | `rgba(155,140,255,.14)` | `rgba(107,91,230,.10)` | The second stop of those glows |
+| `--scrim` | `rgba(3,5,10,.72)` | `rgba(10,18,32,.32)` | Behind the tour's spotlight and sheets |
 
 Up and down are never conveyed by color alone: values carry a sign (`+1.24%`,
 `-0.80%`) and change cells carry a triangle glyph (U+25B2 up, U+25BC down).
@@ -131,6 +150,20 @@ Up and down are never conveyed by color alone: values carry a sign (`+1.24%`,
 
 All numbers use `font-variant-numeric: tabular-nums`. Numbers right-align in tables.
 Headings use `text-wrap: balance`.
+
+The display face, Big Shoulders Display (variable, 500 to 900, from Google Fonts with
+`display=swap`, `--font-display`), is for heroes only: never in tables, controls or body text (D-38).
+
+| Role | Face | Size / line height | Weight |
+|---|---|---|---|
+| Landing hero line | Big Shoulders Display | `clamp(56px, 8vw, 112px)` / 0.92, sentence case, letter-spacing -0.01em | 800 |
+| Landing section title | Big Shoulders Display | `clamp(36px, 5vw, 64px)` / 0.95 | 700 |
+| Landing readout (a true number set inside its sentence) | Big Shoulders Display | `clamp(96px, 16vw, 208px)` / 0.85 | 800 |
+| Onboarding question, sign-in title | Big Shoulders Display | 40 / 44 | 700 |
+| Page title in the app | Big Shoulders Display | 28 / 32 | 700 |
+
+Landing body copy is Geist 17 / 28 in `--text-muted` with lines under 64 characters; labels on the
+landing are sentence case, never tracked capitals.
 
 ### 5.3 Spacing, radius, elevation
 
@@ -162,17 +195,59 @@ The engine sends prices and money as integer paise. Convert at render time only.
 - Icons: lucide-react, 1.5 px stroke, 16 px in tables and controls, 20 px in the nav rail.
 - Brand: the wordmark `POLARBEAR` set per 5.2. No logo glyph in this revision.
   Favicon: the letters `PB` in Geist 600 on `--bg`.
+- Polar, the AI's face: a geometric polar bear, head and shoulders, drawn in 1.5 px line art in
+  `--text` with an aurora rim light along one side of the head (an SVG gradient whose stops are the
+  aurora tokens). It is an SVG component animated with CSS and a few lines of JS, never a runtime.
+  Its states and poses:
+
+  | State | When | Motion | Reduced-motion pose |
+  |---|---|---|---|
+  | `idle` | Nothing is happening | Breathes: rises 1.5 px over 4 s; blinks every 7 s | Still, eyes open |
+  | `listening` | The person is typing or choosing | Ears lift and turn forward | Ears lifted |
+  | `thinking` | The AI is working | Eyes follow the live log line; the rim light travels | Eyes on the live line |
+  | `waiting` | A long real step is running (the research engine waking) | Slow breath, slow blink, rim light glows and fades every 3 s | Eyes half closed, rim lit |
+  | `found` | Every check passed | One small nod (2 dips, 640 ms), rim light brightens | Rim lit, head level |
+  | `unsure` | The desk declined, or a rule or idea was refused | Head tilts 9 degrees and holds | Tilted |
+  | `error` | The request failed | Looks down, rim light dims | Looking down, rim dim |
+
+  Polar appears once per screen, never in lists: the landing hero, sign-in, onboarding, the
+  Research Desk and Strategy Builder logs, empty states that invite an action, and the agent's
+  "Coming soon" panel. The disclaimer board stays exactly as built, without Polar (D-50).
 
 ### 5.6 Motion
+
+Motion is "signal acquisition": things do not slide in for show, they come online the way an
+instrument does. A hairline draws, then its reading resolves; a number counts up and lands exactly on
+the engine's value; a log line pulses while it runs and ticks when it ends. Motion answers an action
+or real work, and one orchestrated moment per screen beats many small ones (D-39).
+
+Tokens, on `:root` in `tokens.css`:
+
+| Token | Value | Use |
+|---|---|---|
+| `--ease-out` | `cubic-bezier(.16, 1, .3, 1)` | Everything that arrives |
+| `--ease-in-out` | `cubic-bezier(.65, 0, .35, 1)` | Things that move between two places (the nav marker, the tour) |
+| `--dur-press` | 120 ms | Press feedback: a control sinks 1 px and its fill deepens |
+| `--dur-state` | 180 ms | Hover, focus and state changes; route content arriving |
+| `--dur-panel` | 320 ms | Popovers, sheets, panels opening; a result revealing |
+| `--dur-acquire` | 560 ms | A hairline drawing, a landing section coming online |
+| `--dur-count` | 1200 ms | A number counting up to its value |
 
 | Event | Treatment | Duration |
 |---|---|---|
 | Price tick in a table row | Row background flashes `--up-weak` or `--down-weak`, fades to none | 450 ms ease-out; at most one flash per row per 250 ms |
 | Hero price change | Changed digits roll vertically | 180 ms |
-| Panels, routes, menus | No transition; appear instantly | 0 |
+| Route change | The page's content fades in from 4 px below | `--dur-state` |
+| The nav rail's active marker | Slides to the new item | `--dur-panel`, `--ease-in-out` |
+| Popovers, menus, modals | Fade and rise 4 px; a side panel slides from its edge | `--dur-panel` |
+| Buttons and rows | Hover lifts the fill one surface step; press sinks 1 px | `--dur-state`, `--dur-press` |
+| Landing sections | A hairline draws, then the content resolves from 0 to full opacity | `--dur-acquire` |
+| True numbers on the landing | Count up from zero to the engine's value once, when first in view | `--dur-count` |
 
-With `prefers-reduced-motion: reduce`: no flashes, rolls or the sign-in animation. A
-tick instead sets a 2 px left border on the row in `--up` or `--down` for 450 ms.
+With `prefers-reduced-motion: reduce` every duration token is 0, nothing loops, the aurora field
+and product scenes are still frames of their final state, numbers show their value at once, and
+Polar holds its state's pose (5.5). A tick instead sets a 2 px left border on the row in `--up` or
+`--down` for 450 ms.
 
 ## 6. Layout
 
@@ -204,6 +279,9 @@ TopBar, left to right:
    (mono), percent change (signed, colored). Clicking opens that index's symbol page.
 5. Spacer.
 6. Search field, 280 px, placeholder "Search symbols  /". Opens the command palette.
+6a. Credits: the wallet balance from `GET /v0/billing` (`50 credits`, mono number), refreshed after
+    every action that spends credits; the missing-value glyph while it loads or fails (D-49).
+6b. Help (lucide `CircleHelp`): a menu with Keyboard shortcuts and Show the tour again (7.18).
 7. Market session pill: `Pre-open` (amber dot), `Open` (green dot), `Closed`
    (dim dot), `Holiday` (dim dot). Value from the engine, never from the browser clock.
 8. Feed pill: dot plus round-trip latency to the engine, for example `Live 12 ms`.
@@ -246,19 +324,18 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 
 ## 7. Screens
 
-Routes: `/signin`, `/` (Terminal), `/markets`, `/symbol/:symbol`, `/orders`,
+Routes: `/signin`, `/` (Terminal, or the landing page when signed out, 7.16), `/markets`, `/symbol/:symbol`, `/orders`,
 `/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`, `/agent`, `/trades`. All routes
-except `/signin` require a session, and show nothing until the day's disclaimer is accepted (7.15).
+except `/signin` and the signed-out `/` require a session, and show nothing until onboarding is done (7.17) and the
+day's disclaimer is accepted (7.15).
 
 ### 7.1 Sign in (`/signin`)
 
-Full-screen `--bg`. A slow aurora band drifts across the upper third: a canvas
-drawing two soft gradient ribbons in `--aurora-a` and `--aurora-b` at 25% opacity,
-30 fps cap, static when reduced motion is set. Centered column, 360 px:
+Full-screen `--bg` with the aurora field (7.16) behind, its contours still. Centered column, 360 px:
 
-- wordmark at 20 px;
+- Polar, `idle`, 72 px; the wordmark at 20 px, a link back to the landing page;
 - line "Paper trading for NSE." in `--text-muted`;
-- `Continue with Google` button (secondary style, Google "G" mark);
+- `Continue with Google` button (primary style, Google "G" mark);
 - under it, 11 px dim: "PolarBear is a paper trading platform. No real orders are placed.".
 
 Sign-in is Google OAuth run entirely by the engine: the button navigates to
@@ -267,7 +344,8 @@ redirects to `/` (or to `/signin?error=<code>`, shown inline under the button).
 PolarBear is invite-only: the engine admits only Google accounts on its allowlist, and
 `error=not_invited` shows "PolarBear is invite-only right now." The first sign-in
 creates the user and their first paper account. In development and tests only, the
-mock adds a `Continue as demo user` button that signs in without Google.
+mock adds a `Continue as demo user` button that signs in without Google, and `Continue as a new user`,
+who has not been through onboarding (7.17). `error=session_ended` shows "Your session ended. Sign in again.".
 
 ### 7.2 Terminal (`/`)
 
@@ -756,7 +834,9 @@ opens the file picker when clicked, and two lines: "Your file is read in memory 
 as symbol, side, quantity, price and time." A file over 2,000,000 bytes is refused in the browser and
 never sent. While core works, a panel says "Matching your trades and pricing every charge." over
 skeleton bars. Before any file, the panel reads "Your report shows here. Nothing is kept after you
-leave the page."
+leave the page." Under the drop zone, `Try a sample tradebook` sends a small sample Zerodha tradebook
+shipped with the UI (`/sample-tradebook.csv`, a month of made-up fills, named as a sample in the report
+head), so a new person sees a real report within a minute (D-51).
 
 *Report*, top to bottom, as core sent it (D-18):
 - Head: the file's name, the broker as a chip (`Zerodha` or `Columns by name`), and one line with the
@@ -806,6 +886,103 @@ again, so a tab left open overnight shows the board before it is used the next d
 
 Once accepted, the disclaimer's `footer` sits in one quiet line under every signed-in page (6.1, D-35).
 
+### 7.16 Landing (`/`, signed out)
+
+The public page for a visitor without a session (D-42). It never shows live NSE prices or today's
+predictions (design 3), never claims returns, never shows testimonials or user counts, and never
+labels a prediction Buy or Sell. Every number on it is either a fixed fact of the product or comes from
+the engine's public routes (`GET /v0/public/charges`, `GET /v0/public/plans`). Layout, left-aligned on a
+12-column grid with 1200 px content width; top to bottom:
+
+```
++----------------------------------------------------------------------------------+
+| POLARBEAR                          Products  Pricing  Questions        Sign in   |
++----------------------------------------------------------------------------------+
+| aurora field and contour lines, full bleed, leaning toward the pointer           |
+|  Your trade pays six charges       |  What did your last trade really cost?      |
+|  before it pays you.               |  Bought at  Sold at  Quantity  [Intra|Del]  |
+|  lede, 3 short lines               |  six readout lines with share bars          |
+|  [Check my trades free]   Polar    |  Charges  You keep  Break-even move         |
++----------------------------------------------------------------------------------+
+| three instruments: every charge counted | checked against NSE | blind to future  |
++----------------------------------------------------------------------------------+
+| One ₹50,000 intraday trade costs ₹53 before it earns a rupee.  (counts up)       |
++----------------------------------------------------------------------------------+
+| pinned scene, 5 stops on a rail: the product's name and line | the real component |
+| Trade check, Strategy Builder, Research Desk, Predictions, Agent (Coming soon)   |
++----------------------------------------------------------------------------------+
+| Pricing: Free | Pro (founding ₹499, ₹699 struck, seats left) | 100-credit pack    |
+| what each action costs                                                           |
++----------------------------------------------------------------------------------+
+| Straight answers (FAQ)                                                           |
++----------------------------------------------------------------------------------+
+| footer: wordmark, the platform disclaimer                                        |
++----------------------------------------------------------------------------------+
+```
+
+- *Aurora field*: a WebGL fragment shader (no library) drawing slow aurora curtains in the aurora
+  tokens over fine contour lines in `--line-strong`; the contours bend and brighten around the
+  pointer, which the field follows with a soft lag. It caps at 30 fps, renders at most 1.5 device
+  pixels per CSS pixel, pauses when off screen or the tab is hidden, redraws its colours when the
+  theme changes, and is one still frame under reduced motion. Without WebGL it falls back to the
+  2D aurora band.
+- *Hero*: the thesis line, a three-line lede, `Check my trades free` (primary, to `/signin`) and Polar,
+  whose eyes follow the pointer, who listens while the calculator is edited and nods when a new
+  answer lands. The proof is the charges calculator: bought at, sold at, quantity (whole rupees with
+  paise, Indian grouping) and Intraday or Delivery, sent to `GET /v0/public/charges` 250 ms after the
+  last change. It shows the engine's six lines with a bar for each line's share of the charges, then
+  the charges, what the trade keeps (signed colour) and "The price must move 0.11% just to cover
+  charges" from `breakevenPct`. It opens on ₹500 bought, ₹500 sold, 100 shares, intraday: a flat
+  ₹50,000 trade that still loses its charges. The engine's 400 message shows under the fields; no
+  answer shows "Could not reach the engine.". The UI holds no rate.
+- *Instruments*: three readouts, "Every charge counted" (6 lines, NSE and SEBI rates), "Answers
+  checked against NSE data" and "Backtests that refuse to see the future".
+- *The number*: one sentence with the engine's own figures for a ₹50,000 intraday round trip
+  (`buy=sell=₹50,000, qty 1`), the charges counting up in the readout face, and the break-even move.
+- *Products*: a pinned scene (sticky, 5 screen heights) whose stops are scrubbed by the scroll: each
+  stop is the product's name, one honest line, its cost, and the real component playing a recorded
+  example labelled `Example` (D-41). Predictions show the list's shape with symbols masked; Agent shows
+  its "Coming soon" panel with Polar. Below 768 px the stops stack and each plays once as it comes into
+  view.
+- *Pricing*: from `GET /v0/public/plans`: Free with its signup and monthly credits, Pro monthly and
+  yearly, the founding price with Pro monthly's price struck through and the founding seats left while
+  any remain, and the credit pack; a plan or pack that is not `available` reads `Payments open soon`.
+  Then what each action costs from `costs`. One action: `Start free with 50 credits` (the number from
+  the free plan's `signupCredits`).
+- *Straight answers*: real orders, the tradebook, advice, where numbers come from, credits, cancelling,
+  returns; each a native disclosure.
+- *Footer*: the wordmark and the platform disclaimer.
+
+Every section has one call to action. Copy leads with the trader's pain and the honest promise in short
+lines.
+
+### 7.17 Onboarding
+
+After the first sign-in, before the disclaimer board (D-43), the shell asks `GET /v0/me/profile`; while
+`onboarded` is false it shows onboarding instead of the app: a full-screen station with the aurora field
+behind, Polar listening, and at most three steps, each one question with large choices (a radio group,
+arrow keys move, Enter or a click chooses and moves on):
+
+1. "What do you trade?": Intraday, Delivery, Both.
+2. "How much have you traded?": New to it, Some experience, Experienced.
+3. "What do you want to see first?": Trade check, Strategy Builder, Research Desk, Predictions.
+
+Each step shows `Step 1 of 3`, `Back` from step 2, and `Skip`, which leaves that answer empty and moves on.
+After step 3 the answers go to `PUT /v0/me/profile` with `onboarded: true`, and the last screen says
+"50 free credits are yours." (the free plan's `signupCredits` from `GET /v0/billing`, or "Your free credits
+are in your wallet." when it cannot be read), with what each action costs and one button that opens the
+chosen first screen (`Open Trade check`; D-44). A save the engine refuses shows "Could not save your answers."
+with `Try again` and `Continue anyway`, which shows onboarding again at the next sign-in. The disclaimer board
+follows, then the chosen screen.
+
+### 7.18 Shell tour
+
+Once, right after onboarding, the shell shows a three-stop tour: the search box (palette), the credits
+balance and Help. Each stop dims the page with `--scrim` around a spotlight on its control, with a short
+line, `Next` (`Done` on the last) and `Skip tour`; Esc skips. A stop whose control is hidden at this width
+is left out. Finishing or skipping stores `pb-tour=done` in localStorage (a preference, not a token), and
+Help's `Show the tour again` replays it (D-45).
+
 ## 8. Components
 
 Build these once, in `src/components`, and reuse them everywhere: Button (variants
@@ -815,6 +992,11 @@ header, sortable columns, right-aligned numeric columns, virtualised above 100 r
 Pill, Chip, Tooltip, Popover, Modal, SidePanel, BottomSheet (mobile), Toast (bottom
 right, 4 s, max 3 stacked), Sparkline (canvas), DepthLadder, MetricTile, Skeleton,
 EmptyState, ErrorState, Kbd.
+
+Revision J adds: Button's `primary` variant (`--text` fill, `--bg` text, an aurora glow ring on hover;
+the one main action of the landing, sign-in and onboarding, D-47), Polar (5.5), AuroraField (7.16),
+CountUp (counts once to a value when first in view; the value is the accessible text throughout) and
+Reveal (a section that comes online per 5.6 when first in view).
 
 ## 9. States
 
@@ -1093,6 +1275,9 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-22 | The Agent page lists both sessions newest first; the traded day shows its header, the brain's note, every order with its outcome and the refused orders' errors, what was left out and the close; the skipped day shows its reason in a calm panel, no orders and no note when only the note's skip reason is sent; an unreadable day shows its line and Retry recovers |
 | E-25 | After sign-in the disclaimer board comes before any page with the engine's wording, and accepting it sends its version and opens the page asked for; a reload the same day does not show it, and it comes back when the IST day turns; a 409 shows the new wording and its line; an engine error keeps the board with its message; a board that cannot load shows its error and Retry, never the app; Tab and Shift+Tab stay on `I accept`, and Escape or a click outside does not dismiss it; the footer line sits on every signed-in page |
 | E-26 | Someone who does not own the agent sees the coming soon panel on `/agent` at any address and no journal is asked for; the owner sees the full page; the nav entry shows the lock and `Soon` |
+| E-27 | Signed out, `/` is the landing page: the calculator opens on the engine's answer for a flat ₹50,000 intraday trade, recalculates from the engine when a field changes and shows the engine's 400 message; the number section shows the engine's figures; pricing shows the founding price with Pro's struck through, the seats left and `Payments open soon`; each call to action goes to sign in; no Buy or Sell label, no model or vendor name; no horizontal scroll at any width; with reduced motion everything shows its final state |
+| E-28 | A new person goes from sign-in through the three onboarding steps (one skipped) to "50 free credits are yours", the answers are sent with `onboarded: true`, then the board, then the chosen screen; a refused save offers `Try again`; someone already onboarded never sees it |
+| E-29 | The tour follows onboarding once with its three stops, `Skip tour` and Esc end it, it does not return after a reload, and Help replays it |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
 E-4, E-5, E-7, E-12 and E-15 on a dedicated `E2E` paper account reset before each test,
@@ -1173,6 +1358,20 @@ its full design now.
 | D-35 | The footer line is a fixed row under the page on every width, in `--text-muted`; on a phone it wraps to two lines above the tab bar | Always in view without changing any page's layout; `--text-dim` is too faint for a disclosure at 11 px, and the text does not fit one line on a phone |
 | D-36 | Until the agent opens, a list without `editable` shows the coming soon panel instead of read-only cards (supersedes D-28's read-only view), and the nav shows the lock and `Soon` to everyone, the owner included | The engine already tells the owner apart, and no engine change was wanted; the nav does not ask who owns the agent, and the lock is about the public |
 | D-37 | The Morning Edge's lists and their stats are named likely leaders and likely laggards on every prediction and model screen, and the shadow header speaks of predictions, not calls; Buy and Sell stay only on real paper orders (the ticket, positions, orders and the agent's own orders), and the wire keeps `buy` and `sell` | They are AI predictions, not calls to buy or sell (owner's direction, 2026-11-01) |
+| D-38 | One display face, Big Shoulders Display, loaded from Google Fonts with `display=swap`, for heroes only | A condensed face with strong numerals reads like station signage and survey markers and gives the true numbers weight; Geist stays for everything dense, so the app does not change character. Inter, Space Grotesk and the serif-on-cream look were ruled out as overused |
+| D-39 | Motion tokens replace "panels appear instantly"; reduced motion sets every duration to 0 | The owner asked for nothing static (design 12a); one shared set of durations keeps it systematic, and zeroing the tokens makes reduced motion true by construction |
+| D-40 | The landing hero's proof is the charges calculator, not a replayed desk timeline | It needs no market data or session, answers the visitor's own trade, and every figure is the engine's |
+| D-41 | Product scenes on the landing are the real components playing recorded examples, scrubbed by the scroll, instead of encoded videos | Sharper at every size, follow the theme, cost a few kilobytes instead of megabytes, and cannot go stale against the product; each is labelled `Example`, so nothing pretends to be live |
+| D-42 | Signed out, `/` renders the landing page, lazily loaded; every other signed-out path still goes to `/signin` | One public address for the product; the app's bundle does not carry the landing |
+| D-43 | Onboarding comes before the disclaimer board, and only while the profile says `onboarded` is false | The design orders it sign-in, onboarding, board; questions about the person are not the app, so the board still comes before any page |
+| D-44 | The first screen is the answer to "What do you want to see first?"; skipped, it is Trade check | Trade check is free and gives a first result within a minute (design 13) |
+| D-45 | The tour runs once right after onboarding and its done mark lives in localStorage | It belongs to the first session; a fresh browser of someone already onboarded does not need it, and the profile has no field for it |
+| D-46 | Predictions on the landing mask every symbol | No live picks on public pages (design 3) |
+| D-47 | A `primary` button (ice fill) for the one main action of public and onboarding screens | Green and red mean buy and sell, and the secondary button is too quiet to lead a public page |
+| D-48 | SVG gradients are paint servers whose stops are tokens, and E-10 checks stop colours instead of the `url()` | A gradient reference is not a colour; its stops are, and they must follow the theme |
+| D-49 | The TopBar shows the credits balance from this revision, before the wallet exists | The tour points at it, and a person should see their balance from the first screen |
+| D-50 | The disclaimer board keeps its exact look, without Polar | The owner's brief for this build: the board stays exactly as built |
+| D-51 | Trade check offers a sample tradebook shipped with the UI | A new person without a file still gets a real report within a minute; the report names the file as the sample |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
