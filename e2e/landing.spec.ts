@@ -58,16 +58,25 @@ test('E-27 the number section, pricing and every call to action', async ({ page 
   await expect(pricing.locator('s')).toHaveText('₹699')
   await expect(pricing).toContainText('100 founding seats left.')
   await expect(pricing).toContainText('Or ₹5,999 a year.')
-  await expect(pricing.getByRole('region', { name: '100 credits' })).toContainText('₹99')
+  await expect(pricing.getByRole('region', { name: 'Pro', exact: true })).toContainText('Best value')
+  await expect(pricing.getByRole('region', { name: 'Pro', exact: true })).toContainText('1,000 credits every month')
+  await expect(pricing.getByRole('region', { name: 'Pro', exact: true })).toContainText('Deep thinking: thinks deeper on harder questions')
+  await expect(pricing.getByRole('region', { name: 'Credit packs' }).getByRole('listitem')).toHaveText([/₹9960 credits₹1\.65 a credit/, /₹249180 credits₹1\.38 a credit/])
+  await expect(pricing.getByRole('region', { name: 'Free', exact: true })).toContainText('15 credits to try')
   const closed = pricing.getByRole('button', { name: 'Payments open soon' })
   await expect(closed).toHaveCount(2)
   for (const button of await closed.all()) await expect(button).toBeDisabled()
-  await expect(pricing.getByRole('definition')).toHaveText(['3 credits', '3 credits', '1 credit', 'Free'])
+  await expect(pricing.getByRole('definition')).toHaveText([
+    'Usually 8 to 12 credits; 15 to 25 credits with deep thinking on Pro',
+    'Usually 8 to 12 credits; 15 to 25 credits with deep thinking on Pro',
+    '3 credits, free on Pro',
+    'First one free, then 10 credits, free on Pro',
+  ])
 
-  for (const name of ['Check my trades free', 'Start free with 50 credits', 'Sign in']) {
+  for (const name of ['Check my trades free', 'Start free with 15 credits', 'Sign in']) {
     for (const link of await page.getByRole('link', { name }).all()) await expect(link).toHaveAttribute('href', '/signin')
   }
-  await page.getByRole('link', { name: 'Start free with 50 credits' }).click()
+  await page.getByRole('link', { name: 'Start free with 15 credits' }).click()
   await expect(page).toHaveURL('/signin')
 })
 

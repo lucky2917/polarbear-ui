@@ -131,3 +131,8 @@ export function formatCredits(n: number): string {
   if (n === 0) return 'Free'
   return `${formatQty(n)} credit${n === 1 ? '' : 's'}`
 }
+
+/** `8 to 12 credits`: what a question paid by effort usually costs. */
+export function formatCreditRange({ low, high }: { low: number; high: number }): string {
+  return low === high ? formatCredits(low) : `${formatQty(low)} to ${formatQty(high)} credits`
+}

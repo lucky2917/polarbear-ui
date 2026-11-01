@@ -4,8 +4,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { ApiErrorBody, Disclaimer, DisclaimerAccept, DisclaimerAccepted, Me } from '../src/data/contract.ts'
 import { agentRoute } from './agent.ts'
 import { createCockpit } from './cockpit.ts'
-import { Brain, scriptFor, stream, type Streamed } from './live.ts'
-import { isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
+import { Brain, scriptFor, stream, type Meter, type Script, type Streamed } from './live.ts'
+import { gateAlerts, gateEdge, isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
 import { chargesQuote, createPlatform, publicPlans, type SpendAction } from './platform.ts'
 import { researchRoute } from './research.ts'
 import { strategyRoute } from './strategies.ts'
@@ -76,6 +76,20 @@ export function createMockServer(): Server {
   const cockpit = createCockpit()
   // Per sign-in, so a test can put its own research engine to sleep without waking anyone else's.
   const brains = new Map<string, Brain>()
+  // Questions paused for credits, kept by their resume id like core keeps them for 24 hours.
+  const paused = new Map<string, { session: string; action: 'ask' | 'draft'; route: string; rest: Script; spent: number }>()
+
+  function meterFor(session: string, action: 'ask' | 'draft', route: string): Meter {
+    return {
+      budget: platform.balance(session),
+      charge: (spent) => platform.spend(session, action, spent),
+      pause: (rest, spent) => {
+        const id = randomBytes(12).toString('hex')
+        paused.set(id, { session, action, route, rest, spent })
+        return id
+      },
+    }
+  }
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://mock')
@@ -108,7 +122,20 @@ export function createMockServer(): Server {
       }
     }
 
-    const marketReply = signedIn ? cockpit.route(req.method ?? 'GET', url, body, sessionId) : undefined
+    if (signedIn && route === 'PUT /v0/watchlists') {
+      const refused = platform.checkWatchlists(sessionId, body)
+      if (refused) return send(res, refused.status, refused.body)
+    }
+
+    if (signedIn && (route === 'POST /v0/ask/resume' || route === 'POST /v0/strategies/draft/resume')) {
+      const saved = paused.get(String((body as { resume?: unknown } | undefined)?.resume ?? ''))
+      if (!saved || saved.session !== sessionId) return fail(res, 404, 'not_found', 'This question is no longer saved; ask it again.')
+      paused.delete(String((body as { resume: string }).resume))
+      if (platform.balance(sessionId) < 1) return fail(res, 402, 'payment_required', `You need 1 credit for this; you have 0.`)
+      return stream(res, saved.rest, meterFor(sessionId, saved.action, saved.route), saved.spent)
+    }
+
+    const marketReply = signedIn ? cockpit.route(req.method ?? 'GET', url, body, sessionId, (feature) => platform.has(sessionId, feature)) : undefined
     if (marketReply) return send(res, marketReply.status, marketReply.body)
 
     const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, sessions.get(sessionId) === DEMO_USER) ?? tradesRoute(route, body)
@@ -117,22 +144,27 @@ export function createMockServer(): Server {
         if (streamed) return stream(res, [{ pause: 0, line: { type: 'error', status: 401, code: 'unauthenticated', error: 'Sign in required.' } }])
         return fail(res, 401, 'unauthenticated', 'Sign in required.')
       }
-      const spent = routed.status === 200 && Object.hasOwn(SPENDING, route) ? () => platform.spend(sessionId, SPENDING[route]) : undefined
+      const action = Object.hasOwn(SPENDING, route) ? SPENDING[route] : undefined
+      const script = action ? scriptFor(route as Streamed, routed, body, brain) : []
+      const byEffort = action === 'ask' || action === 'draft'
       if (!streamed) {
-        spent?.()
-        return send(res, routed.status, routed.body)
+        if (routed.status !== 200 || !action) return send(res, routed.status, routed.body)
+        // Not streamed, a question runs to the end and is charged what it spent, at most the balance.
+        const spent = byEffort ? script.reduce((sum, { line }) => sum + (line.type === 'spend' ? (line.credits as number) : 0), 0) : undefined
+        platform.spend(sessionId, action, spent)
+        return send(res, 200, byEffort ? { ...(routed.body as object), spent } : routed.body)
       }
-      // Credits go only when the result line is written, as the engine charges (design section 9).
-      const script = scriptFor(route as Streamed, routed, body, brain)
-      return stream(res, script, spent)
+      // Credits go only as the result or a pause goes out, exactly what was spent (design section 9, contract section 10).
+      if (!byEffort) return stream(res, script, undefined, 0).then(() => routed.status === 200 && action && platform.spend(sessionId, action))
+      return stream(res, script, meterFor(sessionId, action, route))
     }
 
     if (MODEL_ROUTES.has(route) || route.startsWith('GET /v0/analyse/')) {
       if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
       const session = url.searchParams.get('session') ?? LATEST_SESSION
       if (!isSession(session)) return fail(res, 400, 'bad_request', 'session must be a date like 2026-10-30')
-      if (route === 'GET /v0/edge') return send(res, 200, mockEdge(session))
-      if (route === 'GET /v0/alerts') return send(res, 200, mockAlerts(session))
+      if (route === 'GET /v0/edge') return send(res, 200, gateEdge(mockEdge(session), platform.has(sessionId, 'fullPredictions')))
+      if (route === 'GET /v0/alerts') return send(res, 200, gateAlerts(mockAlerts(session), platform.has(sessionId, 'liveAlerts'), Date.now()))
       if (route === 'GET /v0/track-record') return send(res, 200, mockTrackRecord())
       const symbol = decodeURIComponent(url.pathname.slice('/v0/analyse/'.length)).toUpperCase()
       const reply = mockAnalyse(symbol, Date.now())
@@ -151,7 +183,9 @@ export function createMockServer(): Server {
         sessions.set(id, user)
         // Test and screenshot hooks: a starting balance, a Pro plan, a market to watch, a sleeping research engine.
         const credits = Number(params.get('credits') ?? NaN)
-        platform.signIn(id, { fresh: user === NEW_USER, credits: Number.isInteger(credits) ? credits : undefined, pro: params.get('plan') === 'pro' })
+        // The demo user owns the platform and is on Pro; everyone else starts free.
+        const plan = params.get('plan') ?? (user === DEMO_USER ? 'pro' : 'free')
+        platform.signIn(id, { fresh: user === NEW_USER, credits: Number.isInteger(credits) ? credits : undefined, pro: plan === 'pro' })
         const market = params.get('market')
         if (market === 'open' || market === 'closed') cockpit.open(id, market)
         const brainState = params.get('brain') ?? 'ready'

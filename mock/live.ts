@@ -10,8 +10,14 @@ const REAL_WAKE_S = 250
 const UPDATE_MS = Math.max(600, WAKE_MS / 6)
 
 export type Line = Record<string, unknown>
-/** A step script: lines with the pause before each, ending in a result or an error line. */
+/**
+ * A step script: lines with the pause before each, ending in a result or an error line. A `spend` line is not
+ * sent: it is a brain call's cost, turned into a `usage` line or, when the budget cannot pay for it, a pause
+ * (contract section 10).
+ */
 export type Script = { pause: number; line: Line }[]
+
+const spend = (credits: number): Script => [{ pause: 0, line: { type: 'spend', credits } }]
 
 const step = (id: string, label: string, detail?: string, pause = 1): Script => [
   { pause: 0, line: { type: 'step', id, label, state: 'running' } },
@@ -23,12 +29,16 @@ export const errorLine = (status: number, code: string, error: string, extra: Li
   { pause: 0.5, line: { type: 'error', status, code, error, ...extra } },
 ]
 
-export const askScript = (symbol: string, body: unknown, declined: boolean): Script => [
+/** A question's brain calls cost about 10 credits fast and about 20 with deep thinking. */
+export const askScript = (symbol: string, body: unknown, declined: boolean, deep: boolean): Script => [
   ...step('s1', 'Reading your question'),
+  ...spend(deep ? 5 : 3),
   ...step('s2', `Looking up daily prices for ${symbol}`, '204 sessions, 1 Jan to 30 Oct 2026', 2),
   ...step('s3', 'Studying the results', undefined, 2),
+  ...spend(deep ? 8 : 4),
   ...check('Checking every figure against NSE data', declined ? 3 : 4, 4),
   ...step('s4', declined ? 'Writing the reason' : 'Writing the answer'),
+  ...spend(deep ? 7 : 3),
   ...result(body),
 ]
 
@@ -39,9 +49,11 @@ export const askFailure = (symbol: string, status: number, code: string, message
   ...errorLine(status, code, message),
 ]
 
-export const draftScript = (body: unknown): Script => [
+export const draftScript = (body: unknown, deep: boolean): Script => [
   ...step('s1', 'Reading your idea', undefined, 2),
+  ...spend(deep ? 9 : 5),
   ...step('s2', 'Checking that the rule can run', 'it runs on daily NSE prices'),
+  ...spend(deep ? 8 : 4),
   ...result(body),
 ]
 
@@ -133,6 +145,8 @@ type Reply = { status: number; body?: unknown }
 
 const failure = (reply: Reply) => reply.body as { code: string; message: string }
 
+const deep = (body: unknown) => (body as { thinking?: unknown } | undefined)?.thinking === true
+
 /** The symbol a question is about, for the step that looks it up: the first word in capitals, else RELIANCE. */
 function symbolIn(body: unknown): string {
   const question = String((body as { question?: unknown } | undefined)?.question ?? '')
@@ -152,13 +166,13 @@ export function scriptFor(route: Streamed, reply: Reply, body: unknown, brain: B
       if (reply.status === 400) return refuse()
       const warm = brain?.warmUp() ?? []
       if (!ok) return [...warm, ...askFailure(symbolIn(body), reply.status, code, message)]
-      return [...warm, ...askScript(symbolIn(body), reply.body, (reply.body as { declined?: string }).declined !== undefined)]
+      return [...warm, ...askScript(symbolIn(body), reply.body, (reply.body as { declined?: string }).declined !== undefined, deep(body))]
     }
     case 'POST /v0/strategies/draft': {
       if (reply.status === 400) return refuse()
       const warm = brain?.warmUp() ?? []
       if (code === 'rule_invalid') return [...warm, ...draftRefusal(message)]
-      return [...warm, ...(ok ? draftScript(reply.body) : refuse())]
+      return [...warm, ...(ok ? draftScript(reply.body, deep(body)) : refuse())]
     }
     case 'POST /v0/strategies/backtest':
       if (code === 'rule_invalid') return backtestRefusal(message)
@@ -169,16 +183,40 @@ export function scriptFor(route: Streamed, reply: Reply, body: unknown, brain: B
   }
 }
 
+/** What the stream does with money: the budget it may spend, then a charge at the end or a saved pause. */
+export type Meter = { budget: number; charge: (spent: number) => void; pause: (rest: Script, spent: number) => string }
+
+/** The credits a script's remaining brain calls would cost. */
+const estimate = (script: Script) => script.reduce((sum, { line }) => sum + (line.type === 'spend' ? (line.credits as number) : 0), 0)
+
 /**
- * Writes the script as NDJSON, one flushed line at a time, calling `onResult` as the result line goes out (when
- * the engine charges); stops if the browser goes away.
+ * Writes the script as NDJSON, one flushed line at a time. With a meter, each brain call becomes a running
+ * `usage` line; a call the budget cannot pay for ends the stream with a `paused` line and saves the rest; the
+ * result carries `spent`, which is charged as it goes out. Stops if the browser goes away.
  */
-export async function stream(res: ServerResponse, script: Script, onResult?: () => void): Promise<void> {
+export async function stream(res: ServerResponse, script: Script, meter?: Meter, alreadySpent = 0): Promise<void> {
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' })
-  for (const { pause, line } of script) {
+  let spent = alreadySpent
+  for (const [i, { pause, line }] of script.entries()) {
     if (pause > 0) await new Promise((resolve) => setTimeout(resolve, pause * STEP_MS))
     if (res.destroyed) return
-    if (line.type === 'result') onResult?.()
+    if (line.type === 'spend') {
+      const credits = line.credits as number
+      if (meter && spent - alreadySpent + credits > meter.budget) {
+        const rest = script.slice(i)
+        meter.charge(spent - alreadySpent)
+        res.write(`${JSON.stringify({ type: 'paused', reason: 'credits', resume: meter.pause(rest, spent), spent, estimate: estimate(rest) })}\n`)
+        break
+      }
+      spent += credits
+      res.write(`${JSON.stringify({ type: 'usage', spent })}\n`)
+      continue
+    }
+    if (line.type === 'result') {
+      meter?.charge(spent - alreadySpent)
+      res.write(`${JSON.stringify(meter ? { ...line, spent } : line)}\n`)
+      continue
+    }
     res.write(`${JSON.stringify(line)}\n`)
   }
   res.end()

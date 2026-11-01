@@ -468,11 +468,16 @@ describe('mock engine public routes', () => {
 
   test('serves the plans, packs and costs without a session, paid plans closed until payments open', async () => {
     const plans = await (await fetch(`${base}/v0/public/plans`)).json()
-    expect(plans.costs).toEqual({ ask: 3, draft: 3, backtest: 1, tradeCheck: 0 })
+    expect(plans.costs).toEqual({ ask: { low: 8, high: 12 }, askDeep: { low: 15, high: 25 }, draft: { low: 8, high: 12 }, draftDeep: { low: 15, high: 25 }, backtest: 3, tradeCheck: 10 })
     expect(plans.plans.map((p: { id: string; available: boolean }) => [p.id, p.available])).toEqual([
       ['free', true], ['pro_monthly', false], ['pro_yearly', false], ['founding', false],
     ])
-    expect(plans.packs).toEqual([{ id: 'credits_100', name: '100 credits', pricePaise: 9900, credits: 100 }])
+    expect(plans.packs).toEqual([
+      { id: 'credits_60', name: '60 credits', pricePaise: 9900, credits: 60 },
+      { id: 'credits_180', name: '180 credits', pricePaise: 24900, credits: 180 },
+    ])
+    expect(plans.plans[0]).toMatchObject({ signupCredits: 15, monthlyCredits: 0, features: [], limits: { watchlists: 1, symbolsPerList: 15 } })
+    expect(plans.plans[1]).toMatchObject({ monthlyCredits: 1000, features: ['deepThinking', 'fullPredictions', 'unlimitedBacktests', 'unlimitedTradeChecks', 'liveAlerts'] })
   })
 })
 
@@ -481,12 +486,15 @@ describe('mock engine billing and profile', () => {
     for (const path of ['/v0/billing', '/v0/billing/history', '/v0/me/profile']) expect((await fetch(`${base}${path}`)).status, path).toBe(401)
   })
 
-  test('a fresh sign-in has its signup credits and nothing else', async () => {
-    const { cookie } = await signIn()
+  test('a fresh free sign-in has its signup credits and nothing else; the demo owner is on Pro', async () => {
+    const { cookie } = await signIn('?plan=free')
     const billing = await (await fetch(`${base}/v0/billing`, { headers: { cookie } })).json()
-    expect(billing).toMatchObject({ plan: 'free', status: 'none', periodEndT: null, balance: 50, monthlyGrant: 30, paymentsOpen: false })
+    expect(billing).toMatchObject({ plan: 'free', status: 'none', periodEndT: null, balance: 15, monthlyGrant: 0, paymentsOpen: false, freeTradeCheck: true })
+    expect(billing.costs).toMatchObject({ ask: { low: 8, high: 12 }, backtest: 3, tradeCheck: 10 })
     expect(billing.nextGrantAt).toMatch(/^\d{4}-\d{2}-01$/)
-    expect(billing.history.items).toEqual([{ t: expect.any(Number), delta: 50, reason: 'signup', detail: 'Signup credits' }])
+    expect(billing.history.items).toEqual([{ t: expect.any(Number), delta: 15, reason: 'signup', detail: 'Signup credits' }])
+    const owner = await (await fetch(`${base}/v0/billing`, { headers: { cookie: (await signIn()).cookie } })).json()
+    expect(owner).toMatchObject({ plan: 'pro_monthly', costs: { backtest: 0, tradeCheck: 0 }, limits: { watchlists: 10, symbolsPerList: 50 } })
     expect(billing.history.next).toBeNull()
   })
 
@@ -527,8 +535,8 @@ const lines = (text: string) => text.trim().split('\n').map((l) => JSON.parse(l)
 const balanceOf = async (cookie: string) => (await (await fetch(`${base}/v0/billing`, { headers: { cookie } })).json()).balance
 
 describe('mock engine live steps (contract section 1)', () => {
-  test('a streamed question sends real steps, the check, then the result, and only then spends 3 credits', async () => {
-    const session = await signIn()
+  test('a streamed question sends real steps, its running spend and the check, then the result with what it spent', async () => {
+    const session = await signIn('?plan=free')
     const res = await postAs(session, '/v0/ask', { question: 'How did RELIANCE do this year?' }, 'application/x-ndjson')
     expect(res.status).toBe(200)
     expect(res.type).toContain('application/x-ndjson')
@@ -536,37 +544,42 @@ describe('mock engine live steps (contract section 1)', () => {
     expect(got[0]).toEqual({ type: 'step', id: 's1', label: 'Reading your question', state: 'running' })
     expect(got).toContainEqual({ type: 'step', id: 's2', label: 'Looking up daily prices for RELIANCE', state: 'running' })
     expect(got).toContainEqual({ type: 'check', label: 'Checking every figure against NSE data', passed: 4, total: 4 })
-    expect(got.at(-1).type).toBe('result')
+    expect(got.filter((l) => l.type === 'usage')).toEqual([{ type: 'usage', spent: 3 }, { type: 'usage', spent: 7 }, { type: 'usage', spent: 10 }])
+    expect(got.at(-1)).toMatchObject({ type: 'result', spent: 10 })
     expect(got.at(-1).body.answer).toContain('RELIANCE fell 25.82%')
-    expect(await balanceOf(session.cookie)).toBe(47)
+    expect(await balanceOf(session.cookie)).toBe(5)
   })
 
   test("core's failure arrives as an error line after the steps, and nothing is spent", async () => {
-    const session = await signIn()
+    const session = await signIn('?plan=free')
     const got = lines((await postAs(session, '/v0/ask', { question: 'How did TCS do?' }, 'application/x-ndjson')).text)
     expect(got).toContainEqual({ type: 'step', id: 's2', state: 'failed' })
     expect(got.at(-1)).toEqual({ type: 'error', status: 503, code: 'core_busy', error: 'Mock: core is analysing other stocks.' })
-    expect(await balanceOf(session.cookie)).toBe(50)
+    expect(await balanceOf(session.cookie)).toBe(15)
   })
 
   test('a short balance is 402 with the balance and cost, plain or as one error line', async () => {
-    const session = await signIn('?credits=1')
-    const plain = await postAs(session, '/v0/ask', { question: 'q' })
+    const session = await signIn('?plan=free&credits=2')
+    const backtest = { rule: { name: 'x', entry: 'close > 1' } }
+    const plain = await postAs(session, '/v0/strategies/backtest', backtest)
     expect(plain.status).toBe(402)
-    expect(JSON.parse(plain.text)).toEqual({ code: 'payment_required', message: 'You need 3 credits for this; you have 1.', balance: 1, cost: 3 })
-    const streamed = await postAs(session, '/v0/ask', { question: 'q' }, 'application/x-ndjson')
+    expect(JSON.parse(plain.text)).toEqual({ code: 'payment_required', message: 'You need 3 credits for this; you have 2.', balance: 2, cost: 3 })
+    const streamed = await postAs(session, '/v0/strategies/backtest', backtest, 'application/x-ndjson')
     expect(streamed.status).toBe(200)
-    expect(lines(streamed.text)).toEqual([{ type: 'error', status: 402, code: 'payment_required', error: 'You need 3 credits for this; you have 1.', balance: 1, cost: 3 }])
+    expect(lines(streamed.text)).toEqual([{ type: 'error', status: 402, code: 'payment_required', error: 'You need 3 credits for this; you have 2.', balance: 2, cost: 3 }])
+    const none = await signIn('?plan=free&credits=0')
+    expect((await postAs(none, '/v0/ask', { question: 'q' })).status).toBe(402)
   })
 
   test('deep thinking is refused on a free plan with plan_required and allowed on Pro', async () => {
-    const free = await signIn()
+    const free = await signIn('?plan=free')
     const refused = await postAs(free, '/v0/ask', { question: 'q', thinking: true })
     expect(refused.status).toBe(403)
     expect(JSON.parse(refused.text)).toEqual({ code: 'plan_required', message: 'Deep thinking is part of Pro.', feature: 'deepThinking' })
     const pro = await signIn('?plan=pro')
     expect((await postAs(pro, '/v0/ask', { question: 'q', thinking: true })).status).toBe(200)
-    expect(await (await fetch(`${base}/v0/billing`, { headers: { cookie: pro.cookie } })).json()).toMatchObject({ plan: 'pro_monthly', status: 'active', features: ['deepThinking'] })
+    expect(await balanceOf(pro.cookie)).toBe(1015 - 20)
+    expect(await (await fetch(`${base}/v0/billing`, { headers: { cookie: pro.cookie } })).json()).toMatchObject({ plan: 'pro_monthly', status: 'active' })
   })
 
   test('a streamed refusal of the rule, the file or the idea is its failed step and the error line', async () => {
@@ -620,5 +633,48 @@ describe('mock engine market for the cockpit (UI-SPEC D-65)', () => {
     expect(trades.items).toHaveLength(1)
     expect(trades.items[0]).toMatchObject({ symbol: 'RELIANCE', side: 'buy', qty: 5 })
     expect(trades.items[0].charges).toBeGreaterThan(0)
+  })
+})
+
+describe('mock engine plans and gates (contract section 9)', () => {
+  test('a question that runs out of credits pauses with its resume id, and resuming after a top-up finishes it', async () => {
+    const session = await signIn('?plan=free&credits=5')
+    const first = lines((await postAs(session, '/v0/ask', { question: 'How did RELIANCE do?' }, 'application/x-ndjson')).text)
+    const pause = first.at(-1)
+    expect(pause).toMatchObject({ type: 'paused', reason: 'credits', spent: 3, estimate: 7 })
+    expect(await balanceOf(session.cookie)).toBe(2)
+    expect((await postAs(await signIn(), '/v0/ask/resume', { resume: pause.resume })).status).toBe(404)
+    const resumed = lines((await postAs(session, '/v0/ask/resume', { resume: pause.resume }, 'application/x-ndjson')).text)
+    expect(resumed.at(-1)).toMatchObject({ type: 'paused', spent: 3 })
+  })
+
+  test('the first Trade check is free for everyone, then 10 on a free plan and nothing on Pro', async () => {
+    const free = await signIn('?plan=free')
+    const file = { name: 'x.csv', text: 'symbol,side,quantity,price,time\n' }
+    expect((await postAs(free, '/v0/trades/analyse', file)).status).toBe(200)
+    expect(await balanceOf(free.cookie)).toBe(15)
+    expect(await (await fetch(`${base}/v0/billing`, { headers: { cookie: free.cookie } })).json()).toMatchObject({ freeTradeCheck: false })
+    expect((await postAs(free, '/v0/trades/analyse', file)).status).toBe(200)
+    expect(await balanceOf(free.cookie)).toBe(5)
+    expect((await postAs(free, '/v0/trades/analyse', file)).status).toBe(402)
+  })
+
+  test('a free plan sees the top 5 of each list with the locked counts, and alerts 30 minutes late', async () => {
+    const free = await signIn('?plan=free')
+    const edge = await (await fetch(`${base}/v0/edge`, { headers: { cookie: free.cookie } })).json()
+    expect(edge.call.buy).toHaveLength(5)
+    expect(edge.call).toMatchObject({ lockedBuy: 20, lockedSell: 20 })
+    expect((await (await fetch(`${base}/v0/alerts`, { headers: { cookie: free.cookie } })).json()).delayedMinutes).toBe(30)
+    const owner = await signIn()
+    expect((await (await fetch(`${base}/v0/edge`, { headers: { cookie: owner.cookie } })).json()).call.buy).toHaveLength(25)
+  })
+
+  test('a free plan keeps one watchlist of up to 15 symbols, and the refusal names Pro', async () => {
+    const free = await signIn('?plan=free')
+    const put = (lists: unknown) => fetch(`${base}/v0/watchlists`, { method: 'PUT', headers: { cookie: free.cookie, 'x-pb-csrf': free.csrf, 'content-type': 'application/json' }, body: JSON.stringify({ lists }) })
+    expect((await put([{ name: 'A', symbols: ['TCS'] }])).status).toBe(200)
+    const refused = await put([{ name: 'A', symbols: [] }, { name: 'B', symbols: [] }])
+    expect(refused.status).toBe(400)
+    expect((await refused.json()).message).toBe('Your plan keeps 1 watchlist of up to 15 symbols; Pro keeps 10 lists of 50.')
   })
 })

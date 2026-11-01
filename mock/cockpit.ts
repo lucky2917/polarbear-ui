@@ -5,7 +5,7 @@
 import type { WebSocket } from 'ws'
 import type { Account, Alert, Bar, EdgeDay, Interval, LimitCheck, LimitUsage, Msg, Order, OrderPreview, OrderRequest, Position, SymbolInfo, Trade } from '../src/data/contract.ts'
 import { Market, type MarketMode } from './market.ts'
-import { LATEST_SESSION, mockAlerts, mockEdge } from './models.ts'
+import { gateAlerts, gateEdge, LATEST_SESSION, mockAlerts, mockEdge } from './models.ts'
 import { leg } from './platform.ts'
 import { DEMO_ACCOUNT } from './trading.ts'
 
@@ -200,7 +200,7 @@ export function createCockpit() {
     return { ...value, session: istToday(now) }
   }
 
-  function route(method: string, url: URL, body: unknown, session: string): Reply | undefined {
+  function route(method: string, url: URL, body: unknown, session: string, has: (feature: string) => boolean): Reply | undefined {
     const desk = desks.get(session)
     if (!desk) return undefined
     const m = desk.mode
@@ -243,8 +243,8 @@ export function createCockpit() {
     if (route === 'GET /v0/portfolio') {
       return { status: 200, body: { accountId: desk.account.id, range: url.searchParams.get('range') ?? '1m', equity: [], nifty: [], allocation: [], limits: limitUsage(desk) } }
     }
-    if (route === 'GET /v0/edge' && !url.searchParams.has('session')) return { status: 200, body: today(mockEdge(LATEST_SESSION), Date.now()) }
-    if (route === 'GET /v0/alerts' && !url.searchParams.has('session')) return { status: 200, body: today(mockAlerts(LATEST_SESSION), Date.now()) }
+    if (route === 'GET /v0/edge' && !url.searchParams.has('session')) return { status: 200, body: gateEdge(today(mockEdge(LATEST_SESSION), Date.now()), has('fullPredictions')) }
+    if (route === 'GET /v0/alerts' && !url.searchParams.has('session')) return { status: 200, body: gateAlerts(today(mockAlerts(LATEST_SESSION), Date.now()), has('liveAlerts'), Date.now()) }
     return undefined
   }
 

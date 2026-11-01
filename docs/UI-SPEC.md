@@ -284,7 +284,7 @@ TopBar, left to right:
    (mono), percent change (signed, colored). Clicking opens that index's symbol page.
 5. Spacer.
 6. Search field, 280 px, placeholder "Search symbols  /". Opens the command palette.
-6a. Credits: the wallet balance from `GET /v0/billing` (`50 credits`, mono number), refreshed after
+6a. Credits: the wallet balance from `GET /v0/billing` (`15 credits`, mono number), refreshed after
     every action that spends credits; the missing-value glyph while it loads or fails (D-49).
 6b. Help (lucide `CircleHelp`): a menu with Keyboard shortcuts and Show the tour again (7.18).
 7. Market session pill: `Pre-open` (amber dot), `Open` (green dot), `Closed`
@@ -991,7 +991,7 @@ the engine's public routes (`GET /v0/public/charges`, `GET /v0/public/plans`). L
 | pinned scene, 5 stops on a rail: the product's name and line | the real component |
 | Trade check, Strategy Builder, Research Desk, Predictions, Agent (Coming soon)   |
 +----------------------------------------------------------------------------------+
-| Pricing: Free | Pro (founding ₹499, ₹699 struck, seats left) | 100-credit pack    |
+| Pricing: Free | Pro, best value (founding ₹499, ₹699 struck, seats left) | packs |
 | what each action costs                                                           |
 +----------------------------------------------------------------------------------+
 | Straight answers (FAQ)                                                           |
@@ -1028,8 +1028,10 @@ the engine's public routes (`GET /v0/public/charges`, `GET /v0/public/plans`). L
   view.
 - *Pricing*: from `GET /v0/public/plans`: Free with its signup and monthly credits, Pro monthly and
   yearly, the founding price with Pro monthly's price struck through and the founding seats left while
-  any remain, and the credit pack; a plan or pack that is not `available` reads `Payments open soon`.
-  Then what each action costs from `costs`. One action: `Start free with 50 credits` (the number from
+  any remain, marked `Best value` with its features in one line each (D-68), and the credit packs with each one's
+  rupees a credit beside Pro's; a plan or pack that is not `available` reads `Payments open soon`. Then what each
+  action costs from `costs`: questions and drafts as their usual range ("Usually 8 to 12 credits"), backtests and
+  Trade checks as their price and what Pro changes. One action: `Start free with 15 credits` (the number from
   the free plan's `signupCredits`).
 - *Straight answers*: real orders, the tradebook, advice, where numbers come from, credits, cancelling,
   returns; each a native disclosure.
@@ -1051,7 +1053,7 @@ arrow keys move, Enter or a click chooses and moves on):
 
 Each step shows `Step 1 of 3`, `Back` from step 2, and `Skip`, which leaves that answer empty and moves on.
 After step 3 the answers go to `PUT /v0/me/profile` with `onboarded: true`, and the last screen says
-"50 free credits are yours." (the free plan's `signupCredits` from `GET /v0/billing`, or "Your free credits
+"15 free credits are yours." (the free plan's `signupCredits` from `GET /v0/billing`, or "Your free credits
 are in your wallet." when it cannot be read), with what each action costs and one button that opens the
 chosen first screen (`Open Trade check`; D-44). A save the engine refuses shows "Could not save your answers."
 with `Try again` and `Continue anyway`, which shows onboarding again at the next sign-in. The disclaimer board
@@ -1379,7 +1381,7 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-25 | After sign-in the disclaimer board comes before any page with the engine's wording, and accepting it sends its version and opens the page asked for; a reload the same day does not show it, and it comes back when the IST day turns; a 409 shows the new wording and its line; an engine error keeps the board with its message; a board that cannot load shows its error and Retry, never the app; Tab and Shift+Tab stay on `I accept`, and Escape or a click outside does not dismiss it; the footer line sits on every signed-in page |
 | E-26 | Someone who does not own the agent sees the coming soon panel on `/agent` at any address and no journal is asked for; the owner sees the full page; the nav entry shows the lock and `Soon` |
 | E-27 | Signed out, `/` is the landing page: the calculator opens on the engine's answer for its opening ₹50,000 intraday trade, recalculates from the engine when a field changes and shows the engine's 400 message; the number section shows the engine's figures; pricing shows the founding price with Pro's struck through, the seats left and `Payments open soon`; each call to action goes to sign in; no Buy or Sell label, no model or vendor name; no horizontal scroll at any width; with reduced motion everything shows its final state |
-| E-28 | A new person goes from sign-in through the three onboarding steps (one skipped) to "50 free credits are yours", the answers are sent with `onboarded: true`, then the board, then the chosen screen; a refused save offers `Try again`; someone already onboarded never sees it |
+| E-28 | A new person goes from sign-in through the three onboarding steps (one skipped) to "15 free credits are yours", the answers are sent with `onboarded: true`, then the board, then the chosen screen; a refused save offers `Try again`; someone already onboarded never sees it |
 | E-29 | The tour follows onboarding once with its three stops, `Skip tour` and Esc end it, it does not return after a reload, and Help replays it |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
@@ -1491,6 +1493,8 @@ its full design now.
 | D-65 | The mock serves a synthetic market only to sign-ins with `?market=open` or `?market=closed`; its fills are a minimal market-order fill for screens | CI keeps the quiet mock its tests expect; trading itself is still tested against the engine (D-14) |
 | D-66 | Coach marks for the first paper trade show once, on the first Terminal visit after onboarding | A returning person is never interrupted, and the first run still gets a guide |
 | D-67 | The Ask drawer does not block the cockpit | Prices keep moving behind it; the person can watch the chart while the log runs |
+| D-68 | Plans, costs, features and limits come from the engine (contract sections 9 and 10); the UI only words them, and compares rupees a credit across Pro and the packs from their prices | One source for every number; "best value" is then a sum anyone can check |
+| D-69 | Questions and drafts show the usual range from the plans' `costs` (`{ low, high }` for fast and deep), and the live log shows what was spent from `usage` lines | Paid by effort, a flat price would be untrue; the wire shape for the range was not fixed by the contract, so the UI reads this one |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

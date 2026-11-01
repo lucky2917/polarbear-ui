@@ -11,7 +11,8 @@ import { CountUp } from '../components/CountUp.tsx'
 import { Polar, type PolarState } from '../components/Polar.tsx'
 import { Reveal } from '../components/Reveal.tsx'
 import { fetchCharges, fetchPublicPlans } from '../data/platform.ts'
-import { useRequest } from '../data/useRequest.ts'
+import type { PublicPlans } from '../data/contract.ts'
+import { useRequest, type RequestState } from '../data/useRequest.ts'
 import { formatMoney, formatMoneyChange, formatQty, formatRupees } from '../format.ts'
 import { breakevenText, Calculator } from './Calculator.tsx'
 import { Scenes } from './Scenes.tsx'
@@ -29,6 +30,7 @@ const FAQ: [string, string][] = [
   ['Is this investment advice?', 'No. Predictions and answers come from AI models and can be wrong. Every trading decision is yours.'],
   ['Where do the numbers come from?', 'Charges use NSE and SEBI rates. Prices and answers come from NSE data. Anything we cannot check against the data, we do not show.'],
   ['Do you show past returns?', 'No. We do not advertise returns. Inside the app, each tool shows how it has done, losing days included.'],
+  ['Why do questions cost a range?', 'A question is paid by the work it takes: harder questions read more data and write more. The button shows the usual range before you ask, and the log shows what it has spent as it works.'],
   ['Can I cancel Pro?', 'Yes, in one step from Manage plan, with no questions asked. Payments open soon; until then everything runs on free credits.'],
 ]
 
@@ -147,8 +149,7 @@ function TheNumber() {
   )
 }
 
-function Pricing() {
-  const plans = useRequest('public-plans', fetchPublicPlans)
+function Pricing({ plans }: { plans: RequestState<PublicPlans> }) {
   const free = plans.data?.plans.find((p) => p.id === 'free')
   return (
     <Reveal id="pricing" className={styles.section} label="Pricing">
@@ -200,6 +201,7 @@ function Questions() {
 }
 
 export default function Landing() {
+  const plans = useRequest('public-plans', fetchPublicPlans)
   return (
     <div className={styles.page}>
       <Nav />
@@ -213,10 +215,10 @@ export default function Landing() {
               <h2 id="products-title" className={styles.sectionTitle}>Every tool tells you what it checked.</h2>
               <p className={styles.sectionText}>Five instruments, one rule: show the truth, even when it is not what you hoped.</p>
             </header>
-            <Scenes />
+            <Scenes costs={plans.data?.costs} />
           </div>
         </section>
-        <Pricing />
+        <Pricing plans={plans} />
         <Questions />
       </main>
       <footer className={styles.footer}>

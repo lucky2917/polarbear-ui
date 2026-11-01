@@ -32,6 +32,9 @@ export type EdgeCall = {
   dropped: GapDrop[]
   gapCheckNote?: string
   fundsSkipped?: number
+  /** Picks a free plan does not see (contract section 9): the lists then hold the top 5 of each side. */
+  lockedBuy?: number
+  lockedSell?: number
 }
 
 export type EdgeDay = { session: string; status: EdgeStatus; call?: EdgeCall; mock?: true }
@@ -680,13 +683,23 @@ export type Plan = {
   seatsLeft: number | null
   /** False for every paid plan while payments are closed, and for founding with no seats left. */
   available: boolean
-  /** What the plan unlocks beyond credits: `deepThinking` on Pro. */
+  /** What the plan unlocks beyond credits, such as `deepThinking` and `fullPredictions` on Pro. */
   features: string[]
+  limits: PlanLimits
 }
+
+export type PlanLimits = { watchlists: number; symbolsPerList: number }
 
 export type CreditPack = { id: string; name: string; pricePaise: number; credits: number }
 
-export type CreditCosts = { ask: number; draft: number; backtest: number; tradeCheck: number }
+/** What a brain request usually costs, from the plans config: it is paid by effort (contract section 10). */
+export type CostRange = { low: number; high: number }
+
+/**
+ * Credits each action costs the caller now (contract sections 9 and 10). Questions and drafts are paid by effort and
+ * show a range; deep thinking is Pro only. Backtests and Trade checks have a fixed cost, 0 on Pro.
+ */
+export type CreditCosts = { ask: CostRange; askDeep: CostRange; draft: CostRange; draftDeep: CostRange; backtest: number; tradeCheck: number }
 
 export type CreditReason = 'signup' | 'monthly' | 'spend' | 'refund' | 'purchase' | 'subscription'
 
@@ -708,6 +721,9 @@ export type Billing = {
   paymentsOpen: boolean
   /** What the caller's plan unlocks. */
   features: string[]
+  limits: PlanLimits
+  /** The first Trade check ever is free for everyone (the hook). */
+  freeTradeCheck: boolean
   history: Page<CreditItem>
 }
 
