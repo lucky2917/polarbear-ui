@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { ApiError } from '../data/api.ts'
-import { BRAIN_TEXT, describeFailure, fromHundredths, toHundredths } from './describe.ts'
+import type { StrategySetup } from '../data/contract.ts'
+import { BRAIN_TEXT, describeFailure, fromHundredths, playbookFailure, playbookOrder, setupStatus, toHundredths } from './describe.ts'
 
 const apiError = (status: number, code: string, message = 'from the engine') => new ApiError(status, { code, message })
 
@@ -39,4 +40,29 @@ test('stop and target percents round-trip through hundredths without float drift
   expect(fromHundredths(150)).toBe(1.5)
   expect(toHundredths(undefined)).toBeUndefined()
   expect(fromHundredths(undefined)).toBeUndefined()
+})
+
+const setup = (name: string, discovered: boolean, survives: boolean): StrategySetup => {
+  const none = { trades: 0 }
+  return { rule: { name, entry: 'gap() > 3' }, plain: name, verdict: name, overall: none, periods: { shaped: none, checked: none, unseen: none }, discovered, survives }
+}
+
+describe('the playbook', () => {
+  test("puts survivors first and keeps core's order within each group", () => {
+    const setups = [setup('a', true, false), setup('b', true, true), setup('c', false, false), setup('d', true, true)]
+    expect(playbookOrder(setups).map((s) => s.rule.name)).toEqual(['b', 'd', 'a', 'c'])
+  })
+
+  test('labels a setup by how far it got', () => {
+    expect(setupStatus(setup('a', true, true))).toEqual({ label: 'Survives', tone: 'aurora' })
+    expect(setupStatus(setup('a', true, false))).toEqual({ label: 'Found, fails later', tone: 'warn' })
+    expect(setupStatus(setup('a', false, false))).toEqual({ label: 'Not found', tone: 'muted' })
+  })
+
+  test('says why the playbook is missing', () => {
+    expect(playbookFailure(apiError(404, 'not_found'))).toBe('Core has not built the playbook yet.')
+    expect(playbookFailure(apiError(503, 'core_unavailable'))).toBe('The playbook could not be read.')
+    expect(playbookFailure(apiError(500, 'internal', 'panic at bridge.rs:9'))).toBe('The engine could not answer. Try again.')
+    expect(playbookFailure(new TypeError('Failed to fetch'))).toBe('Could not reach the engine.')
+  })
 })

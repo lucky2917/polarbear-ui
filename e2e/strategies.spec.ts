@@ -144,3 +144,69 @@ test('E-20 a busy research brain says so and Retry writes the rule', async ({ pa
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(page.getByLabel('From')).toHaveValue('2016-06-01')
 })
+
+const setups = (page: Page) => page.getByRole('table', { name: 'Setups' }).locator('tbody tr')
+
+test("E-20 the playbook shows core's counts and every setup, survivors first", async ({ page }) => {
+  const errors = watchConsole(page)
+  await page.getByRole('tab', { name: 'Playbook' }).click()
+  await expect(page.getByRole('region', { name: 'Playbook' })).toContainText('passes a false discovery test at 5% on 2016 to 2024')
+  await expect(page.getByLabel('Counts').locator('div')).toHaveText(['Tried47', 'Found16', 'Survive12'])
+  await expect(setups(page)).toHaveCount(47)
+  const first = setups(page).first()
+  await expect(first).toContainText('Overbought short')
+  await expect(first).toContainText('when the 5-day return in percent is above 6 and the 2-day RSI is above 95')
+  await expect(first.locator('td').nth(1)).toHaveText('+20.9 bps')
+  await expect(first.locator('td').nth(1)).toHaveAttribute('data-sign', '1')
+  await expect(first.locator('td').nth(2)).toHaveText('8.20')
+  await expect(first.locator('td').nth(4)).toHaveText('+14.2 bps')
+  await expect(first.locator('td').nth(5)).toHaveText('-16.28%')
+  await expect(first.locator('td').nth(6)).toHaveText('Survives')
+  await expect(setups(page).nth(11)).toContainText('Survives')
+  await expect(setups(page).nth(12)).toContainText('Upper-band fade')
+  await expect(setups(page).nth(12)).toContainText('Found, fails later')
+  await expect(setups(page).last()).toContainText('Not found')
+  expect(errors).toEqual([])
+})
+
+test("E-20 Open in builder fills the form with the setup's rule and core's reading", async ({ page }) => {
+  const errors = watchConsole(page)
+  await page.getByRole('tab', { name: 'Playbook' }).click()
+  await setups(page).first().getByRole('button', { name: 'Open in builder' }).click()
+  await expect(page.getByRole('tab', { name: 'Builder' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Overbought short')
+  await expect(entry(page)).toHaveValue('ret(5) > 6 and rsi(2) > 95')
+  await expect(page.getByRole('radio', { name: 'Short' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Intraday' })).toBeChecked()
+  await expect(page.getByLabel('From')).toHaveValue('2016-06-01')
+  await expect(page.getByLabel('To', { exact: true })).toHaveValue('2026-10-30')
+  await expect(page.getByRole('region', { name: 'Rule check' })).toContainText('when the 5-day return in percent is above 6')
+  const sent = page.waitForRequest('**/v0/strategies/backtest')
+  await page.getByRole('button', { name: 'Run backtest' }).click()
+  expect((await sent).postDataJSON().rule).toEqual({
+    name: 'Overbought short',
+    entry: 'ret(5) > 6 and rsi(2) > 95',
+    side: 'short',
+    product: 'intraday',
+    universeTop: 200,
+    holdDays: 5,
+    rank: 'turnover',
+    slots: 10,
+    capital: 100_000_000,
+    since: '2016-06-01',
+    until: '2026-10-30',
+  })
+  await expect(page.getByText(VERDICT)).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('E-20 an unreadable playbook says so and Retry loads it', async ({ page }) => {
+  await page.route('/v0/strategies/library', (route) =>
+    route.fulfill({ status: 503, json: { code: 'core_unavailable', message: "core's file could not be read" } }),
+  )
+  await page.getByRole('tab', { name: 'Playbook' }).click()
+  await expect(page.getByRole('alert')).toContainText('The playbook could not be read.')
+  await page.unroute('/v0/strategies/library')
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(setups(page)).toHaveCount(47)
+})

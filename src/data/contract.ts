@@ -483,6 +483,34 @@ export type StrategyReport = {
   recentTrades: StrategyTrade[]
 }
 
+// polarbear-core's strategy library (engine `/v0/strategies/library`): classic setups it tested like a
+// backtest, kept only if they pass a false discovery test to 2024 and make money in 2025 and 2026.
+
+export type StrategySetup = {
+  rule: StrategyRule
+  plain: string
+  verdict: string
+  overall: TradeStats
+  periods: StrategyReport['periods']
+  maxDrawdownPct?: number
+  /** Passed the false discovery test on the shaped years, to 2024. */
+  discovered: boolean
+  /** Discovered, and profitable after charges in 2025 and in 2026. */
+  survives: boolean
+}
+
+export type StrategyLibrary = {
+  /** Local time as core wrote it. */
+  generatedAt: string
+  /** The false discovery rate of the test, 0 to 1. */
+  fdr: number
+  tried: number
+  discovered: number
+  survivors: number
+  /** Strongest first by the shaped years' t. */
+  setups: StrategySetup[]
+}
+
 // polarbear-core's research brain (engine `/v0/strategies/draft` and `/v0/ask`): it writes a rule from
 // an idea in English, and answers questions only from NSE data its tools can check.
 

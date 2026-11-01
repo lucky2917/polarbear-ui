@@ -203,6 +203,17 @@ describe('mock engine strategies', () => {
     }
   })
 
+  test("serve core's real strategy library to a signed-in user", async () => {
+    expect((await fetch(`${base}/v0/strategies/library`)).status).toBe(401)
+    const { cookie } = await signIn()
+    const res = await fetch(`${base}/v0/strategies/library`, { headers: { cookie } })
+    expect(res.status).toBe(200)
+    const library = await res.json()
+    expect([library.tried, library.discovered, library.survivors]).toEqual([47, 16, 12])
+    expect(library.setups).toHaveLength(47)
+    expect(library.setups[0].rule).toMatchObject({ name: 'Overbought short', entry: 'ret(5) > 6 and rsi(2) > 95', since: '2016-06-01' })
+  })
+
   test("draft an idea as the example rule's check, and refuse one that needs tomorrow's price", async () => {
     const drafted = await post('/v0/strategies/draft', { idea: 'buy dips in stocks above their 200-day average' })
     expect(drafted.status).toBe(200)
