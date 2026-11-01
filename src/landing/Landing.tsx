@@ -166,6 +166,7 @@ function Pricing({ plans }: { plans: RequestState<PublicPlans> }) {
             plans={plans.data.plans}
             packs={plans.data.packs}
             costs={plans.data.costs}
+            paymentsOpen={plans.data.plans.find((p) => p.id === 'pro_monthly')?.available ?? false}
             freeAction={
               <LinkButton variant="primary" size={40} href="/signin">
                 {free?.signupCredits ? `Start free with ${formatQty(free.signupCredits)} credits` : `Start free at ${formatRupees(0)}`}

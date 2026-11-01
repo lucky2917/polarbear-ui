@@ -8,14 +8,14 @@ import { Popover } from '../components/Popover.tsx'
 import { Sparkline } from '../components/Sparkline.tsx'
 import { toast } from '../components/Toast.tsx'
 import { ApiError } from '../data/api.ts'
+import { todaysCloses } from '../data/candles.ts'
 import type { SymbolInfo, Watchlist as List } from '../data/contract.ts'
 import { isStale, session, useNow, useQuote, useValue } from '../data/live.ts'
 import { ensureSymbols, searchSymbols, useSymbolInfo } from '../data/symbols.ts'
 import { MAX_LISTS, MAX_SYMBOLS, saveWatchlists } from '../data/watchlists.ts'
 import { arrow, formatPercent, formatPrice, MISSING } from '../format.ts'
 import { changePct } from '../shell/Indicators.tsx'
-import { rankLabel, type EdgeRank, type SmartList } from './ai.ts'
-import { fetchSpark } from './useAi.ts'
+import { rankLabel, rankWords, type EdgeRank, type SmartList } from './ai.ts'
 import { useFlash } from './useFlash.ts'
 import styles from './Watchlist.module.css'
 
@@ -32,7 +32,7 @@ function useSpark(symbol: string, ltp: number | undefined, row: RefObject<HTMLEl
     const seen = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       seen.disconnect()
-      void fetchSpark(symbol).then((c) => alive && setCloses(c))
+      void todaysCloses(symbol).then((c) => alive && setCloses(c))
     })
     seen.observe(el)
     return () => {
@@ -49,7 +49,7 @@ function Chips({ symbol, ai }: { symbol: string; ai: Ai }) {
   if (!rank && risk === undefined) return null
   return (
     <span className={styles.chips}>
-      {rank && <span className={styles.chip} data-side={rank.side}>{rankLabel(rank)}</span>}
+      {rank && <span className={styles.chip} data-side={rank.side} title={rankWords(rank)}>{rankLabel(rank)}</span>}
       {risk !== undefined && <span className={styles.chip} data-risk title={`Big-move risk ${(risk * 100).toFixed(1)}% in the next 30 minutes`}>Move risk</span>}
     </span>
   )
@@ -131,8 +131,11 @@ function Row({ symbol, first, selected, lists, active, ai, editable, onSelect, o
       onDrop={onDrop}
     >
       <button type="button" className={styles.pick} onClick={onSelect}>
-        <span className={styles.symbol}>{symbol}<Chips symbol={symbol} ai={ai} /></span>
-        <span className={styles.name}>{info?.name ?? ''}</span>
+        <span className={styles.symbol}>{symbol}</span>
+        <span className={styles.meta}>
+          <Chips symbol={symbol} ai={ai} />
+          <span className={styles.name}>{info?.name ?? ''}</span>
+        </span>
       </button>
       <Sparkline values={spark} />
       <span className={styles.quote}>

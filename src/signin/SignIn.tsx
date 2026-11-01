@@ -8,6 +8,7 @@ import styles from './SignIn.module.css'
 const ERRORS = new Map([
   ['not_invited', 'PolarBear is invite-only right now.'],
   ['session_ended', 'Your session ended. Sign in again.'],
+  ['too_many_signups', 'Too many new accounts from this network today. Try again tomorrow.'],
 ])
 
 export function SignIn() {

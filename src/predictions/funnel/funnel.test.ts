@@ -19,7 +19,7 @@ describe('buildFunnel', () => {
   })
 
   test("a free plan's funnel counts the picks it does not see", () => {
-    const free = { ...EDGE, call: { ...EDGE.call!, buy: EDGE.call!.buy.slice(0, 5), sell: EDGE.call!.sell.slice(0, 5) }, lockedBuy: 20, lockedSell: 20 }
+    const free = { ...EDGE, call: { ...EDGE.call!, buy: EDGE.call!.buy.slice(0, 5), sell: EDGE.call!.sell.slice(0, 5), lockedBuy: 20, lockedSell: 20 } }
     const f = buildFunnel(free)!
     expect([f.leaders.length, f.lockedLeaders, f.laggards.length, f.lockedLaggards]).toEqual([5, 20, 5, 20])
   })

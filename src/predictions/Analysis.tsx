@@ -83,7 +83,6 @@ function Stamp({ analysis }: { analysis: Analysis }) {
     <p className={styles.stamp}>
       {analysis.asofT !== undefined && <>Bar {formatTime(analysis.asofT).slice(0, 5)} IST, </>}
       computed {formatTime(analysis.computedT)}
-      {analysis.model && <Chip tone="aurora">{analysis.model}</Chip>}
       {analysis.cached && <Chip tone="warn">Cached</Chip>}
       {analysis.mock && <Chip tone="warn">Mock</Chip>}
     </p>

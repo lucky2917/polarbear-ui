@@ -166,8 +166,21 @@ describe('posting with a streamed answer', () => {
   test('an engine that does not stream answers as JSON, read as before', async () => {
     respond(['{"answer":"plain"}'], 'application/json')
     expect(await postStreamed('/v0/ask', {}, () => {})).toEqual({ answer: 'plain' })
+    respond(['{"answer":"plain","spent":9}'], 'application/json')
+    let log: Log | undefined
+    await postStreamed('/v0/ask', {}, (l) => (log = l))
+    expect(log?.spent).toBe(9)
     respond(['{"code":"core_busy","message":"busy"}'], 'application/json', 503)
     await expect(postStreamed('/v0/ask', {}, () => {})).rejects.toMatchObject({ status: 503, code: 'core_busy' })
+  })
+
+  test('without a stream, a question that ran out of credits answers 402 answer_paused and pauses the same way', async () => {
+    respond(['{"code":"answer_paused","message":"You are out of credits.","resume":"r2","spent":4,"estimate":6}'], 'application/json', 402)
+    const paused = await postStreamed('/v0/ask', {}, () => {}).catch((e: unknown) => e)
+    expect(paused).toBeInstanceOf(Paused)
+    expect(paused).toMatchObject({ resume: 'r2', spent: 4, estimate: 6 })
+    respond(['{"code":"payment_required","message":"You are out of credits.","balance":0,"cost":1}'], 'application/json', 402)
+    await expect(postStreamed('/v0/ask', {}, () => {})).rejects.toMatchObject({ status: 402, code: 'payment_required' })
   })
 
   test('a session that ended mid-stream goes back to sign in', async () => {

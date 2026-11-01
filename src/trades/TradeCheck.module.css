@@ -21,9 +21,8 @@
 }
 
 .header h1 {
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 600;
+  font: 700 28px/32px var(--font-display);
+  letter-spacing: -0.005em;
 }
 
 .subtitle,
@@ -252,4 +251,18 @@
 
 .trades {
   max-height: 480px;
+}
+
+.reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  animation: reveal var(--dur-acquire) var(--ease-out);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }

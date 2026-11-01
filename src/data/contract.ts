@@ -32,10 +32,12 @@ export type EdgeCall = {
   dropped: GapDrop[]
   gapCheckNote?: string
   fundsSkipped?: number
+  /** A free plan gets the top 5 of each list; these count the rest, which Pro sees (engine, contract section 9). */
+  lockedBuy?: number
+  lockedSell?: number
 }
 
-/** A free plan gets the top 5 of each list; `lockedBuy` and `lockedSell` count the rest, which Pro sees. */
-export type EdgeDay = { session: string; status: EdgeStatus; call?: EdgeCall; lockedBuy?: number; lockedSell?: number; mock?: true }
+export type EdgeDay = { session: string; status: EdgeStatus; call?: EdgeCall; mock?: true }
 
 export type Alert = {
   kind: 'filing' | 'risk'
@@ -433,7 +435,8 @@ export type StrategyRule = {
 
 export type StrategyRequest = { rule: StrategyRule }
 
-export type StrategyCheck = { plain: string; rule: StrategyRule }
+/** `spent`: the credits a drafted rule cost, on a draft (contract section 10). */
+export type StrategyCheck = { plain: string; rule: StrategyRule; spent?: number }
 
 /** With no trades only `trades` is sent; any stat that cannot be computed is left out. */
 export type TradeStats = {
@@ -567,6 +570,8 @@ export type AskAnswer = {
   charts: AskChart[]
   /** The latest NSE session in the data. */
   dataThrough: string
+  /** The credits the question cost (contract section 10). */
+  spent?: number
 }
 
 // polarbear-core's trading agent (engine `/v0/agent/days`): its journal of each session it ran, as
@@ -777,7 +782,29 @@ export type Billing = {
   features: string[]
   limits: PlanLimits
   history: Page<CreditItem>
+  /** The signup credits wait for a verified phone (engine with an SMS provider); the balance is 0 meanwhile. */
+  trialPending?: boolean
 }
+
+/** `POST /v0/billing/checkout`: a paid plan, or a credit pack. */
+export type CheckoutItem = { plan: Exclude<PlanId, 'free'> } | { pack: string }
+
+/** The checkout's answer: what the Zoho Payments widget needs to take the payment (or set up the plan's mandate). */
+export type Checkout = {
+  checkoutId: string
+  kind: 'payment' | 'mandate'
+  paymentsSessionId: string
+  /** Rupees as a decimal string, `"699.00"`, as the widget takes it. */
+  amount: string
+  currency: string
+  description: string
+  widget: { accountId: string; apiKey: string; domain: string; testMode: boolean }
+}
+
+/** `POST /v0/me/phone`'s 202: how long the code lasts and when a new one may be asked for. */
+export type PhoneCodeSent = { expiresInSeconds: number; resendInSeconds: number }
+/** `POST /v0/me/phone/verify`'s 200: the credits granted and the balance after. */
+export type PhoneVerified = { credits: number; balance: number }
 
 /** A Pro feature asked for on a free plan (contract section 8). */
 export type PlanRequired = ApiErrorBody & { code: 'plan_required'; feature: string }
@@ -809,4 +836,25 @@ export type ChargesQuote = {
   net: number
   /** charges / buyValue x 100. */
   breakevenPct: number
+}
+
+/** One question the person asked lately, as PolarBear remembers it (contract section 10). */
+export type MemoryQuestion = { t: number; question: string; topic: string }
+
+/** A Trade check as remembered: never the file, only its span and result. Money is paise; `winRate` 0 to 1. */
+export type MemoryTradeCheck = { t: number; broker: string | null; from: string; to: string; roundTrips: number; netPnl: number; winRate: number }
+
+/**
+ * Engine `GET /v0/me/memory`: what PolarBear remembers about the person, so they can see it, each list newest first.
+ * Only non-identifying facts. `DELETE /v0/me/memory` (204) clears the questions, strategies and trade checks; the
+ * profile and watchlists stay.
+ */
+export type Memory = {
+  profile: Pick<MeProfile, 'trades' | 'experience' | 'firstWant'>
+  /** Up to 30 symbols from the watchlists. */
+  watchlist: string[]
+  /** The last 5 rules the person backtested, in plain words. */
+  strategies: { t: number; plain: string }[]
+  questions: MemoryQuestion[]
+  tradeChecks: MemoryTradeCheck[]
 }

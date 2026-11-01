@@ -133,3 +133,18 @@
     line-height: 38px;
   }
 }
+
+.phone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.phone input {
+  flex: 1;
+}
+
+.prefix {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}

@@ -6,7 +6,7 @@ import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import type { Alert, EdgeDay, EdgeLive, EdgeLivePick, EdgePick, SessionScore, TrackRecord } from '../data/contract.ts'
-import { fetchAlerts, fetchEdge, fetchEdgeLive, fetchTrackRecord, type EdgeLiveResult } from '../data/models.ts'
+import { fetchAlertPage, fetchEdge, fetchEdgeLive, fetchTrackRecord, type EdgeLiveResult } from '../data/models.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { arrow, formatBps, formatPercent, formatPrice, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
 import { Funnel } from './funnel/Funnel.tsx'
@@ -24,8 +24,8 @@ const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 
 export async function predictionsLoader({ request }: LoaderFunctionArgs) {
   const session = new URL(request.url).searchParams.get('session')
-  const [edge, alerts, record] = await Promise.all([fetchEdge(session), fetchAlerts(session), fetchTrackRecord()])
-  return { edge, alerts, record, now: Date.now() }
+  const [edge, alertPage, record] = await Promise.all([fetchEdge(session), fetchAlertPage(session), fetchTrackRecord()])
+  return { edge, alerts: alertPage?.items ?? null, delayedMinutes: alertPage?.delayedMinutes, record, now: Date.now() }
 }
 
 function subscribeVisibility(listener: () => void) {
@@ -100,7 +100,6 @@ function EdgeHeader({ edge, today }: { edge: EdgeDay; today: string }) {
       <p className={styles.statusLine}>{statusLine(edge)}</p>
       {call && (
         <dl className={styles.facts}>
-          <div><dt>Model</dt><dd><Chip tone="aurora">{call.model}</Chip></dd></div>
           <div><dt>NSE data through</dt><dd>{formatSession(call.dataThrough)}</dd></div>
           <div><dt>Filings through</dt><dd>{call.filingsThroughT === undefined ? MISSING : formatTime(call.filingsThroughT)}</dd></div>
           <div><dt>Ranked</dt><dd>{call.stocks} stocks</dd></div>
@@ -256,8 +255,8 @@ function Lists({ edge, live }: { edge: EdgeDay; live: EdgeLivePick[] | undefined
         <Segmented label="List" options={[{ value: 'buy', label: EDGE_LISTS.buy.tab }, { value: 'sell', label: EDGE_LISTS.sell.tab }] as const} value={side} onChange={setSide} />
       </div>
       <div className={styles.pair}>
-        <div data-list="buy"><PickTable side="buy" picks={buy} live={bySymbol} locked={edge.lockedBuy ?? 0} /></div>
-        <div data-list="sell"><PickTable side="sell" picks={sell} live={bySymbol} locked={edge.lockedSell ?? 0} /></div>
+        <div data-list="buy"><PickTable side="buy" picks={buy} live={bySymbol} locked={edge.call?.lockedBuy ?? 0} /></div>
+        <div data-list="sell"><PickTable side="sell" picks={sell} live={bySymbol} locked={edge.call?.lockedSell ?? 0} /></div>
       </div>
       {dropped.length > 0 && (
         <section aria-label="Dropped by the gap check" className={styles.dropped}>
@@ -302,7 +301,7 @@ export function AlertList({ alerts }: { alerts: Alert[] }) {
   )
 }
 
-function AlertsRail({ alerts, picks }: { alerts: Alert[] | null; picks: Set<string> }) {
+function AlertsRail({ alerts, picks, delayedMinutes }: { alerts: Alert[] | null; picks: Set<string>; delayedMinutes?: number }) {
   const [kind, setKind] = useState<(typeof KINDS)[number]['value']>('all')
   const [picksOnly, setPicksOnly] = useState(false)
   if (alerts === null) return <Unreadable>The alerts could not be read.</Unreadable>
@@ -317,6 +316,12 @@ function AlertsRail({ alerts, picks }: { alerts: Alert[] | null; picks: Set<stri
           Picks only
         </label>
       </div>
+      {delayedMinutes !== undefined && (
+        <p className={styles.locked}>
+          Alerts reach free plans {delayedMinutes} minutes late; Pro gets them as they happen.
+          <LinkButton variant="secondary" size={28} href={PRICING}>Pro</LinkButton>
+        </p>
+      )}
       {shown.length === 0 ? (
         <p className={styles.hint}>{alerts.length === 0 ? 'No alerts for this session.' : 'No alerts match.'}</p>
       ) : (
@@ -389,7 +394,7 @@ function Record({ record }: { record: TrackRecord | null }) {
 }
 
 export function Predictions() {
-  const { edge, alerts, record, now } = useLoaderData<typeof predictionsLoader>()
+  const { edge, alerts, delayedMinutes, record, now } = useLoaderData<typeof predictionsLoader>()
   const { revalidate } = useRevalidator()
 
   useEffect(() => {
@@ -420,7 +425,7 @@ export function Predictions() {
           )}
         </section>
         <aside aria-label="Alerts" className={styles.rail}>
-          <AlertsRail alerts={alerts} picks={picks} />
+          <AlertsRail alerts={alerts} picks={picks} delayedMinutes={delayedMinutes} />
         </aside>
         <section aria-label="Track record" className={styles.record}>
           <Record record={record} />

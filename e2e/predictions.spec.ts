@@ -16,7 +16,8 @@ test('E-16 the session shows its lists, labels and no short-term direction', asy
   await expect(page.getByText('These numbers are invented.', { exact: false })).toBeVisible()
   await expect(lists(page).getByRole('heading', { name: 'Friday 30 Oct 2026' })).toBeVisible()
   await expect(lists(page).getByText('Final at 09:06:15 after the gap check')).toBeVisible()
-  await expect(lists(page).getByText('edge-2026-10-21')).toBeVisible()
+  // Design section 11: no model name or internal id in member-facing text.
+  await expect(page.locator('main')).not.toContainText('edge-2026-10-21')
   await expect(table(page, 'Likely leaders')).toHaveAccessibleName('Likely leaders may do better than the market today')
   await expect(table(page, 'Likely leaders').locator('tbody tr')).toHaveCount(25)
   if (isMobile(page)) {
@@ -113,11 +114,12 @@ test('E-19 the track record shows every session and the alerts filters narrow th
   await expect(rail.getByText('No alerts match.')).toBeVisible()
 })
 
-test('E-16 the models view names the Morning Edge lists likely leaders and laggards, never buy and sell', async ({ page }) => {
+test('E-16 the track record names the Morning Edge lists likely leaders and laggards, never buy and sell', async ({ page }) => {
   await visit(page, '/models')
-  const ladder = page.getByRole('table', { name: 'Morning Edge chances to beat the 500' })
-  await expect(ladder.getByRole('columnheader')).toHaveText(['Likely laggards', 'Likely leaders'])
-  await expect(page.getByText('Leaders and laggards', { exact: true }).filter({ visible: true })).toHaveCount(1)
+  await expect(page).toHaveURL('/track-record')
+  const edge = page.getByRole('region', { name: 'Morning Edge' })
+  await expect(edge).toContainText('likely leaders and laggards')
+  await expect(edge).toContainText('Leaders that beat the 500')
   await expect(page.locator('main')).not.toContainText(/\b(Buy|Sell) list|Buy and sell/)
 })
 

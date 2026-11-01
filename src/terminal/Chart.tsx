@@ -6,12 +6,13 @@ import { dispose, init, registerIndicator, registerOverlay, type Chart as KChart
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import { request } from '../data/api.ts'
 import type { Bar, CandleHistory, Interval, Layout, Trade } from '../data/contract.ts'
+import { candleHistory } from '../data/candles.ts'
 import { candleKey, candles } from '../data/live.ts'
 import { stream } from '../data/stream.ts'
 import { fetchLayout, fetchTrades, saveLayout } from '../data/trading.ts'
 import { vwap } from './ai.ts'
 import css from './Chart.module.css'
-import { INDICATORS, type ChartHandle, type ChartState, type Levels } from './chartTools.ts'
+import { collapsed, INDICATORS, type ChartHandle, type ChartState, type Levels } from './chartTools.ts'
 
 const PERIODS: Record<Interval, Period> = {
   '1m': { type: 'minute', span: 1 },
@@ -41,6 +42,8 @@ registerIndicator<{ vwap?: number }>({
 
 type LevelData = { label: string; colour: string; band?: boolean }
 
+const LEGEND_HEIGHT = 32
+
 /** A dashed level across the pane with its name at the left: the previous session's high, low and close. */
 registerOverlay<LevelData>({
   name: 'pbLevel',
@@ -52,9 +55,11 @@ registerOverlay<LevelData>({
     const y = coordinates[0]?.y
     if (y === undefined) return []
     const { label, colour } = overlay.extendData
+    // The indicator legend owns the pane's top-left corner, so a level near the top labels itself below its line.
+    const below = y < LEGEND_HEIGHT
     return [
       { type: 'line', attrs: { coordinates: [{ x: 0, y }, { x: bounding.width, y }] }, styles: { style: 'dashed', color: colour, dashedValue: [3, 4] }, ignoreEvent: true },
-      { type: 'text', attrs: { x: 6, y: y - 3, text: label, baseline: 'bottom' }, styles: { color: colour, size: 10, backgroundColor: 'transparent', paddingLeft: 0, paddingRight: 0 }, ignoreEvent: true },
+      { type: 'text', attrs: { x: 6, y: below ? y + 3 : y - 3, text: label, baseline: below ? 'top' : 'bottom' }, styles: { color: colour, size: 10, backgroundColor: 'transparent', paddingLeft: 0, paddingRight: 0 }, ignoreEvent: true },
     ]
   },
 })
@@ -135,6 +140,12 @@ function styles() {
       horizontal: { line: { color: muted, style: 'dashed' as const }, text: crossText },
       vertical: { line: { color: muted, style: 'dashed' as const }, text: crossText },
     },
+    // A person's drawings in the station's colours, not KLineChart's blue.
+    overlay: {
+      line: { color: token('--aurora-a') },
+      point: { color: token('--aurora-a'), borderColor: token('--aurora-a-weak'), activeColor: token('--aurora-a'), activeBorderColor: token('--aurora-a-weak') },
+      text: { color: muted, size: 10, backgroundColor: 'transparent', borderColor: 'transparent', paddingLeft: 0, paddingRight: 0 },
+    },
   }
 }
 
@@ -189,7 +200,8 @@ export default function Chart({ symbol, interval, accountId, onHover, onIndicato
         const to = type === 'forward' && timestamp ? `&to=${timestamp - 1}` : ''
         const of = `${symbol}|${interval}`
         try {
-          const history = await request<CandleHistory>('GET', `/v0/candles/${encodeURIComponent(symbol)}?interval=${interval}${to}`)
+          // The first page comes from the shared history, so a symbol already seen draws at once.
+          const history = to ? await request<CandleHistory>('GET', `/v0/candles/${encodeURIComponent(symbol)}?interval=${interval}${to}`) : await candleHistory(symbol, interval)
           if (!live.alive) return
           callback(history.bars.map(toKLine), { forward: history.bars.length > 0, backward: false })
           if (!to) onState(history.bars.length > 0 ? 'ready' : 'empty', of)
@@ -260,6 +272,7 @@ export default function Chart({ symbol, interval, accountId, onHover, onIndicato
     const drawingsNow = (): Drawing[] =>
       chart.getOverlays({ groupId: 'drawing' }).map((o) => ({ name: o.name, points: o.points.map((p) => ({ timestamp: p.timestamp, value: p.value })) }))
     const keepDrawings = () => {
+      for (const o of chart.getOverlays({ groupId: 'drawing' })) if (collapsed(o.name, o)) chart.removeOverlay({ id: o.id })
       state.layout = { ...state.layout, drawings: drawingsNow() }
       save()
     }
@@ -310,7 +323,10 @@ export default function Chart({ symbol, interval, accountId, onHover, onIndicato
         if (!state.alive) return
         state.layout = saved
         saved.indicators.forEach((i) => show(i.name, true))
-        ;(saved.drawings as Drawing[]).forEach((d) => d && typeof d.name === 'string' && addDrawing(d.name, d.points))
+        const drawings = (saved.drawings as Drawing[]).filter((d) => d && typeof d.name === 'string' && Array.isArray(d.points))
+        drawings.filter((d) => !collapsed(d.name, d)).forEach((d) => addDrawing(d.name, d.points))
+        // A collapsed drawing saved before is dropped from the layout too, so it never comes back.
+        if (drawings.some((d) => collapsed(d.name, d))) keepDrawings()
         announce()
       })
       .catch(() => undefined)

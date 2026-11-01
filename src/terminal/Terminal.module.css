@@ -2,7 +2,6 @@
   position: relative;
   display: grid;
   grid-template:
-    "pulse pulse pulse" auto
     "watch chart rail" minmax(0, 1fr)
     "dock dock dock" auto
     / var(--watch-width, 296px) minmax(0, 1fr) 344px;
@@ -90,7 +89,6 @@
 @media (max-width: 1279px) {
   .terminal {
     grid-template:
-      "pulse pulse" auto
       "chart rail" minmax(0, 1fr)
       "dock dock" auto
       / minmax(0, 1fr) 320px;

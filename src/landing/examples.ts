@@ -6,6 +6,14 @@ export const RESEARCH = {
   question: 'How did RELIANCE do this year?',
   answer: 'RELIANCE fell 25.82% this year, from ₹1,570.40 at the end of 2025 to ₹1,164.90 at the close on 30\u00a0Oct\u00a02026.',
   source: 'Symbol history, NSE bhavcopy (official end of day), 01 Jan 2026 to 30 Oct 2026',
+  /** Steps in the shape and wording core streams them (contract section 1). */
+  steps: [
+    { id: 's1', label: 'Reading your question', detail: undefined },
+    { id: 's2', label: 'Looking up daily prices for RELIANCE', detail: 'Daily closes, 1 Jan to 30 Oct 2026' },
+    { id: 's3', label: 'Studying the results', detail: undefined },
+    { id: 's4', label: 'Writing the answer', detail: undefined },
+  ],
+  check: { label: 'Checking every figure against NSE data', passed: 3, total: 3 },
   close: [
     1575.6, 1507.6, 1483.2, 1457.9, 1402.5, 1391.0, 1437.1, 1461.6, 1419.6, 1441.3, 1428.8, 1358.0, 1404.8, 1392.2, 1408.1, 1407.8, 1343.9,
     1304.7, 1350.2, 1365.0, 1362.1, 1388.9, 1463.6, 1435.2, 1361.8, 1359.7, 1367.0, 1320.0, 1291.0, 1258.8, 1328.8, 1309.5, 1318.1, 1303.5,

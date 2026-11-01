@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { walletOpen } from '../billing/Wallet.tsx'
 import { Button } from '../components/Button.tsx'
 import { Popover } from '../components/Popover.tsx'
 import { Segmented } from '../components/Segmented.tsx'
@@ -46,6 +47,26 @@ export function UserMenu({ name }: { name: string }) {
         <p className={styles.label}>Theme</p>
         <Segmented label="Theme" options={THEMES} value={theme} onChange={chooseTheme} />
         <div className={styles.footer}>
+          <Button
+            variant="ghost"
+            className={styles.signOut}
+            onClick={() => {
+              document.getElementById('user-menu')?.hidePopover()
+              navigate('/you')
+            }}
+          >
+            Your PolarBear
+          </Button>
+          <Button
+            variant="ghost"
+            className={styles.signOut}
+            onClick={() => {
+              document.getElementById('user-menu')?.hidePopover()
+              walletOpen.set(true)
+            }}
+          >
+            Manage plan
+          </Button>
           <Button variant="ghost" className={styles.signOut} onClick={() => void signOut()}>Sign out</Button>
           {signOutFailed && <p role="alert" className={styles.error}>Sign out failed. Try again.</p>}
         </div>

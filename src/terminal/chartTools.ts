@@ -16,6 +16,17 @@ export const DRAWINGS = [
   { name: 'fibonacciLine', label: 'Fibonacci retracement' },
 ] as const
 
+type DrawingPoints = { points: { value?: number }[] }
+
+/**
+ * A Fibonacci retracement whose two points share a price draws all seven levels on one line, their labels piled
+ * into one unreadable tag; it is dropped rather than drawn or kept.
+ */
+export function collapsed(name: string, drawing: DrawingPoints): boolean {
+  const [a, b] = drawing.points
+  return name === 'fibonacciLine' && a?.value !== undefined && a.value === b?.value
+}
+
 export type ChartHandle = {
   toggleIndicator: (name: string) => void
   draw: (name: string) => void

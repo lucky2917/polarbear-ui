@@ -183,11 +183,19 @@
   font-weight: 500;
 }
 
-.chips {
-  display: inline-flex;
-  gap: 4px;
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
   overflow: hidden;
+}
+
+/* Whole chips beside the company name, which gives way first (D-91). */
+.chips {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 4px;
 }
 
 /* Quiet by design: model output wears the aurora as a hairline, never a fill (UI-SPEC 3). */

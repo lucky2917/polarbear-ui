@@ -6,6 +6,7 @@ import { Skeleton } from '../components/Skeleton.tsx'
 import { billing, billingFailed, refreshBilling } from '../data/platform.ts'
 import { useValue } from '../data/live.ts'
 import { PlanTable } from '../billing/PlanTable.tsx'
+import { RenewalHalted, usePurchase } from '../billing/usePurchase.tsx'
 import { formatCredits } from '../format.ts'
 import styles from './Pricing.module.css'
 
@@ -13,6 +14,7 @@ export function Pricing() {
   const wallet = useValue(billing)
   const failed = useValue(billingFailed)
   const current = wallet?.plans.find((p) => p.id === wallet.plan)
+  const { busy, purchase } = usePurchase()
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -24,7 +26,17 @@ export function Pricing() {
           <p className={styles.current}>
             You are on <Chip tone={wallet.plan === 'free' ? 'muted' : 'aurora'}>{current?.name ?? wallet.plan}</Chip> with {formatCredits(wallet.balance)}.
           </p>
-          <PlanTable plans={wallet.plans} packs={wallet.packs} costs={wallet.costs} freeAction={null} />
+          <RenewalHalted wallet={wallet} />
+          <PlanTable
+            plans={wallet.plans}
+            packs={wallet.packs}
+            costs={wallet.costs}
+            freeAction={null}
+            paymentsOpen={wallet.paymentsOpen}
+            current={wallet.plan}
+            onBuy={(item) => void purchase(item)}
+            busy={busy}
+          />
         </>
       ) : (
         <div className={styles.panel}>

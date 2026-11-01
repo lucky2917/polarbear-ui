@@ -41,7 +41,7 @@ test('E-28 a new person answers onboarding, gets their credits, accepts the boar
   await disclaimer(page).getByRole('button', { name: 'I accept' }).click()
   await expect(page).toHaveURL('/trades')
   await expect(page.getByRole('heading', { name: 'Trade check' })).toBeVisible()
-  await expect(page.getByRole('status', { name: 'Credits: 15' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Credits: 15\./ })).toBeVisible()
   expect(errors).toEqual([])
 })
 

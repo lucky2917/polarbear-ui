@@ -6,8 +6,8 @@ import { X } from 'lucide-react'
 import { Fragment, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../components/Button.tsx'
-import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
+import { Polar } from '../components/Polar.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
 import type { AgentAccount, AgentConfig, AgentDay, AgentDaySummary, AgentOrder, AgentPosition, Point } from '../data/contract.ts'
@@ -420,7 +420,6 @@ function Day({ day: d }: { day: AgentDay }) {
           <Fact label="Equity" value={show(d.equity, formatMoney)} />
           <Fact label="Capital used" value={show(d.capital, formatMoney)} />
           <Fact label="Size" value={show(d.size, sizeLabel)} />
-          <Fact label="Model" value={d.edgeModel === undefined ? MISSING : <Chip tone="aurora">{d.edgeModel}</Chip>} />
         </dl>
         <p className={styles.line}>Gap check: {d.gapCheck ?? MISSING}</p>
         {d.late !== undefined && <p className={styles.line}>Late: {d.late}</p>}
@@ -508,8 +507,11 @@ export function Agent() {
     return (
       <Whole>
         <div className={styles.soon}>
-          <h1>AI trading agent</h1>
-          <p>The agent is being tested on paper money and opens once it has a verified track record.</p>
+          <Polar state="idle" size={72} />
+          <div>
+            <h1>AI trading agent</h1>
+            <p>The agent is being tested on paper money and opens once it has a verified track record.</p>
+          </div>
         </div>
       </Whole>
     )

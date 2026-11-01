@@ -1,17 +1,17 @@
-// UI-SPEC 7.2a: the market pulse at the top of the cockpit: the four indices ticking with today's sparkline, the
-// breadth of the market and the session clock from the engine; the feed's state stays in the TopBar.
+// UI-SPEC 6.1a: the market pulse under the TopBar on every page: the four indices ticking with today's sparkline,
+// the breadth of the market and the session clock from the engine; the feed's state stays in the TopBar.
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Sparkline } from '../components/Sparkline.tsx'
+import { todaysCloses } from '../data/candles.ts'
 import { sessionClock } from '../data/clock.ts'
 import type { Breadth } from '../data/contract.ts'
 import { session, useNow, useQuote, useValue } from '../data/live.ts'
 import { fetchMarkets } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { formatPercent, formatPrice, formatQty, MISSING } from '../format.ts'
-import { changePct, INDICES } from '../shell/Indicators.tsx'
-import { fetchSpark } from './useAi.ts'
+import { changePct, INDICES } from './Indicators.tsx'
 import styles from './Pulse.module.css'
 
 const MARKETS_MS = 30_000
@@ -21,7 +21,7 @@ function useSpark(symbol: string, ltp: number | undefined): number[] {
   const [closes, setCloses] = useState<number[]>([])
   useEffect(() => {
     let alive = true
-    void fetchSpark(symbol).then((c) => alive && setCloses(c))
+    void todaysCloses(symbol).then((c) => alive && setCloses(c))
     return () => {
       alive = false
     }

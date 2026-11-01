@@ -171,9 +171,9 @@ describe('mock engine model outputs', () => {
   test('a free plan gets the top 5 of each list and counts for the rest; the Pro owner gets all', async () => {
     const { cookie } = await signIn('?user=guest')
     const free = parseEdgeDay(await (await fetch(`${base}/v0/edge?session=2026-10-30`, { headers: { cookie } })).json())!
-    expect([free.call?.buy.length, free.call?.sell.length, free.lockedBuy, free.lockedSell]).toEqual([5, 5, 20, 20])
+    expect([free.call?.buy.length, free.call?.sell.length, free.call?.lockedBuy, free.call?.lockedSell]).toEqual([5, 5, 20, 20])
     const pro = parseEdgeDay((await get('/v0/edge?session=2026-10-30')).body)!
-    expect([pro.call?.buy.length, pro.call?.sell.length, pro.lockedBuy, pro.lockedSell]).toEqual([25, 25, undefined, undefined])
+    expect([pro.call?.buy.length, pro.call?.sell.length, pro.call?.lockedBuy, pro.call?.lockedSell]).toEqual([25, 25, undefined, undefined])
   })
 
   test('the live score passes the parser, moves on every request, waits on the preview session and is 404 without lists', async () => {
@@ -715,6 +715,57 @@ describe('mock engine plans and gates (contract section 9)', () => {
     expect(resumed.at(-1)).toMatchObject({ type: 'paused', spent: 3 })
   })
 
+  test('with a phone check on, the trial waits for a verified number and is granted once', async () => {
+    const session = await signIn('?user=new&sms=1')
+    const wallet = async () => (await fetch(`${base}/v0/billing`, { headers: { cookie: session.cookie } })).json()
+    expect(await wallet()).toMatchObject({ trialPending: true, balance: 0 })
+    expect((await postAs(session, '/v0/me/phone/verify', { code: '246810' })).status).toBe(404)
+    const sent = await postAs(session, '/v0/me/phone', { phone: '+91 98765-43210' })
+    expect([sent.status, JSON.parse(sent.text)]).toEqual([202, { expiresInSeconds: 600, resendInSeconds: 60 }])
+    const wrong = await postAs(session, '/v0/me/phone/verify', { code: '111111' })
+    expect([wrong.status, JSON.parse(wrong.text).message]).toEqual([400, 'That code is not right; 4 tries left.'])
+    const right = await postAs(session, '/v0/me/phone/verify', { code: '246810' })
+    expect([right.status, JSON.parse(right.text)]).toEqual([200, { credits: 15, balance: 15 }])
+    expect(await wallet()).toMatchObject({ trialPending: false, balance: 15 })
+    expect((await postAs(session, '/v0/me/phone/verify', { code: '246810' })).status).toBe(409)
+    const without = await postAs(await signIn('?user=new'), '/v0/me/phone', { phone: '9876543210' })
+    expect([without.status, JSON.parse(without.text).code]).toEqual([503, 'unavailable'])
+  })
+
+  test('memory lists the history newest first, and clearing it keeps the profile and watchlist', async () => {
+    const session = await signIn()
+    const read = async () => (await fetch(`${base}/v0/me/memory`, { headers: { cookie: session.cookie } })).json()
+    const before = await read()
+    expect(Object.keys(before).sort()).toEqual(['profile', 'questions', 'strategies', 'tradeChecks', 'watchlist'])
+    expect(before.questions[0].t).toBeGreaterThan(before.questions[1].t)
+    expect(before.tradeChecks[0]).toMatchObject({ broker: 'Zerodha', roundTrips: 69 })
+    const cleared = await fetch(`${base}/v0/me/memory`, { method: 'DELETE', headers: { cookie: session.cookie, 'x-pb-csrf': session.csrf } })
+    expect(cleared.status).toBe(204)
+    expect(await read()).toEqual({ ...before, questions: [], strategies: [], tradeChecks: [] })
+  })
+
+  test('one question at a time: a second while the first streams is refused with 409, then admitted', async () => {
+    const session = await signIn()
+    const headers = { cookie: session.cookie, 'x-pb-csrf': session.csrf, 'content-type': 'application/json', accept: 'application/x-ndjson' }
+    const first = await fetch(`${base}/v0/ask`, { method: 'POST', headers, body: JSON.stringify({ question: 'How did RELIANCE do?' }) })
+    const second = await postAs(session, '/v0/ask', { question: 'How did RELIANCE do this year?' })
+    expect(second.status).toBe(409)
+    expect(JSON.parse(second.text)).toMatchObject({ code: 'conflict', message: 'a question is already running; it will finish first' })
+    await first.text()
+    expect((await postAs(session, '/v0/ask', { question: 'How did RELIANCE do this year?' })).status).toBe(200)
+  })
+
+  test('resuming with no credits is refused calmly and keeps the question saved', async () => {
+    const session = await signIn('?plan=free&credits=3')
+    const pause = lines((await postAs(session, '/v0/ask', { question: 'How did RELIANCE do?' }, 'application/x-ndjson')).text).at(-1)
+    expect(await balanceOf(session.cookie)).toBe(0)
+    const refused = await postAs(session, '/v0/ask/resume', { resume: pause.resume })
+    expect(refused.status).toBe(402)
+    expect(JSON.parse(refused.text)).toMatchObject({ code: 'payment_required', message: 'You are out of credits.' })
+    expect((await postAs(await signIn(), '/v0/ask/resume', { resume: pause.resume })).status).toBe(404)
+    expect((await postAs(session, '/v0/ask/resume', { resume: pause.resume })).status).toBe(402)
+  })
+
   test('the first Trade check is free for everyone, then 10 on a free plan and nothing on Pro', async () => {
     const free = await signIn('?plan=free')
     const file = { name: 'x.csv', text: 'symbol,side,quantity,price,time\n' }
@@ -730,7 +781,7 @@ describe('mock engine plans and gates (contract section 9)', () => {
     const free = await signIn('?plan=free')
     const edge = await (await fetch(`${base}/v0/edge`, { headers: { cookie: free.cookie } })).json()
     expect(edge.call.buy).toHaveLength(5)
-    expect(edge).toMatchObject({ lockedBuy: 20, lockedSell: 20 })
+    expect(edge.call).toMatchObject({ lockedBuy: 20, lockedSell: 20 })
     expect((await (await fetch(`${base}/v0/alerts`, { headers: { cookie: free.cookie } })).json()).delayedMinutes).toBe(30)
     const owner = await signIn()
     expect((await (await fetch(`${base}/v0/edge`, { headers: { cookie: owner.cookie } })).json()).call.buy).toHaveLength(25)
@@ -742,6 +793,6 @@ describe('mock engine plans and gates (contract section 9)', () => {
     expect((await put([{ name: 'A', symbols: ['TCS'] }])).status).toBe(200)
     const refused = await put([{ name: 'A', symbols: [] }, { name: 'B', symbols: [] }])
     expect(refused.status).toBe(400)
-    expect((await refused.json()).message).toBe('Your plan keeps 1 watchlist of up to 15 symbols; Pro keeps 10 lists of 50.')
+    expect((await refused.json()).message).toBe('Your plan holds 1 watchlist of up to 15 symbols; Pro holds 10 watchlists of up to 50 symbols.')
   })
 })

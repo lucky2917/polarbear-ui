@@ -208,3 +208,20 @@ test('E-30 with reduced motion the log and Polar end still', async ({ page }) =>
   const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && !(a instanceof CSSTransition)).length)
   expect(running).toBe(0)
 })
+
+test("E-30 the dock's Agents tab shows the agents' thinking live to whoever may watch them", async ({ page }) => {
+  test.skip(!wide(page), 'a phone has no dock; the Agent page carries the mind there')
+  const errors = watchConsole(page)
+  await openCockpit(page)
+  const dock = page.getByRole('region', { name: 'Dock' })
+  await dock.getByRole('tab', { name: 'Agents' }).click()
+  await expect(dock.getByRole('region', { name: 'Agent Mind' })).toBeVisible({ timeout: 15_000 })
+  await expect(dock.getByRole('region', { name: 'Agent Mind' }).getByRole('button', { name: /^Morning plan: / })).toBeVisible({ timeout: 15_000 })
+  await expect(dock.getByRole('link', { name: 'Open the full view' })).toHaveAttribute('href', '/agent?view=mind')
+  expect(errors).toEqual([])
+
+  await page.context().clearCookies()
+  await signIn(page, { query: 'user=guest&market=open' })
+  await expect(page.getByRole('region', { name: 'Dock' }).getByRole('tab', { name: 'Positions' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Dock' }).getByRole('tab', { name: 'Agents' })).toHaveCount(0)
+})

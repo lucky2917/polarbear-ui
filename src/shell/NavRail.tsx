@@ -12,7 +12,7 @@ const ITEMS = [
   { to: '/orders', label: 'Orders', Icon: ListOrdered },
   { to: '/portfolio', label: 'Portfolio', Icon: BriefcaseBusiness },
   { to: '/predictions', label: 'Predictions', Icon: Telescope, primary: true },
-  { to: '/models', label: 'Models', Icon: BrainCircuit },
+  { to: '/track-record', label: 'Record', Icon: BrainCircuit },
   { to: '/strategies', label: 'Strategies', Icon: FlaskConical },
   { to: '/research', label: 'Research', Icon: Microscope, primary: true },
   // Closed to the public until it has a verified track record (UI-SPEC 7.13); the nav does not ask who owns it.

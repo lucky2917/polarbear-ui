@@ -68,7 +68,7 @@ test('E-21 a busy research brain says so and Retry asks the same question again'
   await question(page).fill('')
   const retried = page.waitForRequest('/v0/ask')
   await page.getByRole('button', { name: 'Retry' }).click()
-  expect((await retried).postDataJSON()).toEqual({ question: 'How did RELIANCE do this year?' })
+  expect((await retried).postDataJSON()).toEqual({ question: 'How did RELIANCE do this year?', thinking: false })
   await expect(page.getByRole('article')).toContainText(ANSWER)
   await expect(page.getByRole('alert')).toHaveCount(0)
 })

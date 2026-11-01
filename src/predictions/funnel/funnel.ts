@@ -42,8 +42,8 @@ export function buildFunnel(edge: EdgeDay, live?: EdgeLive): Funnel | undefined 
     dropped: call.dropped,
     leaders: tiles(call.buy, 'buy', live),
     laggards: tiles(call.sell, 'sell', live),
-    lockedLeaders: edge.lockedBuy ?? 0,
-    lockedLaggards: edge.lockedSell ?? 0,
+    lockedLeaders: call.lockedBuy ?? 0,
+    lockedLaggards: call.lockedSell ?? 0,
     score: scored && live ? { netBps, leadersMove, laggardsMove, average, leadersBeating: live.leadersBeating, laggardsLagging: live.laggardsLagging, asOfT: live.asOfT } : undefined,
     waiting: scored ? undefined : live?.waiting,
   }

@@ -1,4 +1,4 @@
-import type { ApiErrorBody, Billing, ChargesQuote, CreditCosts, CreditItem, CreditPack, MeProfile, Plan, PublicPlans } from '../src/data/contract.ts'
+import type { ApiErrorBody, Billing, ChargesQuote, Checkout, CheckoutItem, CreditCosts, CreditItem, CreditPack, MeProfile, Memory, Plan, PublicPlans } from '../src/data/contract.ts'
 
 // The engine's plans and charges as its platform contract serves them. The plans mirror the owner's
 // config/plans.toml; payments are closed until a provider is chosen, so every paid plan and pack is unavailable.
@@ -48,7 +48,7 @@ const RATES = {
 const MAX_PRICE_PAISE = 10_00_000_00
 const MAX_QTY = 1_00_000
 
-type Reply = { status: number; body: unknown }
+type Reply = { status: number; body?: unknown }
 const fail = (status: number, code: string, message: string): Reply => ({ status, body: { code, message } satisfies ApiErrorBody })
 
 const part = (value: number, ppb: number) => Number((BigInt(value) * BigInt(ppb) + 500_000_000n) / 1_000_000_000n)
@@ -129,19 +129,63 @@ function nextGrantDay(now: number): string {
   return next.toISOString().slice(0, 10)
 }
 
-type Account = { profile: MeProfile; history: CreditItem[]; pro: boolean; checkedTrades: boolean }
+type Account = {
+  profile: MeProfile
+  history: CreditItem[]
+  pro: boolean
+  checkedTrades: boolean
+  /** Contract section 10: with an SMS provider the signup credits wait for a verified phone. */
+  phone?: { number?: string; verified: boolean; tries?: number }
+  /** What it remembers beyond the profile, as the engine keeps it (contract section 10). */
+  memory: Pick<Memory, 'watchlist' | 'strategies' | 'questions' | 'tradeChecks'>
+  /** Payments: open only with the `payments=1` hook; a Pro renewal can be `halted`. */
+  payments: { open: boolean; halted: boolean; cancelAtPeriodEnd: boolean; checkouts: Map<string, CheckoutItem> }
+}
+
+// Mock only: the signature every payment verification accepts, as the fake widget in the tests returns it.
+export const MOCK_SIGNATURE = 'mock-signature'
+
+function readCheckoutItem(body: unknown): CheckoutItem | undefined {
+  const { plan, pack } = (body ?? {}) as { plan?: unknown; pack?: unknown }
+  if (plan === 'pro_monthly' || plan === 'pro_yearly' || plan === 'founding') return { plan }
+  if (typeof pack === 'string') return { pack }
+  return undefined
+}
+
+// Mock only: the code every verification accepts, so tests and screens can claim the credits.
+export const MOCK_CODE = '246810'
+const PHONE = /^(?:\+91)?[6-9]\d{9}$/
+// A number that has claimed its free credits before, as the engine refuses a second claim.
+const CLAIMED = '9999999999'
+// Mock only: an onboarded person's remembered history, an hour apart and newest first.
+function rememberedHistory(now: number): Account['memory'] {
+  const hoursAgo = (n: number) => now - n * 3_600_000
+  return {
+    watchlist: ['RELIANCE', 'HDFCBANK', 'ICICIBANK', 'INFY', 'TCS'],
+    strategies: [{ t: hoursAgo(2), plain: 'Among the 200 most traded stocks, buy when the close is above its 200-day average and the 2-day RSI is below 10; hold up to 5 sessions.' }],
+    questions: [
+      { t: hoursAgo(1), question: 'How did RELIANCE do this year?', topic: 'RELIANCE this year' },
+      { t: hoursAgo(3), question: 'Is TCS on today\'s Morning Edge lists?', topic: 'TCS and the Morning Edge' },
+    ],
+    tradeChecks: [{ t: hoursAgo(5), broker: 'Zerodha', from: '2026-10-01', to: '2026-10-30', roundTrips: 69, netPnl: -1_245_050, winRate: 0.42 }],
+  }
+}
 
 export type SpendAction = 'ask' | 'draft' | 'backtest' | 'tradeCheck'
-export type SignInOptions = { fresh?: boolean; credits?: number; pro?: boolean }
+export type SignInOptions = { fresh?: boolean; credits?: number; pro?: boolean; sms?: boolean; payments?: boolean; halted?: boolean }
 
 /** Each sign-in is its own person, like the disclaimer's acceptance, so parallel tests never share a wallet. */
 export function createPlatform() {
   const accounts = new Map<string, Account>()
 
-  function signIn(sessionId: string, { fresh = false, credits = SIGNUP_CREDITS, pro = false }: SignInOptions = {}): void {
-    const history: CreditItem[] = [{ t: Date.now(), delta: credits, reason: 'signup', detail: 'Signup credits' }]
+  function signIn(sessionId: string, { fresh = false, credits = SIGNUP_CREDITS, pro = false, sms = false, payments = false, halted = false }: SignInOptions = {}): void {
+    // With an SMS provider, a new person's free credits wait for a verified phone; without one they come at signup.
+    const waiting = sms && fresh
+    const history: CreditItem[] = waiting ? [] : [{ t: Date.now(), delta: credits, reason: 'signup', detail: 'Signup credits' }]
     if (pro) history.unshift({ t: Date.now(), delta: MONTHLY_PRO, reason: 'subscription', detail: 'Pro, this month' })
-    accounts.set(sessionId, { profile: fresh ? FRESH : ONBOARDED, history, pro, checkedTrades: false })
+    accounts.set(sessionId, { profile: fresh ? FRESH : ONBOARDED, history, pro, checkedTrades: false, phone: sms ? { verified: !waiting } : undefined, memory: fresh ? { watchlist: [], strategies: [], questions: [], tradeChecks: [] } : rememberedHistory(Date.now()),
+      payments: { open: payments, halted: pro && halted, cancelAtPeriodEnd: false, checkouts: new Map() },
+    })
   }
 
   /** A fixed-price action's cost now: the first Trade check ever is free. Questions and drafts are paid by effort. */
@@ -163,11 +207,13 @@ export function createPlatform() {
       return { status: 403, body: { code: 'plan_required', message: 'Deep thinking is part of Pro.', feature: 'deepThinking' } }
     }
     // A question or draft starts on any balance and pauses when it runs out; it cannot start on none.
-    const cost = action === 'ask' || action === 'draft' ? 1 : fixedCost(account, action)
+    const byEffort = action === 'ask' || action === 'draft'
+    const cost = byEffort ? 1 : fixedCost(account, action)
     const balance = balanceOf(account)
     if (balance >= cost) return undefined
     const unit = (n: number) => `${n} credit${n === 1 ? '' : 's'}`
-    return { status: 402, body: { code: 'payment_required', message: `You need ${unit(cost)} for this; you have ${balance}.`, balance, cost } }
+    const message = byEffort ? 'You are out of credits.' : `You need ${unit(cost)} for this; you have ${balance}.`
+    return { status: 402, body: { code: 'payment_required', message, balance, cost } }
   }
 
   /** What this sign-in can spend now. */
@@ -193,7 +239,7 @@ export function createPlatform() {
     const limits = accounts.get(sessionId)?.pro ? PRO_LIMITS : FREE_LIMITS
     const lists = (body as { lists?: { symbols?: unknown[] }[] } | undefined)?.lists ?? []
     if (lists.length <= limits.watchlists && lists.every((l) => (l.symbols?.length ?? 0) <= limits.symbolsPerList)) return undefined
-    return fail(400, 'bad_request', `Your plan keeps ${limits.watchlists} watchlist${limits.watchlists === 1 ? '' : 's'} of up to ${limits.symbolsPerList} symbols; Pro keeps ${PRO_LIMITS.watchlists} lists of ${PRO_LIMITS.symbolsPerList}.`)
+    return fail(400, 'bad_request', `Your plan holds ${limits.watchlists} watchlist${limits.watchlists === 1 ? '' : 's'} of up to ${limits.symbolsPerList} symbols; Pro holds ${PRO_LIMITS.watchlists} watchlists of up to ${PRO_LIMITS.symbolsPerList} symbols.`)
   }
 
   function billing(account: Account, cursor: string | null): Billing {
@@ -202,19 +248,20 @@ export function createPlatform() {
     const next = start + HISTORY_PAGE < account.history.length ? String(start + HISTORY_PAGE) : null
     return {
       plan: account.pro ? 'pro_monthly' : 'free',
-      status: account.pro ? 'active' : 'none',
+      status: !account.pro ? 'none' : account.payments.halted ? 'halted' : 'active',
       periodEndT: account.pro ? Date.now() + 20 * 86_400_000 : null,
-      cancelAtPeriodEnd: false,
+      cancelAtPeriodEnd: account.payments.cancelAtPeriodEnd,
       balance: balanceOf(account),
       monthlyGrant: account.pro ? MONTHLY_PRO : MONTHLY_FREE,
       features: account.pro ? PRO_FEATURES : [],
       limits: account.pro ? PRO_LIMITS : FREE_LIMITS,
       nextGrantAt: nextGrantDay(Date.now()),
       costs: { ...(account.pro ? PRO_COSTS : FREE_COSTS), firstTradeCheckFree: !account.checkedTrades },
-      plans: PLANS,
+      plans: account.payments.open ? PLANS.map((p) => ({ ...p, available: true })) : PLANS,
       packs: PACKS,
-      paymentsOpen: false,
+      paymentsOpen: account.payments.open,
       history: { items, next },
+      trialPending: account.phone !== undefined && !account.phone.verified,
     }
   }
 
@@ -238,6 +285,84 @@ export function createPlatform() {
         account.profile = profile
         return { status: 200, body: profile }
       }
+      case 'POST /v0/me/phone': {
+        if (!account) return undefined
+        if (!account.phone) return fail(503, 'unavailable', 'Phone checks are not set up.')
+        if (account.phone.verified) return fail(409, 'conflict', 'Your free credits are already yours.')
+        // As the engine does: the number as typed, with +91, 91, 0, spaces or dashes.
+        const number = String((body as { phone?: unknown } | undefined)?.phone ?? '').replace(/[\s-]/g, '').replace(/^(\+91|91|0)(?=\d{10}$)/, '')
+        if (!PHONE.test(number)) return fail(400, 'bad_request', 'Enter a 10-digit Indian mobile number.')
+        if (number === CLAIMED) return fail(409, 'conflict', 'This number has already had its free trial.')
+        account.phone = { number, verified: false, tries: 5 }
+        return { status: 202, body: { expiresInSeconds: 600, resendInSeconds: 60 } }
+      }
+      case 'POST /v0/me/phone/verify': {
+        if (!account) return undefined
+        if (!account.phone?.number) return fail(404, 'not_found', 'No code is waiting; ask for a new one.')
+        if (account.phone.verified) return fail(409, 'conflict', 'Your free credits are already yours.')
+        if ((body as { code?: unknown } | undefined)?.code !== MOCK_CODE) {
+          account.phone.tries = (account.phone.tries ?? 5) - 1
+          if (account.phone.tries <= 0) return fail(429, 'too_many_requests', 'Too many tries; ask for a new code in a minute.')
+          return fail(400, 'bad_request', `That code is not right; ${account.phone.tries} tries left.`)
+        }
+        account.history.unshift({ t: Date.now(), delta: SIGNUP_CREDITS, reason: 'signup', detail: 'Signup credits' })
+        account.phone.verified = true
+        return { status: 200, body: { credits: SIGNUP_CREDITS, balance: balanceOf(account) } }
+      }
+      case 'GET /v0/me/memory': {
+        if (!account) return undefined
+        const { trades, experience, firstWant } = account.profile
+        const memory: Memory = { profile: { trades, experience, firstWant }, ...account.memory }
+        return { status: 200, body: memory }
+      }
+      case 'POST /v0/billing/checkout': {
+        if (!account) return undefined
+        if (!account.payments.open) return fail(503, 'billing_unavailable', 'Payments open soon.')
+        const item = readCheckoutItem(body)
+        if (!item) return fail(400, 'bad_request', 'plan must be pro_monthly, pro_yearly or founding, or pack a pack id')
+        if ('plan' in item && account.pro && !account.payments.halted) return fail(409, 'conflict', 'You already have Pro.')
+        const priced = 'plan' in item ? PLANS.find((p) => p.id === item.plan) : PACKS.find((p) => p.id === item.pack)
+        if (!priced) return fail(400, 'bad_request', 'No such plan or pack.')
+        const checkoutId = `chk_${account.payments.checkouts.size + 1}`
+        account.payments.checkouts.set(checkoutId, item)
+        const checkout: Checkout = {
+          checkoutId,
+          kind: 'plan' in item ? 'mandate' : 'payment',
+          paymentsSessionId: `ps_${checkoutId}`,
+          amount: (priced.pricePaise / 100).toFixed(2),
+          currency: 'INR',
+          description: `PolarBear ${priced.name}`,
+          widget: { accountId: 'mock-zoho-account', apiKey: 'mock-publishable-key', domain: 'IN', testMode: true },
+        }
+        return { status: 200, body: checkout }
+      }
+      case 'POST /v0/billing/verify': {
+        if (!account) return undefined
+        const { checkoutId, paymentId, signature } = (body ?? {}) as { checkoutId?: unknown; paymentId?: unknown; signature?: unknown }
+        const item = account.payments.checkouts.get(String(checkoutId))
+        if (!item) return fail(404, 'not_found', 'No such checkout.')
+        if (typeof paymentId !== 'string' || signature !== MOCK_SIGNATURE) return fail(400, 'bad_request', 'The payment could not be confirmed.')
+        account.payments.checkouts.delete(String(checkoutId))
+        if ('plan' in item) {
+          account.pro = true
+          account.payments.halted = false
+          account.payments.cancelAtPeriodEnd = false
+          account.history.unshift({ t: Date.now(), delta: MONTHLY_PRO, reason: 'subscription', detail: 'Pro, this month' })
+        } else {
+          const pack = PACKS.find((p) => p.id === item.pack)!
+          account.history.unshift({ t: Date.now(), delta: pack.credits, reason: 'purchase', detail: pack.name })
+        }
+        return { status: 200, body: billing(account, null) }
+      }
+      case 'POST /v0/billing/cancel':
+        if (!account) return undefined
+        if (!account.pro || account.payments.cancelAtPeriodEnd) return fail(409, 'conflict', 'You have no plan to cancel.')
+        account.payments.cancelAtPeriodEnd = true
+        return { status: 200, body: billing(account, null) }
+      case 'DELETE /v0/me/memory':
+        if (!account) return undefined
+        account.memory = { ...account.memory, strategies: [], questions: [], tradeChecks: [] }
+        return { status: 204 }
       default:
         return undefined
     }

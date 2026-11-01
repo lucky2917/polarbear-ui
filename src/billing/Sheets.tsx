@@ -6,7 +6,7 @@ import { Chip } from '../components/Chip.tsx'
 import { Modal } from '../components/Modal.tsx'
 import { useValue } from '../data/live.ts'
 import { billing } from '../data/platform.ts'
-import { formatCredits, formatQty, formatRupees } from '../format.ts'
+import { formatQty, formatRupees } from '../format.ts'
 import { CLOSED_REASON, FEATURE_LINES } from './PlanTable.tsx'
 import styles from './Sheets.module.css'
 
@@ -49,7 +49,7 @@ export function PlanSheet({ sheet, onClose }: { sheet: Sheet | undefined; onClos
       {sheet?.kind === 'credits' && (
         <div className={styles.sheet}>
           <p className={styles.line}>{sheet.message}</p>
-          {wallet && <p className={styles.balance}>Your balance: {formatCredits(wallet.balance)}</p>}
+          {wallet && <p className={styles.balance}>Your balance: {formatQty(wallet.balance)} credits</p>}
           <ProOffer />
           {wallet?.packs.map((pack) => (
             <p key={pack.id} className={styles.line}>{formatQty(pack.credits)} credits for {formatRupees(pack.pricePaise)}, never expiring.</p>

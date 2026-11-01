@@ -9,8 +9,6 @@ import type {
   AgentDay,
   AgentDaySummary,
   AgentList,
-  AskAnswer,
-  AskRequest,
   Disclaimer,
   DisclaimerAccept,
   DisclaimerAccepted,
@@ -24,7 +22,6 @@ import type {
   OrderPreview,
   OrderRequest,
   Page,
-  Pipeline,
   Portfolio,
   PortfolioRange,
   Position,
@@ -32,13 +29,9 @@ import type {
   Profile,
   Stats,
   StrategyCheck,
-  StrategyDraftRequest,
   StrategyLibrary,
-  StrategyReport,
   StrategyRequest,
   Trade,
-  TradeCheckRequest,
-  TradeReport,
 } from './contract.ts'
 import { ApiError, request } from './api.ts'
 
@@ -77,17 +70,12 @@ export const fetchPortfolio = (account: string, range: PortfolioRange) =>
 export const fetchMarkets = () => request<Markets>('GET', '/v0/markets')
 export const fetchStats = (symbol: string) => request<Stats>('GET', `/v0/stats/${encodeURIComponent(symbol)}`)
 export const fetchNews = (symbol: string, cursor?: string) => request<Page<NewsItem>>('GET', withQuery('/v0/news', { symbol, cursor }))
-export const fetchPipeline = () => request<Pipeline>('GET', '/v0/pipeline')
 
 export const fetchLayout = (symbol: string) => request<Layout>('GET', `/v0/layouts/${encodeURIComponent(symbol)}`)
 export const saveLayout = (symbol: string, layout: Layout) => request<Layout>('PUT', `/v0/layouts/${encodeURIComponent(symbol)}`, layout)
 
 export const checkStrategy = (body: StrategyRequest) => request<StrategyCheck>('POST', '/v0/strategies/check', body)
-export const backtestStrategy = (body: StrategyRequest) => request<StrategyReport>('POST', '/v0/strategies/backtest', body)
-export const draftStrategy = (body: StrategyDraftRequest) => request<StrategyCheck>('POST', '/v0/strategies/draft', body)
 export const fetchStrategyLibrary = () => request<StrategyLibrary>('GET', '/v0/strategies/library')
-
-export const askQuestion = (body: AskRequest) => request<AskAnswer>('POST', '/v0/ask', body)
 
 export const MAIN_AGENT = 'main'
 // The main agent's journal is the original one, asked for without an agent as before.
@@ -113,4 +101,3 @@ export async function fetchAgentAccounts(): Promise<AgentAccountsResult> {
 export const fetchDisclaimer = () => request<Disclaimer>('GET', '/v0/disclaimer')
 export const acceptDisclaimer = (body: DisclaimerAccept) => request<DisclaimerAccepted>('POST', '/v0/disclaimer/accept', body)
 
-export const analyseTrades = (body: TradeCheckRequest) => request<TradeReport>('POST', '/v0/trades/analyse', body)

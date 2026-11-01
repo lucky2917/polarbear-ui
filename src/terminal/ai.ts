@@ -3,7 +3,7 @@
 
 import type { Alert, Analysis, EdgeDay } from '../data/contract.ts'
 
-export type EdgeRank = { side: 'leader' | 'laggard'; rank: number }
+export type EdgeRank = { side: 'leader' | 'laggard'; rank: number; of: number; chance: number; weight?: number }
 
 const IST_OFFSET_MS = 19_800_000
 
@@ -14,9 +14,18 @@ export const istDate = (now: number) => new Date(now + IST_OFFSET_MS).toISOStrin
 export function edgeRanks(edge: EdgeDay | null | undefined, today: string): Map<string, EdgeRank> {
   const ranks = new Map<string, EdgeRank>()
   if (!edge?.call || edge.session !== today) return ranks
-  edge.call.buy.forEach((p, i) => ranks.set(p.symbol, { side: 'leader', rank: i + 1 }))
-  edge.call.sell.forEach((p, i) => ranks.set(p.symbol, { side: 'laggard', rank: i + 1 }))
+  const leaders = edge.call.buy.length + (edge.call.lockedBuy ?? 0)
+  const laggards = edge.call.sell.length + (edge.call.lockedSell ?? 0)
+  edge.call.buy.forEach((p, i) => ranks.set(p.symbol, { side: 'leader', rank: i + 1, of: leaders, chance: p.chance, weight: p.weight }))
+  edge.call.sell.forEach((p, i) => ranks.set(p.symbol, { side: 'laggard', rank: i + 1, of: laggards, chance: p.chance, weight: p.weight }))
   return ranks
+}
+
+/** Glass box: how the chip was worked out, from the Morning Edge's own figures. Never Buy or Sell. */
+export function rankWords({ side, rank, of, chance, weight }: EdgeRank): string {
+  const list = side === 'leader' ? 'likely leaders' : 'likely laggards'
+  const money = weight === undefined ? '' : `, ${(weight * 100).toFixed(1)}% of the ${side === 'leader' ? "leaders'" : "laggards'"} money`
+  return `${rank} of ${of} ${list} in today's Morning Edge: a ${(chance * 100).toFixed(1)}% chance to beat the 500 most traded stocks today${money}. AI prediction, not advice.`
 }
 
 /** "Leader 3", "Laggard 7". */
@@ -35,11 +44,10 @@ export type SmartList = { id: 'leaders' | 'laggards' | 'moves'; name: string; ta
 
 /** The read-only lists beside the person's own, built only from engine data. */
 export function smartLists(edge: EdgeDay | null | undefined, today: string, risks: Map<string, number>): SmartList[] {
-  const live = edge?.session === today ? edge : undefined
-  const call = live?.call
+  const call = edge?.session === today ? edge.call : undefined
   return [
-    { id: 'leaders', name: 'Likely leaders', tab: 'Leaders', symbols: call?.buy.map((p) => p.symbol) ?? [], locked: live?.lockedBuy ?? 0, empty: 'No Morning Edge lists for today yet.' },
-    { id: 'laggards', name: 'Likely laggards', tab: 'Laggards', symbols: call?.sell.map((p) => p.symbol) ?? [], locked: live?.lockedSell ?? 0, empty: 'No Morning Edge lists for today yet.' },
+    { id: 'leaders', name: 'Likely leaders', tab: 'Leaders', symbols: call?.buy.map((p) => p.symbol) ?? [], locked: call?.lockedBuy ?? 0, empty: 'No Morning Edge lists for today yet.' },
+    { id: 'laggards', name: 'Likely laggards', tab: 'Laggards', symbols: call?.sell.map((p) => p.symbol) ?? [], locked: call?.lockedSell ?? 0, empty: 'No Morning Edge lists for today yet.' },
     { id: 'moves', name: 'Big-move watch', tab: 'Big moves', symbols: [...risks.keys()], locked: 0, empty: 'No big-move warnings today.' },
   ]
 }

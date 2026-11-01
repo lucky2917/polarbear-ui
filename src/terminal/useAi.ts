@@ -1,6 +1,4 @@
 import { useMemo } from 'react'
-import type { CandleHistory } from '../data/contract.ts'
-import { request } from '../data/api.ts'
 import { alerts as liveAlerts, edge as liveEdge, istDayStart, useIstDay, useValue } from '../data/live.ts'
 import { fetchAlertPage, fetchEdge } from '../data/models.ts'
 import { useRequest } from '../data/useRequest.ts'
@@ -23,21 +21,4 @@ export function useCockpitAi() {
     const risks = moveRisks(alerts, istDayStart(day))
     return { ranks: edgeRanks(edge, today), risks, lists: smartLists(edge, today, risks), alerts, delayedMinutes: alertAnswer.data?.delayedMinutes }
   }, [day, edge, streamedAlerts, fetched, alertAnswer.data?.delayedMinutes])
-}
-
-const sparks = new Map<string, Promise<number[]>>()
-
-/** Today's 5-minute closes for a sparkline (D-65), asked once per symbol and shared by every row that shows it. */
-export function fetchSpark(symbol: string): Promise<number[]> {
-  let found = sparks.get(symbol)
-  if (!found) {
-    found = request<CandleHistory>('GET', `/v0/candles/${encodeURIComponent(symbol)}?interval=5m`)
-      .then((h) => h.bars.filter((b) => istDate(b.t) === istDate(h.bars.at(-1)?.t ?? 0)).map((b) => b.c))
-      .catch(() => {
-        sparks.delete(symbol)
-        return []
-      })
-    sparks.set(symbol, found)
-  }
-  return found
 }
