@@ -521,9 +521,9 @@ export type StrategyLibrary = {
 // polarbear-core's research brain (engine `/v0/strategies/draft` and `/v0/ask`): it writes a rule from
 // an idea in English, and answers questions only from NSE data its tools can check.
 
-export type StrategyDraftRequest = { idea: string }
+export type StrategyDraftRequest = { idea: string; thinking?: boolean }
 
-export type AskRequest = { question: string }
+export type AskRequest = { question: string; thinking?: boolean }
 
 export type AskSource = { tool: string; source: string; from?: string; to?: string }
 
@@ -680,6 +680,8 @@ export type Plan = {
   seatsLeft: number | null
   /** False for every paid plan while payments are closed, and for founding with no seats left. */
   available: boolean
+  /** What the plan unlocks beyond credits: `deepThinking` on Pro. */
+  features: string[]
 }
 
 export type CreditPack = { id: string; name: string; pricePaise: number; credits: number }
@@ -704,8 +706,13 @@ export type Billing = {
   plans: Plan[]
   packs: CreditPack[]
   paymentsOpen: boolean
+  /** What the caller's plan unlocks. */
+  features: string[]
   history: Page<CreditItem>
 }
+
+/** A Pro feature asked for on a free plan (contract section 8). */
+export type PlanRequired = ApiErrorBody & { code: 'plan_required'; feature: string }
 
 /** Engine `GET /v0/public/plans`, no session. */
 export type PublicPlans = { plans: Plan[]; packs: CreditPack[]; costs: CreditCosts }

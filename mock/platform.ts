@@ -5,12 +5,14 @@ import type { ApiErrorBody, Billing, ChargesQuote, CreditCosts, CreditItem, Cred
 const COSTS: CreditCosts = { ask: 3, draft: 3, backtest: 1, tradeCheck: 0 }
 const SIGNUP_CREDITS = 50
 const MONTHLY_FREE = 30
+const PRO_FEATURES = ['deepThinking']
 const PLANS: Plan[] = [
-  { id: 'free', name: 'Free', pricePaise: 0, interval: null, monthlyCredits: MONTHLY_FREE, signupCredits: SIGNUP_CREDITS, seatsLeft: null, available: true },
-  { id: 'pro_monthly', name: 'Pro', pricePaise: 69_900, interval: 'month', monthlyCredits: 600, signupCredits: null, seatsLeft: null, available: false },
-  { id: 'pro_yearly', name: 'Pro yearly', pricePaise: 599_900, interval: 'year', monthlyCredits: 600, signupCredits: null, seatsLeft: null, available: false },
-  { id: 'founding', name: 'Founding Pro', pricePaise: 49_900, interval: 'month', monthlyCredits: 600, signupCredits: null, seatsLeft: 100, available: false },
+  { id: 'free', name: 'Free', pricePaise: 0, interval: null, monthlyCredits: MONTHLY_FREE, signupCredits: SIGNUP_CREDITS, seatsLeft: null, available: true, features: [] },
+  { id: 'pro_monthly', name: 'Pro', pricePaise: 69_900, interval: 'month', monthlyCredits: 600, signupCredits: null, seatsLeft: null, available: false, features: PRO_FEATURES },
+  { id: 'pro_yearly', name: 'Pro yearly', pricePaise: 599_900, interval: 'year', monthlyCredits: 600, signupCredits: null, seatsLeft: null, available: false, features: PRO_FEATURES },
+  { id: 'founding', name: 'Founding Pro', pricePaise: 49_900, interval: 'month', monthlyCredits: 600, signupCredits: null, seatsLeft: 100, available: false, features: PRO_FEATURES },
 ]
+const SPEND_DETAIL = { ask: 'Research Desk question', draft: 'Strategy draft', backtest: 'Backtest', tradeCheck: 'Trade check' } as const
 const PACKS: CreditPack[] = [{ id: 'credits_100', name: '100 credits', pricePaise: 9_900, credits: 100 }]
 const HISTORY_PAGE = 20
 
@@ -37,7 +39,8 @@ const fail = (status: number, code: string, message: string): Reply => ({ status
 
 const part = (value: number, ppb: number) => Number((BigInt(value) * BigInt(ppb) + 500_000_000n) / 1_000_000_000n)
 
-function leg(side: 'buy' | 'sell', product: 'intraday' | 'delivery', value: number) {
+/** One fill's charges at the engine's rates, in paise; `exchange` includes IPFT. */
+export function leg(side: 'buy' | 'sell', product: 'intraday' | 'delivery', value: number) {
   const intraday = product === 'intraday'
   const brokerage = intraday ? Math.min(part(value, RATES.brokerageIntraday), RATES.brokerageIntradayCapPaise) : part(value, RATES.brokerageDelivery)
   const stt = intraday ? (side === 'sell' ? part(value, RATES.sttIntradaySell) : 0) : part(value, RATES.sttDelivery)
@@ -112,17 +115,44 @@ function nextGrantDay(now: number): string {
   return next.toISOString().slice(0, 10)
 }
 
-type Account = { profile: MeProfile; history: CreditItem[] }
+type Account = { profile: MeProfile; history: CreditItem[]; pro: boolean }
+
+export type SpendAction = keyof CreditCosts
+export type SignInOptions = { fresh?: boolean; credits?: number; pro?: boolean }
 
 /** Each sign-in is its own person, like the disclaimer's acceptance, so parallel tests never share a wallet. */
 export function createPlatform() {
   const accounts = new Map<string, Account>()
 
-  function signIn(sessionId: string, fresh: boolean): void {
-    accounts.set(sessionId, {
-      profile: fresh ? FRESH : ONBOARDED,
-      history: [{ t: Date.now(), delta: SIGNUP_CREDITS, reason: 'signup', detail: 'Signup credits' }],
-    })
+  function signIn(sessionId: string, { fresh = false, credits = SIGNUP_CREDITS, pro = false }: SignInOptions = {}): void {
+    const history: CreditItem[] = [{ t: Date.now(), delta: credits, reason: 'signup', detail: 'Signup credits' }]
+    if (pro) history.unshift({ t: Date.now(), delta: 600, reason: 'subscription', detail: 'Pro, this month' })
+    accounts.set(sessionId, { profile: fresh ? FRESH : ONBOARDED, history, pro })
+  }
+
+  const balanceOf = (account: Account) => account.history.reduce((sum, item) => sum + item.delta, 0)
+
+  /**
+   * Like the engine: a spending action is refused with 402 when the balance is short, and a Pro feature with 403 on a
+   * free plan; `undefined` means it may go ahead. Credits are taken only when it answers (`spend`).
+   */
+  function admit(sessionId: string, action: SpendAction, thinking: unknown): { status: number; body: Record<string, unknown> } | undefined {
+    const account = accounts.get(sessionId)
+    if (!account) return undefined
+    if (thinking === true && !account.pro) {
+      return { status: 403, body: { code: 'plan_required', message: 'Deep thinking is part of Pro.', feature: 'deepThinking' } }
+    }
+    const cost = COSTS[action]
+    const balance = balanceOf(account)
+    if (balance >= cost) return undefined
+    const unit = (n: number) => `${n} credit${n === 1 ? '' : 's'}`
+    return { status: 402, body: { code: 'payment_required', message: `You need ${unit(cost)} for this; you have ${balance}.`, balance, cost } }
+  }
+
+  function spend(sessionId: string, action: SpendAction): void {
+    const account = accounts.get(sessionId)
+    if (!account || COSTS[action] === 0) return
+    account.history.unshift({ t: Date.now(), delta: -COSTS[action], reason: 'spend', detail: SPEND_DETAIL[action] })
   }
 
   function billing(account: Account, cursor: string | null): Billing {
@@ -130,12 +160,13 @@ export function createPlatform() {
     const items = account.history.slice(start, start + HISTORY_PAGE)
     const next = start + HISTORY_PAGE < account.history.length ? String(start + HISTORY_PAGE) : null
     return {
-      plan: 'free',
-      status: 'none',
-      periodEndT: null,
+      plan: account.pro ? 'pro_monthly' : 'free',
+      status: account.pro ? 'active' : 'none',
+      periodEndT: account.pro ? Date.now() + 20 * 86_400_000 : null,
       cancelAtPeriodEnd: false,
-      balance: account.history.reduce((sum, item) => sum + item.delta, 0),
-      monthlyGrant: MONTHLY_FREE,
+      balance: balanceOf(account),
+      monthlyGrant: account.pro ? 600 : MONTHLY_FREE,
+      features: account.pro ? PRO_FEATURES : [],
       nextGrantAt: nextGrantDay(Date.now()),
       costs: COSTS,
       plans: PLANS,
@@ -170,5 +201,5 @@ export function createPlatform() {
     }
   }
 
-  return { signIn, route, forget: (sessionId: string) => accounts.delete(sessionId) }
+  return { signIn, admit, spend, route, forget: (sessionId: string) => accounts.delete(sessionId) }
 }

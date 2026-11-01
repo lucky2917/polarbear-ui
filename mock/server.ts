@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { ApiErrorBody, Disclaimer, DisclaimerAccept, DisclaimerAccepted, Me } from '../src/data/contract.ts'
 import { agentRoute } from './agent.ts'
+import { createCockpit } from './cockpit.ts'
+import { Brain, scriptFor, stream, type Streamed } from './live.ts'
 import { isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockTrackRecord } from './models.ts'
-import { chargesQuote, createPlatform, publicPlans } from './platform.ts'
+import { chargesQuote, createPlatform, publicPlans, type SpendAction } from './platform.ts'
 import { researchRoute } from './research.ts'
 import { strategyRoute } from './strategies.ts'
 import { attachStream, tradingRoute } from './trading.ts'
@@ -20,6 +22,14 @@ const DEV_USERS = new Map([['guest', GUEST_USER], ['new', NEW_USER]])
 // The wording in the engine's config/disclaimer.toml.
 const DISCLAIMER: Omit<Disclaimer, 'acceptedToday'> = JSON.parse(readFileSync(new URL('./fixtures/disclaimer.json', import.meta.url), 'utf8'))
 const MODEL_ROUTES = new Set(['GET /v0/edge', 'GET /v0/alerts', 'GET /v0/track-record'])
+// The routes that spend credits, and what each is (design section 10).
+const SPENDING: Record<string, SpendAction> = {
+  'POST /v0/ask': 'ask',
+  'POST /v0/strategies/draft': 'draft',
+  'POST /v0/strategies/backtest': 'backtest',
+  'POST /v0/trades/analyse': 'tradeCheck',
+}
+const BRAIN_STATES = new Set(['asleep', 'ready', 'unavailable'])
 
 function readCookies(req: IncomingMessage): Map<string, string> {
   const pairs = (req.headers.cookie ?? '').split(/;\s*/).filter(Boolean)
@@ -63,6 +73,9 @@ export function createMockServer(): Server {
   // Kept per sign-in rather than per user and day, so each test's fresh sign-in sees the board and parallel tests never share one.
   const accepted = new Set<string>()
   const platform = createPlatform()
+  const cockpit = createCockpit()
+  // Per sign-in, so a test can put its own research engine to sleep without waking anyone else's.
+  const brains = new Map<string, Brain>()
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://mock')
@@ -81,10 +94,37 @@ export function createMockServer(): Server {
     const platformReply = signedIn ? platform.route(route, url, body, sessionId) : undefined
     if (platformReply) return send(res, platformReply.status, platformReply.body)
 
+    const streamed = (req.headers.accept ?? '').includes('application/x-ndjson') && Object.hasOwn(SPENDING, route)
+    const brain = brains.get(sessionId)
+    if (signedIn && brain && route === 'GET /v0/brain/status') return send(res, 200, brain.status())
+    if (signedIn && brain && route === 'POST /v0/brain/wake') return send(res, 202, brain.wake())
+
+    if (signedIn && Object.hasOwn(SPENDING, route)) {
+      const refused = platform.admit(sessionId, SPENDING[route], (body as { thinking?: unknown } | undefined)?.thinking)
+      if (refused) {
+        if (!streamed) return send(res, refused.status, refused.body)
+        const { message, ...rest } = refused.body
+        return stream(res, [{ pause: 0.5, line: { type: 'error', status: refused.status, ...rest, error: message } }])
+      }
+    }
+
+    const marketReply = signedIn ? cockpit.route(req.method ?? 'GET', url, body, sessionId) : undefined
+    if (marketReply) return send(res, marketReply.status, marketReply.body)
+
     const routed = tradingRoute(req.method ?? 'GET', url, body) ?? strategyRoute(route, body) ?? researchRoute(route, body) ?? agentRoute(route, url.searchParams, body, sessions.get(sessionId) === DEMO_USER) ?? tradesRoute(route, body)
     if (routed) {
-      if (!sessions.has(sessionId)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
-      return send(res, routed.status, routed.body)
+      if (!signedIn) {
+        if (streamed) return stream(res, [{ pause: 0, line: { type: 'error', status: 401, code: 'unauthenticated', error: 'Sign in required.' } }])
+        return fail(res, 401, 'unauthenticated', 'Sign in required.')
+      }
+      const spent = routed.status === 200 && Object.hasOwn(SPENDING, route) ? () => platform.spend(sessionId, SPENDING[route]) : undefined
+      if (!streamed) {
+        spent?.()
+        return send(res, routed.status, routed.body)
+      }
+      // Credits go only when the result line is written, as the engine charges (design section 9).
+      const script = scriptFor(route as Streamed, routed, body, brain)
+      return stream(res, script, spent)
     }
 
     if (MODEL_ROUTES.has(route) || route.startsWith('GET /v0/analyse/')) {
@@ -106,9 +146,16 @@ export function createMockServer(): Server {
 
       case 'GET /v0/auth/dev': {
         const id = randomBytes(32).toString('hex')
-        const user = DEV_USERS.get(url.searchParams.get('user') ?? '') ?? DEMO_USER
+        const params = url.searchParams
+        const user = DEV_USERS.get(params.get('user') ?? '') ?? DEMO_USER
         sessions.set(id, user)
-        platform.signIn(id, user === NEW_USER)
+        // Test and screenshot hooks: a starting balance, a Pro plan, a market to watch, a sleeping research engine.
+        const credits = Number(params.get('credits') ?? NaN)
+        platform.signIn(id, { fresh: user === NEW_USER, credits: Number.isInteger(credits) ? credits : undefined, pro: params.get('plan') === 'pro' })
+        const market = params.get('market')
+        if (market === 'open' || market === 'closed') cockpit.open(id, market)
+        const brainState = params.get('brain') ?? 'ready'
+        brains.set(id, new Brain(BRAIN_STATES.has(brainState) ? (brainState as 'asleep' | 'ready' | 'unavailable') : 'ready'))
         res.setHeader('Set-Cookie', [
           `pb_session=${id}; Path=/; HttpOnly; SameSite=Lax`,
           `pb_csrf=${randomBytes(32).toString('hex')}; Path=/; SameSite=Lax`,
@@ -137,6 +184,8 @@ export function createMockServer(): Server {
         sessions.delete(sessionId)
         accepted.delete(sessionId)
         platform.forget(sessionId)
+        cockpit.forget(sessionId)
+        brains.delete(sessionId)
         res.setHeader('Set-Cookie', ['pb_session=; Path=/; Max-Age=0', 'pb_csrf=; Path=/; Max-Age=0'])
         return send(res, 204)
       }
@@ -145,7 +194,7 @@ export function createMockServer(): Server {
         return fail(res, 404, 'not_found', `No mock route for ${route}.`)
     }
   })
-  attachStream(server, (req) => sessions.has(readCookies(req).get('pb_session') ?? ''))
+  attachStream(server, (req) => sessions.has(readCookies(req).get('pb_session') ?? ''), (ws, req) => cockpit.attach(ws, readCookies(req).get('pb_session') ?? ''))
   return server
 }
 

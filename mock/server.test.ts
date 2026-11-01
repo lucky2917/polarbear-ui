@@ -513,3 +513,112 @@ describe('mock engine billing and profile', () => {
     expect((await put({ trades: null, experience: null, firstWant: null })).status).toBe(400)
   })
 })
+
+async function postAs(session: { cookie: string; csrf: string }, path: string, body: unknown, accept = 'application/json') {
+  const res = await fetch(`${base}${path}`, {
+    method: 'POST',
+    headers: { cookie: session.cookie, 'x-pb-csrf': session.csrf, 'content-type': 'application/json', accept },
+    body: JSON.stringify(body),
+  })
+  return { status: res.status, type: res.headers.get('content-type') ?? '', text: await res.text() }
+}
+
+const lines = (text: string) => text.trim().split('\n').map((l) => JSON.parse(l))
+const balanceOf = async (cookie: string) => (await (await fetch(`${base}/v0/billing`, { headers: { cookie } })).json()).balance
+
+describe('mock engine live steps (contract section 1)', () => {
+  test('a streamed question sends real steps, the check, then the result, and only then spends 3 credits', async () => {
+    const session = await signIn()
+    const res = await postAs(session, '/v0/ask', { question: 'How did RELIANCE do this year?' }, 'application/x-ndjson')
+    expect(res.status).toBe(200)
+    expect(res.type).toContain('application/x-ndjson')
+    const got = lines(res.text)
+    expect(got[0]).toEqual({ type: 'step', id: 's1', label: 'Reading your question', state: 'running' })
+    expect(got).toContainEqual({ type: 'step', id: 's2', label: 'Looking up daily prices for RELIANCE', state: 'running' })
+    expect(got).toContainEqual({ type: 'check', label: 'Checking every figure against NSE data', passed: 4, total: 4 })
+    expect(got.at(-1).type).toBe('result')
+    expect(got.at(-1).body.answer).toContain('RELIANCE fell 25.82%')
+    expect(await balanceOf(session.cookie)).toBe(47)
+  })
+
+  test("core's failure arrives as an error line after the steps, and nothing is spent", async () => {
+    const session = await signIn()
+    const got = lines((await postAs(session, '/v0/ask', { question: 'How did TCS do?' }, 'application/x-ndjson')).text)
+    expect(got).toContainEqual({ type: 'step', id: 's2', state: 'failed' })
+    expect(got.at(-1)).toEqual({ type: 'error', status: 503, code: 'core_busy', error: 'Mock: core is analysing other stocks.' })
+    expect(await balanceOf(session.cookie)).toBe(50)
+  })
+
+  test('a short balance is 402 with the balance and cost, plain or as one error line', async () => {
+    const session = await signIn('?credits=1')
+    const plain = await postAs(session, '/v0/ask', { question: 'q' })
+    expect(plain.status).toBe(402)
+    expect(JSON.parse(plain.text)).toEqual({ code: 'payment_required', message: 'You need 3 credits for this; you have 1.', balance: 1, cost: 3 })
+    const streamed = await postAs(session, '/v0/ask', { question: 'q' }, 'application/x-ndjson')
+    expect(streamed.status).toBe(200)
+    expect(lines(streamed.text)).toEqual([{ type: 'error', status: 402, code: 'payment_required', error: 'You need 3 credits for this; you have 1.', balance: 1, cost: 3 }])
+  })
+
+  test('deep thinking is refused on a free plan with plan_required and allowed on Pro', async () => {
+    const free = await signIn()
+    const refused = await postAs(free, '/v0/ask', { question: 'q', thinking: true })
+    expect(refused.status).toBe(403)
+    expect(JSON.parse(refused.text)).toEqual({ code: 'plan_required', message: 'Deep thinking is part of Pro.', feature: 'deepThinking' })
+    const pro = await signIn('?plan=pro')
+    expect((await postAs(pro, '/v0/ask', { question: 'q', thinking: true })).status).toBe(200)
+    expect(await (await fetch(`${base}/v0/billing`, { headers: { cookie: pro.cookie } })).json()).toMatchObject({ plan: 'pro_monthly', status: 'active', features: ['deepThinking'] })
+  })
+
+  test('a streamed refusal of the rule, the file or the idea is its failed step and the error line', async () => {
+    const session = await signIn()
+    const draft = lines((await postAs(session, '/v0/strategies/draft', { idea: 'buy if tomorrow is up' }, 'application/x-ndjson')).text)
+    expect(draft.at(-2)).toEqual({ type: 'step', id: 's2', state: 'failed', detail: "it needs tomorrow's price" })
+    expect(draft.at(-1)).toMatchObject({ type: 'error', status: 422, code: 'rule_invalid' })
+    const file = lines((await postAs(session, '/v0/trades/analyse', { name: 'x.csv', text: 'symbol,qty\n' }, 'application/x-ndjson')).text)
+    expect(file.at(-1)).toMatchObject({ type: 'error', status: 422, code: 'unreadable_file' })
+  })
+
+  test('a sleeping research engine opens the log with its warm-up and running updates, then answers', async () => {
+    const session = await signIn('?brain=asleep')
+    expect(await (await fetch(`${base}/v0/brain/status`, { headers: { cookie: session.cookie } })).json()).toEqual({ state: 'asleep', etaSeconds: null })
+    const got = lines((await postAs(session, '/v0/ask', { question: 'How did INFOSYS do?' }, 'application/x-ndjson')).text)
+    expect(got[0]).toEqual({ type: 'step', id: 'w', label: 'Waking the research engine', state: 'running' })
+    const updates = got.filter((l) => l.id === 'w' && l.state === 'running' && l.detail)
+    expect(updates.length).toBeGreaterThan(2)
+    expect(updates[0].detail).toMatch(/^\d+ s so far$/)
+    expect(got.find((l) => l.id === 'w' && l.state === 'done').detail).toMatch(/^ready after /)
+    expect(got.at(-1).type).toBe('result')
+    expect(await (await fetch(`${base}/v0/brain/status`, { headers: { cookie: session.cookie } })).json()).toEqual({ state: 'ready', etaSeconds: null })
+  }, 20_000)
+})
+
+describe('mock engine market for the cockpit (UI-SPEC D-65)', () => {
+  test('a market sign-in gets history, stats and breadth; a quiet one keeps empty history', async () => {
+    const quiet = await signIn()
+    expect((await (await fetch(`${base}/v0/candles/TCS?interval=5m`, { headers: { cookie: quiet.cookie } })).json()).bars).toEqual([])
+    const open = await signIn('?market=open')
+    const bars = (await (await fetch(`${base}/v0/candles/TCS?interval=5m`, { headers: { cookie: open.cookie } })).json()).bars
+    expect(bars.length).toBeGreaterThan(20)
+    expect(bars[0]).toEqual({ t: expect.any(Number), o: expect.any(Number), h: expect.any(Number), l: expect.any(Number), c: expect.any(Number), v: expect.any(Number) })
+    const markets = await (await fetch(`${base}/v0/markets`, { headers: { cookie: open.cookie } })).json()
+    expect(markets.indices.map((q: { symbol: string }) => q.symbol)).toEqual(['NIFTY 50', 'NIFTY BANK', 'SENSEX', 'INDIA VIX'])
+    expect(markets.breadth.advances + markets.breadth.declines + markets.breadth.unchanged).toBe(markets.universe)
+  })
+
+  test('a preview blocks an order over 10% of capital with a plain reason, and a market order fills', async () => {
+    const open = await signIn('?market=open')
+    const order = { accountId: 'demo-account', symbol: 'RELIANCE', side: 'buy', product: 'intraday', kind: 'market', qty: 2000, validity: 'day' }
+    const preview = JSON.parse((await postAs(open, '/v0/orders/preview', order)).text)
+    const value = preview.limits.find((l: { id: string }) => l.id === 'max_order_value')
+    expect(value.pass).toBe(false)
+    expect(value.reason).toMatch(/^This order is \d+\.\d% of the account's capital; the limit is 10%\.$/)
+    expect((await postAs(open, '/v0/orders', order)).status).toBe(422)
+    const placed = await postAs(open, '/v0/orders', { ...order, qty: 5 })
+    expect(JSON.parse(placed.text)).toMatchObject({ status: 'working', qty: 5, filledQty: 0 })
+    await new Promise((resolve) => setTimeout(resolve, 900))
+    const trades = await (await fetch(`${base}/v0/trades?account=demo-account`, { headers: { cookie: open.cookie } })).json()
+    expect(trades.items).toHaveLength(1)
+    expect(trades.items[0]).toMatchObject({ symbol: 'RELIANCE', side: 'buy', qty: 5 })
+    expect(trades.items[0].charges).toBeGreaterThan(0)
+  })
+})
