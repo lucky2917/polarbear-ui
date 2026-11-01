@@ -21,7 +21,6 @@ import type {
   OrderPreview,
   OrderRequest,
   Page,
-  Pipeline,
   Portfolio,
   PortfolioRange,
   Position,
@@ -70,7 +69,6 @@ export const fetchPortfolio = (account: string, range: PortfolioRange) =>
 export const fetchMarkets = () => request<Markets>('GET', '/v0/markets')
 export const fetchStats = (symbol: string) => request<Stats>('GET', `/v0/stats/${encodeURIComponent(symbol)}`)
 export const fetchNews = (symbol: string, cursor?: string) => request<Page<NewsItem>>('GET', withQuery('/v0/news', { symbol, cursor }))
-export const fetchPipeline = () => request<Pipeline>('GET', '/v0/pipeline')
 
 export const fetchLayout = (symbol: string) => request<Layout>('GET', `/v0/layouts/${encodeURIComponent(symbol)}`)
 export const saveLayout = (symbol: string, layout: Layout) => request<Layout>('PUT', `/v0/layouts/${encodeURIComponent(symbol)}`, layout)

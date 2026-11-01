@@ -106,10 +106,11 @@ test('E-19 the track record shows every session and the alerts filters narrow th
   await expect(rail.getByText('No alerts match.')).toBeVisible()
 })
 
-test('E-16 the models view names the Morning Edge lists likely leaders and laggards, never buy and sell', async ({ page }) => {
+test('E-16 the track record names the Morning Edge lists likely leaders and laggards, never buy and sell', async ({ page }) => {
   await visit(page, '/models')
-  const ladder = page.getByRole('table', { name: 'Morning Edge chances to beat the 500' })
-  await expect(ladder.getByRole('columnheader')).toHaveText(['Likely laggards', 'Likely leaders'])
-  await expect(page.getByText('Leaders and laggards', { exact: true }).filter({ visible: true })).toHaveCount(1)
+  await expect(page).toHaveURL('/track-record')
+  const edge = page.getByRole('region', { name: 'Morning Edge' })
+  await expect(edge).toContainText('likely leaders and laggards')
+  await expect(edge).toContainText('Leaders that beat the 500')
   await expect(page.locator('main')).not.toContainText(/\b(Buy|Sell) list|Buy and sell/)
 })

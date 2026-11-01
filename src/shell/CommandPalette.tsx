@@ -24,7 +24,7 @@ const PAGES = [
   ['Orders', '/orders'],
   ['Portfolio', '/portfolio'],
   ['Predictions', '/predictions'],
-  ['Models', '/models'],
+  ['Track record', '/track-record'],
   ['Strategies', '/strategies'],
   ['Research', '/research'],
   ['Agent', '/agent'],

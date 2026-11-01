@@ -1,0 +1,118 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 24px 40px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.header h1 {
+  font: 700 28px/32px var(--font-display);
+}
+
+.subtitle {
+  color: var(--text-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background: var(--surface-1);
+  transition: background-color var(--dur-state) var(--ease-out);
+}
+
+.card:hover {
+  background: var(--surface-2);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.name {
+  font: 700 22px/26px var(--font-display);
+}
+
+.does {
+  max-width: 60ch;
+  color: var(--text-muted);
+}
+
+.record {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px 20px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat dt {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.stat dd {
+  font: 500 18px/24px var(--font-mono);
+}
+
+.stat dd[data-sign="1"] {
+  color: var(--up);
+}
+
+.stat dd[data-sign="-1"] {
+  color: var(--down);
+}
+
+.note,
+.fresh {
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.fresh {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.soon {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+.footnote {
+  color: var(--text-dim);
+  font-size: 12px;
+}
