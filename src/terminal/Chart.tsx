@@ -12,7 +12,7 @@ import { stream } from '../data/stream.ts'
 import { fetchLayout, fetchTrades, saveLayout } from '../data/trading.ts'
 import { vwap } from './ai.ts'
 import css from './Chart.module.css'
-import { INDICATORS, type ChartHandle, type ChartState, type Levels } from './chartTools.ts'
+import { collapsed, INDICATORS, type ChartHandle, type ChartState, type Levels } from './chartTools.ts'
 
 const PERIODS: Record<Interval, Period> = {
   '1m': { type: 'minute', span: 1 },
@@ -140,6 +140,12 @@ function styles() {
       horizontal: { line: { color: muted, style: 'dashed' as const }, text: crossText },
       vertical: { line: { color: muted, style: 'dashed' as const }, text: crossText },
     },
+    // A person's drawings in the station's colours, not KLineChart's blue.
+    overlay: {
+      line: { color: token('--aurora-a') },
+      point: { color: token('--aurora-a'), borderColor: token('--aurora-a-weak'), activeColor: token('--aurora-a'), activeBorderColor: token('--aurora-a-weak') },
+      text: { color: muted, size: 10, backgroundColor: 'transparent', borderColor: 'transparent', paddingLeft: 0, paddingRight: 0 },
+    },
   }
 }
 
@@ -266,6 +272,7 @@ export default function Chart({ symbol, interval, accountId, onHover, onIndicato
     const drawingsNow = (): Drawing[] =>
       chart.getOverlays({ groupId: 'drawing' }).map((o) => ({ name: o.name, points: o.points.map((p) => ({ timestamp: p.timestamp, value: p.value })) }))
     const keepDrawings = () => {
+      for (const o of chart.getOverlays({ groupId: 'drawing' })) if (collapsed(o.name, o)) chart.removeOverlay({ id: o.id })
       state.layout = { ...state.layout, drawings: drawingsNow() }
       save()
     }
@@ -316,7 +323,10 @@ export default function Chart({ symbol, interval, accountId, onHover, onIndicato
         if (!state.alive) return
         state.layout = saved
         saved.indicators.forEach((i) => show(i.name, true))
-        ;(saved.drawings as Drawing[]).forEach((d) => d && typeof d.name === 'string' && addDrawing(d.name, d.points))
+        const drawings = (saved.drawings as Drawing[]).filter((d) => d && typeof d.name === 'string' && Array.isArray(d.points))
+        drawings.filter((d) => !collapsed(d.name, d)).forEach((d) => addDrawing(d.name, d.points))
+        // A collapsed drawing saved before is dropped from the layout too, so it never comes back.
+        if (drawings.some((d) => collapsed(d.name, d))) keepDrawings()
         announce()
       })
       .catch(() => undefined)
