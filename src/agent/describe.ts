@@ -90,7 +90,8 @@ export function agentHref(agent: string, session?: string): string {
 /** An agent's latest session, newest first in its journal, in a few words. */
 export function agentStatus(latest: AgentDaySummary | undefined): string {
   if (latest === undefined) return 'Not run yet'
-  return `${latest.skipped === undefined ? 'Traded' : 'Skipped'} ${formatSession(latest.session)}`
+  const how = latest.skipped !== undefined ? 'Skipped' : latest.orders === 0 ? 'No orders' : 'Traded'
+  return `${how} ${formatSession(latest.session)}`
 }
 
 /** The main agent trades the account core opens under this name; every other agent's account carries the agent's name. */

@@ -50,7 +50,7 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
 
   if ('done' in phase || 'failed' in phase || 'saving' in phase) {
     const screen = firstScreen(answers.firstWant)
-    const claimed = !wallet?.trialPending
+    const claimed = wallet != null && !wallet.trialPending
     const signup = claimed ? wallet?.plans.find((p) => p.id === 'free')?.signupCredits : undefined
     const costs = wallet?.costs
     return (
@@ -68,7 +68,7 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
         ) : (
           <>
             <h1 className={styles.question} aria-live="polite">
-              {signup ? `${formatQty(signup)} free credits are yours.` : claimed ? 'Your free credits are in your wallet.' : 'You can claim your free credits from your wallet any time.'}
+              {signup ? `${formatQty(signup)} free credits are yours.` : claimed ? 'Your free credits are in your wallet.' : wallet ? 'You can claim your free credits from your wallet any time.' : 'You are all set.'}
             </h1>
             {costs && (
               <p className={styles.line}>

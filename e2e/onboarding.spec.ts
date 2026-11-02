@@ -45,6 +45,13 @@ test('E-28 a new person answers onboarding, gets their credits, accepts the boar
   expect(errors).toEqual([])
 })
 
+test('E-28b when the wallet cannot be read, onboarding promises no credits', async ({ page }) => {
+  await page.route('**/v0/billing', (route) => route.fulfill({ status: 404, json: { code: 'not_found', message: 'no such route' } }))
+  await newPerson(page)
+  await answer(page)
+  await expect(question(page)).toHaveText('You are all set.')
+})
+
 test('E-28 Back returns to the last question and keeps its answer', async ({ page }) => {
   await newPerson(page)
   await page.getByRole('radio', { name: 'Delivery' }).click()
