@@ -244,6 +244,11 @@ const firstPosition = (page: Page) => positionsTable(page).locator('tbody tr').f
 
 test("E-30 the owner's board shows every budget's day live, with its state", async ({ page }) => {
   const errors = watchConsole(page)
+  // The state depends on the hour (Trading before 15:15, Squaring off after), so the board is read as of mid-session.
+  await page.route(`**${ACCOUNTS_ROUTE}*`, async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), asOfT: Date.parse('2026-11-02T11:00:00+05:30') } })
+  })
   await visit(page, '/agent')
   const main = card(page, 'Morning Edge agent')
   await expect(main).toContainText(/[+-]₹[\d,]+\.\d{2}[+-]?\d+\.\d{2}%/)
