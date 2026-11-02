@@ -24,6 +24,12 @@ export const STAGE_NAMES: Record<string, string> = {
   watch: 'Watch',
   stop: 'Loss stop',
   close: 'Close',
+  setup: 'Setup',
+  skip: 'No trade',
+  opened: 'Opened',
+  closed: 'Closed',
+  waiting: 'Waiting',
+  error: 'Error',
 }
 
 export const stageName = (stage: string | undefined) => (stage === undefined ? 'Step' : (STAGE_NAMES[stage] ?? stage))
@@ -57,8 +63,9 @@ export function buildTree(nodes: MindNodes): MindTree {
   const inputs = under(plan.id)
     .filter((n) => (INPUTS as readonly string[]).includes(n.stage!))
     .sort((a, b) => order(a.stage!, INPUTS) - order(b.stage!, INPUTS))
-  const agents = under(plan.id)
-    .filter((n) => n.stage === 'agent')
+  // An agent running as its own process (the F&O agent) cannot hang under the morning plan, so it stands at the top.
+  const standalone = [...nodes.values()].filter((n) => n.stage === 'agent' && n.parent === null)
+  const agents = [...under(plan.id).filter((n) => n.stage === 'agent'), ...standalone]
     .map((node): Branch => {
       const steps: Step[] = []
       for (const kid of under(node.id)) {
