@@ -77,6 +77,18 @@ describe('through the day', () => {
     expect(handOff(later.steps.at(-1)!.node)).toBe('day P&L -₹1,383')
   })
 
+  test('an agent running as its own process stands at the top level and joins the agents', () => {
+    const fno: MindLine[] = [
+      { t: 40, id: 'f-1', parent: null, agent: 'fno', stage: 'agent', state: 'running', label: 'F&O agent (shadow): Nifty weekly iron condors' },
+      { t: 41, id: 'f-2', parent: 'f-1', agent: 'fno', stage: 'setup', state: 'done', label: 'Set up the session' },
+      { t: 42, id: 'f-3', parent: 'f-1', agent: 'fno', stage: 'skip', state: 'done', label: 'No new condor' },
+    ]
+    const both = buildTree(mergeLines(new Map(), [...SAMPLE, ...fno]))
+    expect(both.agents).toHaveLength(tree.agents.length + 1)
+    expect(both.agents.at(-1)!.node.agent).toBe('fno')
+    expect(both.agents.at(-1)!.steps.map((s) => s.stage)).toEqual(['setup', 'skip'])
+  })
+
   test('a restarted session shows its latest plan', () => {
     const again = buildTree(mergeLines(new Map(), [...SAMPLE, { t: 99, id: 'b-1', parent: null, agent: null, stage: 'plan', state: 'running', label: 'Morning plan for 30 Oct 2026' }]))
     expect(again.plan?.id).toBe('b-1')
