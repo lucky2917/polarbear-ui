@@ -73,7 +73,7 @@ function MorningEdge() {
             <Stat label="Net a trade after costs" sign={r.edge.netBpsPerTrade === undefined ? undefined : Math.sign(r.edge.netBpsPerTrade)}>
               {r.edge.netBpsPerTrade === undefined ? MISSING : <CountUp value={r.edge.netBpsPerTrade} format={signedBps} />}
             </Stat>
-            <Stat label="Winning sessions">{r.edge.winningSessions === undefined ? MISSING : `${formatQty(r.edge.winningSessions)} of ${formatQty(sessions)}`}</Stat>
+            <Stat label="Winning sessions">{r.edge.winningSessions === undefined ? MISSING : `${formatQty(Math.round(r.edge.winningSessions * sessions))} of ${formatQty(sessions)}`}</Stat>
             <Stat label="Leaders that beat the 500">{r.edge.buysBeat === undefined ? MISSING : formatShare(r.edge.buysBeat)}</Stat>
             <Stat label="Laggards that lagged">{r.edge.sellsLagged === undefined ? MISSING : formatShare(r.edge.sellsLagged)}</Stat>
           </dl>

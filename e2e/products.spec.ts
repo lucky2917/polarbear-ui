@@ -111,6 +111,7 @@ test('E-34 the Track record shows each product with its record and freshness, an
     await expect(page.getByRole('region', { name })).toBeVisible()
   }
   await expect(page.getByRole('region', { name: 'Morning Edge' })).toContainText('Sessions scored')
+  await expect(page.getByRole('region', { name: 'Morning Edge' })).toContainText('Winning sessions4 of 6')
   await expect(page.getByRole('region', { name: 'Strategy Builder' })).toContainText(/\d+ of \d+/)
   for (const path of ['/track-record', '/predictions', '/predictions/RELIANCE', '/agent', '/research', '/strategies']) {
     await visit(page, path)
