@@ -89,6 +89,7 @@ test("links to an agent's journal, keeping the main agent's original addresses",
 test("says how an agent's latest session went, or that it has not run", () => {
   expect(agentStatus({ session: '2026-10-30', orders: 24, dayPnl: -138_341 })).toBe('Traded 30 Oct 2026')
   expect(agentStatus({ session: '2026-10-29', orders: 0, skipped: 'no edge file' })).toBe('Skipped 29 Oct 2026')
+  expect(agentStatus({ session: '2026-11-02', orders: 0 })).toBe('No orders 02 Nov 2026')
   expect(agentStatus(undefined)).toBe('Not run yet')
 })
 
