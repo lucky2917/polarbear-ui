@@ -13,7 +13,7 @@ import { istToday } from '../../predictions/describe.ts'
 import type { MindNode, MindNodes, MindState } from './events.ts'
 import { dotAt, layoutMind, type Box, type Layout } from './layout.ts'
 import { NodeDetail } from './NodeDetail.tsx'
-import { buildTree, dayPnl, handOff, INPUTS, rupeesChange, stageName, story, type MindTree } from './tree.ts'
+import { boxPnl, buildTree, dayPnl, dayPnlText, handOff, INPUTS, stageName, story, type MindTree } from './tree.ts'
 import { useMind } from './useMind.ts'
 import { useViewport } from './viewport.ts'
 import styles from './AgentMind.module.css'
@@ -84,7 +84,9 @@ function BoxBody({ box, compact }: { box: Box; compact: boolean }) {
           <span className={styles.head}><Glyph state={n.state} /><span className={styles.title}>{n.label}</span></span>
           <span className={styles.said}>{said}</span>
           {pnl !== undefined ? (
-            <span className={styles.pnl} data-sign={Math.sign(Math.round(pnl))}>day P&amp;L {rupeesChange(pnl)}</span>
+            <span className={styles.pnl} data-sign={Math.sign(Math.round(pnl))} title={dayPnlText(pnl, typeof n.data.capital === 'number' ? n.data.capital : undefined)}>
+              {boxPnl(pnl, typeof n.data.capital === 'number' ? n.data.capital : undefined)}
+            </span>
           ) : (
             n.detail && <span className={styles.detail}>{n.detail}</span>
           )}

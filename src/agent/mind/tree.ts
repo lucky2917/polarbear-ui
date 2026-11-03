@@ -1,7 +1,7 @@
 // The tree the agents' steps form (platform contract section 11), and the real numbers each step hands to the next.
 // Nothing here is invented: a number shows only when core's line carries it.
 
-import { formatQty, formatShare } from '../../format.ts'
+import { formatPercent, formatQty, formatShare } from '../../format.ts'
 import type { MindNode, MindNodes } from './events.ts'
 
 export const INPUTS = ['edge', 'prices', 'bans', 'tradability', 'turnover'] as const
@@ -94,6 +94,14 @@ const count = (n: number, one: string, many = `${one}s`) => `${formatQty(n)} ${n
 export const rupees = (r: number) => `${r < 0 ? '-' : ''}₹${formatQty(Math.abs(Math.round(r)))}`
 export const rupeesChange = (r: number) => (Math.round(r) > 0 ? `+${rupees(r)}` : rupees(r))
 
+/** The day's P&L, with its share of the agent's own money when that is known. */
+/** The day's P&L short enough for an agent's box: the rupees, and their share of its own money when known. */
+export const boxPnl = (pnl: number, capital?: number) =>
+  capital === undefined || capital <= 0 ? rupeesChange(pnl) : `${rupeesChange(pnl)} · ${formatPercent((pnl / capital) * 100)}`
+
+export const dayPnlText = (pnl: number, capital?: number) =>
+  capital === undefined || capital <= 0 ? `day P&L ${rupeesChange(pnl)}` : `day P&L ${rupeesChange(pnl)} (${formatPercent((pnl / capital) * 100)})`
+
 /** The orders a branch has placed so far against those its basket holds. */
 export function orderTally(branch: Branch) {
   const basket = branch.steps.find((s) => s.stage === 'basket')?.node
@@ -185,7 +193,7 @@ export function handOff(node: MindNode, branch?: Branch): string | undefined {
     case 'stop':
     case 'close': {
       const pnl = num(d.dayPnl)
-      return pnl === undefined ? undefined : `day P&L ${rupeesChange(pnl)}`
+      return pnl === undefined ? undefined : dayPnlText(pnl, branch && num(branch.node.data.capital))
     }
     default:
       return undefined
@@ -218,7 +226,7 @@ export function story(tree: MindTree, focus?: Branch): string[] {
   }
   if (focus) {
     const pnl = dayPnl(focus)
-    if (pnl !== undefined) parts.push(`day P&L ${rupeesChange(pnl)}`)
+    if (pnl !== undefined) parts.push(dayPnlText(pnl, num(focus.node.data.capital)))
   }
   return parts.filter((p): p is string => p !== undefined)
 }

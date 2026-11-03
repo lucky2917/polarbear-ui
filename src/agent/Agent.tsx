@@ -548,6 +548,13 @@ function Journal({ agents, editable }: { agents: AgentConfig[]; editable: boolea
           Every agent trades the same Morning Edge long-short picks, sized to its own budget, on its own paper account under
           fixed risk rules, and every trade carries its reason.
         </span>
+        <aside className={styles.leverage} aria-label="Leverage">
+          <strong>5x leverage</strong>
+          <span>
+            From 4 Nov 2026 every agent trades five times its own money: ₹10,00,000 trades about ₹48.5 lakh. Profits and losses are five times
+            bigger too, and each agent stops for the day once it loses 5% of its own money.
+          </span>
+        </aside>
         {!editable && <span className={styles.watching}>Watching PolarBear's paper agents live</span>}
         <ViewSwitch />
       </header>

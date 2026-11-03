@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import sample from '../../../mock/fixtures/agent-events-2026-10-30.ndjson?raw'
 import { mergeLines, parseLine, type MindLine } from './events.ts'
 import { layoutMind } from './layout.ts'
-import { buildTree, dayPnl, handOff, orderTally, stageName, story } from './tree.ts'
+import { boxPnl, buildTree, dayPnl, handOff, orderTally, stageName, story } from './tree.ts'
 
 // The real replay of Friday 30 Oct 2026 through core's agents: 8 agents, every order refused because it ran at night.
 const SAMPLE = sample
@@ -102,6 +102,15 @@ describe('through the day', () => {
     expect(handOff(watch.node)).toBe('day P&L -₹800')
     expect(dayPnl(later)).toBe(-1383.41)
     expect(handOff(later.steps.at(-1)!.node)).toBe('day P&L -₹1,383')
+  })
+
+  test("with its agent, the day's P&L also reads as a share of the agent's own money", () => {
+    const watch = later.steps.find((s) => s.stage === 'watch')!
+    expect(later.node.data.capital).toBe(1_000_000)
+    expect(handOff(watch.node, later)).toBe('day P&L -₹800 (-0.08%)')
+    expect(story(tree, later).at(-1)).toBe('day P&L -₹1,383 (-0.14%)')
+    expect(boxPnl(-1383.41, 1_000_000)).toBe('-₹1,383 · -0.14%')
+    expect(boxPnl(-1383.41)).toBe('-₹1,383')
   })
 
   test('an agent running as its own process stands at the top level and joins the agents', () => {
