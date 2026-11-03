@@ -4,7 +4,7 @@
 import { formatQty, formatShare } from '../../format.ts'
 import type { MindNode, MindNodes } from './events.ts'
 
-export const INPUTS = ['edge', 'prices', 'bans', 'turnover'] as const
+export const INPUTS = ['edge', 'prices', 'bans', 'tradability', 'turnover'] as const
 export const STEPS = ['account', 'sizing', 'checks', 'basket', 'orders', 'seal', 'watch', 'stop', 'close'] as const
 
 export const STAGE_NAMES: Record<string, string> = {
@@ -12,6 +12,7 @@ export const STAGE_NAMES: Record<string, string> = {
   edge: 'Morning Edge picks',
   prices: 'Pre-open prices',
   bans: 'F&O bans',
+  tradability: 'Short screen',
   turnover: 'Turnover',
   agent: 'Agent',
   account: 'Account',
@@ -86,6 +87,7 @@ export function buildTree(nodes: MindNodes): MindTree {
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
 const list = (v: unknown): unknown[] | undefined => (Array.isArray(v) ? v : undefined)
+const record = (v: unknown): Record<string, unknown> | undefined => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined)
 const count = (n: number, one: string, many = `${one}s`) => `${formatQty(n)} ${n === 1 ? one : many}`
 
 /** Core's money is whole rupees with paise as decimals; shown with Indian grouping and no paise. */
@@ -133,6 +135,10 @@ export function handOff(node: MindNode, branch?: Branch): string | undefined {
     case 'bans': {
       const banned = list(d.banned)
       return banned === undefined ? undefined : `${formatQty(banned.length)} banned`
+    }
+    case 'tradability': {
+      const barred = record(d.barred)
+      return barred === undefined ? undefined : `${count(Object.keys(barred).length, 'short')} barred`
     }
     case 'agent': {
       const capital = num(d.capital)
