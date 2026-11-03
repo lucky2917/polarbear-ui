@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import sample from '../../../mock/fixtures/agent-events-2026-10-30.ndjson?raw'
 import { mergeLines, parseLine, type MindLine } from './events.ts'
 import { layoutMind } from './layout.ts'
-import { buildTree, dayPnl, handOff, orderTally, story } from './tree.ts'
+import { buildTree, dayPnl, handOff, orderTally, stageName, story } from './tree.ts'
 
 // The real replay of Friday 30 Oct 2026 through core's agents: 8 agents, every order refused because it ran at night.
 const SAMPLE = sample
@@ -11,6 +11,25 @@ const SAMPLE = sample
   .map((line) => parseLine(JSON.parse(line))!)
 const tree = buildTree(mergeLines(new Map(), SAMPLE))
 const main = tree.agents[0]
+
+describe('the short screen', () => {
+  const plan = SAMPLE.find((l) => l.stage === 'plan')!
+  const barred = { EMUDHRA: 'under short-term ASM stage 1', DCMSRIND: 'trades in the BE series, not EQ', TTML: 'under short-term ASM stage 1' }
+  const screen = [
+    parseLine({ t: plan.t + 1, id: 'screen-1', parent: plan.id, agent: null, stage: 'tradability', state: 'running', label: "Checking the shorts' price bands and surveillance stages" })!,
+    parseLine({ t: plan.t + 2, id: 'screen-1', state: 'done', detail: "NSE's lists of 02 Nov; 3 of 25 likely laggards left out", data: { barred } })!,
+  ]
+  const screened = buildTree(mergeLines(new Map(), [...SAMPLE, ...screen]))
+
+  test('sits between the F&O bans and the turnover, named for what it does', () => {
+    expect(screened.inputs.map((n) => n.stage)).toEqual(['edge', 'prices', 'bans', 'tradability', 'turnover'])
+    expect(stageName('tradability')).toBe('Short screen')
+  })
+
+  test('hands on how many shorts it barred', () => {
+    expect(handOff(screened.inputs[3])).toBe('3 shorts barred')
+  })
+})
 
 describe('buildTree on a real session', () => {
   test('the plan at the root, the four inputs in order and the eight agents as they started', () => {
