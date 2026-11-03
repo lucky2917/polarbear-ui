@@ -442,6 +442,24 @@
   color: var(--text-muted);
 }
 
+.leverage {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.leverage strong {
+  color: var(--text);
+  font-family: var(--font-display);
+}
+
 .watching {
   flex-basis: 100%;
   color: var(--text-muted);
