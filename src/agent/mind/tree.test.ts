@@ -31,6 +31,14 @@ describe('the short screen', () => {
   })
 })
 
+describe('a basket traded with leverage', () => {
+  test('hands on its positions and the money traded as a multiple of its own', () => {
+    const node = { ...main.steps.find((st) => st.stage === 'basket')!.node }
+    node.data = { ...node.data, capital: 1_000_000, leverage: 5, exposure: 4_849_826 }
+    expect(handOff(node)).toBe('24 positions for ₹48,49,826 (5x ₹10,00,000)')
+  })
+})
+
 describe('buildTree on a real session', () => {
   test('the plan at the root, the four inputs in order and the eight agents as they started', () => {
     expect(SAMPLE).toHaveLength(231)

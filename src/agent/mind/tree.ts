@@ -159,7 +159,12 @@ export function handOff(node: MindNode, branch?: Branch): string | undefined {
     case 'basket': {
       const orders = list(d.orders)
       const capital = num(d.capital)
+      const leverage = num(d.leverage)
+      const exposure = num(d.exposure)
       if (orders === undefined) return undefined
+      if (capital !== undefined && exposure !== undefined && leverage !== undefined && leverage > 1) {
+        return `${count(orders.length, 'position')} for ${rupees(exposure)} (${leverage}x ${rupees(capital)})`
+      }
       return capital === undefined ? count(orders.length, 'order') : `${count(orders.length, 'order')} for ${rupees(capital)}`
     }
     case 'orders': {
