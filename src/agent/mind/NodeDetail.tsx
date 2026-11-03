@@ -95,7 +95,16 @@ function Basket({ data }: { data: MindData }) {
   }
   return (
     <>
-      <Facts items={[['Capital', show(num(data.capital), rupees)], ['Orders', formatQty(orders.length)], ['Left out', formatQty([...byReason.values()].flat().length)]]} />
+      <Facts
+        items={[
+          ['Capital', show(num(data.capital), rupees)],
+          ...(num(data.leverage) !== undefined && num(data.leverage)! > 1
+            ? ([['Leverage', `${num(data.leverage)}x`], ['Traded', show(num(data.exposure), rupees)]] as [string, string][])
+            : []),
+          ['Positions', formatQty(orders.length)],
+          ['Left out', formatQty([...byReason.values()].flat().length)],
+        ]}
+      />
       <Section title="Its orders">
         <div className={table.wrap}>
           <table className={table.table} aria-label="Basket orders">
