@@ -89,9 +89,12 @@ function SessionStepper({ session, today }: { session: string; today: string }) 
 /** The page's headline (D-102): the one number that matters for the session, as the landing opens on its thesis. */
 function headline(edge: EdgeDay, official: SessionScore | undefined, live: EdgeLive | undefined, today: string): { figure?: number; words: string } {
   const day = edge.session === today ? 'today' : `on ${sessionWeekday(edge.session)}`
-  if (!edge.call) return { words: edge.status === 'none' ? 'No Morning Edge for this session.' : 'The lists could not be read.' }
+  if (!edge.call) return { words: edge.status === 'none' ? 'No lists this session.' : 'Nothing to show for this session.' }
   if (official) return { figure: official.netBps, words: `a trade ${day}, after 10.63 bps of charges` }
-  if (live?.netBps !== undefined) return { figure: live.netBps, words: 'a trade so far today, after 10.63 bps of charges' }
+  if (live?.netBps !== undefined) {
+    const when = edge.session === today ? 'so far today' : `on ${sessionWeekday(edge.session)}, unofficial from live prices`
+    return { figure: live.netBps, words: `a trade ${when}, after 10.63 bps of charges` }
+  }
   return { words: edge.session === today ? "Today's picks are in." : `The picks for ${sessionWeekday(edge.session)}.` }
 }
 
@@ -365,7 +368,7 @@ export function Predictions() {
             <Unreadable>The lists could not be read; nothing is shown.</Unreadable>
           ) : (
             <>
-              <EdgeHero edge={edge} today={today} official={official} live={liveNow} mock={mock}>
+              <EdgeHero edge={edge} today={today} official={official} live={live?.state === 'ready' ? live.live : undefined} mock={mock}>
                 {official ? <OfficialScore official={official} /> : edge.call && <LiveScore result={live} />}
               </EdgeHero>
               <Board edge={edge} live={edge && showsLive(edge.session, now, official !== undefined) ? livePicks : undefined} average={liveNow?.average} />

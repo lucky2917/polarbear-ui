@@ -41,30 +41,58 @@ export async function signIn(page: Page, { guest = false, accept = true, query =
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
 }
 
-// UI-SPEC 5.1 color tokens as [dark, light].
+// UI-SPEC 5.1 steady color tokens as [dark, light].
 const TOKENS: Record<string, [string, string]> = {
-  '--bg': ['#06090F', '#F4F7FB'],
-  '--surface-1': ['#0B1018', '#FFFFFF'],
-  '--surface-2': ['#111824', '#F8FAFD'],
-  '--surface-3': ['#18212F', '#EEF2F8'],
-  '--line': ['#1D2738', '#DFE5EE'],
-  '--line-strong': ['#2A3649', '#C9D2DF'],
-  '--text': ['#E6EDF7', '#0A1220'],
-  '--text-muted': ['#93A1B5', '#4F5D72'],
-  '--text-dim': ['#5C6A7F', '#7D8A9D'],
-  '--up': ['#22C98A', '#0B9D66'],
-  '--up-weak': ['rgba(34,201,138,.14)', 'rgba(11,157,102,.12)'],
-  '--down': ['#FF5468', '#D7263D'],
-  '--down-weak': ['rgba(255,84,104,.14)', 'rgba(215,38,61,.10)'],
-  '--warn': ['#F2B544', '#B7791F'],
-  '--aurora-a': ['#4FE3E0', '#0FB5B2'],
-  '--aurora-b': ['#9B8CFF', '#6B5BE6'],
-  '--aurora-a-weak': ['rgba(79,227,224,.14)', 'rgba(15,181,178,.12)'],
-  '--aurora-b-weak': ['rgba(155,140,255,.14)', 'rgba(107,91,230,.10)'],
-  '--scrim': ['rgba(3,5,10,.72)', 'rgba(10,18,32,.32)'],
+  '--bg': ['#0B0F1C', '#F4F6FA'],
+  '--surface-1': ['#11162A', '#FFFFFF'],
+  '--surface-2': ['#161C33', '#F8F9FC'],
+  '--surface-3': ['#1E2541', '#EDF0F6'],
+  '--line': ['#222A46', '#E1E5EE'],
+  '--line-strong': ['#313B5E', '#C9D0DE'],
+  '--text': ['#E8ECF6', '#141A2E'],
+  '--text-muted': ['#9AA4BF', '#4D5873'],
+  '--text-dim': ['#67718F', '#7D87A0'],
+  '--up': ['#3CC48F', '#0E9468'],
+  '--up-weak': ['rgba(60,196,143,.14)', 'rgba(14,148,104,.12)'],
+  '--down': ['#EE6470', '#D13447'],
+  '--down-weak': ['rgba(238,100,112,.14)', 'rgba(209,52,71,.10)'],
+  '--warn': ['#E9A23B', '#A86A12'],
+  '--warn-weak': ['rgba(233,162,59,.12)', 'rgba(168,106,18,.10)'],
+  '--scrim': ['rgba(4,6,14,.72)', 'rgba(16,22,40,.32)'],
 }
+
+// D-98: the accent pair of each part of the trading day as [dark, light], each `r, g, b` for both stops, and the
+// strength of its glow. The accent tokens are worked out from them the way tokens.css does.
+const ACCENTS: Record<string, [[string, string, number], [string, string, number]]> = {
+  session: [['92, 207, 192', '168, 152, 240', 0.3], ['13, 138, 126', '106, 85, 216', 0.2]],
+  dawn: [['243, 176, 98', '240, 138, 126', 0.3], ['176, 104, 14', '196, 82, 70', 0.2]],
+  dusk: [['168, 152, 240', '111, 168, 240', 0.3], ['106, 85, 216', '44, 110, 196', 0.2]],
+  closed: [['147, 163, 201', '168, 152, 240', 0.22], ['84, 99, 140', '106, 85, 216', 0.16]],
+}
+
+function accentTokens(tone: string, theme: 0 | 1): Record<string, string> {
+  const [a, b, glow] = ACCENTS[tone][theme]
+  const weak = theme === 0 ? 0.16 : 0.12
+  return {
+    '--aurora-a': `rgb(${a})`,
+    '--aurora-b': `rgb(${b})`,
+    '--aurora-a-weak': `rgba(${a}, ${weak})`,
+    '--aurora-b-weak': `rgba(${b}, ${weak})`,
+    '--accent-glow': `rgba(${a}, ${glow})`,
+    '--accent-glow-b': `rgba(${b}, ${glow})`,
+    '--accent-line': `rgba(${a}, 0.42)`,
+    '--accent-wash': `rgba(${a}, 0.08)`,
+  }
+}
+
+/** Every colour token as the page should have it now: the steady ones for the theme, the accent for the trading day. */
+async function expectedTokens(page: Page, theme: 0 | 1): Promise<Record<string, string>> {
+  const tone = await page.evaluate(() => document.documentElement.dataset.session ?? 'session')
+  return { ...Object.fromEntries(Object.entries(TOKENS).map(([name, pair]) => [name, pair[theme]])), ...accentTokens(tone, theme) }
+}
+
 // UI-SPEC 5.3 popover shadow colors as [dark, light].
-const SHADOW: [string, string] = ['rgba(0,0,0,.45)', 'rgba(10,18,32,.14)']
+const SHADOW: [string, string] = ['rgba(2,4,12,.5)', 'rgba(16,22,40,.12)']
 
 export async function openUserMenu(page: Page) {
   await page.getByRole('button', { name: 'User menu' }).click()
@@ -91,9 +119,10 @@ async function computedColors(page: Page, colors: string[]): Promise<string[]> {
 }
 
 export async function expectTokens(page: Page, theme: 0 | 1) {
-  const names = Object.keys(TOKENS)
+  const tokens = await expectedTokens(page, theme)
+  const names = Object.keys(tokens)
   const actual = await computedColors(page, names.map((name) => `var(${name})`))
-  const expected = await computedColors(page, names.map((name) => TOKENS[name][theme]))
+  const expected = await computedColors(page, names.map((name) => tokens[name]))
   expect(actual).toEqual(expected)
 }
 
@@ -129,6 +158,6 @@ export async function expectTheme(page: Page, theme: 0 | 1) {
   // A colour caught halfway through a hover or state transition belongs to neither theme.
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)))
   await expectTokens(page, theme)
-  const allowed = await computedColors(page, [...Object.values(TOKENS).map((pair) => pair[theme]), SHADOW[theme]])
+  const allowed = await computedColors(page, [...Object.values(await expectedTokens(page, theme)), SHADOW[theme]])
   expect(await foreignColors(page, allowed)).toEqual([])
 }

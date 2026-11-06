@@ -91,7 +91,7 @@ test('E-30 a placed order shows its status through filled, and the dock lists th
   await expect(positions.getByRole('row').nth(1)).toContainText('RELIANCE')
   await dock.getByRole('tab', { name: /Trades/ }).click()
   await expect(dock.getByRole('table', { name: 'Trades' }).getByRole('row')).toHaveCount(2)
-  await expect(dock.getByLabel('Today')).toContainText(/Charges₹\d+\.\d\d/)
+  await expect(page.getByRole('complementary', { name: 'Trade' }).getByLabel('Today')).toContainText(/Charges₹\d+\.\d\d/)
 })
 
 test('E-30 Ask PolarBear streams real steps beside Polar, then reveals the checked answer and folds the log', async ({ page }) => {

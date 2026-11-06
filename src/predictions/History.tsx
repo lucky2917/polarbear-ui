@@ -239,21 +239,42 @@ function Day({ day, costBps }: { day: EdgeHistoryDay; costBps: number }) {
 }
 
 type YearAnswer = { year: number; result?: HistoryResult<EdgeHistoryYear>; failed?: boolean }
+type YearAnswers = { key?: string; list: YearAnswer[] }
+
+/** A year's answer replaces any earlier one for it, so asking again never shows a year twice. */
+const answered = (a: YearAnswers, key: string, answer: YearAnswer): YearAnswers => ({
+  key,
+  list: [...(a.key === key ? a.list.filter((y) => y.year !== answer.year) : []), answer],
+})
+
+// Each year's file is large, so one read serves the visit until the record itself is updated; a failure is not kept.
+const yearFiles = new Map<string, Promise<HistoryResult<EdgeHistoryYear>>>()
+
+function yearFile(updatedAt: string, year: number): Promise<HistoryResult<EdgeHistoryYear>> {
+  const key = `${updatedAt}|${year}`
+  const found = yearFiles.get(key)
+  if (found) return found
+  const file = fetchEdgeHistoryYear(String(year))
+  yearFiles.set(key, file)
+  file.catch(() => yearFiles.delete(key))
+  return file
+}
 
 /**
  * Every year's days for the heatmap, asked for together and shown as each one arrives, newest first, so the record
  * fills in year by year rather than all at once after the slowest.
  */
-function useYears(years: number[] | undefined, attempt: number): YearAnswer[] {
-  const key = years?.join(',')
-  const [answers, setAnswers] = useState<{ key?: string; list: YearAnswer[] }>({ list: [] })
+function useYears(updatedAt: string | undefined, years: number[] | undefined, attempt: number): YearAnswer[] {
+  const key = updatedAt && years ? `${updatedAt}|${years.join(',')}` : undefined
+  const [answers, setAnswers] = useState<YearAnswers>({ list: [] })
   useEffect(() => {
     if (!key) return
     let alive = true
-    for (const year of key.split(',').map(Number)) {
-      fetchEdgeHistoryYear(String(year)).then(
-        (result) => alive && setAnswers((a) => ({ key, list: [...(a.key === key ? a.list : []), { year, result }] })),
-        () => alive && setAnswers((a) => ({ key, list: [...(a.key === key ? a.list : []), { year, failed: true }] })),
+    const [stamp, list] = key.split('|')
+    for (const year of list.split(',').map(Number)) {
+      yearFile(stamp, year).then(
+        (result) => alive && setAnswers((a) => answered(a, key, { year, result })),
+        () => alive && setAnswers((a) => answered(a, key, { year, failed: true })),
       )
     }
     return () => {
@@ -292,7 +313,7 @@ export function EdgeHistory() {
   const sessionYear = session && /^\d{4}-\d{2}-\d{2}$/.test(session) ? session.slice(0, 4) : undefined
   const year = sessionYear ?? params.get('year') ?? latest
   const [attempt, setAttempt] = useState(0)
-  const years = useYears(session ? undefined : ready?.years.map((y) => y.year).sort((a, b) => b - a), attempt)
+  const years = useYears(ready?.updatedAt, session ? undefined : ready?.years.map((y) => y.year).sort((a, b) => b - a), attempt)
   const fromAll = years.find((y) => String(y.year) === year)
   // A day, or a year the record does not list, is read on its own; the record's years come with the heatmap's.
   const alone = Boolean(session) || (index.data !== undefined && !ready?.years.some((y) => String(y.year) === year))

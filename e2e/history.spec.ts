@@ -16,10 +16,15 @@ test('E-38 every past day: backtest and live apart, a year, a losing day and bac
   await expect(record.getByRole('region', { name: 'Live' })).toContainText('published before 09:15')
   await expect(record.getByRole('region', { name: 'Live' })).toContainText('Too few sessions to judge yet.')
   await expect(record).toContainText('Every result is after 10.63 bps of charges a trade.')
-  await expect(record.getByRole('region', { name: 'How these days were made' })).toContainText('not a clean test')
+  await expect(page.getByRole('region', { name: 'How these days were made' })).toContainText('not a clean test')
+
+  // D-103: every session is a square, backtest and live days in bands of their own.
+  const every = page.getByRole('region', { name: 'Every session' })
+  await expect(every.getByRole('region', { name: 'Live days in 2026' }).getByRole('link').first()).toBeVisible()
+  await expect(every.getByRole('region', { name: 'Backtest days in 2026' })).toBeVisible()
 
   // The newest year opens first, and a year with both kinds of day sums each kind on its own.
-  const days = page.getByRole('region', { name: 'Every day' })
+  const days = page.getByRole('region', { name: 'A year in detail' })
   await expect(page.getByRole('radio', { name: '2026' })).toBeChecked()
   await expect(days.getByRole('region', { name: 'Backtest in 2026' })).toContainText('+108.9 bps')
   await expect(days.getByRole('region', { name: 'Live in 2026' })).toContainText('+14.0 bps')
@@ -27,10 +32,9 @@ test('E-38 every past day: backtest and live apart, a year, a losing day and bac
   await expect(page).toHaveURL('/predictions/history?year=2025')
   await expect(days.getByRole('region', { name: 'Backtest in 2025' })).toBeVisible()
   await expect(days.getByRole('region', { name: 'Live in 2025' })).toHaveCount(0)
-  await expect(days.getByRole('region', { name: 'April 2025' }).getByRole('link')).toContainText('▲ +236.7 bps')
-  const losing = days.getByRole('region', { name: 'March 2025' }).getByRole('link')
-  await expect(losing).toContainText('▼ -121.1 bps')
-  await expect(losing).toContainText('Backtest')
+  const year = every.getByRole('region', { name: 'Backtest days in 2025' })
+  await expect(year.getByRole('link', { name: /, backtest: ▲ \+236\.7 bps after charges$/ })).toHaveCount(1)
+  const losing = year.getByRole('link', { name: /04 Mar 2025, backtest: ▼ -121\.1 bps after charges$/ })
   await losing.click()
 
   await expect(page).toHaveURL('/predictions/history?session=2025-03-04')
