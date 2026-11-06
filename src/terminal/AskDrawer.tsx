@@ -3,7 +3,7 @@
 // pause when credits run out that can be resumed from the same step (contract sections 1, 5, 8 and 10).
 
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react'
 import { PlanSheet } from '../billing/Sheets.tsx'
 import { BrainLine, DeepThinking, PausedPanel } from '../components/AiControls.tsx'
 import { Button } from '../components/Button.tsx'
@@ -28,9 +28,12 @@ export function suggestions(symbol: string): string[] {
   return [`How did ${symbol} do this year?`, `What was ${symbol}'s lowest close this year, and when?`, `Is ${symbol} on today's Morning Edge lists?`]
 }
 
-type Props = { symbol: string; open: boolean; seed?: string; onClose: () => void }
+/** A question typed in the cockpit's Ask bar, asked as soon as the drawer opens; `n` counts each ask. */
+export type AskStart = { question: string; n: number }
 
-export function AskDrawer({ symbol, open, seed, onClose }: Props) {
+type Props = { symbol: string; open: boolean; seed?: string; start?: AskStart; onClose: () => void }
+
+export function AskDrawer({ symbol, open, seed, start, onClose }: Props) {
   const box = useRef<HTMLTextAreaElement>(null)
   const noteId = useId()
   const [question, setQuestion] = useState('')
@@ -66,6 +69,17 @@ export function AskDrawer({ symbol, open, seed, onClose }: Props) {
     await ask.start({ question: text, thinking: deep })
     brain.refresh()
   }
+
+  const startAsked = useEffectEvent((question: string) => {
+    setQuestion(question)
+    if (!busy) void go(question)
+  })
+  // Each ask from the bar is a new object, so it runs once, as the drawer opens rather than within its render.
+  useEffect(() => {
+    if (!start) return
+    const timer = setTimeout(() => startAsked(start.question))
+    return () => clearTimeout(timer)
+  }, [start])
 
   function submit(event: FormEvent) {
     event.preventDefault()

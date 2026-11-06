@@ -14,6 +14,7 @@ import { isStale, session, useNow, useQuote, useValue } from '../data/live.ts'
 import { ensureSymbols, searchSymbols, useSymbolInfo } from '../data/symbols.ts'
 import { MAX_LISTS, MAX_SYMBOLS, saveWatchlists } from '../data/watchlists.ts'
 import { arrow, formatPercent, formatPrice, MISSING } from '../format.ts'
+import { shortSession } from './trail.ts'
 import { changePct } from '../shell/Indicators.tsx'
 import { rankLabel, rankWords, type EdgeRank, type SmartList } from './ai.ts'
 import { useFlash } from './useFlash.ts'
@@ -21,6 +22,12 @@ import styles from './Watchlist.module.css'
 
 /** What the cockpit's AI layer knows about the symbols on screen (UI-SPEC 7.2a). */
 export type Ai = { ranks: Map<string, EdgeRank>; risks: Map<string, number>; lists: SmartList[] }
+
+/** The stocks the agent traded in its latest session, which their rows point out (D-99). */
+export type Traded = { symbols: ReadonlySet<string>; session: string }
+
+/** A company's name without the legal suffix every one of them carries, so more of the name fits. */
+export const shortName = (name: string) => name.replace(/\s+(Limited|Ltd\.?)$/i, '')
 
 function useSpark(symbol: string, ltp: number | undefined, row: RefObject<HTMLElement | null>): number[] {
   const [closes, setCloses] = useState<number[]>([])
@@ -56,6 +63,7 @@ function Chips({ symbol, ai }: { symbol: string; ai: Ai }) {
 }
 
 type Props = {
+  traded?: Traded
   lists: List[]
   active: number
   onActive: (index: number) => void
@@ -78,8 +86,9 @@ async function save(lists: List[]) {
   }
 }
 
-function Row({ symbol, first, selected, lists, active, ai, editable, onSelect, onTrade, onDragStart, onDrop }: {
+function Row({ symbol, first, selected, lists, active, ai, traded, editable, onSelect, onTrade, onDragStart, onDrop }: {
   symbol: string
+  traded?: Traded
   /** The first row is the coach marks' first stop (D-68). */
   first: boolean
   selected: boolean
@@ -101,7 +110,8 @@ function Row({ symbol, first, selected, lists, active, ai, editable, onSelect, o
   const flash = useFlash(q?.ltp)
   const pct = q && changePct(q.ltp, q.prevClose)
   const now = useNow()
-  const stale = isStale(q, phase, now)
+  // One quiet status for the feed lives in the TopBar; a row dims only when its own price stalls in a live session.
+  const stale = phase === 'open' && isStale(q, phase, now)
   const menuId = `wl-${symbol.replace(/[^a-zA-Z0-9]/g, '-')}`
 
   function remove() {
@@ -131,17 +141,23 @@ function Row({ symbol, first, selected, lists, active, ai, editable, onSelect, o
       onDrop={onDrop}
     >
       <button type="button" className={styles.pick} onClick={onSelect}>
-        <span className={styles.symbol}>{symbol}</span>
+        <span className={styles.symbol}>
+          {symbol}
+          {traded?.symbols.has(symbol) && (
+            <span className={styles.traded} title={`Our agent traded ${symbol} on ${shortSession(traded.session)}`}>
+              <span className={styles.visuallyHidden}>, traded by our agent on {shortSession(traded.session)}</span>
+            </span>
+          )}
+        </span>
         <span className={styles.meta}>
           <Chips symbol={symbol} ai={ai} />
-          <span className={styles.name}>{info?.name ?? ''}</span>
+          <span className={styles.name}>{info ? shortName(info.name) : ''}</span>
         </span>
       </button>
       <Sparkline values={spark} />
       <span className={styles.quote}>
         <span className={styles.ltp} data-stale={stale}>
           {q ? formatPrice(q.ltp) : MISSING}
-          {q && stale && <span className={styles.staleTag}>stale</span>}
         </span>
         <span className={styles.change} data-sign={pct === undefined ? 0 : Math.sign(pct)}>
           {pct === undefined ? MISSING : `${arrow(pct)} ${formatPercent(pct)}`}
@@ -211,7 +227,7 @@ function AddSymbol({ list, text, setText, onAdd }: { list: List; text: string; s
   )
 }
 
-export function Watchlist({ lists, active, onActive, selected, onSelect, onTrade, ai, smart, onSmart, symbolLimit }: Props) {
+export function Watchlist({ lists, active, onActive, selected, onSelect, onTrade, ai, traded, smart, onSmart, symbolLimit }: Props) {
   const smartList = smart === undefined ? undefined : ai.lists.find((l) => l.id === smart)
   const list = smartList ? { name: smartList.name, symbols: smartList.symbols } : (lists[active] ?? lists[0])
   const dragged = useRef<string>(undefined)
@@ -329,6 +345,7 @@ export function Watchlist({ lists, active, onActive, selected, onSelect, onTrade
               lists={lists}
               active={active}
               ai={ai}
+              traded={traded}
               editable={!smartList}
               onSelect={() => onSelect(symbol)}
               onTrade={(side) => onTrade(symbol, side)}
