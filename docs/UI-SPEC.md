@@ -1,6 +1,14 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision N, 2026-11-06. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision O, 2026-11-07. Owner: Gandreddi Ravi Sankar.
+
+Revision O grows the app from the landing page's identity (UI redesign plan, section 5a): one palette for the landing
+and the app on an indigo-tinted night, an accent pair that follows the Indian market clock (D-98), tabular Geist for
+numbers instead of Geist Mono, sentence-case labels, two radii (6 for controls, 14 for panels), the hero glow and survey
+contours behind each page's head, and the locked-Pro pattern. The cockpit draws the agent's orders on its chart with
+their reasons (D-99), puts Ask our AI in a bar under the chart (D-100) and opens its deck on a live tape (D-101); the
+StatusBar goes. Morning Edge opens on the session's result and a dawn board of cards (D-102), and its history shows
+every session as a heatmap (D-103).
 
 Revision N adds the Morning Edge history (7.9a): every past session from core's history, the backtest and
 live records side by side and never added together, not even within a year, each day's lists with what every
@@ -131,26 +139,40 @@ theme setting is "System". Components use tokens only, never literal colors.
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `--bg` | `#06090F` | `#F4F7FB` | App background |
-| `--surface-1` | `#0B1018` | `#FFFFFF` | Panels |
-| `--surface-2` | `#111824` | `#F8FAFD` | Panel headers, table header rows |
-| `--surface-3` | `#18212F` | `#EEF2F8` | Hover, selected row, inputs |
-| `--line` | `#1D2738` | `#DFE5EE` | Hairlines between panels and rows |
-| `--line-strong` | `#2A3649` | `#C9D2DF` | Input borders, dividers that must read |
-| `--text` | `#E6EDF7` | `#0A1220` | Primary text and numbers |
-| `--text-muted` | `#93A1B5` | `#4F5D72` | Labels, secondary text |
-| `--text-dim` | `#5C6A7F` | `#7D8A9D` | Disabled, stale values, axis text |
-| `--up` | `#22C98A` | `#0B9D66` | Price up, profit, Buy |
-| `--up-weak` | `rgba(34,201,138,.14)` | `rgba(11,157,102,.12)` | Up flash, Buy hover, bid depth bars |
-| `--down` | `#FF5468` | `#D7263D` | Price down, loss, Sell, errors |
-| `--down-weak` | `rgba(255,84,104,.14)` | `rgba(215,38,61,.10)` | Down flash, Sell hover, ask depth bars |
-| `--warn` | `#F2B544` | `#B7791F` | Stale, reconnecting, PAPER badge |
-| `--aurora-a` | `#4FE3E0` | `#0FB5B2` | Signature gradient start, focus ring |
-| `--aurora-b` | `#9B8CFF` | `#6B5BE6` | Signature gradient end |
-| `--aurora` | `linear-gradient(90deg, var(--aurora-a), var(--aurora-b))` | same | Selection and active markers |
-| `--aurora-a-weak` | `rgba(79,227,224,.14)` | `rgba(15,181,178,.12)` | The AI's live line, glows behind AI work, the primary button's hover ring |
-| `--aurora-b-weak` | `rgba(155,140,255,.14)` | `rgba(107,91,230,.10)` | The second stop of those glows |
-| `--scrim` | `rgba(3,5,10,.72)` | `rgba(10,18,32,.32)` | Behind the tour's spotlight and sheets |
+| `--bg` | `#0B0F1C` | `#F4F6FA` | App background, the TopBar, the session band and the nav rail |
+| `--surface-1` | `#11162A` | `#FFFFFF` | Panels |
+| `--surface-2` | `#161C33` | `#F8F9FC` | Raised parts of a panel, inputs, cards on hover |
+| `--surface-3` | `#1E2541` | `#EDF0F6` | Hover, selected row, the chosen segment |
+| `--line` | `#222A46` | `#E1E5EE` | Hairlines inside panels |
+| `--line-strong` | `#313B5E` | `#C9D0DE` | Input borders, dividers that must read, the contour lines |
+| `--text` | `#E8ECF6` | `#141A2E` | Primary text and numbers |
+| `--text-muted` | `#9AA4BF` | `#4D5873` | Labels, secondary text |
+| `--text-dim` | `#67718F` | `#7D87A0` | Disabled, axis text, quiet notes |
+| `--up` | `#3CC48F` | `#0E9468` | Price up, profit, Buy |
+| `--up-weak` | `rgba(60,196,143,.14)` | `rgba(14,148,104,.12)` | Up flash, Buy hover, bid depth bars |
+| `--down` | `#EE6470` | `#D13447` | Price down, loss, Sell, errors |
+| `--down-weak` | `rgba(238,100,112,.14)` | `rgba(209,52,71,.10)` | Down flash, Sell hover, ask depth bars |
+| `--warn` | `#E9A23B` | `#A86A12` | Stale, reconnecting, PAPER badge, big-move risk |
+| `--warn-weak` | `rgba(233,162,59,.12)` | `rgba(168,106,18,.10)` | Behind a warning chip |
+| `--aurora-a`, `--aurora-b` | the accent pair of the trading day | the same, darkened | Focus ring, selection, the active nav item, everything the AI does |
+| `--aurora` | `linear-gradient(90deg, var(--aurora-a), var(--aurora-b))` | same | The session band's edge |
+| `--aurora-a-weak`, `--aurora-b-weak` | the pair at .16 | at .12 | AI chips, the chosen nav item, glows behind AI work |
+| `--accent-glow`, `--accent-glow-b` | the pair at .30 (.22 closed) | at .20 (.16 closed) | The hero glow behind each page's head |
+| `--accent-line` | `--aurora-a` at .42 | same | Borders of AI chips, locks and the session clock |
+| `--accent-wash` | `--aurora-a` at .08 | same | The session band's left wash |
+| `--scrim` | `rgba(4,6,14,.72)` | `rgba(16,22,40,.32)` | Behind the tour's spotlight and sheets |
+
+The accent pair (D-98), as `r, g, b` for `--aurora-a` then `--aurora-b`:
+
+| Part of the day | When | Dark | Light |
+|---|---|---|---|
+| Dawn, amber | From midnight to the open on a day the market opens, and the pre-open | `243,176,98` / `240,138,126` | `176,104,14` / `196,82,70` |
+| Session, teal (the landing's) | Open | `92,207,192` / `168,152,240` | `13,138,126` / `106,85,216` |
+| Dusk, violet (the landing's) | After the close until midnight on a day it opened | `168,152,240` / `111,168,240` | `106,85,216` / `44,110,196` |
+| Closed, slate | Weekends and NSE holidays | `147,163,201` / `168,152,240` | `84,99,140` / `106,85,216` |
+
+The shell sets `data-session` on the root from the engine's phase and next change (`sessionTone`, D-98); signed out, the
+landing keeps the session pair. Only the accent pair, the session band and the hero glow change with the hour.
 
 Up and down are never conveyed by color alone: values carry a sign (`+1.24%`,
 `-0.80%`) and change cells carry a triangle glyph (U+25B2 up, U+25BC down).
@@ -161,13 +183,13 @@ Up and down are never conveyed by color alone: values carry a sign (`+1.24%`,
 |---|---|---|---|
 | Wordmark | Geist | 14 / 20, uppercase, letter-spacing 0.32em | 600 |
 | Page title | Geist | 20 / 28 | 600 |
-| Panel title | Geist | 12 / 16, uppercase, letter-spacing 0.08em | 500 |
+| Panel title | Geist | 15 / 20, sentence case | 600 |
 | Body | Geist | 13 / 20 | 400 |
 | Label | Geist | 12 / 16 | 400, `--text-muted` |
 | Table cell text | Geist | 13 / 20 | 400 |
-| Numbers (all) | Geist Mono | as the surrounding role | 400; 500 for LTP |
-| Hero price (chart header) | Geist Mono | 28 / 32 | 500 |
-| Big metric (Portfolio) | Geist Mono | 40 / 44 | 500 |
+| Numbers (all) | Geist, tabular figures (`--font-num`) | as the surrounding role | 400; 500 or 600 for LTP |
+| Hero price (chart header) | Big Shoulders Display | 44 / 40 | 700 |
+| Big metric (Portfolio) | Geist, tabular figures | 40 / 44 | 500 |
 
 All numbers use `font-variant-numeric: tabular-nums`. Numbers right-align in tables.
 Headings use `text-wrap: balance`.
@@ -181,7 +203,12 @@ The display face, Big Shoulders Display (variable, 500 to 900, from Google Fonts
 | Landing section title | Big Shoulders Display | `clamp(36px, 5vw, 64px)` / 0.95 | 700 |
 | Landing readout (a true number set inside its sentence) | Big Shoulders Display | `clamp(96px, 16vw, 208px)` / 0.85 | 800 |
 | Onboarding question, sign-in title | Big Shoulders Display | 40 / 44 | 700 |
-| Page title in the app | Big Shoulders Display | 28 / 32 | 700 |
+| Page title in the app | Big Shoulders Display | 40 / 44 | 800 |
+| Page headline (a page's hero, 7.9, 7.9a) | Big Shoulders Display | `clamp(40px, 5.4vw, 72px)` / 0.94 | 800 |
+| Hero number (the session's net, a record's average) | Big Shoulders Display | `clamp(64px, 8vw, 104px)` / 0.86 | 800 |
+
+No label is set in tracked capitals and none in a monospace face; the wordmark is the one exception. Type scale for
+everything else: 12, 13, 15, 18, 24, 36 and 56 px (`--text-xs` to `--text-hero`).
 
 Landing body copy is Geist 17 / 28 in `--text-muted` with lines under 64 characters; labels on the
 landing are sentence case, never tracked capitals.
@@ -189,7 +216,11 @@ landing are sentence case, never tracked capitals.
 ### 5.3 Spacing, radius, elevation
 
 - Spacing scale: 4, 8, 12, 16, 24, 32, 48 px. Use `gap` on flex and grid containers.
-- Radius: 4 px controls, 6 px popovers and modals, 0 on docked panels.
+- Radius: two only, `--radius-control` 6 px for controls and chips, `--radius-panel` 14 px for panels, cards,
+  popovers and modals. The disclaimer board keeps its look (D-50).
+- Panels sit apart on `--bg` by an 8 px gutter (`--gutter`); depth comes from surface tone, not shadows.
+- Each page's head carries the trading day's glow and the survey contours (`src/assets/contours.svg`, a mask over
+  `--line-strong`, so it follows the theme), as the landing's hero does.
 - Elevation: none on docked panels. Popovers, menus and modals use
   `0 12px 32px rgba(0,0,0,.45)` (dark) or `0 12px 32px rgba(10,18,32,.14)` (light)
   and a 1 px `--line-strong` border.
@@ -320,7 +351,8 @@ Agent carries a small lock and `Soon` under its icon (7.13).
 Under the page area, beside the nav rail: the disclaimer's footer line (7.15), 11 px `--text-muted`
 on `--surface-1` with a hairline above.
 
-StatusBar, mono 11 px, `--text-dim`, left to right: engine build version, feed sources
+There is no StatusBar (revision O): the engine version and the account id are not for members, and the feed's one
+quiet status is the TopBar's feed pill, whose tooltip lists each source's state. Before revision O it read: engine build version, feed sources
 with their state dots (for example Fyers, Angel One, NSE news), message rate
 (`5,120 msg/s`), and at the far right the selected paper account id.
 
@@ -478,6 +510,58 @@ News: newest first, max 500 kept: time, symbol, category, headline. Clicking the
 headline opens the source document (NSE filing) in a new tab. A toggle filters to
 symbols in the current watchlist and positions.
 
+### 7.2b The cockpit (revision O)
+
+Revision O keeps 7.2a's parts and their contracts and lays them out as panels with a calm hierarchy:
+
+```
++----------------------------------------------------------------------------------------------+
+| Session band: Closed · opens Mon 09:00 in 2d 7h | indices | breadth |             Your day    |
++------------------+-------------------------------------------+-------------------------------+
+| Watchlist 288    | RELIANCE  Reliance Industries   1m 5m 15m.| Order ticket                  |
+| rows: symbol,    | 1,320.00 ▲ +6.60 (+0.50%)  day range      |                               |
+| whole name (two  | Likely leader 3 of 25 · Wed 04 Nov ...    |                               |
+| lines), spark,   | chart with the agent's orders as marks    +-------------------------------+
+| price, change,   |                                           | Open positions, today's P&L,  |
+| a dot where the  | [Polar] Ask our AI about RELIANCE  [Ask]  | charges and loss budget       |
+| agent traded     +-------------------------------------------+-------------------------------+
+|                  | Deck: Live tape | Positions | Orders | ... | Market depth (folded)         |
++------------------+-------------------------------------------+-------------------------------+
+```
+
+- *Chart header*: the symbol and the company's whole name, the interval switch and tools on the first row; the hero
+  price in the display face, the change with its triangle, the day range and, for a stock on the latest Morning Edge,
+  its badge on the second (`Likely leader 10 of 25 · Wed 04 Nov Morning Edge · 55% chance to beat the 500`; the whole
+  sentence for screen readers and as its tooltip). A badge from an earlier session names that session (D-59 holds for
+  the watchlist's chips, which stay today's only). The hovered bar's OHLCV floats over the chart only while hovering.
+  The cockpit opens on 15-minute bars at 6 px a bar, so the last few sessions are in view.
+- *What our AI did* (D-99): the Morning Edge agent's own paper fills on the stock, one mark per order at its average
+  price, a buy below its price and a sell above it on a short stem; an opening order is filled, the order that closes it
+  hollow, and the agent's wear the accent as a halo. The person's own fills are smaller square marks. Hovering,
+  focusing or tapping a mark opens a card: `Our Morning Edge agent · Wed 04 Nov, 09:15`, `Bought 77 at ₹2,481.40`,
+  why (`Bought as likely leader 10 in Wed 04 Nov's Morning Edge: a 55.2% chance to beat the 500 most traded stocks that
+  day, with 3.2% of the leaders' money.`, or for a closing order `Closed before the day's end: the agent's trades are
+  intraday.` or the loss stop) and the journal's result on the stock after charges. The marks land one after another
+  when a stock opens, the chart's one orchestrated moment. When the newest mark is off screen, `Show our agent's latest
+  orders` scrolls back to it; when the agent did not trade the stock, the chart says which stocks it did, the person's
+  own first, each a button. Only whoever may read the agent's account (its owner, D-57) sees the marks, the tape's
+  agent lines and the dots; nobody else asks the engine.
+- *Ask our AI* (D-100): a bar at the foot of the chart with Polar. Empty, its button reads `Ask about RELIANCE` and opens
+  the drawer's suggestions; with a question typed, it reads `Ask · usually 8 to 12 credits` and asks at once in the
+  drawer's live log. Polar shows in the bar until the drawer opens.
+- *Rail*: the ticket, then the open positions at a glance (symbol, quantity at average, live P&L with its triangle;
+  `Manage` opens the deck's Positions) with today's P&L, charges and loss budget (D-64) above them, then Market depth
+  folded.
+- *Deck* (D-101): `Live tape` first, then Positions, Orders, Holdings, Trades and Agents. The tape merges the agent's
+  orders of its latest session (with the journal's place on the list for an opening order and the day's result for a
+  closing one), the alerts and the NSE filings on the person's own stocks, one line each, newest first, filtered by
+  `All`, `Our agent`, `Alerts` and `Filings`; a line opens its stock, a filing also links its document. The Alerts and
+  News tabs are folded into it.
+- *Defects fixed*: no engine version or account id on screen; one quiet feed status instead of `stale` on every row
+  (a row's price dims only when it stalls in a live session); the previous session's labels are spread apart and backed
+  so close levels never print over each other, and on a closed day "previous" means the session before the last one
+  shown; no empty panel takes half the screen; no company name is cut off.
+
 ### 7.2a The cockpit (revision K)
 
 The Terminal is where a member spends most of their time, so it is built as a calm, dense,
@@ -500,7 +584,11 @@ and depth, dock) and adds, top to bottom:
                                                      Ask PolarBear drawer (right, 440 px) over it
 ```
 
-- *Pulse* (40 px): the four indices with their change and a 5-minute sparkline of today (`GET
+- *Session band* (44 px, revision O): the session clock first, in the trading day's accent with a countdown in days
+  when the next session is more than 12 hours away (`Closed · opens Mon 09:00 in 2d 7h`), then the indices, the breadth
+  and, at the right, the selected account's P&L today (`Your day ▲ +₹1,234.00`). Its top edge is a 2 px line of the
+  accent pair and its left a wash of it (D-98). Below 1680 px the index sparklines give way first.
+- *Pulse* (40 px, before revision O): the four indices with their change and a 5-minute sparkline of today (`GET
   /v0/candles/:index?interval=5m`, extended by the `indices` topic), the breadth bar of advances against
   declines from `GET /v0/markets` (refreshed every 30 s while open), the session clock from the `session`
   topic (`Pre-open · opens in 4m 10s`, `Open · 2h 14m left`, `Closed · opens Mon 09:15`, `Holiday · opens Tue 09:15`).
@@ -650,6 +738,18 @@ No forecast on this screen states a direction for the next 30 or 60 minutes: cor
 no edge there (CORE-SPEC section 1). ▲ and ▼ appear only on price moves that already
 happened. A chance always says what it is a chance of ("chance to beat the 500 today").
 
+**Revision O (D-102).** The page opens like the landing: a hero over the trading day's glow holds `Morning Edge`, the
+Shadow chip and its line, the session's date, status chip and stepper, then the one number that matters in the display
+face, with its triangle: the official net after charges once scored, else the live score's (`a trade so far today`, or
+`unofficial from live prices` for an earlier day), else the plain words (`Today's picks are in.`). The score's facts sit
+beside it as the `Score` or `Live score` panel. The two lists become the dawn board: a card a pick in the call's order,
+revealed in sequence, each with its place, the symbol and the company's whole name (never cut), its chance to beat the
+500, its sector and share of the money, and on today's session its move since the open with ▲ or ▼, tinted by sign and
+edged with the accent when right so far. A free plan's locked picks read as one lock: `20 more likely leaders today,
+with their chances` with Pro's price on its button. An earlier session links `See how each pick did on Wednesday` to its
+day in the history. The funnel keeps its facts and draws each list as a strip of marks instead of truncated tiles. The
+tables of 3 below give way to the board; their columns are on the cards.
+
 **Overview (`/predictions`)**, top to bottom on desktop, with the alerts as a right rail
 (360 px) beside the first three sections:
 
@@ -743,7 +843,15 @@ header is the shadow header (7.9) titled "Morning Edge history" with `All predic
   winning days, and the best and worst day linking to that day; never one summed headline (D-97). A block below 20
   sessions says "Too few sessions to judge yet."; one with none, "No live days yet.". Under them: "Every result is after 10.63 bps of charges a trade." with the engine's `costBps`, when it
   was updated, and *How these days were made*: core's `method` sentences as sent.
-- *Every day*: the years as a segmented control (`?year=`, the newest by default), the year's backtest and live
+- *Every session* (revision O, D-103): the record's hero reads `Every session since 2021, after charges.` with the count of
+  each kind, then the two record blocks, each with its average a day as a display number, then one square a session:
+  each year a calendar of weeks across and Monday to Friday down, live and backtest days in bands of their own, newest
+  first, month names above each year. A square's tone is the gain or loss colour at four strengths (25, 50 and 100 bps
+  steps) and it carries ▲ or ▼; hovering or focusing it shows the date, kind and net, and it opens its day. The arrow
+  keys walk the days, Home and End jump to a band's ends, so the record is one stop for the keyboard. A phone lays each
+  band out a row a month. Each year's file is read once a visit and the years fill in as they arrive. The method
+  follows the heatmap; *A year in detail* keeps the year's blocks and running totals below without the month tiles.
+- *Every day* (before revision O): the years as a segmented control (`?year=`, the newest by default), the year's backtest and live
   figures in blocks of their own (`Backtest in 2026`, `Live in 2026`; a kind with no days that year is left out), the
   running total of each kind through the year as its own line, backtest dashed and live solid with a legend when
   both are there, never one line across both (the house line chart, lazily loaded), then the days by calendar month
@@ -1717,6 +1825,12 @@ its full design now.
 | D-95 | `Cancel plan` is one step; afterwards the wallet names the end date and the UPI AutoPay mandate | No questions asked; Pro lasts the paid period, and a UPI mandate is the one thing a person may also want to revoke themselves |
 | D-96 | A `halted` renewal shows its plain line with `Pay again` in the wallet and on `/pricing` | Four failed debits leave Pro waiting; the way back is one press, not a support mail |
 | D-97 | The history shows backtest and live days in two equal blocks and never adds them together: not in a headline, not within a year's figures, and not in a year's running total, where each kind has its own line | Backtest days were rebuilt later and 2024 to 2026 are not a clean test, so a single number would let the backtest pass for a live record (owner, 2026-11-06) |
+| D-98 | The accent pair follows the Indian market clock from the engine's phase and next change: amber at dawn, teal in the session, violet at dusk and slate on a closed day; only the accent, the session band and the hero glow change | The landing's identity grown into the app (plan 5a): specific to Indian markets, and nothing else on screen shifts with the hour |
+| D-99 | The cockpit's chart draws the agent's orders from its own account's fills, one mark per order, and explains each from its journal; only the account's reader sees them | The AI's work, shown where the person looks, from the engine's own records; reading the account is the owner's (D-57) |
+| D-100 | Ask our AI is a bar under the chart; an empty bar opens the drawer, a typed question asks at once with its cost on the button | The question box where the person's eyes already are; the drawer keeps the live log and its states (7.2a) |
+| D-101 | The deck opens on a live tape of the agent's orders, alerts and filings on the person's stocks; the Alerts and News tabs fold into it | One stream of what is happening, newest first, instead of three tabs and an empty Positions table by default |
+| D-102 | Morning Edge opens on the session's net in the display face and shows the lists as cards; the tables give way | One number that matters, then every pick named in full; the cards carry every column the tables had for a session |
+| D-103 | The history draws every session as a square, backtest and live in bands of their own, and reads each year's file once a visit | 1,442 days on one screen is the record's proof; the bands keep D-97, and the files are large |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

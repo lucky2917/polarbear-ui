@@ -54,6 +54,9 @@ each button shows what it costs, a short balance or a Pro feature opens a calm p
 the plans (8b, 8c). Once the engine opens payments, plans and packs are bought through Zoho Payments, whose script
 loads only when a buy button is pressed (8d). `/you` shows what PolarBear remembers about you (7.19). Polar, the AI's face, is
 an SVG component in `src/components/Polar.tsx`.
+Revision O of the spec grows the app from the landing's look: one palette whose accent follows the market clock, the
+cockpit's chart showing the agent's orders with their reasons, Ask our AI under the chart, a live tape, Morning Edge
+opening on the session's result with a board of cards, and the history as a heatmap of every session.
 M6 (budgets and visual snapshots) remains.
 
 ## Development
