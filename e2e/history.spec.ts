@@ -32,6 +32,7 @@ test('E-38 every past day: backtest and live apart, a year, a losing day and bac
   await losing.click()
 
   await expect(page).toHaveURL('/predictions/history?session=2025-04-07')
+  await expect.poll(() => page.locator('main').evaluate((main) => main.scrollTop), 'the day opens at its top').toBe(0)
   const day = page.getByRole('article', { name: 'Monday 07 Apr 2025' })
   await expect(day).toContainText('Model: Mock: learned 2016 to 2023, checked on 2024')
   await expect(day).toContainText('▼ -139.7 bps after charges')

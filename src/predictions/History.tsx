@@ -2,7 +2,7 @@
 // day's result after charges and core's plain report. Backtest days and live days are shown apart and never added up.
 
 import { ArrowLeft } from 'lucide-react'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
@@ -269,9 +269,14 @@ export function EdgeHistory() {
     missing: `No history for ${year}.`,
     unreadable: `The history for ${year} could not be read.`,
   }
+  const top = useRef<HTMLDivElement>(null)
+  // The shell keeps its scroll when only the query changes, so a day opened from far down a year would open part way down.
+  useEffect(() => {
+    top.current?.scrollIntoView({ block: 'start' })
+  }, [session])
   const noSession = <p className={styles.empty}>The history has no session on {session}.</p>
   return (
-    <div className={shared.page}>
+    <div ref={top} className={shared.page}>
       <ShadowHeader title="Morning Edge history" mock={Boolean(ready?.mock || yearReady?.mock)}>
         <Link to={session && year ? yearHref(year) : '/predictions'} className={analysis.back}>
           <ArrowLeft {...ICON} />{session && year ? `Back to ${year}` : 'All predictions'}
