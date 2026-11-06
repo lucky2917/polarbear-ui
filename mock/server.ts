@@ -6,7 +6,7 @@ import { agentRoute } from './agent.ts'
 import { createCockpit } from './cockpit.ts'
 import { createEventsReplay } from './events.ts'
 import { Brain, scriptFor, stream, type Meter, type Script, type Streamed } from './live.ts'
-import { gateAlerts, isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockEdgeLive, mockTrackRecord } from './models.ts'
+import { gateAlerts, isSession, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockEdgeHistory, mockEdgeHistoryYear, mockEdgeLive, mockTrackRecord } from './models.ts'
 import { chargesQuote, createPlatform, publicPlans, type SpendAction } from './platform.ts'
 import { researchRoute } from './research.ts'
 import { strategyRoute } from './strategies.ts'
@@ -120,6 +120,11 @@ export function createMockServer(): Server {
       return send(res, quote.status, quote.body)
     }
     if (route === 'GET /v0/public/plans') return send(res, 200, publicPlans())
+    if (route === 'GET /v0/public/edge-history') return send(res, 200, mockEdgeHistory())
+    if (route.startsWith('GET /v0/public/edge-history/')) {
+      const reply = mockEdgeHistoryYear(decodeURIComponent(url.pathname.slice('/v0/public/edge-history/'.length)))
+      return send(res, reply.status, reply.body)
+    }
     const signedIn = sessions.has(sessionId)
     if (!signedIn && /^\w+ \/v0\/(billing|me\/(profile|phone|memory))/.test(route)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
     const platformReply = signedIn ? platform.route(route, url, body, sessionId) : undefined

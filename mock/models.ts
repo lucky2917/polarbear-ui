@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import type { Alert, Analysis, ApiErrorBody, EdgeDay, EdgeLive, EdgeLivePick, EdgePick } from '../src/data/contract.ts'
+import type { Alert, Analysis, ApiErrorBody, EdgeDay, EdgeHistoryIndex, EdgeHistoryYear, EdgeLive, EdgeLivePick, EdgePick } from '../src/data/contract.ts'
 
 // Fixtures are real polarbear-core output in the engine's shape, every free text marked
 // "Mock" (UI-SPEC 10.7). Sessions beyond these are `none`; 27 Oct is `unreadable`.
@@ -104,6 +104,23 @@ export function mockAlerts(session: string) {
 
 export function mockTrackRecord() {
   return fixture('track-record.json')
+}
+
+// A small history in the engine's shape, its figures worked out from the picks as core does: 2025 has a winning
+// and a losing backtest day (too few for t), 2026 two backtest days and the first two live days.
+const HISTORY_YEARS = new Set(['2025', '2026'])
+
+export function mockEdgeHistory(): EdgeHistoryIndex {
+  return fixture('edge-history.json')
+}
+
+type HistoryReply = { status: 200; body: EdgeHistoryYear } | { status: 400 | 404; body: ApiErrorBody }
+
+/** Like the engine: a year that is not four digits is 400, one core has not written 404. */
+export function mockEdgeHistoryYear(year: string): HistoryReply {
+  if (!/^\d{4}$/.test(year)) return { status: 400, body: { code: 'bad_request', message: 'a year is four digits, like 2025' } }
+  if (!HISTORY_YEARS.has(year)) return { status: 404, body: { code: 'not_found', message: 'Mock: core has not written this yet.' } }
+  return { status: 200, body: fixture(`edge-history-${year}.json`) }
 }
 
 type AnalyseReply = { status: 200; body: Analysis } | { status: number; body: ApiErrorBody }

@@ -1,0 +1,93 @@
+{
+ "updatedAt": "2026-11-06T21:10:00",
+ "costBps": 10.63,
+ "liveFrom": "2026-10-22",
+ "method": [
+  "Mock: Backtest days (before 22 Oct 2026) were rebuilt later: each year's lists come from a model that learned only from the years before it.",
+  "Mock: Live days (from 22 Oct 2026) are the lists published each morning before 09:15, unchanged.",
+  "Mock: 2024 to 2026 are not a clean test: the model's settings were chosen after looking at 2024 and 2025.",
+  "Mock: Every day is scored from NSE's official open to its official close, after 10.63 bps of charges a trade."
+ ],
+ "years": [
+  {
+   "year": 2025,
+   "summary": {
+    "sessions": 2,
+    "netBps": -42.67,
+    "totalBps": -85.35,
+    "winningDays": 0.5,
+    "best": {
+     "session": "2025-03-04",
+     "netBps": 54.38
+    },
+    "worst": {
+     "session": "2025-04-07",
+     "netBps": -139.73
+    }
+   }
+  },
+  {
+   "year": 2026,
+   "summary": {
+    "sessions": 4,
+    "netBps": 4.33,
+    "totalBps": 17.32,
+    "t": 0.36,
+    "winningDays": 0.5,
+    "best": {
+     "session": "2026-10-21",
+     "netBps": 28.87
+    },
+    "worst": {
+     "session": "2026-10-23",
+     "netBps": -26.33
+    }
+   }
+  }
+ ],
+ "overall": {
+  "sessions": 6,
+  "netBps": -11.34,
+  "totalBps": -68.03,
+  "t": -0.4,
+  "winningDays": 0.5,
+  "best": {
+   "session": "2025-03-04",
+   "netBps": 54.38
+  },
+  "worst": {
+   "session": "2025-04-07",
+   "netBps": -139.73
+  }
+ },
+ "backtest": {
+  "sessions": 4,
+  "netBps": -14.79,
+  "totalBps": -59.17,
+  "t": -0.34,
+  "winningDays": 0.5,
+  "best": {
+   "session": "2025-03-04",
+   "netBps": 54.38
+  },
+  "worst": {
+   "session": "2025-04-07",
+   "netBps": -139.73
+  }
+ },
+ "live": {
+  "sessions": 2,
+  "netBps": -4.43,
+  "totalBps": -8.86,
+  "winningDays": 0.5,
+  "best": {
+   "session": "2026-10-22",
+   "netBps": 17.47
+  },
+  "worst": {
+   "session": "2026-10-23",
+   "netBps": -26.33
+  }
+ },
+ "mock": true
+}

@@ -1,0 +1,448 @@
+{
+ "year": 2026,
+ "costBps": 10.63,
+ "summary": {
+  "sessions": 4,
+  "netBps": 4.33,
+  "totalBps": 17.32,
+  "t": 0.36,
+  "winningDays": 0.5,
+  "best": {
+   "session": "2026-10-21",
+   "netBps": 28.87
+  },
+  "worst": {
+   "session": "2026-10-23",
+   "netBps": -26.33
+  }
+ },
+ "days": [
+  {
+   "session": "2026-10-20",
+   "kind": "backtest",
+   "model": "Mock: learned 2016 to 2024, checked on 2025",
+   "grossBps": 7.94,
+   "netBps": -2.69,
+   "buySideBps": 13.82,
+   "sellSideBps": 2.06,
+   "buy": [
+    {
+     "symbol": "TCS",
+     "sector": "NIFTY IT",
+     "weight": 0.24,
+     "movePct": 0.4,
+     "vsAveragePct": 0.35
+    },
+    {
+     "symbol": "SBIN",
+     "sector": "NIFTY BANK",
+     "weight": 0.22,
+     "movePct": 0.1,
+     "vsAveragePct": 0.05
+    },
+    {
+     "symbol": "BEL",
+     "sector": "NIFTY PSE",
+     "weight": 0.2,
+     "movePct": 0.3,
+     "vsAveragePct": 0.25
+    },
+    {
+     "symbol": "EICHERMOT",
+     "sector": "NIFTY AUTO",
+     "weight": 0.18,
+     "movePct": -0.05,
+     "vsAveragePct": -0.1
+    },
+    {
+     "symbol": "COLPAL",
+     "sector": "NIFTY FMCG",
+     "weight": 0.16,
+     "movePct": 0.12,
+     "vsAveragePct": 0.07
+    }
+   ],
+   "sell": [
+    {
+     "symbol": "COALINDIA",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.24,
+     "movePct": -0.1,
+     "vsAveragePct": -0.15
+    },
+    {
+     "symbol": "GODREJPROP",
+     "sector": "NIFTY REALTY",
+     "weight": 0.22,
+     "movePct": 0.15,
+     "vsAveragePct": 0.1
+    },
+    {
+     "symbol": "LUPIN",
+     "sector": "NIFTY PHARMA",
+     "weight": 0.2,
+     "movePct": 0.05,
+     "vsAveragePct": 0
+    },
+    {
+     "symbol": "JINDALSTEL",
+     "sector": "NIFTY METAL",
+     "weight": 0.18,
+     "movePct": -0.12,
+     "vsAveragePct": -0.17
+    },
+    {
+     "symbol": "IDEA",
+     "weight": 0.16,
+     "movePct": 0.2,
+     "vsAveragePct": 0.15
+    }
+   ],
+   "dropped": [
+    {
+     "symbol": "PAYTM",
+     "side": "sell",
+     "gapPct": 3.4
+    }
+   ],
+   "market": {
+    "averagePct": 0.05,
+    "stocks": 500,
+    "sectors": {
+     "NIFTY IT": 0.31,
+     "NIFTY PSE": 0.22,
+     "NIFTY BANK": 0.08,
+     "NIFTY FMCG": 0.06,
+     "NIFTY PHARMA": 0.02,
+     "NIFTY AUTO": -0.04,
+     "NIFTY ENERGY": -0.09,
+     "NIFTY METAL": -0.15
+    }
+   },
+   "report": [
+    "Mock: Lost 3 bps after charges (-0.03%).",
+    "Mock: Both lists worked: the leaders beat the average by 0.14% and the laggards trailed it by 0.02%.",
+    "Mock: The lists made 8 bps before charges, less than the 10.63 bps a trade costs."
+   ]
+  },
+  {
+   "session": "2026-10-21",
+   "kind": "backtest",
+   "model": "Mock: learned 2016 to 2024, checked on 2025",
+   "grossBps": 39.5,
+   "netBps": 28.87,
+   "buySideBps": 41.2,
+   "sellSideBps": 37.8,
+   "buy": [
+    {
+     "symbol": "INFY",
+     "sector": "NIFTY IT",
+     "weight": 0.24,
+     "movePct": 0.6,
+     "vsAveragePct": 0.8
+    },
+    {
+     "symbol": "WIPRO",
+     "sector": "NIFTY IT",
+     "weight": 0.22,
+     "movePct": 0.3,
+     "vsAveragePct": 0.5
+    },
+    {
+     "symbol": "ICICIBANK",
+     "sector": "NIFTY BANK",
+     "weight": 0.2,
+     "movePct": 0.1,
+     "vsAveragePct": 0.3
+    },
+    {
+     "symbol": "M&M",
+     "sector": "NIFTY AUTO",
+     "weight": 0.18,
+     "movePct": -0.1,
+     "vsAveragePct": 0.1
+    },
+    {
+     "symbol": "BRITANNIA",
+     "sector": "NIFTY FMCG",
+     "weight": 0.16,
+     "movePct": 0,
+     "vsAveragePct": 0.2
+    }
+   ],
+   "sell": [
+    {
+     "symbol": "ADANIGREEN",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.24,
+     "movePct": -1.1,
+     "vsAveragePct": -0.9
+    },
+    {
+     "symbol": "LODHA",
+     "sector": "NIFTY REALTY",
+     "weight": 0.22,
+     "movePct": -0.8,
+     "vsAveragePct": -0.6
+    },
+    {
+     "symbol": "NMDC",
+     "sector": "NIFTY METAL",
+     "weight": 0.2,
+     "movePct": -0.5,
+     "vsAveragePct": -0.3
+    },
+    {
+     "symbol": "BIOCON",
+     "sector": "NIFTY PHARMA",
+     "weight": 0.18,
+     "movePct": -0.3,
+     "vsAveragePct": -0.1
+    },
+    {
+     "symbol": "PNB",
+     "sector": "NIFTY BANK",
+     "weight": 0.16,
+     "movePct": 0.1,
+     "vsAveragePct": 0.3
+    }
+   ],
+   "dropped": [],
+   "market": {
+    "niftyPct": -0.15,
+    "averagePct": -0.2,
+    "stocks": 500,
+    "sectors": {
+     "NIFTY IT": 0.45,
+     "NIFTY BANK": -0.05,
+     "NIFTY FMCG": -0.12,
+     "NIFTY AUTO": -0.21,
+     "NIFTY PHARMA": -0.34,
+     "NIFTY METAL": -0.52,
+     "NIFTY REALTY": -0.78,
+     "NIFTY ENERGY": -0.95
+    }
+   },
+   "report": [
+    "Mock: Made 29 bps after charges (+0.29%).",
+    "Mock: Both lists worked: the leaders beat the average by 0.41% and the laggards trailed it by 0.38%.",
+    "Mock: Helped most: INFY (+0.60%) among the leaders and ADANIGREEN (-1.10%) among the laggards."
+   ]
+  },
+  {
+   "session": "2026-10-22",
+   "kind": "live",
+   "madeAt": "2026-10-22T09:06:20",
+   "grossBps": 28.1,
+   "netBps": 17.47,
+   "buySideBps": 40.2,
+   "sellSideBps": 16,
+   "buy": [
+    {
+     "symbol": "CIPLA",
+     "sector": "NIFTY PHARMA",
+     "weight": 0.24,
+     "movePct": 1.1,
+     "vsAveragePct": 0.8
+    },
+    {
+     "symbol": "SUNPHARMA",
+     "sector": "NIFTY PHARMA",
+     "weight": 0.22,
+     "movePct": 0.9,
+     "vsAveragePct": 0.6
+    },
+    {
+     "symbol": "TCS",
+     "sector": "NIFTY IT",
+     "weight": 0.2,
+     "movePct": 0.7,
+     "vsAveragePct": 0.4
+    },
+    {
+     "symbol": "HEROMOTOCO",
+     "sector": "NIFTY AUTO",
+     "weight": 0.18,
+     "movePct": 0.2,
+     "vsAveragePct": -0.1
+    },
+    {
+     "symbol": "TATACONSUM",
+     "sector": "NIFTY FMCG",
+     "weight": 0.16,
+     "movePct": 0.4,
+     "vsAveragePct": 0.1
+    }
+   ],
+   "sell": [
+    {
+     "symbol": "SAIL",
+     "sector": "NIFTY METAL",
+     "weight": 0.24,
+     "movePct": -0.4,
+     "vsAveragePct": -0.7
+    },
+    {
+     "symbol": "OBEROIRLTY",
+     "sector": "NIFTY REALTY",
+     "weight": 0.22,
+     "movePct": -0.1,
+     "vsAveragePct": -0.4
+    },
+    {
+     "symbol": "IOC",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.2,
+     "movePct": 0.2,
+     "vsAveragePct": -0.1
+    },
+    {
+     "symbol": "CANBK",
+     "sector": "NIFTY BANK",
+     "weight": 0.18,
+     "movePct": 0.5,
+     "vsAveragePct": 0.2
+    },
+    {
+     "symbol": "IRFC",
+     "weight": 0.16,
+     "movePct": 0.8,
+     "vsAveragePct": 0.5
+    }
+   ],
+   "dropped": [
+    {
+     "symbol": "GALLANTT",
+     "side": "buy",
+     "gapPct": 4.1
+    }
+   ],
+   "market": {
+    "niftyPct": 0.42,
+    "averagePct": 0.3,
+    "stocks": 500,
+    "sectors": {
+     "NIFTY PHARMA": 0.88,
+     "NIFTY IT": 0.61,
+     "NIFTY FMCG": 0.35,
+     "NIFTY AUTO": 0.22,
+     "NIFTY ENERGY": 0.12,
+     "NIFTY BANK": 0.4,
+     "NIFTY REALTY": -0.08,
+     "NIFTY METAL": -0.33
+    }
+   },
+   "report": [
+    "Mock: Made 17 bps after charges (+0.17%).",
+    "Mock: Both lists worked: the leaders beat the average by 0.40% and the laggards trailed it by 0.16%.",
+    "Mock: Hurt most: IRFC (+0.80%), a laggard that rose with rail stocks."
+   ]
+  },
+  {
+   "session": "2026-10-23",
+   "kind": "live",
+   "madeAt": "2026-10-23T09:06:14",
+   "grossBps": -15.7,
+   "netBps": -26.33,
+   "buySideBps": -18.2,
+   "sellSideBps": -13.2,
+   "buy": [
+    {
+     "symbol": "HCLTECH",
+     "sector": "NIFTY IT",
+     "weight": 0.24,
+     "movePct": -0.8,
+     "vsAveragePct": -0.7
+    },
+    {
+     "symbol": "TECHM",
+     "sector": "NIFTY IT",
+     "weight": 0.22,
+     "movePct": -0.6,
+     "vsAveragePct": -0.5
+    },
+    {
+     "symbol": "AXISBANK",
+     "sector": "NIFTY BANK",
+     "weight": 0.2,
+     "movePct": 0.1,
+     "vsAveragePct": 0.2
+    },
+    {
+     "symbol": "BAJAJ-AUTO",
+     "sector": "NIFTY AUTO",
+     "weight": 0.18,
+     "movePct": 0.3,
+     "vsAveragePct": 0.4
+    },
+    {
+     "symbol": "MARICO",
+     "sector": "NIFTY FMCG",
+     "weight": 0.16,
+     "movePct": -0.2,
+     "vsAveragePct": -0.1
+    }
+   ],
+   "sell": [
+    {
+     "symbol": "HINDZINC",
+     "sector": "NIFTY METAL",
+     "weight": 0.24,
+     "movePct": 0.5,
+     "vsAveragePct": 0.6
+    },
+    {
+     "symbol": "PRESTIGE",
+     "sector": "NIFTY REALTY",
+     "weight": 0.22,
+     "movePct": 0.2,
+     "vsAveragePct": 0.3
+    },
+    {
+     "symbol": "BPCL",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.2,
+     "movePct": -0.3,
+     "vsAveragePct": -0.2
+    },
+    {
+     "symbol": "AUROPHARMA",
+     "sector": "NIFTY PHARMA",
+     "weight": 0.18,
+     "movePct": -0.4,
+     "vsAveragePct": -0.3
+    },
+    {
+     "symbol": "FEDERALBNK",
+     "sector": "NIFTY BANK",
+     "weight": 0.16,
+     "movePct": 0,
+     "vsAveragePct": 0.1
+    }
+   ],
+   "dropped": [],
+   "market": {
+    "niftyPct": 0.05,
+    "averagePct": -0.1,
+    "stocks": 500,
+    "sectors": {
+     "NIFTY METAL": 0.42,
+     "NIFTY AUTO": 0.25,
+     "NIFTY REALTY": 0.18,
+     "NIFTY BANK": 0.02,
+     "NIFTY FMCG": -0.15,
+     "NIFTY ENERGY": -0.28,
+     "NIFTY PHARMA": -0.36,
+     "NIFTY IT": -0.71
+    }
+   },
+   "report": [
+    "Mock: Lost 26 bps after charges (-0.26%).",
+    "Mock: Both lists hurt: the leaders trailed the average by 0.18% and the laggards beat it by 0.13%.",
+    "Mock: Hurt most: HCLTECH (-0.80%) and TECHM (-0.60%) among the leaders, as IT fell after a weak result from a peer.",
+    "Mock: On the calendar: nothing scheduled."
+   ]
+  }
+ ],
+ "mock": true
+}
