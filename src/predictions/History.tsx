@@ -221,7 +221,8 @@ function Day({ day, costBps }: { day: EdgeHistoryDay; costBps: number }) {
           </h2>
           <KindChip kind={day.kind} />
         </div>
-        {day.model && <p className={styles.line}>Model: {day.model}</p>}
+        {/* A live day's model is an internal id, which member screens never show (D-86); a backtest day's says what it learned from. */}
+        {day.kind === 'backtest' && day.model && <p className={styles.line}>Model: {day.model}</p>}
         {day.madeAt && <p className={styles.line}>Published {istStamp(day.madeAt)} IST</p>}
         <p className={shared.net} data-sign={Math.sign(day.netBps)} data-move>
           {arrow(day.netBps)} {formatBps(day.netBps)} <span>after charges</span>

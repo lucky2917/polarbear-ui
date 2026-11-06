@@ -751,7 +751,8 @@ header is the shadow header (7.9) titled "Morning Edge history" with `All predic
   the date and weekday, a `Backtest` (muted) or `Live` (aurora) chip, and the net after charges, signed and with ▲
   or ▼. Winning and losing tiles have one shape.
 - *A day* (`?session=YYYY-MM-DD`, `Back to 2025` in the header): weekday and date, the kind chip, `Model:` and the
-  model's description for a backtest day or `Published 22 Oct 2026, 09:06:20 IST` for a live day, the net after
+  model's description for a backtest day or `Published 22 Oct 2026, 09:06:20 IST` for a live day, whose model id is
+  never shown (D-86), the net after
   charges in large type with its sign and triangle, then before charges, the charges and each list's score against
   the average with a line explaining them; *What went right and wrong*: core's `report` in order; the likely leaders
   and likely laggards as tables (rank, symbol linking to its analysis, sector, weight, move from the official open to
@@ -1574,7 +1575,7 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-31 | With the agents public, a guest sees the cards, open positions and journals with the watching line, and no budget box, remove button or fills |
 | E-32 | The live score shows the net, the moves against the 500's average, the shares, the priced count and its time, and each pick's move with its arrow; it refreshes every 30 s; `waiting` shows its reason and no figures; a 404 reads "Live score is not available yet"; the official score replaces it and stops the asking; a free plan sees 5 rows a list, one line counting the rest with a `Pro` button, and the whole score |
 | E-33 | The Mind view grows the tree as the mock replays its lines, ends with every agent sealed and tells the session in numbers; a node opens its real data by click or Enter and Escape returns to it; one agent shows its orders as leaves with rank, chance and status; the agent's panel focuses it; no lines says when the agents start; a failed first read offers Retry and a failed poll keeps the tree with its time; reduced motion runs no animation and the tree uses only tokens; a public guest watches it too |
-| E-38 | From Predictions and the Track record, `See every past day` opens the history: backtest and live in their own blocks with the charges line and core's method; the newest year first with its backtest and live figures apart, and a year without live days shows no live block; another year's days as tiles; a losing day opens at its top and shows its kind, model, net, the report in order, both lists, the gap check's drops and the market, with no Buy or Sell; `Back to 2025` returns to the year; a live day shows when it was published; a year or a day without history says so |
+| E-38 | From Predictions and the Track record, `See every past day` opens the history: backtest and live in their own blocks with the charges line and core's method; the newest year first with its backtest and live figures apart, and a year without live days shows no live block; another year's days as tiles; a losing day opens at its top and shows its kind, model, net, the report in order, both lists, the gap check's drops and the market, with no Buy or Sell; `Back to 2025` returns to the year; a live day shows when it was published and no model id; a year or a day without history says so |
 | E-34 | The funnel shows the ranked count, the gap check's drops with their gaps, 25 tiles a list and the live score; a refresh moves the net, the counts, the time and each tile's colour; `waiting` shows its reason and a scored session its official score; a free plan sees 5 tiles a list and a count of the rest |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
