@@ -1,16 +1,18 @@
-// UI-SPEC 6.1a: the market pulse under the TopBar on every page: the four indices ticking with today's sparkline,
-// the breadth of the market and the session clock from the engine; the feed's state stays in the TopBar.
+// UI-SPEC 6.1a: the session band under the TopBar on every page: the session clock from the engine in the accent of
+// the trading day (D-98), the four indices ticking with today's sparkline, the market's breadth and the person's day.
+// The feed's state stays in the TopBar.
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Sparkline } from '../components/Sparkline.tsx'
 import { todaysCloses } from '../data/candles.ts'
-import { sessionClock } from '../data/clock.ts'
+import { longCountdown, sessionClock } from '../data/clock.ts'
+import { useSelectedAccount } from '../data/accounts.ts'
 import type { Breadth } from '../data/contract.ts'
 import { session, useNow, useQuote, useValue } from '../data/live.ts'
 import { fetchMarkets } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
-import { formatPercent, formatPrice, formatQty, MISSING } from '../format.ts'
+import { arrow, formatMoneyChange, formatPercent, formatPrice, formatQty, MISSING } from '../format.ts'
 import { changePct, INDICES } from './Indicators.tsx'
 import styles from './Pulse.module.css'
 
@@ -37,7 +39,7 @@ function Index({ symbol }: { symbol: string }) {
     <Link to={`/symbol/${encodeURIComponent(symbol)}`} className={styles.index}>
       <span className={styles.name}>{SHORT[symbol] ?? symbol}</span>
       <span className={styles.value}>{q ? formatPrice(q.ltp) : MISSING}</span>
-      <span className={styles.change} data-sign={pct === undefined ? 0 : Math.sign(pct)}>{pct === undefined ? MISSING : formatPercent(pct)}</span>
+      <span className={styles.change} data-sign={pct === undefined ? 0 : Math.sign(pct)}>{pct === undefined ? MISSING : `${arrow(pct)} ${formatPercent(pct)}`}</span>
       <Sparkline values={spark} width={40} height={16} />
     </Link>
   )
@@ -62,13 +64,32 @@ function BreadthBar({ breadth, universe }: { breadth?: Breadth; universe?: numbe
   )
 }
 
+// The clock already counts down within the day; a weekend's wait reads in days.
+const LONG_WAIT_MS = 12 * 3_600_000
+
 function SessionClock() {
   const s = useValue(session)
   const now = useNow()
+  const wait = s && s.phase !== 'open' && s.phase !== 'preopen' && s.nextChange - now > LONG_WAIT_MS ? longCountdown(s.nextChange - now) : undefined
   return (
     <span className={styles.clock} data-phase={s?.phase}>
       <span className={styles.dot} aria-hidden="true" />
       {s ? sessionClock(s.phase, s.nextChange, now) : MISSING}
+      {wait && <span className={styles.wait}>in {wait}</span>}
+    </span>
+  )
+}
+
+/** The selected paper account's P&L today, as the engine reports it. */
+function YourDay() {
+  const account = useSelectedAccount()
+  const pnl = account?.dayPnl
+  return (
+    <span className={styles.day}>
+      <span className={styles.label}>Your day</span>
+      <span className={styles.dayValue} data-sign={pnl === undefined ? 0 : Math.sign(pnl)}>
+        {pnl === undefined ? MISSING : `${arrow(pnl)} ${formatMoneyChange(pnl)}`.trim()}
+      </span>
     </span>
   )
 }
@@ -77,10 +98,11 @@ export function Pulse() {
   const markets = useRequest('pulse-markets', fetchMarkets, MARKETS_MS)
   return (
     <section className={styles.pulse} aria-label="Market pulse">
+      <SessionClock />
       <div className={styles.indices}>{INDICES.map((s) => <Index key={s} symbol={s} />)}</div>
       <BreadthBar breadth={markets.data?.breadth} universe={markets.data?.universe} />
       <span className={styles.spacer} />
-      <SessionClock />
+      <YourDay />
     </section>
   )
 }
