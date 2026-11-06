@@ -1,11 +1,11 @@
-import { ChevronLeft, ChevronRight, CircleX } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, CircleX } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useLoaderData, useNavigate, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { Button, LinkButton } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Segmented } from '../components/Segmented.tsx'
-import type { Alert, EdgeDay, EdgeLive, EdgeLivePick, EdgePick, SessionScore, TrackRecord } from '../data/contract.ts'
+import type { Alert, EdgeDay, EdgeLive, EdgeLivePick, EdgePick, GapDrop, SessionScore, TrackRecord } from '../data/contract.ts'
 import { fetchAlertPage, fetchEdge, fetchEdgeLive, fetchTrackRecord, type EdgeLiveResult } from '../data/models.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { arrow, formatBps, formatPercent, formatPrice, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
@@ -44,7 +44,7 @@ function useEdgeLive(edge: EdgeDay | null, official: SessionScore | undefined): 
 
 const movePercent = (move: number) => formatPercent(move * 100)
 
-function Unreadable({ children }: { children: ReactNode }) {
+export function Unreadable({ children }: { children: ReactNode }) {
   return <p className={styles.unreadable}><CircleX {...ICON} />{children}</p>
 }
 
@@ -133,8 +133,8 @@ const LIVE_STATE_TEXT = {
   failed: 'Could not load the live score. Trying again in 30 s.',
 } as const
 
-const show = (value: number | undefined, format: (n: number) => string) => (value === undefined ? MISSING : format(value))
-const signOf = (value: number | undefined) => (value === undefined ? undefined : Math.sign(value))
+export const show = (value: number | undefined, format: (n: number) => string) => (value === undefined ? MISSING : format(value))
+export const signOf = (value: number | undefined) => (value === undefined ? undefined : Math.sign(value))
 
 function LiveFigures({ live }: { live: EdgeLive | undefined }) {
   return (
@@ -244,6 +244,23 @@ function PickTable({ side, picks, live, locked }: PickTableProps) {
   )
 }
 
+export function DroppedList({ dropped }: { dropped: GapDrop[] }) {
+  return (
+    <section aria-label="Dropped by the gap check" className={styles.dropped}>
+      <h3>Dropped by the gap check</h3>
+      <ul>
+        {dropped.map((d) => (
+          <li key={d.symbol}>
+            <Link to={`/predictions/${encodeURIComponent(d.symbol)}`} className={styles.symbol}>{d.symbol}</Link>
+            <span>{EDGE_LISTS[d.side].title}</span>
+            <span className={styles.numText}>pre-open gap {formatPercent(d.gapPct)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Lists({ edge, live }: { edge: EdgeDay; live: EdgeLivePick[] | undefined }) {
   const [side, setSide] = useState<'buy' | 'sell'>('buy')
   if (!edge.call) return null
@@ -258,20 +275,7 @@ function Lists({ edge, live }: { edge: EdgeDay; live: EdgeLivePick[] | undefined
         <div data-list="buy"><PickTable side="buy" picks={buy} live={bySymbol} locked={edge.call?.lockedBuy ?? 0} /></div>
         <div data-list="sell"><PickTable side="sell" picks={sell} live={bySymbol} locked={edge.call?.lockedSell ?? 0} /></div>
       </div>
-      {dropped.length > 0 && (
-        <section aria-label="Dropped by the gap check" className={styles.dropped}>
-          <h3>Dropped by the gap check</h3>
-          <ul>
-            {dropped.map((d) => (
-              <li key={d.symbol}>
-                <Link to={`/predictions/${encodeURIComponent(d.symbol)}`} className={styles.symbol}>{d.symbol}</Link>
-                <span>{EDGE_LISTS[d.side].title}</span>
-                <span className={styles.numText}>pre-open gap {formatPercent(d.gapPct)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {dropped.length > 0 && <DroppedList dropped={dropped} />}
     </div>
   )
 }
@@ -340,6 +344,7 @@ function Record({ record }: { record: TrackRecord | null }) {
       <div className={styles.recordHead}>
         <h2>Track record</h2>
         {record.scoredT !== undefined && <span className={styles.caption}>Scored {formatTime(record.scoredT)} IST</span>}
+        <Link to="/predictions/history" className={styles.more}>See every past day<ArrowRight {...ICON} /></Link>
       </div>
       <dl className={styles.metrics}>
         <div><dt>Sessions</dt><dd>{e.sessions}</dd></div>

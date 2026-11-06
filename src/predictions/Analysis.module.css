@@ -11,6 +11,7 @@
   margin-right: 8px;
   color: var(--text-muted);
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .back:hover {

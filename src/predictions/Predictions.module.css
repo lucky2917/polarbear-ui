@@ -340,6 +340,22 @@ a.symbol:hover {
   text-decoration: underline;
 }
 
+/* Underlined, so it reads as a link without colour. */
+.more {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.more:hover {
+  text-decoration-color: currentColor;
+}
+
 .numText {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;

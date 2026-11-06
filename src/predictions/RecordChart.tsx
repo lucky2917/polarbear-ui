@@ -9,12 +9,14 @@ import styles from './Predictions.module.css'
 
 echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer])
 
-function cumulative(sessions: SessionScore[]): number[] {
+type Day = Pick<SessionScore, 'session' | 'netBps'>
+
+function cumulative(sessions: Day[]): number[] {
   let total = 0
   return sessions.map((s) => (total += s.netBps))
 }
 
-export default function RecordChart({ sessions }: { sessions: SessionScore[] }) {
+export default function RecordChart({ sessions }: { sessions: Day[] }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
