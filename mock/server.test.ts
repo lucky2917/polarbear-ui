@@ -207,18 +207,19 @@ describe('mock engine model outputs', () => {
     }
   })
 
-  test('the edge history needs no session, passes the parsers and is refused like the engine refuses', async () => {
+  test('the edge history index is public, a year needs a session, and both pass the parsers', async () => {
     const index = parseEdgeHistory(await (await fetch(`${base}/v0/public/edge-history`)).json())!
     expect(index.method.every((line) => line.startsWith('Mock'))).toBe(true)
     expect([index.backtest.sessions, index.live.sessions]).toEqual([4, 2])
-    for (const { year, summary } of index.years) {
-      const page = parseEdgeHistoryYear(await (await fetch(`${base}/v0/public/edge-history/${year}`)).json())!
-      expect(page.summary, `${year}`).toEqual(summary)
+    for (const { year, backtest, live } of index.years) {
+      const page = parseEdgeHistoryYear((await get(`/v0/edge/history/${year}`)).body)!
+      expect([page.backtest, page.live], `${year}`).toEqual([backtest, live])
       expect(page.days.every((d) => d.session.startsWith(`${year}`) && d.report.every((line) => line.startsWith('Mock'))), `${year}`).toBe(true)
     }
-    expect(index.years.find((y) => y.year === 2025)?.summary.t).toBeUndefined()
-    expect((await fetch(`${base}/v0/public/edge-history/20x5`)).status).toBe(400)
-    expect((await fetch(`${base}/v0/public/edge-history/2019`)).status).toBe(404)
+    expect(index.years.find((y) => y.year === 2025)?.backtest.t).toBeUndefined()
+    expect((await fetch(`${base}/v0/edge/history/2025`)).status).toBe(401)
+    expect((await get('/v0/edge/history/20x5')).status).toBe(400)
+    expect((await get('/v0/edge/history/2019')).status).toBe(404)
   })
 
   test('analyse failures carry their codes', async () => {

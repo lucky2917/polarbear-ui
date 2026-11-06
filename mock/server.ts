@@ -121,11 +121,12 @@ export function createMockServer(): Server {
     }
     if (route === 'GET /v0/public/plans') return send(res, 200, publicPlans())
     if (route === 'GET /v0/public/edge-history') return send(res, 200, mockEdgeHistory())
-    if (route.startsWith('GET /v0/public/edge-history/')) {
-      const reply = mockEdgeHistoryYear(decodeURIComponent(url.pathname.slice('/v0/public/edge-history/'.length)))
+    const signedIn = sessions.has(sessionId)
+    if (route.startsWith('GET /v0/edge/history/')) {
+      if (!signedIn) return fail(res, 401, 'unauthenticated', 'Sign in required.')
+      const reply = mockEdgeHistoryYear(decodeURIComponent(url.pathname.slice('/v0/edge/history/'.length)))
       return send(res, reply.status, reply.body)
     }
-    const signedIn = sessions.has(sessionId)
     if (!signedIn && /^\w+ \/v0\/(billing|me\/(profile|phone|memory))/.test(route)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
     const platformReply = signedIn ? platform.route(route, url, body, sessionId) : undefined
     if (platformReply) return send(res, platformReply.status, platformReply.body)

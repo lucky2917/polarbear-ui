@@ -106,8 +106,9 @@ export function mockTrackRecord() {
   return fixture('track-record.json')
 }
 
-// A small history in the engine's shape, its figures worked out from the picks as core does: 2025 has a winning
-// and a losing backtest day (too few for t), 2026 two backtest days and the first two live days.
+// Real core history trimmed to a few days in the engine's shape, each year summed by kind as core sums it: 2025's
+// best day and its worst losing day with gap-check drops (too few for t), 2026's last two backtest days and two
+// live days.
 const HISTORY_YEARS = new Set(['2025', '2026'])
 
 export function mockEdgeHistory(): EdgeHistoryIndex {

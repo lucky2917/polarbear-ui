@@ -1,92 +1,93 @@
 {
- "updatedAt": "2026-11-06T21:10:00",
+ "updatedAt": "2026-11-06T20:51:51",
  "costBps": 10.63,
  "liveFrom": "2026-10-22",
  "method": [
-  "Mock: Backtest days (before 22 Oct 2026) were rebuilt later: each year's lists come from a model that learned only from the years before it.",
+  "Mock: Backtest days (before 22 Oct 2026) were rebuilt later. Each year's lists come from a model that learned only from the years before it: up to two years before, checked on the year before. The gap check uses the official opening price, which a live morning only knows roughly at 09:06.",
   "Mock: Live days (from 22 Oct 2026) are the lists published each morning before 09:15, unchanged.",
-  "Mock: 2024 to 2026 are not a clean test: the model's settings were chosen after looking at 2024 and 2025.",
-  "Mock: Every day is scored from NSE's official open to its official close, after 10.63 bps of charges a trade."
+  "Mock: Each day buys the leaders and sells the laggards with equal money on each side, from the official open to the close, after 10.63 bps of charges a trade.",
+  "Mock: The recipe was chosen on 2024 and 2025, and 2026 was looked at while building earlier versions, so those years are not a clean test. Past results do not promise future ones."
  ],
  "years": [
   {
    "year": 2025,
-   "summary": {
+   "backtest": {
     "sessions": 2,
-    "netBps": -42.67,
-    "totalBps": -85.35,
+    "netBps": 57.824,
+    "totalBps": 115.6481,
     "winningDays": 0.5,
     "best": {
-     "session": "2025-03-04",
-     "netBps": 54.38
+     "session": "2025-04-07",
+     "netBps": 236.7044
     },
     "worst": {
-     "session": "2025-04-07",
-     "netBps": -139.73
+     "session": "2025-03-04",
+     "netBps": -121.0563
     }
+   },
+   "live": {
+    "sessions": 0
    }
   },
   {
    "year": 2026,
-   "summary": {
-    "sessions": 4,
-    "netBps": 4.33,
-    "totalBps": 17.32,
-    "t": 0.36,
-    "winningDays": 0.5,
+   "backtest": {
+    "sessions": 2,
+    "netBps": 108.8965,
+    "totalBps": 217.793,
+    "winningDays": 1,
     "best": {
      "session": "2026-10-21",
-     "netBps": 28.87
+     "netBps": 139.4797
     },
     "worst": {
+     "session": "2026-10-19",
+     "netBps": 78.3133
+    }
+   },
+   "live": {
+    "sessions": 2,
+    "netBps": -17.6366,
+    "totalBps": -35.2732,
+    "winningDays": 0.5,
+    "best": {
      "session": "2026-10-23",
-     "netBps": -26.33
+     "netBps": 29.6481
+    },
+    "worst": {
+     "session": "2026-10-26",
+     "netBps": -64.9213
     }
    }
   }
  ],
- "overall": {
-  "sessions": 6,
-  "netBps": -11.34,
-  "totalBps": -68.03,
-  "t": -0.4,
-  "winningDays": 0.5,
-  "best": {
-   "session": "2025-03-04",
-   "netBps": 54.38
-  },
-  "worst": {
-   "session": "2025-04-07",
-   "netBps": -139.73
-  }
- },
  "backtest": {
   "sessions": 4,
-  "netBps": -14.79,
-  "totalBps": -59.17,
-  "t": -0.34,
-  "winningDays": 0.5,
+  "netBps": 83.3603,
+  "totalBps": 333.4411,
+  "t": 1.1035,
+  "winningDays": 0.75,
   "best": {
-   "session": "2025-03-04",
-   "netBps": 54.38
+   "session": "2025-04-07",
+   "netBps": 236.7044
   },
   "worst": {
-   "session": "2025-04-07",
-   "netBps": -139.73
+   "session": "2025-03-04",
+   "netBps": -121.0563
   }
  },
  "live": {
   "sessions": 2,
-  "netBps": -4.43,
-  "totalBps": -8.86,
+  "netBps": -17.6366,
+  "totalBps": -35.2732,
   "winningDays": 0.5,
   "best": {
-   "session": "2026-10-22",
-   "netBps": 17.47
+   "session": "2026-10-23",
+   "netBps": 29.6481
   },
   "worst": {
-   "session": "2026-10-23",
-   "netBps": -26.33
+   "session": "2026-10-26",
+   "netBps": -64.9213
   }
  },
  "mock": true

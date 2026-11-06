@@ -187,8 +187,7 @@ const INDEX = {
   costBps: 10.63,
   liveFrom: '2026-10-22',
   method: ['Backtest days (before 22 Oct 2026) were rebuilt later.', 'Live days (from 22 Oct 2026) are the lists published each morning before 09:15, unchanged.'],
-  years: [{ year: 2025, summary: SUMMARY }],
-  overall: SUMMARY,
+  years: [{ year: 2025, backtest: SUMMARY, live: { sessions: 0 } }],
   backtest: SUMMARY,
   live: { sessions: 0 },
 }
@@ -208,21 +207,23 @@ const DAY = {
   report: ['Made 30 bps after charges (+0.30%).'],
 }
 
-const YEAR = { year: 2025, costBps: 10.63, summary: SUMMARY, days: [DAY] }
+const YEAR = { year: 2025, costBps: 10.63, backtest: SUMMARY, live: { sessions: 0 }, days: [DAY] }
 
 describe('parseEdgeHistory', () => {
   test('reads the index, a summary with no days and one without t', () => {
     expect(parseEdgeHistory(INDEX)?.live).toEqual({ sessions: 0 })
     const noT = { ...SUMMARY, t: undefined }
-    expect(parseEdgeHistory({ ...INDEX, years: [{ year: 2025, summary: noT }] })?.years[0].summary.t).toBeUndefined()
+    expect(parseEdgeHistory({ ...INDEX, years: [{ year: 2025, backtest: noT, live: SUMMARY }] })?.years[0].backtest.t).toBeUndefined()
   })
 
   test('a malformed index is unreadable', () => {
     expect(parseEdgeHistory({ ...INDEX, backtest: undefined })).toBeNull()
     expect(parseEdgeHistory({ ...INDEX, method: 'rebuilt later' })).toBeNull()
     expect(parseEdgeHistory({ ...INDEX, live: { sessions: -1 } })).toBeNull()
-    expect(parseEdgeHistory({ ...INDEX, years: [{ year: 2025, summary: { ...SUMMARY, winningDays: 67 } }] })).toBeNull()
-    expect(parseEdgeHistory({ ...INDEX, overall: { ...SUMMARY, best: { session: 'March 4', netBps: 1 } } })).toBeNull()
+    expect(parseEdgeHistory({ ...INDEX, years: [{ year: 2025, backtest: { ...SUMMARY, winningDays: 67 }, live: { sessions: 0 } }] })).toBeNull()
+    expect(parseEdgeHistory({ ...INDEX, backtest: { ...SUMMARY, best: { session: 'March 4', netBps: 1 } } })).toBeNull()
+    // A year's days are summed by kind; the old blended summary alone is not enough.
+    expect(parseEdgeHistory({ ...INDEX, years: [{ year: 2025, summary: SUMMARY }] })).toBeNull()
     expect(parseEdgeHistory({ ...INDEX, updatedAt: 1_793_331_375_000 })).toBeNull()
   })
 })
@@ -247,6 +248,7 @@ describe('parseEdgeHistoryYear', () => {
     ]
     for (const day of bad) expect(parseEdgeHistoryYear({ ...YEAR, days: [day] })).toBeNull()
     expect(parseEdgeHistoryYear({ ...YEAR, days: undefined })).toBeNull()
+    expect(parseEdgeHistoryYear({ year: 2025, costBps: 10.63, summary: SUMMARY, days: [DAY] })).toBeNull()
   })
 })
 
@@ -261,7 +263,7 @@ describe('fetchEdgeHistoryYear', () => {
   test('asks for the year and tells a missing year from an unreadable one', async () => {
     stub(200, YEAR)
     expect(await fetchEdgeHistoryYear('2025')).toMatchObject({ state: 'ready' })
-    expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/v0/public/edge-history/2025')
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/v0/edge/history/2025')
     stub(404, { code: 'not_found', message: 'core has not written this yet' })
     expect(await fetchEdgeHistoryYear('2019')).toEqual({ state: 'missing' })
     stub(400, { code: 'bad_request', message: 'a year is four digits, like 2025' })
@@ -272,9 +274,11 @@ describe('fetchEdgeHistoryYear', () => {
     expect(await fetchEdgeHistoryYear('2025')).toEqual({ state: 'unreadable' })
   })
 
-  test('other failures are left to the screen to retry', async () => {
+  test('other failures, a signed-out 401 included, are left to the screen to retry', async () => {
     stub(502, { code: 'unknown', message: 'Bad Gateway' })
     await expect(fetchEdgeHistoryYear('2025')).rejects.toThrow('Bad Gateway')
+    stub(401, { code: 'unauthenticated', message: 'Sign in required.' })
+    await expect(fetchEdgeHistoryYear('2025')).rejects.toThrow('Sign in required.')
     stub(200, INDEX)
     expect(await fetchEdgeHistory()).toMatchObject({ state: 'ready' })
   })

@@ -68,9 +68,9 @@ export type TrackRecord = {
   mock?: true
 }
 
-// The Morning Edge's history by year (engine `GET /v0/public/edge-history` and `/{year}`, no session needed).
+// The Morning Edge's history (engine `GET /v0/public/edge-history`, no session needed, and `GET /v0/edge/history/{year}`).
 // Backtest days were rebuilt later and live days are the lists published before the open; the engine counts
-// them apart and the UI never adds one to the other.
+// them apart, a year included, and the UI never adds one to the other.
 
 export type EdgeHistoryKind = 'backtest' | 'live'
 
@@ -94,8 +94,7 @@ export type EdgeHistoryIndex = {
   /** The first live session. */
   liveFrom: string
   method: string[]
-  years: { year: number; summary: EdgeHistorySummary }[]
-  overall: EdgeHistorySummary
+  years: { year: number; backtest: EdgeHistorySummary; live: EdgeHistorySummary }[]
   backtest: EdgeHistorySummary
   live: EdgeHistorySummary
   mock?: true
@@ -124,7 +123,14 @@ export type EdgeHistoryDay = {
   report: string[]
 }
 
-export type EdgeHistoryYear = { year: number; costBps: number; summary: EdgeHistorySummary; days: EdgeHistoryDay[]; mock?: true }
+export type EdgeHistoryYear = {
+  year: number
+  costBps: number
+  backtest: EdgeHistorySummary
+  live: EdgeHistorySummary
+  days: EdgeHistoryDay[]
+  mock?: true
+}
 
 /** One pick's live move since today's open, a fraction capped at +/-0.2; null until it has a price. */
 export type EdgeLivePick = { symbol: string; side: 'buy' | 'sell'; move: number | null; ltp: number | null }

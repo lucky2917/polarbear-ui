@@ -12,7 +12,7 @@ import type { EdgeHistoryDay, EdgeHistoryExtreme, EdgeHistoryIndex, EdgeHistoryK
 import { fetchEdgeHistory, fetchEdgeHistoryYear, type HistoryResult } from '../data/models.ts'
 import { useRequest, type RequestState } from '../data/useRequest.ts'
 import { arrow, formatBps, formatPercent, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
-import { EDGE_LISTS, sectorName, TOO_FEW_SESSIONS } from './describe.ts'
+import { EDGE_LISTS, HISTORY_KINDS, sectorName, TOO_FEW_SESSIONS } from './describe.ts'
 import { DroppedList, ShadowHeader, show, signOf, Unreadable } from './Predictions.tsx'
 import analysis from './Analysis.module.css'
 import shared from './Predictions.module.css'
@@ -24,11 +24,6 @@ const HISTORY = '/predictions/history'
 const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const SECTORS_SHOWN = 5
 
-const KIND: Record<EdgeHistoryKind, { label: string; tone: 'muted' | 'aurora' }> = {
-  backtest: { label: 'Backtest', tone: 'muted' },
-  live: { label: 'Live', tone: 'aurora' },
-}
-
 const yearHref = (year: string) => `${HISTORY}?year=${encodeURIComponent(year)}`
 const dayHref = (session: string) => `${HISTORY}?session=${session}`
 /** `22 Oct 2026, 09:06:20` from the engine's IST `YYYY-MM-DDTHH:MM:SS`. */
@@ -36,7 +31,7 @@ const istStamp = (stamp: string) => `${formatSession(stamp.slice(0, 10))}, ${sta
 const costText = (costBps: number) => `${costBps.toFixed(2)} bps`
 
 function KindChip({ kind }: { kind: EdgeHistoryKind }) {
-  return <Chip tone={KIND[kind].tone}>{KIND[kind].label}</Chip>
+  return <Chip tone={HISTORY_KINDS[kind].tone}>{HISTORY_KINDS[kind].label}</Chip>
 }
 
 type Texts = { failed: string; missing: string; unreadable: string }
@@ -72,13 +67,14 @@ function Stats({ summary }: { summary: EdgeHistorySummary }) {
   )
 }
 
-function Block({ kind, line, summary }: { kind: EdgeHistoryKind; line: string; summary: EdgeHistorySummary }) {
-  const title = KIND[kind].label
+type BlockProps = { kind: EdgeHistoryKind; title?: string; line?: string; summary: EdgeHistorySummary }
+
+function Block({ kind, title = HISTORY_KINDS[kind].label, line, summary }: BlockProps) {
   return (
     <section aria-label={title} className={styles.block}>
       <h2 className={styles.blockTitle}>{title}</h2>
-      <p className={styles.line}>{line}</p>
-      {summary.sessions === 0 ? <p className={styles.line}>No {title.toLowerCase()} days yet.</p> : <Stats summary={summary} />}
+      {line && <p className={styles.line}>{line}</p>}
+      {summary.sessions === 0 ? <p className={styles.line}>No {kind} days yet.</p> : <Stats summary={summary} />}
       {summary.sessions > 0 && summary.sessions < TOO_FEW_SESSIONS && <p className={styles.line}>Too few sessions to judge yet.</p>}
     </section>
   )
@@ -130,15 +126,18 @@ function DayTile({ day }: { day: EdgeHistoryDay }) {
 
 function YearDays({ history }: { history: EdgeHistoryYear }) {
   if (history.days.length === 0) return <p className={styles.empty}>No sessions in {history.year} yet.</p>
-  const mixed = new Set(history.days.map((d) => d.kind)).size > 1
+  const kinds = (['backtest', 'live'] as const).filter((kind) => history[kind].sessions > 0)
   return (
     <>
-      <Stats summary={history.summary} />
-      {mixed && <p className={styles.line}>This year has backtest and live days. The record above keeps them apart.</p>}
+      <div className={styles.blocks}>
+        {kinds.map((kind) => (
+          <Block key={kind} kind={kind} title={`${HISTORY_KINDS[kind].label} in ${history.year}`} summary={history[kind]} />
+        ))}
+      </div>
       <Suspense fallback={<div className={shared.chart} />}>
         <RecordChart sessions={history.days} />
       </Suspense>
-      <p className={styles.line}>Each day's result after charges, added up through the year, in bps.</p>
+      <p className={styles.line}>Each day's result after charges, added up through the year, in bps. Backtest and live days are never added together.</p>
       {byMonth(history.days).map(([month, days]) => (
         <section key={month} aria-label={month} className={styles.month}>
           <h3 className={styles.heading}>{month}</h3>

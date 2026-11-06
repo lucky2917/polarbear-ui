@@ -196,8 +196,9 @@ export function parseEdgeHistory(v: unknown): EdgeHistoryIndex | null {
     isNumber(v.costBps) &&
     isSessionDate(v.liveFrom) &&
     listOf(v.method, isText) &&
-    listOf(v.years, (y) => isFields(y) && isYear(y.year) && isHistorySummary(y.summary)) &&
-    [v.overall, v.backtest, v.live].every(isHistorySummary)
+    listOf(v.years, (y) => isFields(y) && isYear(y.year) && isHistorySummary(y.backtest) && isHistorySummary(y.live)) &&
+    isHistorySummary(v.backtest) &&
+    isHistorySummary(v.live)
   return ok ? (v as EdgeHistoryIndex) : null
 }
 
@@ -226,7 +227,13 @@ const isHistoryDay = (v: unknown) =>
   listOf(v.report, isText)
 
 export function parseEdgeHistoryYear(v: unknown): EdgeHistoryYear | null {
-  const ok = isFields(v) && isYear(v.year) && isNumber(v.costBps) && isHistorySummary(v.summary) && listOf(v.days, isHistoryDay)
+  const ok =
+    isFields(v) &&
+    isYear(v.year) &&
+    isNumber(v.costBps) &&
+    isHistorySummary(v.backtest) &&
+    isHistorySummary(v.live) &&
+    listOf(v.days, isHistoryDay)
   return ok ? (v as EdgeHistoryYear) : null
 }
 
@@ -246,8 +253,7 @@ async function fetchHistory<T>(path: string, parse: (v: unknown) => T | null): P
 
 export const fetchEdgeHistory = () => fetchHistory('/v0/public/edge-history', parseEdgeHistory)
 
-export const fetchEdgeHistoryYear = (year: string) =>
-  fetchHistory(`/v0/public/edge-history/${encodeURIComponent(year)}`, parseEdgeHistoryYear)
+export const fetchEdgeHistoryYear = (year: string) => fetchHistory(`/v0/edge/history/${encodeURIComponent(year)}`, parseEdgeHistoryYear)
 
 export const CORE_STATES = ['unknown_symbol', 'core_busy', 'core_timeout', 'core_unavailable'] as const
 
