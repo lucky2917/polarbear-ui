@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-11-06T20:51:51",
+ "updatedAt": "2026-11-06T21:14:35",
  "costBps": 10.63,
  "liveFrom": "2026-10-22",
  "method": [
@@ -47,12 +47,12 @@
    },
    "live": {
     "sessions": 2,
-    "netBps": -17.6366,
-    "totalBps": -35.2732,
+    "netBps": 13.9884,
+    "totalBps": 27.9768,
     "winningDays": 0.5,
     "best": {
-     "session": "2026-10-23",
-     "netBps": 29.6481
+     "session": "2026-10-22",
+     "netBps": 92.8981
     },
     "worst": {
      "session": "2026-10-26",
@@ -78,12 +78,12 @@
  },
  "live": {
   "sessions": 2,
-  "netBps": -17.6366,
-  "totalBps": -35.2732,
+  "netBps": 13.9884,
+  "totalBps": 27.9768,
   "winningDays": 0.5,
   "best": {
-   "session": "2026-10-23",
-   "netBps": 29.6481
+   "session": "2026-10-22",
+   "netBps": 92.8981
   },
   "worst": {
    "session": "2026-10-26",

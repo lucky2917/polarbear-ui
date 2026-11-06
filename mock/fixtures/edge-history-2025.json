@@ -449,7 +449,7 @@
     "Mock: Lost 121 bps after charges (-1.21%).",
     "Mock: Both lists went the wrong way: the leaders trailed the average by 0.94% and the laggards beat it by 1.27%.",
     "Mock: Nifty 50 moved +0.49% from the open to the close; the average of the 500 stocks ranked moved +2.01%.",
-    "Mock: Hurt most: CONCORDBIO, a laggard, rose 14.6%; NLCINDIA, a laggard, rose 11.9%; BAJAJHCARE, a laggard, rose 8.4%.",
+    "Mock: Hurt most: NLCINDIA, a laggard, rose 11.9%; CONCORDBIO, a laggard, rose 14.6%; ICICIGI, a leader, fell 1.3%.",
     "Mock: The gap check swapped 8 picks that opened more than 1.5% the wrong way."
    ]
   },
@@ -836,7 +836,8 @@
     "Mock: The leaders let it down: they did 2.24% worse than the average, while the laggards trailed it by 7.19%.",
     "Mock: Nifty 50 moved +1.85% from the open to the close; the average of the 500 stocks ranked moved +5.32%.",
     "Mock: Hurt most: TRENT, a leader, fell 5.3%; SUPREMEIND, a leader, fell 0.1%; INDHOTEL, a leader, rose 1.1%.",
-    "Mock: Helped most: CHOLAFIN, a laggard, fell 4.1%; APLAPOLLO, a laggard, fell 4.0%.",
+    "Mock: Helped most: SETFGOLD, a laggard, fell 1.2%; BHARTIARTL, a laggard, fell 2.5%.",
+    "Mock: 3 of the 5 worst picks were in NIFTY CONSUMPTION, where the stocks ranked moved +5.86% on average.",
     "Mock: The gap check swapped 25 picks that opened more than 1.5% the wrong way."
    ]
   }

@@ -22,7 +22,7 @@ test('E-38 every past day: backtest and live apart, a year, a losing day and bac
   const days = page.getByRole('region', { name: 'Every day' })
   await expect(page.getByRole('radio', { name: '2026' })).toBeChecked()
   await expect(days.getByRole('region', { name: 'Backtest in 2026' })).toContainText('+108.9 bps')
-  await expect(days.getByRole('region', { name: 'Live in 2026' })).toContainText('-17.6 bps')
+  await expect(days.getByRole('region', { name: 'Live in 2026' })).toContainText('+14.0 bps')
   await page.getByRole('radio', { name: '2025' }).click()
   await expect(page).toHaveURL('/predictions/history?year=2025')
   await expect(days.getByRole('region', { name: 'Backtest in 2025' })).toBeVisible()
@@ -54,12 +54,12 @@ test('E-38 every past day: backtest and live apart, a year, a losing day and bac
 })
 
 test('E-38 a live day shows when it was published and no model id, and a year or day without history says so', async ({ page }) => {
-  await visit(page, '/predictions/history?session=2026-10-23')
-  const day = page.getByRole('article', { name: 'Friday 23 Oct 2026' })
-  await expect(day).toContainText('Published 23 Oct 2026, 09:06:15 IST')
+  await visit(page, '/predictions/history?session=2026-10-22')
+  const day = page.getByRole('article', { name: 'Thursday 22 Oct 2026' })
+  await expect(day).toContainText('Published 22 Oct 2026, 08:51:18 IST')
   await expect(day).toContainText('Live')
   await expect(day, 'design section 11: no internal model id').not.toContainText(/Model:|edge-2026/)
-  await expect(day.getByRole('region', { name: 'The market that day' })).toContainText('-0.63%')
+  await expect(day.getByRole('region', { name: 'The market that day' })).toContainText('-0.50%')
 
   await visit(page, '/predictions/history?year=2019')
   await expect(page.getByText('No history for 2019.')).toBeVisible()
