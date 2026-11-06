@@ -1,0 +1,210 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 1px;
+  /* The lines come from each block's shadow, as on the Track record, so a lone block ends on the surface. */
+  background: var(--surface-1);
+}
+
+/* Backtest and live get the same box, so neither reads as the headline. */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: var(--surface-1);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.blockTitle {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.heading {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.line,
+.charges,
+.empty {
+  color: var(--text-muted);
+}
+
+.line {
+  max-width: 80ch;
+}
+
+.empty {
+  padding: 16px;
+}
+
+.extreme {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.extreme:hover {
+  text-decoration-color: currentColor;
+}
+
+.extreme [data-sign="1"],
+.tileNet[data-sign="1"] {
+  color: var(--up);
+}
+
+.extreme [data-sign="-1"],
+.tileNet[data-sign="-1"] {
+  color: var(--down);
+}
+
+.method ul,
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  max-width: 80ch;
+}
+
+.method ul {
+  margin-top: 8px;
+}
+
+.method {
+  margin-top: 4px;
+}
+
+.daysHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+/* The years scroll inside their row before the page would scroll sideways; the padding keeps the focus ring in view. */
+.years {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 4px;
+}
+
+.month {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A winning and a losing day share one shape; only the sign, the triangle and its colour differ. */
+.tile {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 10px;
+  background: var(--surface-1);
+  box-shadow: 0 0 0 1px var(--line);
+  transition: background-color var(--dur-state) var(--ease-out);
+}
+
+.tile:hover {
+  background: var(--surface-3);
+}
+
+.tile > :nth-child(2) {
+  justify-self: end;
+}
+
+.tileDate {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tileWeekday {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.tileNet {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.dayTitle {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.report li {
+  line-height: 20px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The gap check's list draws its own top line, so the market draws one too and the tables need none. */
+.market {
+  border-top: 1px solid var(--line);
+}
+
+.pair > div + div {
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 1100px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .pair > div + div {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}

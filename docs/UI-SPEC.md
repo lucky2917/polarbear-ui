@@ -1,6 +1,10 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision M, 2026-11-02. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision N, 2026-11-06. Owner: Gandreddi Ravi Sankar.
+
+Revision N adds the Morning Edge history (7.9a): every past session from core's history, the backtest and
+live records side by side and never added together, not even within a year, each day's lists with what every
+stock did, the result after charges and core's plain report (D-97).
 
 Revision M streams the Research Desk, the strategy draft and backtest and Trade check into the live log (8a),
 turns the models view into the Track record (7.10), opens a wallet from the balance (8c), claims the free credits
@@ -344,7 +348,7 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 ## 7. Screens
 
 Routes: `/signin`, `/` (Terminal, or the landing page when signed out, 7.16), `/markets`, `/symbol/:symbol`, `/orders`,
-`/portfolio`, `/predictions`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`, `/agent`, `/trades`, `/pricing` (8b). All routes
+`/portfolio`, `/predictions`, `/predictions/history`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`, `/agent`, `/trades`, `/pricing` (8b). All routes
 except `/signin` and the signed-out `/` require a session, and show nothing until onboarding is done (7.17) and the
 day's disclaimer is accepted (7.15).
 
@@ -656,7 +660,7 @@ happened. A chance always says what it is a chance of ("chance to beat the 500 t
    read; nothing is shown"). Then the model, NSE data through, filings through, and the
    count of fund units skipped. A session picker steps through earlier sessions.
 2. *Live score* (`GET /v0/edge/live?session=`, asked for when the page opens and every 30 s
-   while it is visible): net per trade after 7 bps in large type, coloured by sign; the
+   while it is visible): net per trade after 10.63 bps (a full intraday round trip with every charge) in large type, coloured by sign; the
    leaders' move, the laggards' move and the 500's average move since the open, signed and
    coloured; leaders beating and laggards lagging as shares; and next to the title
    `Priced 48 of 50, as of 10:42:15`. While loading every figure is the missing-value glyph.
@@ -726,6 +730,41 @@ side by side, and below 1280 px the alerts rail moves under them. Data refresh: 
 the stream client (M2) exists, the overview polls the edge, alerts and track record
 together every 15 s; from M2 they come from the `edge`, `alerts` and `edge_score`
 topics.
+
+### 7.9a Morning Edge history (`/predictions/history`)
+
+Every past session of the Morning Edge as core wrote it (the record from `GET /v0/public/edge-history`, which needs no
+session, and each year's days from `GET /v0/edge/history/:year`), so anyone can check the record day by day. It opens
+from `See every past day` beside the Track record on Predictions and on the Track record's Morning Edge card. The
+header is the shadow header (7.9) titled "Morning Edge history" with `All predictions`.
+
+- *Record*: two blocks of the same size, `Backtest` ("Rebuilt later, for the days before 22 Oct 2026.") and `Live`
+  ("The lists as published before 09:15 each morning, from 22 Oct 2026."), each with sessions, average a day, t,
+  winning days, and the best and worst day linking to that day; never one summed headline (D-97). A block below 20
+  sessions says "Too few sessions to judge yet."; one with none, "No live days yet.". Under them: "Every result is after 10.63 bps of charges a trade." with the engine's `costBps`, when it
+  was updated, and *How these days were made*: core's `method` sentences as sent.
+- *Every day*: the years as a segmented control (`?year=`, the newest by default), the year's backtest and live
+  figures in blocks of their own (`Backtest in 2026`, `Live in 2026`; a kind with no days that year is left out), the
+  running total of each kind through the year as its own line, backtest dashed and live solid with a legend when
+  both are there, never one line across both (the house line chart, lazily loaded), then the days by calendar month
+  as tiles:
+  the date and weekday, a `Backtest` (muted) or `Live` (aurora) chip, and the net after charges, signed and with ▲
+  or ▼. Winning and losing tiles have one shape.
+- *A day* (`?session=YYYY-MM-DD`, `Back to 2025` in the header): weekday and date, the kind chip, `Model:` and the
+  model's description for a backtest day or `Published 22 Oct 2026, 09:06:20 IST` for a live day, whose model id is
+  never shown (D-86), the net after
+  charges in large type with its sign and triangle, then before charges, the charges and each list's score against
+  the average with a line explaining them; *What went right and wrong*: core's `report` in order; the likely leaders
+  and likely laggards as tables (rank, symbol linking to its analysis, sector, weight, move from the official open to
+  the close with ▲ or ▼, and move against the average), side by side from 1100 px; `Dropped by the gap check` as on
+  Predictions; and *The market that day*: NIFTY 50 (the missing-value glyph when absent), the ranked stocks'
+  average and the five sectors that moved most.
+
+States: each block shows skeleton bars while loading; a failure "Could not load the history." or "Could not load
+2025." with `Retry`; a 404 (or a 400 for a year that is not one) "No history yet." or "No history for 2019."; a 503
+or an answer that does not parse "The history could not be read." or "The history for 2025 could not be read."; a
+date with no session "The history has no session on 2025-03-08.". No figure is computed in the browser but the
+running totals (D-18). A signed-out year request (401) is the error state; the page is only reached signed in.
 
 ### 7.10 Track record (`/track-record`)
 
@@ -1367,6 +1406,7 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | `GET /v0/news?symbol=&cursor=` | Announcement history |
 | `GET /v0/edge?session=`, `GET /v0/alerts?session=`, `GET /v0/track-record`, `GET /v0/analyse/:symbol` | Our models' outputs (10.7) |
 | `GET /v0/edge/live?session=` | The session's Morning Edge scored from live prices, unofficial (7.9) |
+| `GET /v0/public/edge-history`, `GET /v0/edge/history/:year` | The Morning Edge's history: the backtest and live records and each year's split by kind, with no session needed; then one year's days, signed in (7.9a) |
 | `GET /v0/agent/accounts` | Every agent's paper account today with its open positions; the owner, and everyone when the agents are public (7.13) |
 | `GET /v0/pipeline` | The engine's live timings and core's state, for the models view (7.10) |
 | `POST /v0/strategies/check`, `POST /v0/strategies/backtest` | Read a rule back in plain English; backtest it (7.11) |
@@ -1405,6 +1445,10 @@ The draft route answers any idea with that same check, and refuses one containin
 real `symbol_history` result for RELIANCE in 2026 (one source, one chart), declines a question
 containing `predict` with the same source, and answers a question naming TCS, INFY or WIPRO with
 the same core error as their analysis.
+The edge history routes serve core's real history trimmed to six days, each year summed by kind as core sums it:
+2025's best day and its worst losing day with gap-check drops (too few for t), and 2026's last two backtest days and
+two live days. The year route needs a session (401 without), and like the engine a year that is not four digits
+gets 400 and any other 404.
 The live score route moves its figures on every request from made-up moves since the open, waits on
 the preview session and is 404 for a session without lists. The demo user is on Pro; every guest is on
 the free plan and gets the top 5 of each list with `lockedBuy` and `lockedSell`. `GET /v0/agent/accounts`
@@ -1531,6 +1575,7 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-31 | With the agents public, a guest sees the cards, open positions and journals with the watching line, and no budget box, remove button or fills |
 | E-32 | The live score shows the net, the moves against the 500's average, the shares, the priced count and its time, and each pick's move with its arrow; it refreshes every 30 s; `waiting` shows its reason and no figures; a 404 reads "Live score is not available yet"; the official score replaces it and stops the asking; a free plan sees 5 rows a list, one line counting the rest with a `Pro` button, and the whole score |
 | E-33 | The Mind view grows the tree as the mock replays its lines, ends with every agent sealed and tells the session in numbers; a node opens its real data by click or Enter and Escape returns to it; one agent shows its orders as leaves with rank, chance and status; the agent's panel focuses it; no lines says when the agents start; a failed first read offers Retry and a failed poll keeps the tree with its time; reduced motion runs no animation and the tree uses only tokens; a public guest watches it too |
+| E-38 | From Predictions and the Track record, `See every past day` opens the history: backtest and live in their own blocks with the charges line and core's method; the newest year first with its backtest and live figures apart, and a year without live days shows no live block; another year's days as tiles; a losing day opens at its top and shows its kind, model, net, the report in order, both lists, the gap check's drops and the market, with no Buy or Sell; `Back to 2025` returns to the year; a live day shows when it was published and no model id; a year or a day without history says so |
 | E-34 | The funnel shows the ranked count, the gap check's drops with their gaps, 25 tiles a list and the live score; a refresh moves the net, the counts, the time and each tile's colour; `waiting` shows its reason and a scored session its official score; a free plan sees 5 tiles a list and a count of the rest |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
@@ -1671,6 +1716,7 @@ its full design now.
 | D-94 | Zoho's payment script loads only when a buy button is pressed, once per page, and never on any other path | No page pays for a third-party script it does not use, and the bundle budget holds |
 | D-95 | `Cancel plan` is one step; afterwards the wallet names the end date and the UPI AutoPay mandate | No questions asked; Pro lasts the paid period, and a UPI mandate is the one thing a person may also want to revoke themselves |
 | D-96 | A `halted` renewal shows its plain line with `Pay again` in the wallet and on `/pricing` | Four failed debits leave Pro waiting; the way back is one press, not a support mail |
+| D-97 | The history shows backtest and live days in two equal blocks and never adds them together: not in a headline, not within a year's figures, and not in a year's running total, where each kind has its own line | Backtest days were rebuilt later and 2024 to 2026 are not a clean test, so a single number would let the backtest pass for a live record (owner, 2026-11-06) |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

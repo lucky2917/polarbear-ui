@@ -68,6 +68,70 @@ export type TrackRecord = {
   mock?: true
 }
 
+// The Morning Edge's history (engine `GET /v0/public/edge-history`, no session needed, and `GET /v0/edge/history/{year}`).
+// Backtest days were rebuilt later and live days are the lists published before the open; the engine counts
+// them apart, a year included, and the UI never adds one to the other.
+
+export type EdgeHistoryKind = 'backtest' | 'live'
+
+export type EdgeHistoryExtreme = { session: string; netBps: number }
+
+/** A run of days after charges. Every field but `sessions` is absent when there are no days; `t` also needs three. */
+export type EdgeHistorySummary = {
+  sessions: number
+  netBps?: number
+  totalBps?: number
+  t?: number
+  winningDays?: number
+  best?: EdgeHistoryExtreme
+  worst?: EdgeHistoryExtreme
+}
+
+export type EdgeHistoryIndex = {
+  /** IST, `YYYY-MM-DDTHH:MM:SS`. */
+  updatedAt: string
+  costBps: number
+  /** The first live session. */
+  liveFrom: string
+  method: string[]
+  years: { year: number; backtest: EdgeHistorySummary; live: EdgeHistorySummary }[]
+  backtest: EdgeHistorySummary
+  live: EdgeHistorySummary
+  mock?: true
+}
+
+/** A pick's move from the official open to the close, and against the ranked stocks' average, both in percent. */
+export type EdgeHistoryPick = { symbol: string; sector?: string; weight: number; movePct: number; vsAveragePct: number }
+
+export type EdgeHistoryDay = {
+  session: string
+  kind: EdgeHistoryKind
+  /** For a backtest day, the years its model learned from. */
+  model?: string
+  /** When a live day's lists were published, IST, `YYYY-MM-DDTHH:MM:SS`. */
+  madeAt?: string
+  grossBps: number
+  netBps: number
+  /** How far the leaders beat the ranked stocks' average, in bps. */
+  buySideBps: number
+  /** How far the laggards trailed that average, in bps. */
+  sellSideBps: number
+  buy: EdgeHistoryPick[]
+  sell: EdgeHistoryPick[]
+  dropped: GapDrop[]
+  market: { niftyPct?: number; averagePct: number; stocks: number; sectors: Record<string, number> }
+  report: string[]
+}
+
+export type EdgeHistoryYear = {
+  year: number
+  costBps: number
+  backtest: EdgeHistorySummary
+  live: EdgeHistorySummary
+  days: EdgeHistoryDay[]
+  mock?: true
+}
+
 /** One pick's live move since today's open, a fraction capped at +/-0.2; null until it has a price. */
 export type EdgeLivePick = { symbol: string; side: 'buy' | 'sell'; move: number | null; ltp: number | null }
 

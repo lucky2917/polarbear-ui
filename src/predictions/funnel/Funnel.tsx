@@ -116,7 +116,7 @@ function Official({ official }: { official: SessionScore }) {
       <p className={styles.net} data-sign={Math.sign(official.netBps)}>
         <CountUp value={official.netBps} format={formatBps} />
       </p>
-      <p className={styles.netCaption}>net per trade after 7 bps</p>
+      <p className={styles.netCaption}>net per trade after 10.63 bps</p>
       <p className={styles.counts}>
         Leaders beat the 500 {formatShare(official.buysBeat, 0)}, laggards lagged it {formatShare(official.sellsLagged, 0)}
       </p>
@@ -149,7 +149,7 @@ function Score({ funnel, official }: { funnel: NonNullable<ReturnType<typeof bui
       <p className={styles.net} data-sign={Math.sign(s.netBps)}>
         <CountUp value={s.netBps} format={formatBps} />
       </p>
-      <p className={styles.netCaption}>net per trade after 7 bps</p>
+      <p className={styles.netCaption}>net per trade after 10.63 bps</p>
       <ul className={styles.bars} aria-label="Moves since the open">
         {bars.map((b) => (
           <li key={b.label}>

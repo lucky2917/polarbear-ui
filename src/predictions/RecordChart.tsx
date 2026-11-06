@@ -1,20 +1,26 @@
 import { LineChart } from 'echarts/charts'
-import { GridComponent, TooltipComponent } from 'echarts/components'
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { useEffect, useRef } from 'react'
-import type { SessionScore } from '../data/contract.ts'
+import type { EdgeHistoryKind, SessionScore } from '../data/contract.ts'
 import { formatBps, formatSession } from '../format.ts'
+import { HISTORY_KINDS } from './describe.ts'
 import styles from './Predictions.module.css'
 
-echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer])
+echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
 
-function cumulative(sessions: SessionScore[]): number[] {
-  let total = 0
-  return sessions.map((s) => (total += s.netBps))
+type Day = Pick<SessionScore, 'session' | 'netBps'> & { kind?: EdgeHistoryKind }
+
+/** A running total for each kind of day, so backtest and live days are never added together; each gaps where the other runs. */
+function totals(sessions: Day[]): { kind?: EdgeHistoryKind; data: (number | null)[] }[] {
+  return [...new Set(sessions.map((s) => s.kind))].map((kind) => {
+    let total = 0
+    return { kind, data: sessions.map((s) => (s.kind === kind ? (total += s.netBps) : null)) }
+  })
 }
 
-export default function RecordChart({ sessions }: { sessions: SessionScore[] }) {
+export default function RecordChart({ sessions }: { sessions: Day[] }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -25,9 +31,12 @@ export default function RecordChart({ sessions }: { sessions: SessionScore[] }) 
     const paint = () => {
       const token = (name: string) => getComputedStyle(el).getPropertyValue(name).trim()
       const axis = { color: token('--text-dim'), fontFamily: token('--font-mono'), fontSize: 11 }
+      const lines = totals(sessions)
       chart.setOption({
         animation: false,
-        grid: { left: 48, right: 12, top: 12, bottom: 24 },
+        grid: { left: 48, right: 12, top: lines.length > 1 ? 32 : 12, bottom: 24 },
+        // Two kinds also differ by dash, so the legend never rests on colour alone (UI-SPEC 5.1).
+        legend: { show: lines.length > 1, top: 0, left: 40, textStyle: { color: token('--text-muted') } },
         tooltip: {
           trigger: 'axis',
           valueFormatter: (v: unknown) => (typeof v === 'number' ? formatBps(v) : ''),
@@ -47,16 +56,17 @@ export default function RecordChart({ sessions }: { sessions: SessionScore[] }) 
           axisLabel: { ...axis, formatter: (v: number) => `${v}` },
           splitLine: { lineStyle: { color: token('--line') } },
         },
-        series: [
-          {
-            name: 'Cumulative net',
+        series: lines.map(({ kind, data }) => {
+          const color = token(kind === 'backtest' ? '--text-muted' : '--aurora-a')
+          return {
+            name: kind ? HISTORY_KINDS[kind].label : 'Cumulative net',
             type: 'line',
-            data: cumulative(sessions),
+            data,
             symbolSize: 6,
-            lineStyle: { color: token('--aurora-a'), width: 2 },
-            itemStyle: { color: token('--aurora-a') },
-          },
-        ],
+            lineStyle: { color, width: 2, type: kind === 'backtest' ? 'dashed' : 'solid' },
+            itemStyle: { color },
+          }
+        }),
       })
     }
     paint()

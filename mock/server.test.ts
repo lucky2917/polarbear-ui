@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { AgentAccount, AgentConfig } from '../src/data/contract.ts'
-import { parseAlerts, parseAnalysis, parseEdgeDay, parseEdgeLive, parseTrackRecord } from '../src/data/models.ts'
+import { parseAlerts, parseAnalysis, parseEdgeDay, parseEdgeHistory, parseEdgeHistoryYear, parseEdgeLive, parseTrackRecord } from '../src/data/models.ts'
 import WebSocket from 'ws'
 import { createMockServer } from './server.ts'
 
@@ -205,6 +205,21 @@ describe('mock engine model outputs', () => {
       expect(analysis?.mock, symbol).toBe(true)
       expect(analysis?.reasons?.every((r) => r.text.startsWith('Mock')) ?? true, symbol).toBe(true)
     }
+  })
+
+  test('the edge history index is public, a year needs a session, and both pass the parsers', async () => {
+    const index = parseEdgeHistory(await (await fetch(`${base}/v0/public/edge-history`)).json())!
+    expect(index.method.every((line) => line.startsWith('Mock'))).toBe(true)
+    expect([index.backtest.sessions, index.live.sessions]).toEqual([4, 2])
+    for (const { year, backtest, live } of index.years) {
+      const page = parseEdgeHistoryYear((await get(`/v0/edge/history/${year}`)).body)!
+      expect([page.backtest, page.live], `${year}`).toEqual([backtest, live])
+      expect(page.days.every((d) => d.session.startsWith(`${year}`) && d.report.every((line) => line.startsWith('Mock'))), `${year}`).toBe(true)
+    }
+    expect(index.years.find((y) => y.year === 2025)?.backtest.t).toBeUndefined()
+    expect((await fetch(`${base}/v0/edge/history/2025`)).status).toBe(401)
+    expect((await get('/v0/edge/history/20x5')).status).toBe(400)
+    expect((await get('/v0/edge/history/2019')).status).toBe(404)
   })
 
   test('analyse failures carry their codes', async () => {

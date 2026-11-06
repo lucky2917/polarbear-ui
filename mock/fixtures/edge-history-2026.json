@@ -1,0 +1,1657 @@
+{
+ "year": 2026,
+ "costBps": 10.63,
+ "backtest": {
+  "sessions": 2,
+  "netBps": 108.8965,
+  "totalBps": 217.793,
+  "winningDays": 1,
+  "best": {
+   "session": "2026-10-21",
+   "netBps": 139.4797
+  },
+  "worst": {
+   "session": "2026-10-19",
+   "netBps": 78.3133
+  }
+ },
+ "live": {
+  "sessions": 2,
+  "netBps": 13.9884,
+  "totalBps": 27.9768,
+  "winningDays": 0.5,
+  "best": {
+   "session": "2026-10-22",
+   "netBps": 92.8981
+  },
+  "worst": {
+   "session": "2026-10-26",
+   "netBps": -64.9213
+  }
+ },
+ "days": [
+  {
+   "session": "2026-10-19",
+   "kind": "backtest",
+   "model": "Mock: learned 2016 to 2024, checked on 2025",
+   "grossBps": 88.9433,
+   "netBps": 78.3133,
+   "buySideBps": 71.0713,
+   "sellSideBps": 106.8152,
+   "buy": [
+    {
+     "symbol": "ASTRAL",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0454,
+     "movePct": 0.3655,
+     "vsAveragePct": 1.6902
+    },
+    {
+     "symbol": "PETRONET",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0409,
+     "movePct": 0.7894,
+     "vsAveragePct": 2.1142
+    },
+    {
+     "symbol": "SUPREMEIND",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0276,
+     "movePct": 0.7009,
+     "vsAveragePct": 2.0256
+    },
+    {
+     "symbol": "GAIL",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0558,
+     "movePct": -0.7181,
+     "vsAveragePct": 0.6067
+    },
+    {
+     "symbol": "BHARATFORG",
+     "sector": "NIFTY AUTO",
+     "weight": 0.0386,
+     "movePct": -1.9837,
+     "vsAveragePct": -0.6589
+    },
+    {
+     "symbol": "SAGILITY",
+     "sector": "NIFTY IT",
+     "weight": 0.0357,
+     "movePct": -2.8918,
+     "vsAveragePct": -1.5671
+    },
+    {
+     "symbol": "ITC",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0293,
+     "movePct": -0.7233,
+     "vsAveragePct": 0.6015
+    },
+    {
+     "symbol": "ICICIGI",
+     "sector": "NIFTY BANK",
+     "weight": 0.0274,
+     "movePct": -1.8441,
+     "vsAveragePct": -0.5194
+    },
+    {
+     "symbol": "UNITDSPR",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0356,
+     "movePct": -0.5831,
+     "vsAveragePct": 0.7416
+    },
+    {
+     "symbol": "MARICO",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0532,
+     "movePct": -1.519,
+     "vsAveragePct": -0.1942
+    },
+    {
+     "symbol": "KOTAKBANK",
+     "sector": "NIFTY BANK",
+     "weight": 0.0444,
+     "movePct": 0.4086,
+     "vsAveragePct": 1.7334
+    },
+    {
+     "symbol": "BPCL",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0435,
+     "movePct": 0.7877,
+     "vsAveragePct": 2.1124
+    },
+    {
+     "symbol": "PHOENIXLTD",
+     "sector": "NIFTY REALTY",
+     "weight": 0.033,
+     "movePct": -0.0531,
+     "vsAveragePct": 1.2717
+    },
+    {
+     "symbol": "SHREECEM",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0441,
+     "movePct": -0.7348,
+     "vsAveragePct": 0.5899
+    },
+    {
+     "symbol": "HINDPETRO",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0289,
+     "movePct": 1.3081,
+     "vsAveragePct": 2.6329
+    },
+    {
+     "symbol": "SRF",
+     "sector": "NIFTY MIDCAP 100",
+     "weight": 0.0549,
+     "movePct": -1.6221,
+     "vsAveragePct": -0.2974
+    },
+    {
+     "symbol": "HDFCAMC",
+     "sector": "NIFTY BANK",
+     "weight": 0.0297,
+     "movePct": -1.0447,
+     "vsAveragePct": 0.2801
+    },
+    {
+     "symbol": "PAGEIND",
+     "sector": "NIFTY SMLCAP 100",
+     "weight": 0.0374,
+     "movePct": -1.3241,
+     "vsAveragePct": 0.0006
+    },
+    {
+     "symbol": "RECLTD",
+     "sector": "NIFTY BANK",
+     "weight": 0.0335,
+     "movePct": -1.5147,
+     "vsAveragePct": -0.1899
+    },
+    {
+     "symbol": "INDUSTOWER",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0372,
+     "movePct": -0.1567,
+     "vsAveragePct": 1.1681
+    },
+    {
+     "symbol": "SBILIFE",
+     "sector": "NIFTY BANK",
+     "weight": 0.049,
+     "movePct": -0.4952,
+     "vsAveragePct": 0.8296
+    },
+    {
+     "symbol": "NHPC",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.051,
+     "movePct": -0.9665,
+     "vsAveragePct": 0.3582
+    },
+    {
+     "symbol": "ONGC",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0577,
+     "movePct": 0.8969,
+     "vsAveragePct": 2.2216
+    },
+    {
+     "symbol": "HDFCLIFE",
+     "sector": "NIFTY BANK",
+     "weight": 0.033,
+     "movePct": -1.3562,
+     "vsAveragePct": -0.0315
+    },
+    {
+     "symbol": "ABCAPITAL",
+     "sector": "NIFTY BANK",
+     "weight": 0.0335,
+     "movePct": -1.5699,
+     "vsAveragePct": -0.2452
+    }
+   ],
+   "sell": [
+    {
+     "symbol": "WSTCSTPAPR",
+     "sector": "other",
+     "weight": 0.0246,
+     "movePct": -2.0595,
+     "vsAveragePct": -0.7348
+    },
+    {
+     "symbol": "SMCGLOBAL",
+     "sector": "other",
+     "weight": 0.0301,
+     "movePct": -2.6758,
+     "vsAveragePct": -1.3511
+    },
+    {
+     "symbol": "SYNCOMF",
+     "sector": "other",
+     "weight": 0.0287,
+     "movePct": -2.4601,
+     "vsAveragePct": -1.1354
+    },
+    {
+     "symbol": "ORIENTELEC",
+     "sector": "other",
+     "weight": 0.0493,
+     "movePct": -1.8283,
+     "vsAveragePct": -0.5035
+    },
+    {
+     "symbol": "RSYSTEMS",
+     "sector": "other",
+     "weight": 0.0281,
+     "movePct": -1.7393,
+     "vsAveragePct": -0.4146
+    },
+    {
+     "symbol": "PAISALO",
+     "sector": "NIFTY BANK",
+     "weight": 0.0524,
+     "movePct": -2.4049,
+     "vsAveragePct": -1.0802
+    },
+    {
+     "symbol": "V2RETAIL",
+     "sector": "NIFTY CONSUMPTION",
+     "weight": 0.0328,
+     "movePct": 1.8055,
+     "vsAveragePct": 3.1302
+    },
+    {
+     "symbol": "INDIAGLYCO",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0225,
+     "movePct": -3.8253,
+     "vsAveragePct": -2.5006
+    },
+    {
+     "symbol": "JAYKAY",
+     "sector": "other",
+     "weight": 0.0275,
+     "movePct": -0.8622,
+     "vsAveragePct": 0.4625
+    },
+    {
+     "symbol": "WELCORP",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0392,
+     "movePct": 0.4961,
+     "vsAveragePct": 1.8208
+    },
+    {
+     "symbol": "CMLL",
+     "sector": "other",
+     "weight": 0.0441,
+     "movePct": -3.9821,
+     "vsAveragePct": -2.6574
+    },
+    {
+     "symbol": "KROSS",
+     "sector": "other",
+     "weight": 0.0372,
+     "movePct": -5.118,
+     "vsAveragePct": -3.7932
+    },
+    {
+     "symbol": "KANOHAR",
+     "sector": "other",
+     "weight": 0.0253,
+     "movePct": 2.6814,
+     "vsAveragePct": 4.0061
+    },
+    {
+     "symbol": "OPTIEMUS",
+     "sector": "other",
+     "weight": 0.0226,
+     "movePct": -4.7455,
+     "vsAveragePct": -3.4208
+    },
+    {
+     "symbol": "IDBI",
+     "sector": "NIFTY BANK",
+     "weight": 0.053,
+     "movePct": -2.0253,
+     "vsAveragePct": -0.7005
+    },
+    {
+     "symbol": "AEROFLEX",
+     "sector": "NIFTY INFRA",
+     "weight": 0.041,
+     "movePct": -3.9635,
+     "vsAveragePct": -2.6388
+    },
+    {
+     "symbol": "SKYGOLD",
+     "sector": "NIFTY CONSUMPTION",
+     "weight": 0.076,
+     "movePct": -4.3628,
+     "vsAveragePct": -3.0381
+    },
+    {
+     "symbol": "GOODLUCK",
+     "sector": "other",
+     "weight": 0.0452,
+     "movePct": -0.801,
+     "vsAveragePct": 0.5237
+    },
+    {
+     "symbol": "DELTACORP",
+     "sector": "other",
+     "weight": 0.0282,
+     "movePct": -5.1911,
+     "vsAveragePct": -3.8664
+    },
+    {
+     "symbol": "KARAMTARA",
+     "sector": "other",
+     "weight": 0.0438,
+     "movePct": -4.7124,
+     "vsAveragePct": -3.3876
+    },
+    {
+     "symbol": "IIFL",
+     "sector": "NIFTY BANK",
+     "weight": 0.0791,
+     "movePct": -0.4065,
+     "vsAveragePct": 0.9182
+    },
+    {
+     "symbol": "SHUKRAPHAR",
+     "sector": "other",
+     "weight": 0.0402,
+     "movePct": 0.734,
+     "vsAveragePct": 2.0587
+    },
+    {
+     "symbol": "INDOMIM",
+     "sector": "other",
+     "weight": 0.0391,
+     "movePct": -1.4831,
+     "vsAveragePct": -0.1583
+    },
+    {
+     "symbol": "BALAMINES",
+     "sector": "NIFTY MIDCAP 100",
+     "weight": 0.0356,
+     "movePct": -3.6526,
+     "vsAveragePct": -2.3279
+    },
+    {
+     "symbol": "JSLL",
+     "sector": "NIFTY CONSUMPTION",
+     "weight": 0.0543,
+     "movePct": -5.676,
+     "vsAveragePct": -4.3513
+    }
+   ],
+   "dropped": [
+    {
+     "symbol": "URBANCO",
+     "side": "sell",
+     "gapPct": -5.74
+    },
+    {
+     "symbol": "LTM",
+     "side": "sell",
+     "gapPct": -3.69
+    },
+    {
+     "symbol": "TEJASNET",
+     "side": "sell",
+     "gapPct": -2.05
+    }
+   ],
+   "market": {
+    "niftyPct": -1.1313,
+    "averagePct": -1.3247,
+    "stocks": 500,
+    "sectors": {
+     "NIFTY AUTO": -0.8336,
+     "NIFTY BANK": -1.3114,
+     "NIFTY CONSUMPTION": -1.4651,
+     "NIFTY ENERGY": -0.5877,
+     "NIFTY FMCG": -1.5439,
+     "NIFTY INFRA": -1.4269,
+     "NIFTY IT": -1.0661,
+     "NIFTY MEDIA": 0.015,
+     "NIFTY METAL": -1.2744,
+     "NIFTY MIDCAP 100": -1.7253,
+     "NIFTY PHARMA": -1.3144,
+     "NIFTY PSU BANK": 2.0738,
+     "NIFTY REALTY": -1.7901,
+     "NIFTY SMLCAP 100": -1.1135
+    }
+   },
+   "report": [
+    "Mock: Made 78 bps after charges (+0.78%).",
+    "Mock: Both lists worked: the leaders beat the average by 0.71% and the laggards trailed it by 1.07%.",
+    "Mock: Nifty 50 moved -1.13% from the open to the close; the average of the 500 stocks ranked moved -1.32%.",
+    "Mock: Hurt most: V2RETAIL, a laggard, rose 1.8%; KANOHAR, a laggard, rose 2.7%; SHUKRAPHAR, a laggard, rose 0.7%.",
+    "Mock: Helped most: JSLL, a laggard, fell 5.7%; SKYGOLD, a laggard, fell 4.4%.",
+    "Mock: The gap check swapped 3 picks that opened more than 1.5% the wrong way."
+   ]
+  },
+  {
+   "session": "2026-10-21",
+   "kind": "backtest",
+   "model": "Mock: learned 2016 to 2024, checked on 2025",
+   "grossBps": 150.1097,
+   "netBps": 139.4797,
+   "buySideBps": 131.9962,
+   "sellSideBps": 168.2231,
+   "buy": [
+    {
+     "symbol": "KOTAKBANK",
+     "sector": "NIFTY BANK",
+     "weight": 0.0425,
+     "movePct": -1.4962,
+     "vsAveragePct": 0.7713
+    },
+    {
+     "symbol": "UNITDSPR",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0344,
+     "movePct": -4.5224,
+     "vsAveragePct": -2.2548
+    },
+    {
+     "symbol": "GODREJCP",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0449,
+     "movePct": 1.4168,
+     "vsAveragePct": 3.6843
+    },
+    {
+     "symbol": "PETRONET",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0442,
+     "movePct": 0,
+     "vsAveragePct": 2.2675
+    },
+    {
+     "symbol": "COFORGE",
+     "sector": "NIFTY IT",
+     "weight": 0.0323,
+     "movePct": 0.6916,
+     "vsAveragePct": 2.9591
+    },
+    {
+     "symbol": "TATACONSUM",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0452,
+     "movePct": 0.7839,
+     "vsAveragePct": 3.0514
+    },
+    {
+     "symbol": "TVSMOTOR",
+     "sector": "NIFTY AUTO",
+     "weight": 0.0473,
+     "movePct": -2.1182,
+     "vsAveragePct": 0.1493
+    },
+    {
+     "symbol": "SHREECEM",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0472,
+     "movePct": 0,
+     "vsAveragePct": 2.2675
+    },
+    {
+     "symbol": "PNBHOUSING",
+     "sector": "NIFTY BANK",
+     "weight": 0.0321,
+     "movePct": -0.1655,
+     "vsAveragePct": 2.102
+    },
+    {
+     "symbol": "INDHOTEL",
+     "sector": "NIFTY CONSUMPTION",
+     "weight": 0.0353,
+     "movePct": -0.9601,
+     "vsAveragePct": 1.3074
+    },
+    {
+     "symbol": "SUNPHARMA",
+     "sector": "NIFTY PHARMA",
+     "weight": 0.0536,
+     "movePct": -0.4507,
+     "vsAveragePct": 1.8169
+    },
+    {
+     "symbol": "MARICO",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0528,
+     "movePct": -0.793,
+     "vsAveragePct": 1.4745
+    },
+    {
+     "symbol": "RECLTD",
+     "sector": "NIFTY BANK",
+     "weight": 0.0317,
+     "movePct": -0.3787,
+     "vsAveragePct": 1.8888
+    },
+    {
+     "symbol": "ALKEM",
+     "sector": "NIFTY PHARMA",
+     "weight": 0.0465,
+     "movePct": 0.723,
+     "vsAveragePct": 2.9905
+    },
+    {
+     "symbol": "MANAPPURAM",
+     "sector": "NIFTY BANK",
+     "weight": 0.0296,
+     "movePct": -5.1572,
+     "vsAveragePct": -2.8897
+    },
+    {
+     "symbol": "NTPC",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0524,
+     "movePct": -1.9417,
+     "vsAveragePct": 0.3258
+    },
+    {
+     "symbol": "PHOENIXLTD",
+     "sector": "NIFTY REALTY",
+     "weight": 0.0317,
+     "movePct": -0.5096,
+     "vsAveragePct": 1.758
+    },
+    {
+     "symbol": "KEI",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0343,
+     "movePct": -5.0202,
+     "vsAveragePct": -2.7527
+    },
+    {
+     "symbol": "SONACOMS",
+     "sector": "NIFTY AUTO",
+     "weight": 0.0354,
+     "movePct": -4.0045,
+     "vsAveragePct": -1.737
+    },
+    {
+     "symbol": "MPHASIS",
+     "sector": "NIFTY IT",
+     "weight": 0.0319,
+     "movePct": 3,
+     "vsAveragePct": 5.2675
+    },
+    {
+     "symbol": "BRITANNIA",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0443,
+     "movePct": 0.184,
+     "vsAveragePct": 2.4515
+    },
+    {
+     "symbol": "MOTHERSON",
+     "sector": "NIFTY AUTO",
+     "weight": 0.0316,
+     "movePct": -0.399,
+     "vsAveragePct": 1.8685
+    },
+    {
+     "symbol": "ETERNAL",
+     "sector": "NIFTY CONSUMPTION",
+     "weight": 0.0355,
+     "movePct": -3.1473,
+     "vsAveragePct": -0.8798
+    },
+    {
+     "symbol": "LICI",
+     "sector": "NIFTY BANK",
+     "weight": 0.0413,
+     "movePct": -0.4949,
+     "vsAveragePct": 1.7726
+    },
+    {
+     "symbol": "PFC",
+     "sector": "NIFTY BANK",
+     "weight": 0.042,
+     "movePct": -0.965,
+     "vsAveragePct": 1.3025
+    }
+   ],
+   "sell": [
+    {
+     "symbol": "AHCL",
+     "sector": "other",
+     "weight": 0.0246,
+     "movePct": -4.9685,
+     "vsAveragePct": -2.701
+    },
+    {
+     "symbol": "INOXGREEN",
+     "sector": "other",
+     "weight": 0.0312,
+     "movePct": -2.7032,
+     "vsAveragePct": -0.4357
+    },
+    {
+     "symbol": "KANOHAR",
+     "sector": "other",
+     "weight": 0.0245,
+     "movePct": -1.8554,
+     "vsAveragePct": 0.4121
+    },
+    {
+     "symbol": "MPIMANIPAL",
+     "sector": "other",
+     "weight": 0.0374,
+     "movePct": -4.9547,
+     "vsAveragePct": -2.6872
+    },
+    {
+     "symbol": "SHANTIGOLD",
+     "sector": "other",
+     "weight": 0.0321,
+     "movePct": -3.923,
+     "vsAveragePct": -1.6555
+    },
+    {
+     "symbol": "DPABHUSHAN",
+     "sector": "other",
+     "weight": 0.0271,
+     "movePct": -4.0174,
+     "vsAveragePct": -1.7499
+    },
+    {
+     "symbol": "INOXINDIA",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0601,
+     "movePct": -3.5818,
+     "vsAveragePct": -1.3143
+    },
+    {
+     "symbol": "NEOGEN",
+     "sector": "NIFTY MIDCAP 100",
+     "weight": 0.0486,
+     "movePct": -5.0342,
+     "vsAveragePct": -2.7667
+    },
+    {
+     "symbol": "CHENNPETRO",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0342,
+     "movePct": -0.4223,
+     "vsAveragePct": 1.8452
+    },
+    {
+     "symbol": "WSTCSTPAPR",
+     "sector": "other",
+     "weight": 0.0239,
+     "movePct": -4.439,
+     "vsAveragePct": -2.1715
+    },
+    {
+     "symbol": "KPIGREEN",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0354,
+     "movePct": -4.7952,
+     "vsAveragePct": -2.5277
+    },
+    {
+     "symbol": "BLUESTONE",
+     "sector": "NIFTY CONSUMPTION",
+     "weight": 0.0424,
+     "movePct": -4.4251,
+     "vsAveragePct": -2.1576
+    },
+    {
+     "symbol": "ACUTAAS",
+     "sector": "NIFTY PHARMA",
+     "weight": 0.0697,
+     "movePct": -3.3866,
+     "vsAveragePct": -1.1191
+    },
+    {
+     "symbol": "MANINDS",
+     "sector": "other",
+     "weight": 0.0316,
+     "movePct": -5.8906,
+     "vsAveragePct": -3.6231
+    },
+    {
+     "symbol": "IXIGO",
+     "sector": "NIFTY CONSUMPTION",
+     "weight": 0.0521,
+     "movePct": -5.5771,
+     "vsAveragePct": -3.3096
+    },
+    {
+     "symbol": "WHIRLPOOL",
+     "sector": "NIFTY CONSUMPTION",
+     "weight": 0.0305,
+     "movePct": -1.4489,
+     "vsAveragePct": 0.8186
+    },
+    {
+     "symbol": "HTEL",
+     "sector": "other",
+     "weight": 0.0256,
+     "movePct": -4.6659,
+     "vsAveragePct": -2.3983
+    },
+    {
+     "symbol": "FEDDERSHOL",
+     "sector": "other",
+     "weight": 0.0335,
+     "movePct": -4.7833,
+     "vsAveragePct": -2.5158
+    },
+    {
+     "symbol": "TRANSRAILL",
+     "sector": "NIFTY INFRA",
+     "weight": 0.036,
+     "movePct": 0.8172,
+     "vsAveragePct": 3.0847
+    },
+    {
+     "symbol": "TIPSMUSIC",
+     "sector": "NIFTY MEDIA",
+     "weight": 0.0475,
+     "movePct": -3.4839,
+     "vsAveragePct": -1.2164
+    },
+    {
+     "symbol": "RSYSTEMS",
+     "sector": "other",
+     "weight": 0.0268,
+     "movePct": 0.9694,
+     "vsAveragePct": 3.2369
+    },
+    {
+     "symbol": "JPPOWER",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0652,
+     "movePct": -5.8108,
+     "vsAveragePct": -3.5433
+    },
+    {
+     "symbol": "EMMVEE",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0681,
+     "movePct": -5.8878,
+     "vsAveragePct": -3.6203
+    },
+    {
+     "symbol": "SMCGLOBAL",
+     "sector": "other",
+     "weight": 0.0287,
+     "movePct": -3.9352,
+     "vsAveragePct": -1.6677
+    },
+    {
+     "symbol": "YATHARTH",
+     "sector": "NIFTY PHARMA",
+     "weight": 0.0632,
+     "movePct": -4.7516,
+     "vsAveragePct": -2.4841
+    }
+   ],
+   "dropped": [
+    {
+     "symbol": "GALLANTT",
+     "side": "sell",
+     "gapPct": -4.34
+    },
+    {
+     "symbol": "JUSTDIAL",
+     "side": "sell",
+     "gapPct": -3.24
+    }
+   ],
+   "market": {
+    "niftyPct": -0.8892,
+    "averagePct": -2.2675,
+    "stocks": 500,
+    "sectors": {
+     "NIFTY AUTO": -2.5511,
+     "NIFTY BANK": -1.9963,
+     "NIFTY CONSUMPTION": -2.1709,
+     "NIFTY ENERGY": -1.8316,
+     "NIFTY FMCG": -1.6276,
+     "NIFTY INFRA": -3.2147,
+     "NIFTY IT": 0.7814,
+     "NIFTY MEDIA": -1.7769,
+     "NIFTY METAL": -2.1831,
+     "NIFTY MIDCAP 100": -3.1369,
+     "NIFTY PHARMA": -1.1907,
+     "NIFTY PSU BANK": -0.6118,
+     "NIFTY REALTY": -1.8555,
+     "NIFTY SMLCAP 100": -2.7363
+    }
+   },
+   "report": [
+    "Mock: Made 139 bps after charges (+1.39%).",
+    "Mock: Both lists worked: the leaders beat the average by 1.32% and the laggards trailed it by 1.68%.",
+    "Mock: Nifty 50 moved -0.89% from the open to the close; the average of the 500 stocks ranked moved -2.27%.",
+    "Mock: Hurt most: TRANSRAILL, a laggard, rose 0.8%; KEI, a leader, fell 5.0%; RSYSTEMS, a laggard, rose 1.0%.",
+    "Mock: Helped most: EMMVEE, a laggard, fell 5.9%; JPPOWER, a laggard, fell 5.8%.",
+    "Mock: TRANSRAILL had results filed the night before.",
+    "Mock: The gap check swapped 2 picks that opened more than 1.5% the wrong way."
+   ]
+  },
+  {
+   "session": "2026-10-22",
+   "kind": "live",
+   "madeAt": "2026-10-22T08:51:18",
+   "model": "Mock: edge-2026-10-21",
+   "grossBps": 103.5281,
+   "netBps": 92.8981,
+   "buySideBps": 96.1873,
+   "sellSideBps": 110.869,
+   "buy": [
+    {
+     "symbol": "BAJAJHLDNG",
+     "sector": "NIFTY BANK",
+     "weight": 0.033,
+     "movePct": 3.796,
+     "vsAveragePct": 4.2975
+    },
+    {
+     "symbol": "FEDERALBNK",
+     "sector": "NIFTY BANK",
+     "weight": 0.0391,
+     "movePct": 1.3994,
+     "vsAveragePct": 1.9009
+    },
+    {
+     "symbol": "VBL",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0368,
+     "movePct": -1.0615,
+     "vsAveragePct": -0.5599
+    },
+    {
+     "symbol": "CDSL",
+     "sector": "NIFTY BANK",
+     "weight": 0.0494,
+     "movePct": -0.8097,
+     "vsAveragePct": -0.3082
+    },
+    {
+     "symbol": "UNOMINDA",
+     "sector": "NIFTY AUTO",
+     "weight": 0.0378,
+     "movePct": 0.3005,
+     "vsAveragePct": 0.802
+    },
+    {
+     "symbol": "KOTAKBANK",
+     "sector": "NIFTY BANK",
+     "weight": 0.0432,
+     "movePct": 0.4136,
+     "vsAveragePct": 0.9151
+    },
+    {
+     "symbol": "SUPREMEIND",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0376,
+     "movePct": -1.767,
+     "vsAveragePct": -1.2655
+    },
+    {
+     "symbol": "TRENT",
+     "sector": "NIFTY CONSUMPTION",
+     "weight": 0.02,
+     "movePct": -0.8997,
+     "vsAveragePct": -0.3981
+    },
+    {
+     "symbol": "PHOENIXLTD",
+     "sector": "NIFTY REALTY",
+     "weight": 0.0346,
+     "movePct": 2.1118,
+     "vsAveragePct": 2.6134
+    },
+    {
+     "symbol": "NTPC",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.053,
+     "movePct": 0.3648,
+     "vsAveragePct": 0.8664
+    },
+    {
+     "symbol": "HDFCBANK",
+     "sector": "NIFTY BANK",
+     "weight": 0.0438,
+     "movePct": -1.055,
+     "vsAveragePct": -0.5534
+    },
+    {
+     "symbol": "HAVELLS",
+     "sector": "NIFTY CONSUMPTION",
+     "weight": 0.0314,
+     "movePct": 0.2897,
+     "vsAveragePct": 0.7913
+    },
+    {
+     "symbol": "COLPAL",
+     "sector": "NIFTY FMCG",
+     "weight": 0.031,
+     "movePct": -2.0292,
+     "vsAveragePct": -1.5277
+    },
+    {
+     "symbol": "SBICARD",
+     "sector": "NIFTY BANK",
+     "weight": 0.0402,
+     "movePct": 2.1373,
+     "vsAveragePct": 2.6388
+    },
+    {
+     "symbol": "PRESTIGE",
+     "sector": "NIFTY REALTY",
+     "weight": 0.0307,
+     "movePct": -0.6944,
+     "vsAveragePct": -0.1929
+    },
+    {
+     "symbol": "AUROPHARMA",
+     "sector": "NIFTY PHARMA",
+     "weight": 0.0462,
+     "movePct": 2.6051,
+     "vsAveragePct": 3.1066
+    },
+    {
+     "symbol": "CUMMINSIND",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0405,
+     "movePct": 2.1366,
+     "vsAveragePct": 2.6382
+    },
+    {
+     "symbol": "CAMS",
+     "sector": "NIFTY BANK",
+     "weight": 0.0318,
+     "movePct": -0.3492,
+     "vsAveragePct": 0.1523
+    },
+    {
+     "symbol": "IOC",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0457,
+     "movePct": 1.5349,
+     "vsAveragePct": 2.0364
+    },
+    {
+     "symbol": "AUBANK",
+     "sector": "NIFTY BANK",
+     "weight": 0.0305,
+     "movePct": 0.7818,
+     "vsAveragePct": 1.2834
+    },
+    {
+     "symbol": "CONCOR",
+     "sector": "NIFTY MIDCAP 100",
+     "weight": 0.0413,
+     "movePct": -0.69,
+     "vsAveragePct": -0.1884
+    },
+    {
+     "symbol": "ABCAPITAL",
+     "sector": "NIFTY BANK",
+     "weight": 0.0429,
+     "movePct": -2.4044,
+     "vsAveragePct": -1.9028
+    },
+    {
+     "symbol": "TORNTPHARM",
+     "sector": "NIFTY PHARMA",
+     "weight": 0.0621,
+     "movePct": 2.3212,
+     "vsAveragePct": 2.8227
+    },
+    {
+     "symbol": "BANKBARODA",
+     "sector": "NIFTY PSU BANK",
+     "weight": 0.0409,
+     "movePct": -0.1478,
+     "vsAveragePct": 0.3537
+    },
+    {
+     "symbol": "SBIN",
+     "sector": "NIFTY PSU BANK",
+     "weight": 0.0563,
+     "movePct": 1.0891,
+     "vsAveragePct": 1.5906
+    }
+   ],
+   "sell": [
+    {
+     "symbol": "PCJEWELLER",
+     "sector": "NIFTY CONSUMPTION",
+     "weight": 0.0314,
+     "movePct": -9.6048,
+     "vsAveragePct": -9.1033
+    },
+    {
+     "symbol": "TRANSRAILL",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0342,
+     "movePct": -1.987,
+     "vsAveragePct": -1.4855
+    },
+    {
+     "symbol": "KANOHAR",
+     "sector": "other",
+     "weight": 0.0246,
+     "movePct": -2.9167,
+     "vsAveragePct": -2.4151
+    },
+    {
+     "symbol": "SYNCOMF",
+     "sector": "other",
+     "weight": 0.0268,
+     "movePct": 0.0453,
+     "vsAveragePct": 0.5468
+    },
+    {
+     "symbol": "CHENNPETRO",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0333,
+     "movePct": 1.0637,
+     "vsAveragePct": 1.5652
+    },
+    {
+     "symbol": "PNGSREVA",
+     "sector": "other",
+     "weight": 0.031,
+     "movePct": -4.1387,
+     "vsAveragePct": -3.6372
+    },
+    {
+     "symbol": "RSYSTEMS",
+     "sector": "other",
+     "weight": 0.0257,
+     "movePct": -1.916,
+     "vsAveragePct": -1.4145
+    },
+    {
+     "symbol": "MVELECTRO",
+     "sector": "other",
+     "weight": 0.0285,
+     "movePct": -5.679,
+     "vsAveragePct": -5.1775
+    },
+    {
+     "symbol": "MOTISONS",
+     "sector": "other",
+     "weight": 0.0641,
+     "movePct": -4.6246,
+     "vsAveragePct": -4.1231
+    },
+    {
+     "symbol": "TARIL",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0379,
+     "movePct": -0.9449,
+     "vsAveragePct": -0.4434
+    },
+    {
+     "symbol": "PAISALO",
+     "sector": "NIFTY BANK",
+     "weight": 0.0502,
+     "movePct": -0.3892,
+     "vsAveragePct": 0.1123
+    },
+    {
+     "symbol": "MOBIKWIK",
+     "sector": "other",
+     "weight": 0.0299,
+     "movePct": 3.3984,
+     "vsAveragePct": 3.8999
+    },
+    {
+     "symbol": "OPTIEMUS",
+     "sector": "other",
+     "weight": 0.0204,
+     "movePct": -0.0138,
+     "vsAveragePct": 0.4877
+    },
+    {
+     "symbol": "ANTELOPUS",
+     "sector": "other",
+     "weight": 0.0376,
+     "movePct": 1.1872,
+     "vsAveragePct": 1.6888
+    },
+    {
+     "symbol": "BSOFT",
+     "sector": "NIFTY IT",
+     "weight": 0.0532,
+     "movePct": -0.3966,
+     "vsAveragePct": 0.105
+    },
+    {
+     "symbol": "SHRINGARMS",
+     "sector": "other",
+     "weight": 0.0251,
+     "movePct": -4.5974,
+     "vsAveragePct": -4.0959
+    },
+    {
+     "symbol": "EDELWEISS",
+     "sector": "NIFTY BANK",
+     "weight": 0.0649,
+     "movePct": -3.7528,
+     "vsAveragePct": -3.2513
+    },
+    {
+     "symbol": "KSCL",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0469,
+     "movePct": 0.4939,
+     "vsAveragePct": 0.9955
+    },
+    {
+     "symbol": "INDIACEM",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0459,
+     "movePct": 2.9161,
+     "vsAveragePct": 3.4176
+    },
+    {
+     "symbol": "LTTS",
+     "sector": "NIFTY IT",
+     "weight": 0.0462,
+     "movePct": -0.154,
+     "vsAveragePct": 0.3475
+    },
+    {
+     "symbol": "IRCON",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0393,
+     "movePct": -1.0553,
+     "vsAveragePct": -0.5538
+    },
+    {
+     "symbol": "AEGISLOG",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0407,
+     "movePct": -1.2045,
+     "vsAveragePct": -0.703
+    },
+    {
+     "symbol": "SOUTHBANK",
+     "sector": "NIFTY BANK",
+     "weight": 0.0601,
+     "movePct": 2.1062,
+     "vsAveragePct": 2.6078
+    },
+    {
+     "symbol": "CUPID",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0412,
+     "movePct": -5.5063,
+     "vsAveragePct": -5.0048
+    },
+    {
+     "symbol": "JWL",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0609,
+     "movePct": -3.9314,
+     "vsAveragePct": -3.4298
+    }
+   ],
+   "dropped": [],
+   "market": {
+    "niftyPct": -0.0004,
+    "averagePct": -0.5015,
+    "stocks": 500,
+    "sectors": {
+     "NIFTY AUTO": -0.5944,
+     "NIFTY BANK": -0.1626,
+     "NIFTY CONSUMPTION": -0.8972,
+     "NIFTY ENERGY": -0.5084,
+     "NIFTY FMCG": -0.9013,
+     "NIFTY INFRA": -0.4894,
+     "NIFTY IT": -1.0839,
+     "NIFTY MEDIA": -2.3689,
+     "NIFTY METAL": -0.0108,
+     "NIFTY MIDCAP 100": -0.1105,
+     "NIFTY PHARMA": 0.6803,
+     "NIFTY PSU BANK": 0.0555,
+     "NIFTY REALTY": 0.2636,
+     "NIFTY SMLCAP 100": 0.4641
+    }
+   },
+   "report": [
+    "Mock: Made 93 bps after charges (+0.93%).",
+    "Mock: Both lists worked: the leaders beat the average by 0.96% and the laggards trailed it by 1.11%.",
+    "Mock: Nifty 50 moved -0.00% from the open to the close; the average of the 500 stocks ranked moved -0.50%.",
+    "Mock: Hurt most: INDIACEM, a laggard, rose 2.9%; SOUTHBANK, a laggard, rose 2.1%; MOBIKWIK, a laggard, rose 3.4%.",
+    "Mock: Helped most: PCJEWELLER, a laggard, fell 9.6%; MOTISONS, a laggard, fell 4.6%."
+   ]
+  },
+  {
+   "session": "2026-10-26",
+   "kind": "live",
+   "madeAt": "2026-10-26T09:06:15",
+   "model": "Mock: edge-2026-10-21",
+   "grossBps": -54.2913,
+   "netBps": -64.9213,
+   "buySideBps": -13.4727,
+   "sellSideBps": -95.1099,
+   "buy": [
+    {
+     "symbol": "HAL",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0388,
+     "movePct": 1.2511,
+     "vsAveragePct": -0.0564
+    },
+    {
+     "symbol": "PRESTIGE",
+     "sector": "NIFTY REALTY",
+     "weight": 0.0358,
+     "movePct": 1.2029,
+     "vsAveragePct": -0.1046
+    },
+    {
+     "symbol": "AUGMONT",
+     "sector": "other",
+     "weight": 0.0142,
+     "movePct": -0.5021,
+     "vsAveragePct": -1.8096
+    },
+    {
+     "symbol": "ICICIGI",
+     "sector": "NIFTY BANK",
+     "weight": 0.0338,
+     "movePct": -0.6227,
+     "vsAveragePct": -1.9302
+    },
+    {
+     "symbol": "UNITDSPR",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0399,
+     "movePct": -0.0806,
+     "vsAveragePct": -1.3881
+    },
+    {
+     "symbol": "ASTRAL",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0549,
+     "movePct": -0.5895,
+     "vsAveragePct": -1.897
+    },
+    {
+     "symbol": "BDL",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0401,
+     "movePct": 2.5309,
+     "vsAveragePct": 1.2234
+    },
+    {
+     "symbol": "ADANIPORTS",
+     "sector": "NIFTY MIDCAP 100",
+     "weight": 0.0394,
+     "movePct": 2.9006,
+     "vsAveragePct": 1.5931
+    },
+    {
+     "symbol": "HEROMOTOCO",
+     "sector": "NIFTY AUTO",
+     "weight": 0.0466,
+     "movePct": 3.0117,
+     "vsAveragePct": 1.7042
+    },
+    {
+     "symbol": "RECLTD",
+     "sector": "NIFTY BANK",
+     "weight": 0.0391,
+     "movePct": 2.2809,
+     "vsAveragePct": 0.9734
+    },
+    {
+     "symbol": "ESDS",
+     "sector": "other",
+     "weight": 0.0165,
+     "movePct": 7.4176,
+     "vsAveragePct": 6.1101
+    },
+    {
+     "symbol": "PFC",
+     "sector": "NIFTY BANK",
+     "weight": 0.0474,
+     "movePct": 0.8555,
+     "vsAveragePct": -0.452
+    },
+    {
+     "symbol": "CHOLAFIN",
+     "sector": "NIFTY BANK",
+     "weight": 0.0363,
+     "movePct": 0.6115,
+     "vsAveragePct": -0.696
+    },
+    {
+     "symbol": "CDSL",
+     "sector": "NIFTY BANK",
+     "weight": 0.055,
+     "movePct": 0.631,
+     "vsAveragePct": -0.6765
+    },
+    {
+     "symbol": "360ONE",
+     "sector": "NIFTY BANK",
+     "weight": 0.0444,
+     "movePct": -1.5152,
+     "vsAveragePct": -2.8227
+    },
+    {
+     "symbol": "TATAELXSI",
+     "sector": "NIFTY IT",
+     "weight": 0.0275,
+     "movePct": 2.0442,
+     "vsAveragePct": 0.7367
+    },
+    {
+     "symbol": "PETRONET",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0586,
+     "movePct": 3.1648,
+     "vsAveragePct": 1.8573
+    },
+    {
+     "symbol": "BAJAJ-AUTO",
+     "sector": "NIFTY AUTO",
+     "weight": 0.034,
+     "movePct": -0.0893,
+     "vsAveragePct": -1.3968
+    },
+    {
+     "symbol": "KFINTECH",
+     "sector": "NIFTY BANK",
+     "weight": 0.0328,
+     "movePct": 3.5279,
+     "vsAveragePct": 2.2204
+    },
+    {
+     "symbol": "WIPRO",
+     "sector": "NIFTY IT",
+     "weight": 0.0351,
+     "movePct": 1.9671,
+     "vsAveragePct": 0.6596
+    },
+    {
+     "symbol": "CANBK",
+     "sector": "NIFTY PSU BANK",
+     "weight": 0.0335,
+     "movePct": 0.4735,
+     "vsAveragePct": -0.834
+    },
+    {
+     "symbol": "MAXHEALTH",
+     "sector": "NIFTY PHARMA",
+     "weight": 0.0472,
+     "movePct": 1.9474,
+     "vsAveragePct": 0.6399
+    },
+    {
+     "symbol": "BANKBARODA",
+     "sector": "NIFTY PSU BANK",
+     "weight": 0.047,
+     "movePct": 1.31,
+     "vsAveragePct": 0.0025
+    },
+    {
+     "symbol": "ASHOKLEY",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0462,
+     "movePct": -1.935,
+     "vsAveragePct": -3.2425
+    },
+    {
+     "symbol": "BRITANNIA",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0558,
+     "movePct": 0.7812,
+     "vsAveragePct": -0.5263
+    }
+   ],
+   "sell": [
+    {
+     "symbol": "TTML",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0317,
+     "movePct": 12.0918,
+     "vsAveragePct": 10.7843
+    },
+    {
+     "symbol": "SHUKRAPHAR",
+     "sector": "other",
+     "weight": 0.0332,
+     "movePct": 4.5729,
+     "vsAveragePct": 3.2654
+    },
+    {
+     "symbol": "GNA",
+     "sector": "other",
+     "weight": 0.0479,
+     "movePct": 8.8344,
+     "vsAveragePct": 7.5269
+    },
+    {
+     "symbol": "DPABHUSHAN",
+     "sector": "other",
+     "weight": 0.0242,
+     "movePct": -3.016,
+     "vsAveragePct": -4.3235
+    },
+    {
+     "symbol": "CHENNPETRO",
+     "sector": "NIFTY ENERGY",
+     "weight": 0.0322,
+     "movePct": 3.356,
+     "vsAveragePct": 2.0485
+    },
+    {
+     "symbol": "MOLBIO",
+     "sector": "other",
+     "weight": 0.0265,
+     "movePct": 2.2974,
+     "vsAveragePct": 0.9899
+    },
+    {
+     "symbol": "RSYSTEMS",
+     "sector": "other",
+     "weight": 0.0247,
+     "movePct": -2.4213,
+     "vsAveragePct": -3.7288
+    },
+    {
+     "symbol": "NEWGEN",
+     "sector": "NIFTY IT",
+     "weight": 0.0652,
+     "movePct": 7.1847,
+     "vsAveragePct": 5.8772
+    },
+    {
+     "symbol": "PFOCUS",
+     "sector": "NIFTY MEDIA",
+     "weight": 0.0434,
+     "movePct": -0.2726,
+     "vsAveragePct": -1.5801
+    },
+    {
+     "symbol": "BSOFT",
+     "sector": "NIFTY IT",
+     "weight": 0.0496,
+     "movePct": 3.9146,
+     "vsAveragePct": 2.6071
+    },
+    {
+     "symbol": "EMUDHRA",
+     "sector": "other",
+     "weight": 0.0229,
+     "movePct": -11.5417,
+     "vsAveragePct": -12.8492
+    },
+    {
+     "symbol": "STYLEBAAZA",
+     "sector": "other",
+     "weight": 0.0496,
+     "movePct": -0.3424,
+     "vsAveragePct": -1.6499
+    },
+    {
+     "symbol": "PRASOLCHEM",
+     "sector": "other",
+     "weight": 0.0364,
+     "movePct": 4.7096,
+     "vsAveragePct": 3.4021
+    },
+    {
+     "symbol": "GKSL",
+     "sector": "other",
+     "weight": 0.0468,
+     "movePct": -0.0563,
+     "vsAveragePct": -1.3638
+    },
+    {
+     "symbol": "RATNAVEER",
+     "sector": "other",
+     "weight": 0.0544,
+     "movePct": 0.3016,
+     "vsAveragePct": -1.0059
+    },
+    {
+     "symbol": "PAISALO",
+     "sector": "NIFTY BANK",
+     "weight": 0.0481,
+     "movePct": 0,
+     "vsAveragePct": -1.3075
+    },
+    {
+     "symbol": "THELEELA",
+     "sector": "NIFTY CONSUMPTION",
+     "weight": 0.0513,
+     "movePct": 0.8651,
+     "vsAveragePct": -0.4424
+    },
+    {
+     "symbol": "INDIAGLYCO",
+     "sector": "NIFTY FMCG",
+     "weight": 0.0195,
+     "movePct": -0.0874,
+     "vsAveragePct": -1.3949
+    },
+    {
+     "symbol": "GLASSWALL",
+     "sector": "other",
+     "weight": 0.0391,
+     "movePct": 0.4245,
+     "vsAveragePct": -0.883
+    },
+    {
+     "symbol": "SSWL",
+     "sector": "other",
+     "weight": 0.0289,
+     "movePct": 13.5588,
+     "vsAveragePct": 12.2513
+    },
+    {
+     "symbol": "HBLENGINE",
+     "sector": "NIFTY INFRA",
+     "weight": 0.0326,
+     "movePct": 0.2966,
+     "vsAveragePct": -1.0109
+    },
+    {
+     "symbol": "FSL",
+     "sector": "NIFTY MIDCAP 100",
+     "weight": 0.0638,
+     "movePct": 2.007,
+     "vsAveragePct": 0.6995
+    },
+    {
+     "symbol": "KROSS",
+     "sector": "other",
+     "weight": 0.031,
+     "movePct": -5.8229,
+     "vsAveragePct": -7.1304
+    },
+    {
+     "symbol": "ZENSARTECH",
+     "sector": "NIFTY IT",
+     "weight": 0.067,
+     "movePct": 2.4949,
+     "vsAveragePct": 1.1874
+    },
+    {
+     "symbol": "ANTELOPUS",
+     "sector": "other",
+     "weight": 0.0299,
+     "movePct": 4.4732,
+     "vsAveragePct": 3.1657
+    }
+   ],
+   "dropped": [
+    {
+     "symbol": "SIEMENS",
+     "side": "buy",
+     "gapPct": 2.77
+    },
+    {
+     "symbol": "MANKIND",
+     "side": "buy",
+     "gapPct": 2.14
+    },
+    {
+     "symbol": "RENTOMOJO",
+     "side": "sell",
+     "gapPct": -1.83
+    },
+    {
+     "symbol": "COFORGE",
+     "side": "sell",
+     "gapPct": -5.18
+    }
+   ],
+   "market": {
+    "niftyPct": 1.0158,
+    "averagePct": 1.3075,
+    "stocks": 500,
+    "sectors": {
+     "NIFTY AUTO": 1.8634,
+     "NIFTY BANK": 0.5903,
+     "NIFTY CONSUMPTION": 0.7058,
+     "NIFTY ENERGY": 2.2174,
+     "NIFTY FMCG": 0.154,
+     "NIFTY INFRA": 1.8931,
+     "NIFTY IT": 2.7893,
+     "NIFTY MEDIA": -0.6879,
+     "NIFTY METAL": 2.013,
+     "NIFTY MIDCAP 100": 2.0845,
+     "NIFTY PHARMA": 2.2207,
+     "NIFTY PSU BANK": 0.9459,
+     "NIFTY REALTY": 1.4817,
+     "NIFTY SMLCAP 100": -0.1104
+    }
+   },
+   "report": [
+    "Mock: Lost 65 bps after charges (-0.65%).",
+    "Mock: Both lists went the wrong way: the leaders trailed the average by 0.13% and the laggards beat it by 0.95%.",
+    "Mock: Nifty 50 moved +1.02% from the open to the close; the average of the 500 stocks ranked moved +1.31%.",
+    "Mock: Hurt most: NEWGEN, a laggard, rose 7.2%; GNA, a laggard, rose 8.8%; SSWL, a laggard, rose 13.6%.",
+    "Mock: SSWL had a filing filed the night before.",
+    "Mock: The gap check swapped 4 picks that opened more than 1.5% the wrong way."
+   ]
+  }
+ ],
+ "mock": true
+}

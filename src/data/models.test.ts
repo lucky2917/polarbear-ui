@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { fetchAnalysis, fetchEdgeLive, fetchTrackRecord, parseAlerts, parseAnalysis, parseEdgeDay, parseEdgeLive, parseTrackRecord } from './models.ts'
+import { fetchAnalysis, fetchEdgeHistory, fetchEdgeHistoryYear, fetchEdgeLive, fetchTrackRecord, parseAlerts, parseAnalysis, parseEdgeDay, parseEdgeHistory, parseEdgeHistoryYear, parseEdgeLive, parseTrackRecord } from './models.ts'
 
 const CALL = {
   madeT: 1_793_331_375_000,
@@ -169,5 +169,117 @@ describe('fetchEdgeLive', () => {
     expect(await fetchEdgeLive('2026-11-02')).toEqual({ state: 'unreadable' })
     stub(503, { code: 'unavailable', message: 'down' })
     expect(await fetchEdgeLive('2026-11-02')).toEqual({ state: 'failed' })
+  })
+})
+
+const SUMMARY = {
+  sessions: 248,
+  netBps: 22.9,
+  totalBps: 5680,
+  t: 6.6,
+  winningDays: 0.67,
+  best: { session: '2025-03-04', netBps: 210.1 },
+  worst: { session: '2025-04-07', netBps: -131.6 },
+}
+
+const INDEX = {
+  updatedAt: '2026-11-06T21:10:00',
+  costBps: 10.63,
+  liveFrom: '2026-10-22',
+  method: ['Backtest days (before 22 Oct 2026) were rebuilt later.', 'Live days (from 22 Oct 2026) are the lists published each morning before 09:15, unchanged.'],
+  years: [{ year: 2025, backtest: SUMMARY, live: { sessions: 0 } }],
+  backtest: SUMMARY,
+  live: { sessions: 0 },
+}
+
+const DAY = {
+  session: '2025-01-01',
+  kind: 'backtest',
+  model: 'learned 2016 to 2023, checked on 2024',
+  grossBps: 40.63,
+  netBps: 30,
+  buySideBps: 35,
+  sellSideBps: 46.26,
+  buy: [{ symbol: 'INFY', sector: 'NIFTY IT', weight: 0.04, movePct: 0.5, vsAveragePct: 0.35 }],
+  sell: [{ symbol: 'TATASTEEL', sector: 'NIFTY METAL', weight: 0.04, movePct: -0.31, vsAveragePct: -0.46 }],
+  dropped: [{ symbol: 'SBIN', side: 'buy', gapPct: 1.8 }],
+  market: { niftyPct: 0.21, averagePct: 0.15, stocks: 500, sectors: { 'NIFTY IT': 0.4 } },
+  report: ['Made 30 bps after charges (+0.30%).'],
+}
+
+const YEAR = { year: 2025, costBps: 10.63, backtest: SUMMARY, live: { sessions: 0 }, days: [DAY] }
+
+describe('parseEdgeHistory', () => {
+  test('reads the index, a summary with no days and one without t', () => {
+    expect(parseEdgeHistory(INDEX)?.live).toEqual({ sessions: 0 })
+    const noT = { ...SUMMARY, t: undefined }
+    expect(parseEdgeHistory({ ...INDEX, years: [{ year: 2025, backtest: noT, live: SUMMARY }] })?.years[0].backtest.t).toBeUndefined()
+  })
+
+  test('a malformed index is unreadable', () => {
+    expect(parseEdgeHistory({ ...INDEX, backtest: undefined })).toBeNull()
+    expect(parseEdgeHistory({ ...INDEX, method: 'rebuilt later' })).toBeNull()
+    expect(parseEdgeHistory({ ...INDEX, live: { sessions: -1 } })).toBeNull()
+    expect(parseEdgeHistory({ ...INDEX, years: [{ year: 2025, backtest: { ...SUMMARY, winningDays: 67 }, live: { sessions: 0 } }] })).toBeNull()
+    expect(parseEdgeHistory({ ...INDEX, backtest: { ...SUMMARY, best: { session: 'March 4', netBps: 1 } } })).toBeNull()
+    // A year's days are summed by kind; the old blended summary alone is not enough.
+    expect(parseEdgeHistory({ ...INDEX, years: [{ year: 2025, summary: SUMMARY }] })).toBeNull()
+    expect(parseEdgeHistory({ ...INDEX, updatedAt: 1_793_331_375_000 })).toBeNull()
+  })
+})
+
+describe('parseEdgeHistoryYear', () => {
+  test('reads a day without its optional fields', () => {
+    const live = { ...DAY, model: undefined, kind: 'live', madeAt: '2026-10-22T09:06:20', buy: [{ symbol: 'INFY', weight: 0.04, movePct: 0.5, vsAveragePct: 0.35 }], market: { averagePct: 0.1, stocks: 500, sectors: {} } }
+    const day = parseEdgeHistoryYear({ ...YEAR, days: [DAY, live] })?.days[1]
+    expect(day?.madeAt).toBe('2026-10-22T09:06:20')
+    expect([day?.model, day?.buy[0].sector, day?.market.niftyPct]).toEqual([undefined, undefined, undefined])
+  })
+
+  test('a malformed day makes the year unreadable', () => {
+    const bad = [
+      { ...DAY, kind: 'paper' },
+      { ...DAY, session: '2025-13-45' },
+      { ...DAY, netBps: '30' },
+      { ...DAY, buy: [{ ...DAY.buy[0], weight: 4 }] },
+      { ...DAY, report: 'Made 30 bps' },
+      { ...DAY, madeAt: '09:06' },
+      { ...DAY, market: { ...DAY.market, sectors: { 'NIFTY IT': 'up' } } },
+    ]
+    for (const day of bad) expect(parseEdgeHistoryYear({ ...YEAR, days: [day] })).toBeNull()
+    expect(parseEdgeHistoryYear({ ...YEAR, days: undefined })).toBeNull()
+    expect(parseEdgeHistoryYear({ year: 2025, costBps: 10.63, summary: SUMMARY, days: [DAY] })).toBeNull()
+  })
+})
+
+describe('fetchEdgeHistoryYear', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  function stub(status: number, body: unknown) {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(body, { status })))
+    vi.stubGlobal('document', { cookie: '' })
+  }
+
+  test('asks for the year and tells a missing year from an unreadable one', async () => {
+    stub(200, YEAR)
+    expect(await fetchEdgeHistoryYear('2025')).toMatchObject({ state: 'ready' })
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/v0/edge/history/2025')
+    stub(404, { code: 'not_found', message: 'core has not written this yet' })
+    expect(await fetchEdgeHistoryYear('2019')).toEqual({ state: 'missing' })
+    stub(400, { code: 'bad_request', message: 'a year is four digits, like 2025' })
+    expect(await fetchEdgeHistoryYear('20x5')).toEqual({ state: 'missing' })
+    stub(503, { code: 'core_unavailable', message: "core's file could not be read" })
+    expect(await fetchEdgeHistoryYear('2025')).toEqual({ state: 'unreadable' })
+    stub(200, { year: 2025 })
+    expect(await fetchEdgeHistoryYear('2025')).toEqual({ state: 'unreadable' })
+  })
+
+  test('other failures, a signed-out 401 included, are left to the screen to retry', async () => {
+    stub(502, { code: 'unknown', message: 'Bad Gateway' })
+    await expect(fetchEdgeHistoryYear('2025')).rejects.toThrow('Bad Gateway')
+    stub(401, { code: 'unauthenticated', message: 'Sign in required.' })
+    await expect(fetchEdgeHistoryYear('2025')).rejects.toThrow('Sign in required.')
+    stub(200, INDEX)
+    expect(await fetchEdgeHistory()).toMatchObject({ state: 'ready' })
   })
 })

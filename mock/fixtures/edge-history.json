@@ -1,0 +1,94 @@
+{
+ "updatedAt": "2026-11-06T21:14:35",
+ "costBps": 10.63,
+ "liveFrom": "2026-10-22",
+ "method": [
+  "Mock: Backtest days (before 22 Oct 2026) were rebuilt later. Each year's lists come from a model that learned only from the years before it: up to two years before, checked on the year before. The gap check uses the official opening price, which a live morning only knows roughly at 09:06.",
+  "Mock: Live days (from 22 Oct 2026) are the lists published each morning before 09:15, unchanged.",
+  "Mock: Each day buys the leaders and sells the laggards with equal money on each side, from the official open to the close, after 10.63 bps of charges a trade.",
+  "Mock: The recipe was chosen on 2024 and 2025, and 2026 was looked at while building earlier versions, so those years are not a clean test. Past results do not promise future ones."
+ ],
+ "years": [
+  {
+   "year": 2025,
+   "backtest": {
+    "sessions": 2,
+    "netBps": 57.824,
+    "totalBps": 115.6481,
+    "winningDays": 0.5,
+    "best": {
+     "session": "2025-04-07",
+     "netBps": 236.7044
+    },
+    "worst": {
+     "session": "2025-03-04",
+     "netBps": -121.0563
+    }
+   },
+   "live": {
+    "sessions": 0
+   }
+  },
+  {
+   "year": 2026,
+   "backtest": {
+    "sessions": 2,
+    "netBps": 108.8965,
+    "totalBps": 217.793,
+    "winningDays": 1,
+    "best": {
+     "session": "2026-10-21",
+     "netBps": 139.4797
+    },
+    "worst": {
+     "session": "2026-10-19",
+     "netBps": 78.3133
+    }
+   },
+   "live": {
+    "sessions": 2,
+    "netBps": 13.9884,
+    "totalBps": 27.9768,
+    "winningDays": 0.5,
+    "best": {
+     "session": "2026-10-22",
+     "netBps": 92.8981
+    },
+    "worst": {
+     "session": "2026-10-26",
+     "netBps": -64.9213
+    }
+   }
+  }
+ ],
+ "backtest": {
+  "sessions": 4,
+  "netBps": 83.3603,
+  "totalBps": 333.4411,
+  "t": 1.1035,
+  "winningDays": 0.75,
+  "best": {
+   "session": "2025-04-07",
+   "netBps": 236.7044
+  },
+  "worst": {
+   "session": "2025-03-04",
+   "netBps": -121.0563
+  }
+ },
+ "live": {
+  "sessions": 2,
+  "netBps": 13.9884,
+  "totalBps": 27.9768,
+  "winningDays": 0.5,
+  "best": {
+   "session": "2026-10-22",
+   "netBps": 92.8981
+  },
+  "worst": {
+   "session": "2026-10-26",
+   "netBps": -64.9213
+  }
+ },
+ "mock": true
+}

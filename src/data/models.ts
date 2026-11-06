@@ -2,7 +2,7 @@
 // Anything that does not match becomes null, which the screen shows as unreadable.
 
 import { ApiError, request } from './api.ts'
-import type { Alert, Analysis, EdgeDay, EdgeLive, TrackRecord } from './contract.ts'
+import type { Alert, Analysis, EdgeDay, EdgeHistoryIndex, EdgeHistoryYear, EdgeLive, TrackRecord } from './contract.ts'
 
 type Fields = Record<string, unknown>
 
@@ -173,6 +173,87 @@ export async function fetchTrackRecord(): Promise<TrackRecord | null> {
     throw error
   }
 }
+
+// A session the date formatters can read; a malformed one would throw there instead of showing as unreadable.
+const isSessionDate = (v: unknown) => isText(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`))
+const isIstStamp = (v: unknown) => isText(v) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(v) && isSessionDate(v.slice(0, 10))
+const isYear = (v: unknown) => isNumber(v) && Number.isInteger(v)
+
+const isExtreme = (v: unknown) => isFields(v) && isSessionDate(v.session) && isNumber(v.netBps)
+
+const isHistorySummary = (v: unknown) =>
+  isFields(v) &&
+  isCount(v.sessions) &&
+  [v.netBps, v.totalBps, v.t].every((x) => optional(x, isNumber)) &&
+  optional(v.winningDays, isChance) &&
+  optional(v.best, isExtreme) &&
+  optional(v.worst, isExtreme)
+
+export function parseEdgeHistory(v: unknown): EdgeHistoryIndex | null {
+  const ok =
+    isFields(v) &&
+    isIstStamp(v.updatedAt) &&
+    isNumber(v.costBps) &&
+    isSessionDate(v.liveFrom) &&
+    listOf(v.method, isText) &&
+    listOf(v.years, (y) => isFields(y) && isYear(y.year) && isHistorySummary(y.backtest) && isHistorySummary(y.live)) &&
+    isHistorySummary(v.backtest) &&
+    isHistorySummary(v.live)
+  return ok ? (v as EdgeHistoryIndex) : null
+}
+
+const isHistoryPick = (v: unknown) =>
+  isFields(v) && isText(v.symbol) && optional(v.sector, isText) && isChance(v.weight) && isNumber(v.movePct) && isNumber(v.vsAveragePct)
+
+const isMarket = (v: unknown) =>
+  isFields(v) &&
+  optional(v.niftyPct, isNumber) &&
+  isNumber(v.averagePct) &&
+  isCount(v.stocks) &&
+  isFields(v.sectors) &&
+  Object.values(v.sectors).every(isNumber)
+
+const isHistoryDay = (v: unknown) =>
+  isFields(v) &&
+  isSessionDate(v.session) &&
+  oneOf(['backtest', 'live'])(v.kind) &&
+  optional(v.model, isText) &&
+  optional(v.madeAt, isIstStamp) &&
+  [v.grossBps, v.netBps, v.buySideBps, v.sellSideBps].every(isNumber) &&
+  listOf(v.buy, isHistoryPick) &&
+  listOf(v.sell, isHistoryPick) &&
+  listOf(v.dropped, isDrop) &&
+  isMarket(v.market) &&
+  listOf(v.report, isText)
+
+export function parseEdgeHistoryYear(v: unknown): EdgeHistoryYear | null {
+  const ok =
+    isFields(v) &&
+    isYear(v.year) &&
+    isNumber(v.costBps) &&
+    isHistorySummary(v.backtest) &&
+    isHistorySummary(v.live) &&
+    listOf(v.days, isHistoryDay)
+  return ok ? (v as EdgeHistoryYear) : null
+}
+
+/** `missing`: core has written no history, or none for that year (or the year is not one). */
+export type HistoryResult<T> = { state: 'ready'; history: T } | { state: 'missing' } | { state: 'unreadable' }
+
+async function fetchHistory<T>(path: string, parse: (v: unknown) => T | null): Promise<HistoryResult<T>> {
+  try {
+    const history = parse(await request<unknown>('GET', path))
+    return history ? { state: 'ready', history } : { state: 'unreadable' }
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 400 || error.status === 404)) return { state: 'missing' }
+    if (error instanceof ApiError && error.code === 'core_unavailable') return { state: 'unreadable' }
+    throw error
+  }
+}
+
+export const fetchEdgeHistory = () => fetchHistory('/v0/public/edge-history', parseEdgeHistory)
+
+export const fetchEdgeHistoryYear = (year: string) => fetchHistory(`/v0/edge/history/${encodeURIComponent(year)}`, parseEdgeHistoryYear)
 
 export const CORE_STATES = ['unknown_symbol', 'core_busy', 'core_timeout', 'core_unavailable'] as const
 

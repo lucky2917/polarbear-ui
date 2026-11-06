@@ -2,7 +2,9 @@
 // has done as measured, and how fresh its data is. Never how it is built, where it runs or what it is called
 // inside (design section 11): the architecture stays in the docs.
 
+import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { BrainLine } from '../components/AiControls.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { CountUp } from '../components/CountUp.tsx'
@@ -15,6 +17,7 @@ import { fetchAlertPage, fetchEdge, fetchTrackRecord } from '../data/models.ts'
 import { fetchStrategyLibrary } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { formatBps, formatQty, formatSession, formatShare, MISSING } from '../format.ts'
+import predictions from '../predictions/Predictions.module.css'
 import { EXAMS } from './facts.ts'
 import styles from './TrackRecord.module.css'
 
@@ -81,6 +84,7 @@ function MorningEdge() {
           {sessions < JUDGE_AFTER && <p className={styles.note}>Too few sessions to judge yet.</p>}
         </>
       )}
+      <Link to="/predictions/history" className={predictions.more}>See every past day<ArrowRight size={16} strokeWidth={1.5} aria-hidden /></Link>
     </Card>
   )
 }

@@ -40,7 +40,7 @@ test('E-34 the funnel shows how the picks were made from the edge file, and the 
   await expect(tiles(page, 'Likely laggards')).toHaveCount(25)
   await expect(f.getByRole('heading', { name: '25 likely leaders may do better than the market today' })).toBeVisible()
   await expect(f.getByText(/^[+-]?\d+\.\d bps$/).first()).toBeAttached()
-  await expect(f).toContainText('net per trade after 7 bps')
+  await expect(f).toContainText('net per trade after 10.63 bps')
   await expect(f).toContainText(/\d+ of 25 leaders beating, \d+ of 25 laggards lagging/)
   await expect(f).toContainText("Live, unofficial; the official score uses NSE's open and close after 17:45.")
   await expect(f.getByRole('heading', { name: "How today's picks were made" })).toBeVisible()
