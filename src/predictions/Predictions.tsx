@@ -115,7 +115,7 @@ function OfficialScore({ official }: { official: SessionScore }) {
     <section aria-label="Score" className={styles.score}>
       <div className={styles.scoreHead}><h3>Score</h3><Chip tone="aurora">Official</Chip></div>
       <p className={styles.net} data-sign={Math.sign(official.netBps)}>
-        {formatBps(official.netBps)} <span>net per trade after 7 bps</span>
+        {formatBps(official.netBps)} <span>net per trade after 10.63 bps</span>
       </p>
       <dl className={styles.scoreFacts}>
         <div><dt>Leaders beat the 500</dt><dd>{formatShare(official.buysBeat, 0)}</dd></div>
@@ -140,7 +140,7 @@ function LiveFigures({ live }: { live: EdgeLive | undefined }) {
   return (
     <>
       <p className={styles.net} data-sign={signOf(live?.netBps)}>
-        {show(live?.netBps, formatBps)} <span>net per trade after 7 bps</span>
+        {show(live?.netBps, formatBps)} <span>net per trade after 10.63 bps</span>
       </p>
       <dl className={styles.scoreFacts}>
         <div><dt>Leaders' move</dt><dd data-sign={signOf(live?.leadersMove)}>{show(live?.leadersMove, movePercent)}</dd></div>

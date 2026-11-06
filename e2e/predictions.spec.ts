@@ -125,7 +125,7 @@ test('E-16 the track record names the Morning Edge lists likely leaders and lagg
 
 const LIVE_ROUTE = '**/v0/edge/live?*'
 const liveScore = (page: Page) => page.getByRole('region', { name: 'Live score' })
-const net = (page: Page) => liveScore(page).getByText(/^[+-]?\d+\.\d bps net per trade after 7 bps$/)
+const net = (page: Page) => liveScore(page).getByText(/^[+-]?\d+\.\d bps net per trade after 10.63 bps$/)
 const sinceOpen = (page: Page, symbol: string) => table(page, 'Likely leaders').getByRole('row').filter({ hasText: symbol }).getByRole('cell').nth(7)
 // The mock's latest session; the lists show live prices only while the browser's clock is on that day.
 const SESSION_MORNING = new Date('2026-10-30T11:00:00+05:30')

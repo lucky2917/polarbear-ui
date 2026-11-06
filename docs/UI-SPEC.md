@@ -660,7 +660,7 @@ happened. A chance always says what it is a chance of ("chance to beat the 500 t
    read; nothing is shown"). Then the model, NSE data through, filings through, and the
    count of fund units skipped. A session picker steps through earlier sessions.
 2. *Live score* (`GET /v0/edge/live?session=`, asked for when the page opens and every 30 s
-   while it is visible): net per trade after 7 bps in large type, coloured by sign; the
+   while it is visible): net per trade after 10.63 bps (a full intraday round trip with every charge) in large type, coloured by sign; the
    leaders' move, the laggards' move and the 500's average move since the open, signed and
    coloured; leaders beating and laggards lagging as shares; and next to the title
    `Priced 48 of 50, as of 10:42:15`. While loading every figure is the missing-value glyph.
