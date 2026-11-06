@@ -118,12 +118,18 @@ async function computedColors(page: Page, colors: string[]): Promise<string[]> {
   }, colors)
 }
 
-export async function expectTokens(page: Page, theme: 0 | 1) {
+/** The tokens that differ from what the theme and the trading day's accent say they should be. */
+async function wrongTokens(page: Page, theme: 0 | 1): Promise<string[]> {
   const tokens = await expectedTokens(page, theme)
   const names = Object.keys(tokens)
   const actual = await computedColors(page, names.map((name) => `var(${name})`))
   const expected = await computedColors(page, names.map((name) => tokens[name]))
-  expect(actual).toEqual(expected)
+  return names.filter((name, i) => actual[i] !== expected[i]).map((name, i) => `${name}: ${actual[i]} for ${expected[i]}`)
+}
+
+export async function expectTokens(page: Page, theme: 0 | 1) {
+  // The accent follows the engine's session phase, which can land from the stream between two reads.
+  await expect.poll(() => wrongTokens(page, theme)).toEqual([])
 }
 
 async function foreignColors(page: Page, allowed: string[]): Promise<string[]> {

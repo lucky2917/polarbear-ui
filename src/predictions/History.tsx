@@ -181,7 +181,7 @@ function Market({ market }: { market: EdgeHistoryDay['market'] }) {
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
     .slice(0, SECTORS_SHOWN)
   return (
-    <section aria-label="The market that day" className={`${styles.section} ${styles.market}`}>
+    <section aria-label="The market that day" className={styles.section}>
       <h3 className={styles.heading}>The market that day</h3>
       <dl className={shared.scoreFacts}>
         <div><dt>NIFTY 50</dt><dd data-sign={signOf(market.niftyPct)}>{show(market.niftyPct, formatPercent)}</dd></div>
@@ -232,7 +232,7 @@ function Day({ day, costBps }: { day: EdgeHistoryDay; costBps: number }) {
         <PickTable side="buy" picks={day.buy} />
         <PickTable side="sell" picks={day.sell} />
       </div>
-      {day.dropped.length > 0 && <DroppedList dropped={day.dropped} />}
+      {day.dropped.length > 0 && <div className={styles.section}><DroppedList dropped={day.dropped} /></div>}
       <Market market={day.market} />
     </article>
   )

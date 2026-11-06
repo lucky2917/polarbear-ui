@@ -167,12 +167,17 @@
   }
 }
 
+/* Narrower, the band scrolls sideways; its fading edge says there is more rather than cutting a label. */
+@media (max-width: 1279px) {
+  .pulse {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+}
+
 @media (max-width: 767px) {
-  /* The row scrolls sideways; its fading edge says there is more rather than cutting a label. */
   .pulse {
     gap: 12px;
     padding: 0 8px;
-    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   }
 
   .breadth {

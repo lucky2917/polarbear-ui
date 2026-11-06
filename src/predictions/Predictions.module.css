@@ -305,32 +305,6 @@
   color: var(--text-muted);
 }
 
-.sideTabs {
-  display: none;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.pair > div + div {
-  border-top: 1px solid var(--line);
-}
-
-@media (min-width: 1600px) {
-  .pair {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .pair > div + div {
-    border-top: 0;
-    border-left: 1px solid var(--line);
-  }
-}
-
 .tableWrap {
   overflow-x: auto;
 }
