@@ -12,7 +12,6 @@
   overflow-x: auto;
   scrollbar-width: none;
   white-space: nowrap;
-  transition: background var(--dur-acquire) var(--ease-out);
 }
 
 .pulse::before {

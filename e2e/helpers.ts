@@ -132,8 +132,19 @@ export async function expectTokens(page: Page, theme: 0 | 1) {
   await expect.poll(() => wrongTokens(page, theme)).toEqual([])
 }
 
-async function foreignColors(page: Page, allowed: string[]): Promise<string[]> {
-  return page.evaluate((allowed) => {
+/**
+ * Every colour on the page that no token gives. The allowed colours are picked by the trading day's accent and resolved
+ * in the same task as the page is read, so a session message landing in between cannot set the two apart.
+ */
+async function foreignColors(page: Page, allowedByTone: Record<string, string[]>): Promise<string[]> {
+  return page.evaluate((allowedByTone) => {
+    const probe = document.createElement('i')
+    document.body.append(probe)
+    const allowed = allowedByTone[document.documentElement.dataset.session ?? 'session'].map((color) => {
+      probe.style.color = color
+      return getComputedStyle(probe).color
+    })
+    probe.remove()
     const ok = new Set([...allowed, 'rgba(0, 0, 0, 0)'])
     const plain = ['color', 'background-color', 'outline-color',
       'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color']
@@ -157,13 +168,16 @@ async function foreignColors(page: Page, allowed: string[]): Promise<string[]> {
       }
     }
     return out
-  }, allowed)
+  }, allowedByTone)
 }
 
 export async function expectTheme(page: Page, theme: 0 | 1) {
+  // Signed in, the accent changes once the engine's session phase arrives (D-98), and its colours transition then.
+  if (await page.getByRole('navigation', { name: 'Main' }).count()) await page.waitForFunction(() => document.documentElement.dataset.session !== undefined)
   // A colour caught halfway through a hover or state transition belongs to neither theme.
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)))
   await expectTokens(page, theme)
-  const allowed = await computedColors(page, [...Object.values(await expectedTokens(page, theme)), SHADOW[theme]])
-  expect(await foreignColors(page, allowed)).toEqual([])
+  const steady = Object.values(TOKENS).map((pair) => pair[theme])
+  const allowedByTone = Object.fromEntries(Object.keys(ACCENTS).map((tone) => [tone, [...steady, ...Object.values(accentTokens(tone, theme)), SHADOW[theme]]]))
+  expect(await foreignColors(page, allowedByTone)).toEqual([])
 }
