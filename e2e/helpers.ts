@@ -124,7 +124,7 @@ async function wrongTokens(page: Page, theme: 0 | 1): Promise<string[]> {
   const names = Object.keys(tokens)
   const actual = await computedColors(page, names.map((name) => `var(${name})`))
   const expected = await computedColors(page, names.map((name) => tokens[name]))
-  return names.filter((name, i) => actual[i] !== expected[i]).map((name, i) => `${name}: ${actual[i]} for ${expected[i]}`)
+  return names.flatMap((name, i) => (actual[i] === expected[i] ? [] : [`${name}: ${actual[i]} for ${expected[i]}`]))
 }
 
 export async function expectTokens(page: Page, theme: 0 | 1) {
