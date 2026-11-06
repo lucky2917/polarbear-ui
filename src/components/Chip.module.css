@@ -1,28 +1,32 @@
 .chip {
-  display: inline-block;
-  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
   border: 1px solid;
-  border-radius: 4px;
-  font-size: 11px;
-  line-height: 16px;
+  border-radius: var(--radius-control);
+  font-size: 12px;
+  line-height: 18px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .warn {
   border-color: var(--warn);
+  background: var(--warn-weak);
   color: var(--warn);
 }
 
 .up {
   border-color: var(--up);
+  background: var(--up-weak);
   color: var(--up);
 }
 
 .down {
   border-color: var(--down);
+  background: var(--down-weak);
   color: var(--down);
 }
 
@@ -31,8 +35,9 @@
   color: var(--text-muted);
 }
 
-/* The aurora marks model output (UI-SPEC 3); border-image drops the radius. */
+/* The accent marks model output and the AI (UI-SPEC 3). */
 .aurora {
-  border-image: var(--aurora) 1;
+  border-color: var(--accent-line);
+  background: var(--aurora-a-weak);
   color: var(--text);
 }

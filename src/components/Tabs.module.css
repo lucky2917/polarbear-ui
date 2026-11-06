@@ -8,9 +8,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 12px;
+  height: 40px;
+  padding: 0 10px;
   border-bottom: 2px solid transparent;
+  transition: color var(--dur-state) var(--ease-out), border-color var(--dur-state) var(--ease-out);
   color: var(--text-muted);
   white-space: nowrap;
   cursor: pointer;
@@ -21,16 +22,16 @@
 }
 
 .tab[aria-selected="true"] {
-  border-image: var(--aurora) 1;
-  border-bottom: 2px solid;
+  border-bottom-color: var(--aurora-a);
   color: var(--text);
+  font-weight: 500;
 }
 
 .count {
   min-width: 18px;
   padding: 0 5px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: var(--surface-3);
-  font: 11px/18px var(--font-mono);
+  font: 11px/18px var(--font-num);
   text-align: center;
 }

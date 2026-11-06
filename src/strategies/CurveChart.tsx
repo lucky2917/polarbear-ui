@@ -21,7 +21,7 @@ export default function CurveChart({ curve }: { curve: StrategyReport['equityCur
     // Canvas cannot read CSS variables, so the theme's tokens are read and reapplied on change.
     const paint = () => {
       const token = (name: string) => getComputedStyle(el).getPropertyValue(name).trim()
-      const axis = { color: token('--text-dim'), fontFamily: token('--font-mono'), fontSize: 11 }
+      const axis = { color: token('--text-dim'), fontFamily: token('--font-num'), fontSize: 11 }
       chart.setOption({
         animation: false,
         grid: { left: 12, right: 16, top: 16, bottom: 8, outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' },

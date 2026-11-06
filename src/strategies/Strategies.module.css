@@ -77,12 +77,12 @@
 .entry {
   height: auto;
   padding: 6px 8px;
-  font: 13px/20px var(--font-mono);
+  font: 13px/20px var(--font-num);
   resize: vertical;
 }
 
 .date {
-  font: 13px var(--font-mono);
+  font: 13px var(--font-num);
   color-scheme: inherit;
 }
 
@@ -95,7 +95,7 @@
 }
 
 .hint code {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   color: var(--text);
 }
 
@@ -156,8 +156,6 @@
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .panel > .caption {
@@ -209,7 +207,7 @@
 }
 
 .tile dd {
-  font: 500 20px/28px var(--font-mono);
+  font: 500 20px/28px var(--font-num);
   white-space: nowrap;
 }
 
@@ -269,7 +267,7 @@
 }
 
 .skipped dd {
-  font: 500 16px/24px var(--font-mono);
+  font: 500 16px/24px var(--font-num);
 }
 
 @media (max-width: 1279px) {

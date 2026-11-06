@@ -8,7 +8,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
 }
 
@@ -62,7 +62,7 @@
 }
 
 .grant {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-size: 13px;
 }
 
@@ -106,7 +106,7 @@
 }
 
 .costs dd {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 @media (max-width: 899px) {
@@ -164,7 +164,7 @@
 
 .rate {
   color: var(--text-dim);
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-size: 12px;
 }
 

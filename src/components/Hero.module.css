@@ -1,0 +1,92 @@
+/* Shared by every page head and by panels that borrow the glow (`composes: glow from ...`). */
+.glow {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+.glow::before {
+  content: "";
+  position: absolute;
+  inset: -30% -6% -10% -6%;
+  z-index: -1;
+  background:
+    radial-gradient(48% 70% at 16% 42%, var(--accent-glow), transparent 72%),
+    radial-gradient(34% 60% at 62% 24%, var(--accent-glow-b), transparent 74%);
+  opacity: .9;
+  pointer-events: none;
+  transition: opacity var(--dur-acquire) var(--ease-out);
+}
+
+/* The survey contours, faint, fading toward the edges; they follow the theme through the mask's colour. */
+.contour {
+  position: relative;
+  isolation: isolate;
+}
+
+.contour::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--line-strong);
+  mask-image: url('../assets/contours.svg'), radial-gradient(70% 90% at 30% 40%, #000, transparent 78%);
+  mask-size: cover, 100% 100%;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-composite: intersect;
+  opacity: .55;
+  pointer-events: none;
+}
+
+.hero {
+  composes: glow contour;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 48px;
+  padding: 40px 32px 32px;
+}
+
+.main {
+  display: flex;
+  flex: 1 1 520px;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.aside {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--text-muted);
+  font-size: var(--text-md);
+}
+
+.title {
+  font: 800 clamp(40px, 5.4vw, 72px) / 0.94 var(--font-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 64ch;
+  color: var(--text-muted);
+  font-size: var(--text-md);
+  line-height: 24px;
+  text-wrap: pretty;
+}
+
+@media (max-width: 767px) {
+  .hero {
+    padding: 24px 16px 20px;
+  }
+}

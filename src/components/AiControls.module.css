@@ -84,7 +84,7 @@
   gap: 8px;
   padding: 12px;
   border: 1px solid var(--warn);
-  border-radius: 6px;
+  border-radius: var(--radius-panel);
 }
 
 .note {
@@ -110,7 +110,7 @@
   align-items: center;
   height: 32px;
   padding: 0 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--text);
   color: var(--bg);
   font-weight: 600;

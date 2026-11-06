@@ -1,30 +1,56 @@
+/*
+ * D-98: the accent follows the Indian market clock: amber before the open, teal in the session, violet after the
+ * close and slate on a closed day. Only the accent pair, the session band and each page's hero glow change; the
+ * surfaces, text, gain and loss stay steady. Accents are rgb triplets so the chart's canvas can read them as colours.
+ */
 :root {
   color-scheme: dark;
-  --bg: #06090F;
-  --surface-1: #0B1018;
-  --surface-2: #111824;
-  --surface-3: #18212F;
-  --line: #1D2738;
-  --line-strong: #2A3649;
-  --text: #E6EDF7;
-  --text-muted: #93A1B5;
-  --text-dim: #5C6A7F;
-  --up: #22C98A;
-  --up-weak: rgba(34,201,138,.14);
-  --down: #FF5468;
-  --down-weak: rgba(255,84,104,.14);
-  --warn: #F2B544;
-  --aurora-a: #4FE3E0;
-  --aurora-b: #9B8CFF;
+  --bg: #0B0F1C;
+  --surface-1: #11162A;
+  --surface-2: #161C33;
+  --surface-3: #1E2541;
+  --line: #222A46;
+  --line-strong: #313B5E;
+  --text: #E8ECF6;
+  --text-muted: #9AA4BF;
+  --text-dim: #67718F;
+  --up: #3CC48F;
+  --up-weak: rgba(60,196,143,.14);
+  --down: #EE6470;
+  --down-weak: rgba(238,100,112,.14);
+  --warn: #E9A23B;
+  --weak: .16;
+  --glow: .30;
+  --accent-a-rgb: 92, 207, 192;
+  --accent-b-rgb: 168, 152, 240;
+  --aurora-a: rgb(var(--accent-a-rgb));
+  --aurora-b: rgb(var(--accent-b-rgb));
   --aurora: linear-gradient(90deg, var(--aurora-a), var(--aurora-b));
-  --aurora-a-weak: rgba(79,227,224,.14);
-  --aurora-b-weak: rgba(155,140,255,.14);
-  --scrim: rgba(3,5,10,.72);
-  --shadow-pop: 0 12px 32px rgba(0,0,0,.45);
+  --aurora-a-weak: rgba(var(--accent-a-rgb), var(--weak));
+  --aurora-b-weak: rgba(var(--accent-b-rgb), var(--weak));
+  --accent-glow: rgba(var(--accent-a-rgb), var(--glow));
+  --accent-glow-b: rgba(var(--accent-b-rgb), var(--glow));
+  --accent-line: rgba(var(--accent-a-rgb), .42);
+  --accent-wash: rgba(var(--accent-a-rgb), .08);
+  --warn-weak: rgba(233,162,59,.12);
+  --scrim: rgba(4,6,14,.72);
+  --shadow-pop: 0 16px 40px rgba(2,4,12,.5);
 
   --font-sans: 'Geist', system-ui, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-num: 'Geist', system-ui, sans-serif;
   --font-display: 'Big Shoulders Display', 'Geist', system-ui, sans-serif;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 36px;
+  --text-hero: 56px;
+
+  --radius-control: 6px;
+  --radius-panel: 14px;
+  --gutter: 8px;
 
   --ease-out: cubic-bezier(.16, 1, .3, 1);
   --ease-in-out: cubic-bezier(.65, 0, .35, 1);
@@ -33,6 +59,22 @@
   --dur-panel: 320ms;
   --dur-acquire: 560ms;
   --dur-count: 1200ms;
+}
+
+:root[data-session="dawn"] {
+  --accent-a-rgb: 243, 176, 98;
+  --accent-b-rgb: 240, 138, 126;
+}
+
+:root[data-session="dusk"] {
+  --accent-a-rgb: 168, 152, 240;
+  --accent-b-rgb: 111, 168, 240;
+}
+
+:root[data-session="closed"] {
+  --accent-a-rgb: 147, 163, 201;
+  --accent-b-rgb: 168, 152, 240;
+  --glow: .22;
 }
 
 /* UI-SPEC 5.6: zeroing the durations makes every token-driven transition still by construction. */
@@ -46,53 +88,87 @@
   }
 }
 
-/* Keep this block and the System block below identical. */
+/* Keep these light blocks and the System blocks below identical. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #F4F7FB;
+  --bg: #F4F6FA;
   --surface-1: #FFFFFF;
-  --surface-2: #F8FAFD;
-  --surface-3: #EEF2F8;
-  --line: #DFE5EE;
-  --line-strong: #C9D2DF;
-  --text: #0A1220;
-  --text-muted: #4F5D72;
-  --text-dim: #7D8A9D;
-  --up: #0B9D66;
-  --up-weak: rgba(11,157,102,.12);
-  --down: #D7263D;
-  --down-weak: rgba(215,38,61,.10);
-  --warn: #B7791F;
-  --aurora-a: #0FB5B2;
-  --aurora-b: #6B5BE6;
-  --aurora-a-weak: rgba(15,181,178,.12);
-  --aurora-b-weak: rgba(107,91,230,.10);
-  --scrim: rgba(10,18,32,.32);
-  --shadow-pop: 0 12px 32px rgba(10,18,32,.14);
+  --surface-2: #F8F9FC;
+  --surface-3: #EDF0F6;
+  --line: #E1E5EE;
+  --line-strong: #C9D0DE;
+  --text: #141A2E;
+  --text-muted: #4D5873;
+  --text-dim: #7D87A0;
+  --up: #0E9468;
+  --up-weak: rgba(14,148,104,.12);
+  --down: #D13447;
+  --down-weak: rgba(209,52,71,.10);
+  --warn: #A86A12;
+  --warn-weak: rgba(168,106,18,.10);
+  --weak: .12;
+  --glow: .20;
+  --accent-a-rgb: 13, 138, 126;
+  --accent-b-rgb: 106, 85, 216;
+  --scrim: rgba(16,22,40,.32);
+  --shadow-pop: 0 16px 40px rgba(16,22,40,.12);
+}
+
+:root[data-theme="light"][data-session="dawn"] {
+  --accent-a-rgb: 176, 104, 14;
+  --accent-b-rgb: 196, 82, 70;
+}
+
+:root[data-theme="light"][data-session="dusk"] {
+  --accent-a-rgb: 106, 85, 216;
+  --accent-b-rgb: 44, 110, 196;
+}
+
+:root[data-theme="light"][data-session="closed"] {
+  --accent-a-rgb: 84, 99, 140;
+  --accent-b-rgb: 106, 85, 216;
+  --glow: .16;
 }
 
 @media (prefers-color-scheme: light) {
   :root[data-theme="system"] {
     color-scheme: light;
-    --bg: #F4F7FB;
+    --bg: #F4F6FA;
     --surface-1: #FFFFFF;
-    --surface-2: #F8FAFD;
-    --surface-3: #EEF2F8;
-    --line: #DFE5EE;
-    --line-strong: #C9D2DF;
-    --text: #0A1220;
-    --text-muted: #4F5D72;
-    --text-dim: #7D8A9D;
-    --up: #0B9D66;
-    --up-weak: rgba(11,157,102,.12);
-    --down: #D7263D;
-    --down-weak: rgba(215,38,61,.10);
-    --warn: #B7791F;
-    --aurora-a: #0FB5B2;
-    --aurora-b: #6B5BE6;
-    --aurora-a-weak: rgba(15,181,178,.12);
-    --aurora-b-weak: rgba(107,91,230,.10);
-    --scrim: rgba(10,18,32,.32);
-    --shadow-pop: 0 12px 32px rgba(10,18,32,.14);
+    --surface-2: #F8F9FC;
+    --surface-3: #EDF0F6;
+    --line: #E1E5EE;
+    --line-strong: #C9D0DE;
+    --text: #141A2E;
+    --text-muted: #4D5873;
+    --text-dim: #7D87A0;
+    --up: #0E9468;
+    --up-weak: rgba(14,148,104,.12);
+    --down: #D13447;
+    --down-weak: rgba(209,52,71,.10);
+    --warn: #A86A12;
+    --warn-weak: rgba(168,106,18,.10);
+    --weak: .12;
+    --glow: .20;
+    --accent-a-rgb: 13, 138, 126;
+    --accent-b-rgb: 106, 85, 216;
+    --scrim: rgba(16,22,40,.32);
+    --shadow-pop: 0 16px 40px rgba(16,22,40,.12);
+  }
+
+  :root[data-theme="system"][data-session="dawn"] {
+    --accent-a-rgb: 176, 104, 14;
+    --accent-b-rgb: 196, 82, 70;
+  }
+
+  :root[data-theme="system"][data-session="dusk"] {
+    --accent-a-rgb: 106, 85, 216;
+    --accent-b-rgb: 44, 110, 196;
+  }
+
+  :root[data-theme="system"][data-session="closed"] {
+    --accent-a-rgb: 84, 99, 140;
+    --accent-b-rgb: 106, 85, 216;
+    --glow: .16;
   }
 }

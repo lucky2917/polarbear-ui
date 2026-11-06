@@ -56,7 +56,7 @@
 .signIn {
   padding: 6px 14px;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   font-weight: 500;
 }
 
@@ -185,7 +185,7 @@
   margin: 0;
   padding: 20px 24px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
   list-style: none;
 }
@@ -217,7 +217,7 @@
 
 .receiptAmount {
   color: var(--text);
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 .receiptTotal {
@@ -297,7 +297,7 @@
 
 .planSkeleton {
   height: 360px;
-  border-radius: 6px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
 }
 
@@ -335,7 +335,7 @@
 .question summary::after {
   content: "+";
   color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   transition: transform var(--dur-state) var(--ease-out);
 }
 

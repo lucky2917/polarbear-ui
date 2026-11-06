@@ -55,7 +55,7 @@ export default function Heatmap({ tiles, label, onPick }: { tiles: HeatTile[]; l
               formatter: ({ name, value }: Node) => `{name|${name}}\n{pct|${formatPercent(value[1])}}`,
               rich: {
                 name: { fontFamily: token('--font-sans'), fontSize: 12, lineHeight: 16 },
-                pct: { fontFamily: token('--font-mono'), fontSize: 12, lineHeight: 16 },
+                pct: { fontFamily: token('--font-num'), fontSize: 12, lineHeight: 16 },
               },
             },
             labelLayout: ({ rect }: { rect: { width: number; height: number } }) =>
