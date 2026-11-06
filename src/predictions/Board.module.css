@@ -1,0 +1,216 @@
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tabs {
+  display: none;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.count {
+  font: 800 32px/1 var(--font-display);
+}
+
+.side[data-list="buy"] .count {
+  color: var(--up);
+}
+
+.side[data-list="sell"] .count {
+  color: var(--down);
+}
+
+.subtitle {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* D-102: the page's one orchestrated moment, the board filling in the call's order like the dawn publish. */
+.card {
+  position: relative;
+  display: grid;
+  grid-template:
+    "rank symbol" auto
+    "rank name" auto
+    ". chance" auto
+    ". facts" auto
+    ". move" auto
+    / auto minmax(0, 1fr);
+  align-content: start;
+  gap: 2px 10px;
+  padding: 12px 12px 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+  animation: dawn var(--dur-acquire) var(--ease-out) calc(var(--i) * 28ms) both;
+  transition: border-color var(--dur-state) var(--ease-out), background-color var(--dur-state) var(--ease-out);
+}
+
+.card:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.card[data-sign="1"] {
+  background: linear-gradient(160deg, var(--up-weak), transparent 60%), var(--surface-1);
+}
+
+.card[data-sign="-1"] {
+  background: linear-gradient(160deg, var(--down-weak), transparent 60%), var(--surface-1);
+}
+
+.card[data-right="true"] {
+  border-color: var(--accent-line);
+}
+
+@keyframes dawn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.rank {
+  grid-area: rank;
+  align-self: start;
+  min-width: 24px;
+  color: var(--text-dim);
+  font: 700 22px/22px var(--font-display);
+  text-align: right;
+}
+
+.symbol {
+  grid-area: symbol;
+  font-size: var(--text-md);
+  font-weight: 650;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* A whole link card: the stock opens its analysis from anywhere on it. */
+.symbol::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.symbol:focus-visible {
+  outline: none;
+}
+
+.card:has(.symbol:focus-visible) {
+  outline: 2px solid var(--aurora-a);
+  outline-offset: 2px;
+}
+
+.name {
+  grid-area: name;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.chance {
+  grid-area: chance;
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.chance strong {
+  color: var(--text);
+  font-family: var(--font-num);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.facts {
+  grid-area: facts;
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.move {
+  grid-area: move;
+  margin-top: 4px;
+  font-family: var(--font-num);
+  font-weight: 600;
+}
+
+.move[data-sign="1"] {
+  color: var(--up);
+}
+
+.move[data-sign="-1"] {
+  color: var(--down);
+}
+
+.since {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.lock {
+  margin-top: 4px;
+}
+
+@media (max-width: 1100px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A phone shows one list at a time. */
+@media (max-width: 767px) {
+  .tabs {
+    display: block;
+  }
+
+  .board[data-side="buy"] [data-list="sell"],
+  .board[data-side="sell"] [data-list="buy"] {
+    display: none;
+  }
+
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card {
+    min-height: 0;
+  }
+}

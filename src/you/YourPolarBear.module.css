@@ -73,7 +73,7 @@
 }
 
 .symbols {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 .list {
@@ -88,7 +88,7 @@
 .when {
   margin-right: 8px;
   color: var(--text-dim);
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-size: 11px;
 }
 

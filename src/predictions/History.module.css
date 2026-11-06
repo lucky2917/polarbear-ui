@@ -1,42 +1,67 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
-  padding: 16px;
-  border-bottom: 1px solid var(--line);
+  margin: 0 24px 24px;
 }
 
 .blocks {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 1px;
-  /* The lines come from each block's shadow, as on the Track record, so a lone block ends on the surface. */
-  background: var(--surface-1);
+  gap: var(--gutter);
 }
 
-/* Backtest and live get the same box, so neither reads as the headline. */
+/* Backtest and live get the same panel and the same figure, so neither reads as the headline (D-97). */
 .block {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
-  box-shadow: 0 0 0 1px var(--line);
 }
 
 .blockTitle {
-  font-size: 16px;
+  font-size: var(--text-lg);
   line-height: 24px;
   font-weight: 600;
+}
+
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.figure > [data-sign] {
+  font: 800 56px/0.9 var(--font-display);
+  white-space: nowrap;
+}
+
+.figure > [data-sign="1"] {
+  color: var(--up);
+}
+
+.figure > [data-sign="-1"] {
+  color: var(--down);
+}
+
+.arrow {
+  display: inline-block;
+  font: 600 0.42em/1 var(--font-sans);
+  vertical-align: 0.42em;
+}
+
+.figureWords {
+  color: var(--text-muted);
 }
 
 .heading {
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .line,
@@ -66,13 +91,11 @@
   text-decoration-color: currentColor;
 }
 
-.extreme [data-sign="1"],
-.tileNet[data-sign="1"] {
+.extreme [data-sign="1"] {
   color: var(--up);
 }
 
-.extreme [data-sign="-1"],
-.tileNet[data-sign="-1"] {
+.extreme [data-sign="-1"] {
   color: var(--down);
 }
 
@@ -86,12 +109,10 @@
   max-width: 80ch;
 }
 
-.method ul {
-  margin-top: 8px;
-}
-
 .method {
-  margin-top: 4px;
+  padding: 18px 20px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
 }
 
 .daysHead {
@@ -108,59 +129,6 @@
   padding: 4px;
 }
 
-.month {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-  gap: 1px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* A winning and a losing day share one shape; only the sign, the triangle and its colour differ. */
-.tile {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 4px 8px;
-  padding: 8px 10px;
-  background: var(--surface-1);
-  box-shadow: 0 0 0 1px var(--line);
-  transition: background-color var(--dur-state) var(--ease-out);
-}
-
-.tile:hover {
-  background: var(--surface-3);
-}
-
-.tile > :nth-child(2) {
-  justify-self: end;
-}
-
-.tileDate {
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.tileWeekday {
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.tileNet {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
-
 .day {
   display: flex;
   flex-direction: column;
@@ -175,9 +143,25 @@
 }
 
 .dayTitle {
-  font-size: 18px;
-  line-height: 24px;
+  font-size: var(--text-xl);
+  line-height: 30px;
   font-weight: 600;
+}
+
+.dayNet {
+  font: 800 72px/0.9 var(--font-display);
+}
+
+.dayNet[data-sign="1"] {
+  color: var(--up);
+}
+
+.dayNet[data-sign="-1"] {
+  color: var(--down);
+}
+
+.dayNet .figureWords {
+  font: 400 var(--text-lg) / 1 var(--font-sans);
 }
 
 .report li {
@@ -206,5 +190,19 @@
   .pair > div + div {
     border-top: 0;
     border-left: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 767px) {
+  .section {
+    margin: 0 12px 16px;
+  }
+
+  .figure > [data-sign] {
+    font-size: 44px;
+  }
+
+  .dayNet {
+    font-size: 56px;
   }
 }

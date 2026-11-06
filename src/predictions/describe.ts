@@ -77,7 +77,7 @@ export const showsLive = (session: string, now: number, scored: boolean) => sess
 
 export const TOO_FEW_SESSIONS = 20
 
-/** The one line a free plan sees in place of a list's locked rows. */
+/** What a free plan's locked rows hold, said exactly (the locked-Pro pattern). */
 export function lockedLine(side: keyof typeof EDGE_LISTS, locked: number): string {
-  return `${locked} more ${locked === 1 ? EDGE_LISTS[side].one : EDGE_LISTS[side].title.toLowerCase()} with Pro`
+  return `${locked} more ${locked === 1 ? EDGE_LISTS[side].one : EDGE_LISTS[side].title.toLowerCase()} today, with their chances`
 }

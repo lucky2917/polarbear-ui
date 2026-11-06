@@ -38,8 +38,8 @@ describe('statusLine', () => {
 })
 
 test("lockedLine counts a free plan's locked rows in the list's own words", () => {
-  expect(lockedLine('buy', 20)).toBe('20 more likely leaders with Pro')
-  expect(lockedLine('sell', 1)).toBe('1 more likely laggard with Pro')
+  expect(lockedLine('buy', 20)).toBe('20 more likely leaders today, with their chances')
+  expect(lockedLine('sell', 1)).toBe('1 more likely laggard today, with their chances')
 })
 
 test("the lists show live prices on today's session only, until the official score exists", () => {

@@ -2,26 +2,104 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
+  padding-bottom: 40px;
 }
 
 .header {
+  composes: glow contour from '../components/Hero.module.css';
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-1);
+  gap: 8px;
+  padding: 28px 32px 20px;
 }
 
 .title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 8px 12px;
 }
 
 .title h1 {
-  font: 700 28px/32px var(--font-display);
+  font: 800 40px/44px var(--font-display);
   letter-spacing: -0.005em;
+}
+
+/* D-102: the session's headline, the one number that matters, over the trading day's glow and the contours. */
+.hero {
+  composes: glow contour from '../components/Hero.module.css';
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 40px;
+  padding: 28px 8px 8px;
+}
+
+.heroMain {
+  display: flex;
+  flex: 1 1 480px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.heroAside {
+  flex: 0 1 340px;
+  min-width: 0;
+}
+
+.heroAside > section {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+
+.kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.pageTitle {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.headline {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+  font: 800 clamp(40px, 5vw, 64px) / 0.95 var(--font-display);
+  text-wrap: balance;
+}
+
+.figure {
+  font: 800 clamp(64px, 8vw, 104px) / 0.86 var(--font-display);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* The triangle in the text face, sized to sit beside the numerals rather than tower over them. */
+.arrow {
+  display: inline-block;
+  font: 600 0.42em/1 var(--font-sans);
+  vertical-align: 0.42em;
+}
+
+.figure[data-sign="1"] {
+  color: var(--up);
+}
+
+.figure[data-sign="-1"] {
+  color: var(--down);
+}
+
+.figureWords {
+  color: var(--text-muted);
+  font: 400 var(--text-lg) / 26px var(--font-sans);
 }
 
 .note,
@@ -50,46 +128,47 @@
   margin: 16px;
   padding: 12px;
   border: 1px dashed var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   color: var(--text-muted);
 }
 
-/* Panels butt against each other with hairlines (UI-SPEC 3). */
+/* Panels of their own on the page, with depth from surface tone alone. */
 .layout {
   display: grid;
   grid-template:
     "edge rail" auto
     "record record" auto
-    / minmax(0, 1fr) 360px;
+    / minmax(0, 1fr) 340px;
+  gap: 28px 24px;
+  padding: 0 24px;
 }
 
 .edge {
   grid-area: edge;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
   min-width: 0;
 }
 
 .rail {
   grid-area: rail;
+  align-self: start;
   min-width: 0;
-  border-left: 1px solid var(--line);
+  margin-top: 28px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
+  overflow: hidden;
 }
 
 .record {
   grid-area: record;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-top: 1px solid var(--line);
-}
-
-.edgeHeader {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border-bottom: 1px solid var(--line);
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
 }
 
 .sessionRow {
@@ -100,8 +179,8 @@
 }
 
 .sessionRow h2 {
-  font-size: 18px;
-  line-height: 24px;
+  font-size: var(--text-xl);
+  line-height: 30px;
   font-weight: 600;
 }
 
@@ -121,10 +200,10 @@
   height: 32px;
   padding: 0 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--surface-2);
   color: var(--text);
-  font: 13px var(--font-mono);
+  font: 13px var(--font-num);
   color-scheme: inherit;
 }
 
@@ -152,26 +231,22 @@
 .scoreFacts dt,
 .metrics dt {
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .facts dd,
 .scoreFacts dd,
 .metrics dd {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
 }
 
 .score {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-1);
+  gap: 12px;
+  padding: 16px 18px;
 }
 
 .scoreHead,
@@ -185,22 +260,17 @@
 
 .scoreHead h3,
 .dropped h3 {
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--text-md);
+  font-weight: 600;
 }
 
 .recordHead h2,
 .railHead h2 {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
+  font: 800 28px/32px var(--font-display);
 }
 
 .net {
-  font: 600 28px/36px var(--font-mono);
+  font: 600 28px/36px var(--font-num);
   font-variant-numeric: tabular-nums;
 }
 
@@ -273,28 +343,23 @@
 
 .table caption {
   padding: 12px 16px 8px;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-size: var(--text-md);
+  font-weight: 600;
   text-align: left;
-  text-transform: uppercase;
 }
 
 .subtitle {
   margin-left: 4px;
   color: var(--text-dim);
   font-weight: 400;
-  letter-spacing: normal;
-  text-transform: none;
 }
 
 .table th {
   padding: 0 8px;
-  height: 28px;
+  height: 32px;
   border-bottom: 1px solid var(--line);
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
@@ -318,14 +383,14 @@
 }
 
 .table .num {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 .rank {
   color: var(--text-dim);
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 .sector {
@@ -357,7 +422,7 @@ a.symbol:hover {
 }
 
 .numText {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
 }
 
@@ -365,8 +430,6 @@ a.symbol:hover {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 16px 16px;
-  border-top: 1px solid var(--line);
 }
 
 .dropped ul {
@@ -469,8 +532,7 @@ a.symbol:hover {
   }
 
   .rail {
-    border-left: 0;
-    border-top: 1px solid var(--line);
+    margin-top: 0;
   }
 
   .recordBody {
@@ -479,17 +541,16 @@ a.symbol:hover {
 }
 
 @media (max-width: 767px) {
-  .sideTabs {
-    display: block;
+  .layout {
+    padding: 0 12px;
   }
 
-  .lists[data-side="buy"] [data-list="sell"],
-  .lists[data-side="sell"] [data-list="buy"] {
-    display: none;
+  .hero {
+    padding: 20px 4px 4px;
   }
 
-  .pair > div + div {
-    border-top: 0;
+  .header {
+    padding: 20px 16px 16px;
   }
 
   .stepper {

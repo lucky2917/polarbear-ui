@@ -2,17 +2,20 @@
 // day's result after charges and core's plain report. Backtest days and live days are shown apart and never added up.
 
 import { ArrowLeft } from 'lucide-react'
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import type { EdgeHistoryDay, EdgeHistoryExtreme, EdgeHistoryIndex, EdgeHistoryKind, EdgeHistoryPick, EdgeHistorySummary, EdgeHistoryYear } from '../data/contract.ts'
+import { Hero } from '../components/Hero.tsx'
 import { fetchEdgeHistory, fetchEdgeHistoryYear, type HistoryResult } from '../data/models.ts'
 import { useRequest, type RequestState } from '../data/useRequest.ts'
 import { arrow, formatBps, formatPercent, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
 import { EDGE_LISTS, HISTORY_KINDS, sectorName, TOO_FEW_SESSIONS } from './describe.ts'
+import { Heatmap } from './Heatmap.tsx'
+import { bands } from './heatmap.ts'
 import { DroppedList, ShadowHeader, show, signOf, Unreadable } from './Predictions.tsx'
 import analysis from './Analysis.module.css'
 import shared from './Predictions.module.css'
@@ -58,7 +61,6 @@ function Stats({ summary }: { summary: EdgeHistorySummary }) {
   return (
     <dl className={shared.scoreFacts}>
       <div><dt>Sessions</dt><dd>{formatQty(summary.sessions)}</dd></div>
-      <div><dt>Average a day</dt><dd data-sign={signOf(summary.netBps)}>{show(summary.netBps, formatBps)}</dd></div>
       <div><dt>t</dt><dd>{show(summary.t, (t) => t.toFixed(2))}</dd></div>
       <div><dt>Winning days</dt><dd>{show(summary.winningDays, (w) => formatShare(w, 0))}</dd></div>
       <div><dt>Best day</dt><dd><Extreme day={summary.best} /></dd></div>
@@ -74,6 +76,14 @@ function Block({ kind, title = HISTORY_KINDS[kind].label, line, summary }: Block
     <section aria-label={title} className={styles.block}>
       <h2 className={styles.blockTitle}>{title}</h2>
       {line && <p className={styles.line}>{line}</p>}
+      {summary.sessions > 0 && summary.netBps !== undefined && (
+        <p className={styles.figure}>
+          <span data-sign={Math.sign(summary.netBps)} data-move>
+            <span className={styles.arrow}>{arrow(summary.netBps)}</span> {formatBps(summary.netBps)}
+          </span>
+          <span className={styles.figureWords}>average a day</span>
+        </p>
+      )}
       {summary.sessions === 0 ? <p className={styles.line}>No {kind} days yet.</p> : <Stats summary={summary} />}
       {summary.sessions > 0 && summary.sessions < TOO_FEW_SESSIONS && <p className={styles.line}>Too few sessions to judge yet.</p>}
     </section>
@@ -91,36 +101,18 @@ function Record({ index }: { index: EdgeHistoryIndex }) {
       <p className={styles.charges}>
         Every result is after {costText(index.costBps)} of charges a trade. Updated {istStamp(index.updatedAt)} IST.
       </p>
-      <section aria-label="How these days were made" className={styles.method}>
-        <h3 className={styles.heading}>How these days were made</h3>
-        <ul>
-          {index.method.map((line, i) => <li key={i}>{line}</li>)}
-        </ul>
-      </section>
     </>
   )
 }
 
-const monthName = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' })
-
-/** The days in calendar months, in the order they came. */
-function byMonth(days: EdgeHistoryDay[]): [string, EdgeHistoryDay[]][] {
-  const months = new Map<string, EdgeHistoryDay[]>()
-  for (const day of days) {
-    const month = monthName.format(Date.parse(`${day.session}T00:00:00Z`))
-    months.set(month, [...(months.get(month) ?? []), day])
-  }
-  return [...months]
-}
-
-function DayTile({ day }: { day: EdgeHistoryDay }) {
+function Method({ index }: { index: EdgeHistoryIndex }) {
   return (
-    <Link to={dayHref(day.session)} className={styles.tile}>
-      <span className={styles.tileDate}>{formatSession(day.session).slice(0, 6)}</span>
-      <KindChip kind={day.kind} />
-      <span className={styles.tileWeekday}>{sessionWeekday(day.session).slice(0, 3)}</span>
-      <span className={styles.tileNet} data-sign={Math.sign(day.netBps)} data-move>{arrow(day.netBps)} {formatBps(day.netBps)}</span>
-    </Link>
+    <section aria-label="How these days were made" className={`${styles.section} ${styles.method}`}>
+      <h3 className={styles.blockTitle}>How these days were made</h3>
+      <ul>
+        {index.method.map((line, i) => <li key={i}>{line}</li>)}
+      </ul>
+    </section>
   )
 }
 
@@ -138,14 +130,6 @@ function YearDays({ history }: { history: EdgeHistoryYear }) {
         <RecordChart sessions={history.days} />
       </Suspense>
       <p className={styles.line}>Each day's result after charges, added up through the year, in bps. Backtest and live days are never added together.</p>
-      {byMonth(history.days).map(([month, days]) => (
-        <section key={month} aria-label={month} className={styles.month}>
-          <h3 className={styles.heading}>{month}</h3>
-          <ol className={styles.tiles}>
-            {days.map((day) => <li key={day.session}><DayTile day={day} /></li>)}
-          </ol>
-        </section>
-      ))}
     </>
   )
 }
@@ -224,8 +208,8 @@ function Day({ day, costBps }: { day: EdgeHistoryDay; costBps: number }) {
         {/* A live day's model is an internal id, which member screens never show (D-86); a backtest day's says what it learned from. */}
         {day.kind === 'backtest' && day.model && <p className={styles.line}>Model: {day.model}</p>}
         {day.madeAt && <p className={styles.line}>Published {istStamp(day.madeAt)} IST</p>}
-        <p className={shared.net} data-sign={Math.sign(day.netBps)} data-move>
-          {arrow(day.netBps)} {formatBps(day.netBps)} <span>after charges</span>
+        <p className={styles.dayNet} data-sign={Math.sign(day.netBps)} data-move>
+          <span className={styles.arrow}>{arrow(day.netBps)}</span> {formatBps(day.netBps)} <span className={styles.figureWords}>after charges</span>
         </p>
         <dl className={shared.scoreFacts}>
           <div><dt>Before charges</dt><dd data-sign={Math.sign(day.grossBps)}>{formatBps(day.grossBps)}</dd></div>
@@ -254,6 +238,51 @@ function Day({ day, costBps }: { day: EdgeHistoryDay; costBps: number }) {
   )
 }
 
+type YearAnswer = { year: number; result?: HistoryResult<EdgeHistoryYear>; failed?: boolean }
+
+/**
+ * Every year's days for the heatmap, asked for together and shown as each one arrives, newest first, so the record
+ * fills in year by year rather than all at once after the slowest.
+ */
+function useYears(years: number[] | undefined, attempt: number): YearAnswer[] {
+  const key = years?.join(',')
+  const [answers, setAnswers] = useState<{ key?: string; list: YearAnswer[] }>({ list: [] })
+  useEffect(() => {
+    if (!key) return
+    let alive = true
+    for (const year of key.split(',').map(Number)) {
+      fetchEdgeHistoryYear(String(year)).then(
+        (result) => alive && setAnswers((a) => ({ key, list: [...(a.key === key ? a.list : []), { year, result }] })),
+        () => alive && setAnswers((a) => ({ key, list: [...(a.key === key ? a.list : []), { year, failed: true }] })),
+      )
+    }
+    return () => {
+      alive = false
+    }
+  }, [key, attempt])
+  return answers.key === key ? answers.list : []
+}
+
+function EverySession({ index, years, onRetry }: { index: EdgeHistoryIndex; years: YearAnswer[]; onRetry: () => void }) {
+  const ready = years.flatMap((y) => (y.result?.state === 'ready' ? [y.result.history] : []))
+  const all = useMemo(() => bands(ready.flatMap((y) => y.days)), [ready])
+  const failed = years.filter((y) => y.failed || (y.result && y.result.state !== 'ready'))
+  const waiting = index.years.length - years.length
+  return (
+    <section aria-label="Every session" className={styles.section}>
+      <div className={styles.daysHead}>
+        <h2 className={styles.blockTitle}>Every session</h2>
+        <p className={styles.line}>
+          One square a day. Backtest and live days sit in rows of their own and are never added together. A square opens its day.
+        </p>
+      </div>
+      {all.length > 0 && <Heatmap bands={all} />}
+      {waiting > 0 && <Skeleton rows={2} />}
+      {failed.length > 0 && <ErrorState message={`Could not load ${failed.map((y) => y.year).join(', ')}.`} onRetry={onRetry} />}
+    </section>
+  )
+}
+
 export function EdgeHistory() {
   const [params] = useSearchParams()
   const session = params.get('session')
@@ -262,7 +291,14 @@ export function EdgeHistory() {
   const latest = ready?.years.length ? String(Math.max(...ready.years.map((y) => y.year))) : undefined
   const sessionYear = session && /^\d{4}-\d{2}-\d{2}$/.test(session) ? session.slice(0, 4) : undefined
   const year = sessionYear ?? params.get('year') ?? latest
-  const page = useRequest(year === undefined ? undefined : `edge-history|${year}`, () => fetchEdgeHistoryYear(year ?? ''))
+  const [attempt, setAttempt] = useState(0)
+  const years = useYears(session ? undefined : ready?.years.map((y) => y.year).sort((a, b) => b - a), attempt)
+  const fromAll = years.find((y) => String(y.year) === year)
+  // A day, or a year the record does not list, is read on its own; the record's years come with the heatmap's.
+  const alone = Boolean(session) || (index.data !== undefined && !ready?.years.some((y) => String(y.year) === year))
+  const single = useRequest(alone && year !== undefined ? `edge-history|${year}` : undefined, () => fetchEdgeHistoryYear(year ?? ''))
+  const retryYears = () => setAttempt((n) => n + 1)
+  const page: RequestState<HistoryResult<EdgeHistoryYear>> = alone ? single : { data: fromAll?.result, failed: Boolean(fromAll?.failed), retry: retryYears }
   const yearReady = page.data?.state === 'ready' ? page.data.history : undefined
   const yearTexts: Texts = {
     failed: `Could not load ${year}.`,
@@ -277,11 +313,32 @@ export function EdgeHistory() {
   const noSession = <p className={styles.empty}>The history has no session on {session}.</p>
   return (
     <div ref={top} className={shared.page}>
-      <ShadowHeader title="Morning Edge history" mock={Boolean(ready?.mock || yearReady?.mock)}>
-        <Link to={session && year ? yearHref(year) : '/predictions'} className={analysis.back}>
-          <ArrowLeft {...ICON} />{session && year ? `Back to ${year}` : 'All predictions'}
-        </Link>
-      </ShadowHeader>
+      {session ? (
+        <ShadowHeader title="Morning Edge history" mock={Boolean(ready?.mock || yearReady?.mock)}>
+          <Link to={year ? yearHref(year) : '/predictions'} className={analysis.back}>
+            <ArrowLeft {...ICON} />{year ? `Back to ${year}` : 'All predictions'}
+          </Link>
+        </ShadowHeader>
+      ) : (
+        <Hero
+          label="Morning Edge history"
+          kicker={
+            <>
+              <Link to="/predictions" className={analysis.back}><ArrowLeft {...ICON} />All predictions</Link>
+              <span>Morning Edge history</span>
+              <Chip tone="warn">Shadow</Chip>
+            </>
+          }
+          title="Every session since 2021, after charges."
+          lede={
+            ready
+              ? `${formatQty(ready.backtest.sessions + ready.live.sessions)} sessions: ${formatQty(ready.backtest.sessions)} rebuilt as a backtest and ${formatQty(ready.live.sessions)} published live before the open. Our models' predictions; they place no orders. Forecast, not advice.`
+              : "Our models' predictions. They place no orders. Forecast, not advice."
+          }
+        >
+          {(ready?.mock || yearReady?.mock) && <p className={shared.mock}>Mock data from the development server. These numbers are invented.</p>}
+        </Hero>
+      )}
       {session ? (
         sessionYear ? (
           <Loaded request={page} texts={yearTexts}>
@@ -300,10 +357,12 @@ export function EdgeHistory() {
               {(history) => <Record index={history} />}
             </Loaded>
           </section>
+          {ready && <EverySession index={ready} years={years} onRetry={retryYears} />}
+          {ready && <Method index={ready} />}
           {year !== undefined && (
-            <section aria-label="Every day" className={styles.section}>
+            <section aria-label="A year in detail" className={styles.section}>
               <div className={styles.daysHead}>
-                <h2 className={styles.blockTitle}>Every day</h2>
+                <h2 className={styles.blockTitle}>A year in detail</h2>
                 {ready && ready.years.length > 0 && <Years years={ready.years} year={year} />}
               </div>
               <Loaded request={page} texts={yearTexts}>{(history) => <YearDays history={history} />}</Loaded>
