@@ -13,13 +13,29 @@ export function readableTool(tool: string): string {
 // punctuation after it is not part of it.
 const WEB_LINK = /https?:\/\/[^\s<>"'()[\]]*[^\s<>"'()[\].,;:!]/g
 
+/** A link the page may open: http or https only, with no user name, password or backslash a browser would read
+ * differently from how it is shown; with its site for display. Anything else stays text. */
+export function webLink(link: string | undefined): { href: string; site: string } | undefined {
+  if (link === undefined || link.includes('\\')) return undefined
+  let url: URL
+  try {
+    url = new URL(link)
+  } catch {
+    return undefined
+  }
+  if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password) return undefined
+  return { href: url.href, site: url.hostname.replace(/^www\./, '') }
+}
+
 /** An answer's text in pieces, each web link with the address it opens. */
 export function linkParts(text: string): { text: string; href?: string }[] {
   const parts: { text: string; href?: string }[] = []
   let at = 0
   for (const match of text.matchAll(WEB_LINK)) {
+    const link = webLink(match[0])
+    if (!link) continue
     if (match.index > at) parts.push({ text: text.slice(at, match.index) })
-    parts.push({ text: match[0], href: match[0] })
+    parts.push({ text: match[0], href: link.href })
     at = match.index + match[0].length
   }
   if (at < text.length) parts.push({ text: text.slice(at) })

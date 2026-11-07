@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { linkParts, readableTool, runOutcome, sourceDays } from './describe.ts'
+import { linkParts, readableTool, runOutcome, sourceDays, webLink } from './describe.ts'
 
 const source = { tool: 'compare', source: 'NSE bhavcopy (official end of day)' }
 
@@ -39,4 +39,14 @@ test('splits an answer into words and the web links in it, leaving sentence punc
   ])
   expect(linkParts('No links, and javascript:alert(1) is only text.')).toEqual([{ text: 'No links, and javascript:alert(1) is only text.' }])
   expect(linkParts('')).toEqual([])
+})
+
+test('opens only plain http and https links, never a script, a user name or a backslash trick', () => {
+  expect(webLink('https://www.livemint.com/a?id=1')).toEqual({ href: 'https://www.livemint.com/a?id=1', site: 'livemint.com' })
+  expect(webLink('javascript:alert(1)')).toBeUndefined()
+  expect(webLink('https://user:pw@evil.example/a')).toBeUndefined()
+  expect(webLink('https://evil.example\\@livemint.com/a')).toBeUndefined()
+  expect(webLink('not a link')).toBeUndefined()
+  expect(webLink(undefined)).toBeUndefined()
+  expect(linkParts('see https://user:pw@evil.example/a now')).toEqual([{ text: 'see https://user:pw@evil.example/a now' }])
 })

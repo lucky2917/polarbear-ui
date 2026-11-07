@@ -16,7 +16,7 @@ import type { AskAnswer, AskSource } from '../data/contract.ts'
 import { formatSession } from '../format.ts'
 import { BRAIN_TEXT } from '../strategies/describe.ts'
 import forms from '../trading/forms.module.css'
-import { linkParts, readableTool, runOutcome, sourceDays } from './describe.ts'
+import { linkParts, readableTool, runOutcome, sourceDays, webLink } from './describe.ts'
 import { Investigation } from '../components/Investigation.tsx'
 import styles from './Research.module.css'
 
@@ -38,6 +38,20 @@ export const TRY_QUESTIONS = [
 
 type Pair = { id: number; question: string; reply: AskAnswer }
 
+/** A cited article opens in a new tab, its site named beside it; any other source is its name. */
+function SourceName({ source }: { source: AskSource }) {
+  const link = webLink(source.url)
+  if (!link) return <span>{source.source}</span>
+  return (
+    <span>
+      <a href={link.href} target="_blank" rel="noopener noreferrer nofollow" className={styles.link}>
+        {source.source}
+      </a>{' '}
+      <span className={styles.days}>{link.site}</span>
+    </span>
+  )
+}
+
 function Sources({ sources }: { sources: AskSource[] }) {
   if (sources.length === 0) return null
   return (
@@ -47,13 +61,7 @@ function Sources({ sources }: { sources: AskSource[] }) {
         {sources.map((source, i) => (
           <li key={i}>
             <span className={styles.tool}>{readableTool(source.tool)}</span>
-            {source.url ? (
-              <a href={source.url} target="_blank" rel="noopener noreferrer nofollow" className={styles.link}>
-                {source.source}
-              </a>
-            ) : (
-              <span>{source.source}</span>
-            )}
+            <SourceName source={source} />
             <span className={styles.days}>{sourceDays(source)}</span>
           </li>
         ))}
