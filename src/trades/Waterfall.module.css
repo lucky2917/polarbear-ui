@@ -1,0 +1,143 @@
+.waterfall {
+  --row-gap: 10px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) minmax(110px, auto);
+  align-items: center;
+  gap: 16px;
+}
+
+.label {
+  color: var(--text-muted);
+}
+
+.step[data-total] .label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.track {
+  position: relative;
+  align-self: stretch;
+  min-height: 28px;
+}
+
+/* Zero, so a loss reads as a bar on the other side of it. */
+.track::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: var(--zero);
+  border-left: 1px solid var(--line-strong);
+}
+
+.bar {
+  position: absolute;
+  top: 50%;
+  height: 24px;
+  margin-top: -12px;
+  border-radius: 4px;
+  transform-origin: right;
+  animation: draw var(--dur-acquire) var(--ease-out) both;
+  animation-delay: calc(var(--i) * var(--dur-panel));
+}
+
+.bar[data-rise] {
+  transform-origin: left;
+}
+
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.step[data-total] .bar {
+  background: var(--text-dim);
+}
+
+.step[data-total] .bar[data-sign="1"] {
+  background: var(--up);
+}
+
+.step[data-total] .bar[data-sign="-1"] {
+  background: var(--down);
+}
+
+.step:not([data-total]) .bar {
+  border: 1px solid var(--down);
+  background: var(--down-weak);
+}
+
+.step:not([data-total]) .bar[data-sign="1"] {
+  border-color: var(--up);
+  background: var(--up-weak);
+}
+
+/* From where this step ended down to the next row's bar. */
+.link {
+  position: absolute;
+  top: 50%;
+  height: calc(100% + var(--row-gap));
+  border-left: 1px dashed var(--line-strong);
+}
+
+.value {
+  font: 500 var(--text-md) / 22px var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.step[data-total] .value {
+  font-weight: 700;
+}
+
+.value[data-sign="1"] {
+  color: var(--up);
+}
+
+.value[data-sign="-1"] {
+  color: var(--down);
+}
+
+@media (max-width: 767px) {
+  .step {
+    grid-template-areas: "label value" "track track";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+
+  .label {
+    grid-area: label;
+  }
+
+  .value {
+    grid-area: value;
+  }
+
+  .track {
+    grid-area: track;
+    min-height: 24px;
+  }
+
+  .bar {
+    height: 20px;
+    margin-top: -10px;
+  }
+
+  /* On a phone the next bar sits under the next row's words. */
+  .link {
+    height: calc(100% + var(--row-gap) + 26px);
+  }
+}

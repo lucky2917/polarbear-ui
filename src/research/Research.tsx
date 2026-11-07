@@ -17,7 +17,7 @@ import { formatSession } from '../format.ts'
 import { BRAIN_TEXT } from '../strategies/describe.ts'
 import forms from '../trading/forms.module.css'
 import { readableTool, runOutcome, sourceDays } from './describe.ts'
-import { Investigation } from './Investigation.tsx'
+import { Investigation } from '../components/Investigation.tsx'
 import styles from './Research.module.css'
 
 const AnswerChart = lazy(() => import('./AnswerChart.tsx'))

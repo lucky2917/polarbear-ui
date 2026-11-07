@@ -1,5 +1,5 @@
 import { istInstant } from '../agent/describe.ts'
-import type { TradeReport } from '../data/contract.ts'
+import type { TradeProduct, TradeReport, TradeSegment } from '../data/contract.ts'
 import { formatDate, formatQty, formatSession, formatTime } from '../format.ts'
 
 /** The engine's limits on what it reads. */
@@ -48,3 +48,35 @@ const CHIPS = {
 
 /** A finding's chip; a tone core adds later reads as information. */
 export const findingChip = (tone: string) => (Object.hasOwn(CHIPS, tone) ? CHIPS[tone as keyof typeof CHIPS] : CHIPS.info)
+
+export const PRODUCT_WORDS: Record<TradeProduct, string> = { intraday: 'Intraday', delivery: 'Delivery', overnight: 'Overnight' }
+export const SEGMENT_WORDS: Record<TradeSegment, string> = { equity: 'Stock', futures: 'Futures', options: 'Options' }
+
+/** `Aug 2026` for core's `2026-08`. */
+export const monthWords = (month: string) => formatSession(`${month}-01`).slice(3)
+
+/** One step of the money waterfall, in paise: a total starts at zero, a change starts where the last step ended. */
+export type MoneyStep = { label: string; from: number; to: number; total: boolean }
+
+type Money = Pick<TradeReport, 'whatIf' | 'whatIfNetPnl'> & { summary: Pick<TradeReport['summary'], 'grossPnl' | 'charges' | 'netPnl'> }
+
+/**
+ * The money from what the trades made before charges, through the charges, to what they made after them. With the
+ * habit replay (Pro's `whatIf`), it goes on to what skipping the costly habits' trades would have left. Only core's
+ * own sums: net is gross less charges, and without the habits is net less what their trades made.
+ */
+export function moneySteps(r: Money): MoneyStep[] {
+  const { grossPnl, charges, netPnl } = r.summary
+  const steps: MoneyStep[] = [
+    { label: 'Before charges', from: 0, to: grossPnl, total: true },
+    { label: 'Charges', from: grossPnl, to: grossPnl - charges, total: false },
+    { label: 'After charges', from: 0, to: netPnl, total: true },
+  ]
+  if (r.whatIf.length === 0 || r.whatIfNetPnl === null) return steps
+  const without = netPnl - r.whatIfNetPnl
+  return [
+    ...steps,
+    { label: 'Skip the costly habits', from: netPnl, to: without, total: false },
+    { label: 'Without them', from: 0, to: without, total: true },
+  ]
+}

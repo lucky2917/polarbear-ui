@@ -1,12 +1,13 @@
-// The Research Desk's thinking log as an investigation board (redesign plan, section 4): each of core's real steps lands
-// on the board as a card pinned to one thread as it happens, the live one lit, and the figure checks land as a stamp.
-// Nothing is folded away once the answer arrives: the board is the record of how the answer was found. Only the
-// lines core sent are shown (UI-SPEC 8a).
+// The live log as an investigation board (redesign plan, section 4), one look for every streamed answer: the Research
+// Desk's questions, the strategy draft and backtest, and Trade check. Each of core's real steps lands on the board as a
+// card pinned to one thread as it happens, the live one lit, and the figure checks land as a stamp. Nothing is folded
+// away once the answer arrives: the board is the record of how it was found. Only the lines core sent are shown
+// (UI-SPEC 8a).
 
 import { ShieldCheck } from 'lucide-react'
 import type { CSSProperties } from 'react'
-import { Polar } from '../components/Polar.tsx'
-import { elapsed, HEADS, matchText, polarFor, useTicker, type Outcome } from '../components/StationLog.tsx'
+import { Polar } from './Polar.tsx'
+import { elapsed, HEADS, matchText, polarFor, useTicker, type Outcome } from './StationLog.tsx'
 import type { Log } from '../data/steps.ts'
 import styles from './Investigation.module.css'
 
