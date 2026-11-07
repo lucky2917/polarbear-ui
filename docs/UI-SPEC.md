@@ -1,6 +1,16 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision O, 2026-11-07. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision P, 2026-11-07. Owner: Gandreddi Ravi Sankar.
+
+Revision P gives the app two ways in (D-104): Classic, the default, with Home at `/` and one website-style page per
+service, and Cockpit, the trading terminal, now at `/cockpit`, which `/` opens once a person chooses it. A `Classic |
+Cockpit` switch sits in the TopBar (in More on a phone) and is remembered in the browser; both modes' navigation reach
+every page, and old links still arrive. The Agent page becomes Live AI trading at `/live-trading` (`/agent` redirects):
+the agents' day after charges in its hero for whoever may watch them live, and for a free plan what Pro holds, counted,
+with no stock named (D-105). Billing follows the engine's one paid plan, Pro at ₹899 a month with 1,000 credits a paid
+period, with no founding or yearly plan and nothing unlimited; members see their balance, the plan and pack prices and
+how long their credits last at their pace, never what a service costs (D-106). The live score asks only on a plan
+that has it (D-107).
 
 Revision O grows the app from the landing page's identity (UI redesign plan, section 5a): one palette for the landing
 and the app on an indigo-tinted night, an accent pair that follows the Indian market clock (D-98), tabular Geist for
@@ -344,9 +354,13 @@ TopBar, left to right:
 10. User menu: initials avatar; menu has Theme (Dark, Light, System), Density
     (Comfortable, Compact), Keyboard shortcuts, Sign out.
 
-Nav rail, top to bottom (icon plus tooltip; active item shows a 2 px aurora bar on its
-left edge): Cockpit (the Terminal), Markets, Orders, Portfolio, Predictions, Models, Strategies, Research, Agent, Trades.
-Agent carries a small lock and `Soon` under its icon (7.13).
+Nav rail (revision P, D-104), in groups split by a hairline; the active item wears the accent's weak fill. Classic:
+Home, Morning Edge, Live AI trading, History, Track record; Research Desk, Strategy Builder, Trade check; Cockpit,
+Markets, Orders, Portfolio, each an icon and its name in a 216 px rail from 1280 px, icons with tooltips below.
+Cockpit: Cockpit, Markets, Orders, Portfolio; Morning Edge, History, Track record, Live AI trading; Research Desk,
+Strategy Builder, Trade check, as icons with tooltips. After the PAPER badge the TopBar holds the `Classic | Cockpit`
+switch (`Layout`); below 1280 px the search keeps only its icon, and below 1024 px the feed its dot and the account
+switcher its name.
 
 Under the page area, beside the nav rail: the disclaimer's footer line (7.15), 11 px `--text-muted`
 on `--surface-1` with a hairline above.
@@ -367,8 +381,9 @@ bottom dock.
 TopBar becomes 48 px with wordmark, account switcher (name only), PAPER badge, feed
 dot, a search icon and the user menu (without it a phone could not change theme or
 sign out). The market pulse becomes a horizontally scrolling row under it
-(40 px). The nav rail becomes a bottom tab bar (56 px) with five pages, Cockpit, Predictions, Research, Trades and Agent,
-labelled at 11 px, and `More`, a sheet with the other pages (D-75); Agent's label is the lock and `Soon`.
+(40 px). The nav rail becomes a bottom tab bar (56 px) with five pages labelled at 11 px, Classic's Home, Edge, Live AI,
+Research and Trades or Cockpit's Cockpit, Edge, Live AI, Research and Trades, and `More`, a sheet with the layout switch
+and the other pages (D-75, D-104).
 The footer line sits above the tab bar and wraps to two lines on a phone (D-35).
 Terminal shows the watchlist full width; tapping a row opens
 the symbol view with the chart (60% height), market depth (collapsed, tap to expand), and a
@@ -379,8 +394,10 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 
 ## 7. Screens
 
-Routes: `/signin`, `/` (Terminal, or the landing page when signed out, 7.16), `/markets`, `/symbol/:symbol`, `/orders`,
-`/portfolio`, `/predictions`, `/predictions/history`, `/predictions/:symbol`, `/models`, `/strategies`, `/research`, `/agent`, `/trades`, `/pricing` (8b). All routes
+Routes: `/signin`, `/` (Home in Classic, the cockpit in Cockpit, or the landing page when signed out, 7.16), `/cockpit`
+(the Terminal), `/markets`, `/symbol/:symbol`, `/orders`, `/portfolio`, `/predictions`, `/predictions/history`,
+`/predictions/:symbol`, `/models` (to `/track-record`), `/track-record`, `/strategies`, `/research`, `/live-trading` (and
+`/agent`, which redirects with its query), `/trades`, `/pricing` (8b), `/you`. All routes
 except `/signin` and the signed-out `/` require a session, and show nothing until onboarding is done (7.17) and the
 day's disclaimer is accepted (7.15).
 
@@ -1010,7 +1027,16 @@ asks for the status every 15 s while it is waking. Waking spends no credits. Whe
 engine is ready, core's log opens with the real step "Waking the research engine", whose running updates
 ("1 min 15 s so far") replace each other on the live line until it closes ("ready after 3 min 52 s").
 
-### 7.13 Agent (`/agent`)
+### 7.13 Live AI trading (`/live-trading`, formerly Agent at `/agent`)
+
+Revision P (D-105) supersedes this section's access rules and header: the page opens on the hero (5.3) with
+`Live AI trading`, a `Paper trading` chip and, for whoever may watch the agents live (the owner, a plan with
+`liveAgents`, or `public` in development), the agents' day together as the hero number, the sum of their accounts'
+`dayPnl` after charges, with the charges and orders placed and filled beside it. A free plan sees the same hero with
+today's order count from the `plan_required` body `GET /v0/agent/accounts` answers it with, the outline of Agent Mind
+and a Pro lock that lists what Pro shows; no journal or thinking is asked for, and no stock is named. Home asks only the
+list of agents, so a free plan's Home makes no refused request. Agent Mind offers `Replay the day` once
+the day is over. The text below keeps the parts and their contracts.
 
 polarbear-core's trading agent trades the Morning Edge long-short basket every session, once for
 each budget in the platform's list of agents, each on its own paper account, and writes a journal of
@@ -1831,6 +1857,10 @@ its full design now.
 | D-101 | The deck opens on a live tape of the agent's orders, alerts and filings on the person's stocks; the Alerts and News tabs fold into it | One stream of what is happening, newest first, instead of three tabs and an empty Positions table by default |
 | D-102 | Morning Edge opens on the session's net in the display face and shows the lists as cards; the tables give way | One number that matters, then every pick named in full; the cards carry every column the tables had for a session |
 | D-103 | The history draws every session as a square, backtest and live in bands of their own, and reads each year's file once a visit | 1,442 days on one screen is the record's proof; the bands keep D-97, and the files are large |
+| D-104 | Two modes on one app: Classic (default) opens `/` on Home and names every page in a labelled rail; Cockpit opens `/` on the terminal at `/cockpit` with the icon rail. The choice is per browser | Owner, 2026-11-07: the cockpit stays for those who trade from it, and everyone else gets pages in the landing's language; one set of pages keeps both modes the same product |
+| D-105 | The Agent page is Live AI trading at `/live-trading`; the agents' day after charges is its hero number, losses as plainly as gains, Agent Mind replays a finished day; a free plan sees today's order count and what Pro holds, from the engine's `plan_required` counts | Engine D-63: watching the agents live is Pro's, and the teaser shows what Pro holds without giving any stock away |
+| D-106 | One paid plan, Pro at ₹899 a month with 1,000 credits a paid period; members see their balance, the plan and pack prices and "your credits last until about" from the engine's `runsOutAt`, never a service's cost | Engine D-63 and D-69 |
+| D-107 | A screen asks the engine only for what the plan has: the live score waits for `fullPredictions` in the wallet | A refusal the plan already explains would only add a failed request |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
