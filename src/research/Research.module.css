@@ -1,70 +1,80 @@
-/* Panels butt against each other with hairlines (UI-SPEC 3): the gaps show the line colour. */
 .page {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 24px;
   min-height: 100%;
-  background: var(--line);
+  padding-bottom: 48px;
 }
 
-.page > :last-child {
-  flex: 1;
-}
-
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  padding: 12px 16px;
-  background: var(--surface-1);
-}
-
-.header h1 {
-  font: 700 28px/32px var(--font-display);
-  letter-spacing: -0.005em;
-}
-
-.subtitle {
-  color: var(--text-muted);
-}
-
-.ask,
-.panel {
+/* The question is the hero's one thing: a wide box and the examples beneath it. */
+.ask {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  min-width: 0;
-  padding: 16px;
-  background: var(--surface-1);
-}
-
-.ask > *,
-.answer,
-.declined {
-  max-width: 800px;
+  max-width: 760px;
+  margin-top: 8px;
 }
 
 .box {
   height: auto;
-  padding: 6px 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
   font: inherit;
+  font-size: var(--text-lg);
+  line-height: 26px;
   resize: vertical;
 }
 
-/* The skeleton brings its own 16 px inset. */
-.studying {
-  gap: 0;
-  padding: 0;
+.box:focus-visible {
+  border-color: var(--accent-line);
 }
 
-.studying > p {
-  padding: 16px 16px 0;
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.tryLabel {
+  margin-right: 4px;
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+}
+
+.suggestion {
+  padding: 5px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-state) var(--ease-out), color var(--dur-state) var(--ease-out);
+}
+
+.suggestion:hover:not(:disabled) {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.suggestion:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
 }
 
 .note {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 18px;
 }
 
@@ -73,16 +83,56 @@
   border-left: 2px solid var(--down);
 }
 
+.work {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter);
+  margin: 0 24px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px 24px 24px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+
 .question {
-  font-weight: 600;
+  font: 700 var(--text-xl) / 1.15 var(--font-display);
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+.answer,
+.declined,
+.sources {
+  max-width: 800px;
 }
 
 .answer {
   padding: 12px 16px;
   border-left: 2px solid var(--aurora-a);
+  font-size: var(--text-md);
+  line-height: 25px;
   white-space: pre-line;
+}
+
+/* The part still to be written keeps its place, so the panel is its final height from the start. */
+.unwritten {
+  color: transparent;
+}
+
+.unwritten::before {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-right: -2px;
+  vertical-align: text-bottom;
+  background: var(--aurora-a);
 }
 
 /* Calm on purpose: declining is the desk working as designed, not an error. */
@@ -92,6 +142,7 @@
   gap: 4px;
   padding: 12px 16px;
   border-left: 2px solid var(--line-strong);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
   background: var(--surface-2);
 }
 
@@ -101,9 +152,44 @@
 
 .label {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 16px;
   font-weight: 500;
+}
+
+/* What the answer was checked against, set down before the answer itself. */
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sources ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sources li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+
+.tool {
+  font-weight: 500;
+}
+
+.days {
+  color: var(--text-muted);
+  font-family: var(--font-num);
 }
 
 .figure {
@@ -117,45 +203,30 @@
   height: 200px;
 }
 
-.sources {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 4px 0 0;
+.panel[data-compact] {
+  gap: 12px;
   padding: 0;
-  list-style: none;
+  background: none;
 }
 
-.sources li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
+.panel[data-compact] .question {
+  font-size: var(--text-lg);
 }
 
-.tool {
-  font-weight: 500;
-}
+@media (max-width: 767px) {
+  .page {
+    gap: 16px;
+  }
 
-.days {
-  font-family: var(--font-num);
-  color: var(--text-muted);
-}
+  .work {
+    margin: 0 12px;
+  }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 20px;
-}
+  .panel {
+    padding: 16px;
+  }
 
-/* The answer arrives with a short rise: the strong ending of design section 13. */
-.reveal {
-  animation: reveal var(--dur-acquire) var(--ease-out);
-}
-
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+  .box {
+    font-size: var(--text-md);
   }
 }

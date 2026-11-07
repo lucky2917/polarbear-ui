@@ -13,7 +13,7 @@ const LONG_STEP_MS = 10_000
 const TICK_MS = 100
 
 /** The time now, ten times a second while `running`, so the live line's clock moves smoothly. */
-function useTicker(running: boolean): number {
+export function useTicker(running: boolean): number {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     if (!running) return
@@ -25,7 +25,7 @@ function useTicker(running: boolean): number {
 
 export type Outcome = 'found' | 'unsure' | 'error' | 'paused'
 
-const HEADS: Record<Outcome, string> = { found: 'Done', unsure: 'Done', error: 'Stopped', paused: 'Paused' }
+export const HEADS: Record<Outcome, string> = { found: 'Done', unsure: 'Done', error: 'Stopped', paused: 'Paused' }
 
 /** `12.4 s`, `1 min 15 s`: elapsed time as the log shows it. */
 export function elapsed(ms: number): string {

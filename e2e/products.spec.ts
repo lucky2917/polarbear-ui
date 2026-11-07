@@ -6,7 +6,7 @@ const ZERODHA = 'symbol,isin,trade_date,exchange,segment,series,trade_type,aucti
 const log = (page: Page) => page.getByRole('region', { name: 'Live log' })
 const FORBIDDEN = /Qwen|vLLM|LightGBM|RunPod|Chronos|FinBERT|architecture|pipeline/i
 
-test('E-32 the Research Desk streams real steps and its engine status, shows no cost, then folds the log above the answer', async ({ page }) => {
+test('E-32 the Research Desk streams real steps and its engine status, shows no cost, and keeps the board above the answer', async ({ page }) => {
   const errors = watchConsole(page)
   await signIn(page)
   await visit(page, '/research')
@@ -15,7 +15,8 @@ test('E-32 the Research Desk streams real steps and its engine status, shows no 
   await page.getByRole('button', { name: 'Ask', exact: true }).click()
   await expect(log(page)).toContainText('Looking up daily prices for RELIANCE')
   await expect(page.getByRole('article')).toContainText(ANSWER, { timeout: 20_000 })
-  await expect(log(page).getByRole('button', { name: /4 steps · 4 of 4 match/ })).toBeVisible()
+  await expect(log(page).getByRole('listitem')).toHaveCount(5)
+  await expect(log(page).getByRole('listitem').filter({ hasText: 'Checking every figure against NSE data' })).toContainText('4 of 4 match')
   await expect(page.getByRole('main')).not.toContainText(/usually|Spent|\d+ credits?/)
   expect(errors).toEqual([])
 })
@@ -37,6 +38,9 @@ test('E-32 a short balance opens a calm sheet with the balance, Pro and the pack
 test('E-32 a resume refused for credits opens the sheet and keeps the question paused', async ({ page }) => {
   await signIn(page, { query: 'plan=free&credits=3' })
   await visit(page, '/research')
+  // Without the first question's deep thinking, its first brain call is paid and the second pauses.
+  await page.getByRole('switch', { name: /Deep thinking/ }).click()
+  await expect(page.getByRole('switch', { name: /Deep thinking/ })).toHaveAttribute('aria-checked', 'false')
   await page.getByRole('textbox', { name: 'Your question' }).fill('How did RELIANCE do this year?')
   await page.getByRole('button', { name: 'Ask', exact: true }).click()
   await expect(page.getByText('Paused: you are out of credits. Your progress is saved for 24 hours.')).toBeVisible({ timeout: 20_000 })

@@ -5,17 +5,13 @@
 import { X } from 'lucide-react'
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react'
 import { PlanSheet } from '../billing/Sheets.tsx'
-import { BrainLine, DeepThinking, PausedPanel } from '../components/AiControls.tsx'
+import { BrainLine, DeepThinking, PausedPanel, TASTE_NOTE, useDeepThinking } from '../components/AiControls.tsx'
 import { Button } from '../components/Button.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
-import { StationLog, type Outcome } from '../components/StationLog.tsx'
 import { useStreamed } from '../components/useStreamed.ts'
 import { useBrain } from '../data/brain.ts'
 import type { AskAnswer } from '../data/contract.ts'
-import { useValue } from '../data/live.ts'
-import { billing } from '../data/platform.ts'
-import { answerOutcome } from '../research/describe.ts'
-import { Reply } from '../research/Research.tsx'
+import { Case } from '../research/Research.tsx'
 import { BRAIN_TEXT } from '../strategies/describe.ts'
 import forms from '../trading/forms.module.css'
 import styles from './AskDrawer.module.css'
@@ -37,14 +33,11 @@ export function AskDrawer({ symbol, open, seed, start, onClose }: Props) {
   const noteId = useId()
   const [question, setQuestion] = useState('')
   const [asked, setAsked] = useState('')
-  const [deep, setDeep] = useState(false)
   const [seenSeed, setSeenSeed] = useState(seed)
-  const [locked, setLocked] = useState(false)
-  const wallet = useValue(billing)
+  const deep = useDeepThinking()
   const brain = useBrain()
   const ask = useStreamed<AskAnswer>('/v0/ask', '/v0/ask/resume', BRAIN_TEXT)
   const { run } = ask
-  const canThink = wallet?.features.includes('deepThinking') ?? false
   const busy = run?.state === 'running'
 
   if (seed !== seenSeed) {
@@ -65,7 +58,7 @@ export function AskDrawer({ symbol, open, seed, start, onClose }: Props) {
 
   async function go(text: string) {
     setAsked(text)
-    await ask.start({ question: text, thinking: deep })
+    await ask.start({ question: text, thinking: deep.on })
     brain.refresh()
   }
 
@@ -85,16 +78,6 @@ export function AskDrawer({ symbol, open, seed, start, onClose }: Props) {
     const text = question.trim()
     if (text && !busy) void go(text)
   }
-
-  function toggleDeep() {
-    if (!canThink) setLocked(true)
-    else setDeep((d) => !d)
-  }
-
-  const lockedSheet = locked ? ({ kind: 'pro', feature: 'deepThinking', message: 'Deep thinking is part of Pro.' } as const) : undefined
-
-  const outcome: Outcome | undefined =
-    run?.state === 'done' ? answerOutcome(run.result, run.log) : run?.state === 'paused' ? 'paused' : run?.state === 'failed' ? 'error' : undefined
 
   return (
     <aside className={styles.drawer} data-open={open || undefined} aria-label="Ask PolarBear" aria-hidden={!open} inert={!open}>
@@ -128,34 +111,28 @@ export function AskDrawer({ symbol, open, seed, start, onClose }: Props) {
         </label>
         <p id={noteId} className={styles.note}>Answers come only from NSE data its tools can check. It never predicts prices.</p>
         <div className={styles.actions}>
-          <DeepThinking on={deep} allowed={canThink} onToggle={toggleDeep} />
+          <DeepThinking on={deep.on} allowed={deep.allowed} taste={deep.taste} onToggle={deep.toggle} />
           <Button type="submit" variant="primary" disabled={!question.trim() || busy}>
             {busy ? 'Studying' : 'Ask'}
           </Button>
         </div>
+        {deep.taste && <p className={styles.note}>{TASTE_NOTE}</p>}
       </form>
       <div className={styles.results}>
-        {run && (
-          <StationLog log={run.log} outcome={outcome} waiting="Studying the data" />
-        )}
+        {run && <Case question={asked} run={run} waiting="Studying the data" compact />}
         {run?.state === 'paused' && <PausedPanel onResume={() => void ask.resume()} />}
         {run?.state === 'failed' && ('retry' in run.failed ? (
           <ErrorState message={run.failed.retry} onRetry={() => void go(asked)} />
         ) : (
           <p className={`${styles.note} ${forms.error}`} role="alert">{run.failed.reason}</p>
         ))}
-        {run?.state === 'done' && (
-          <div className={styles.reveal}>
-            <Reply pair={{ id: 0, question: asked, reply: run.result }} />
-          </div>
-        )}
         {!run && <p className={styles.empty}>Ask about {symbol} or any NSE stock. Polar shows every step it takes while it works.</p>}
       </div>
       <PlanSheet
-        sheet={ask.sheet ?? lockedSheet}
+        sheet={ask.sheet ?? deep.sheet}
         onClose={() => {
           ask.closeSheet()
-          setLocked(false)
+          deep.closeSheet()
         }}
       />
     </aside>

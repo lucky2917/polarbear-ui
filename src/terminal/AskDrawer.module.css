@@ -139,25 +139,8 @@
 
 
 
-/* The answer arrives with a short rise: the strong ending of design section 13. */
-.reveal {
-  animation: reveal var(--dur-acquire) var(--ease-out);
-}
-
-.reveal :global(article) {
-  border: 0;
-  padding: 0;
-}
-
 .empty {
   color: var(--text-muted);
-}
-
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
 }
 
 @media (max-width: 767px) {

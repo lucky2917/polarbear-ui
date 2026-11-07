@@ -96,7 +96,7 @@ test('E-30 a placed order shows its status through filled, and the dock lists th
   await expect(page.getByRole('complementary', { name: 'Trade' }).getByLabel('Today')).toContainText(/Charges₹\d+\.\d\d/)
 })
 
-test('E-30 Ask PolarBear streams real steps beside Polar, then reveals the checked answer and folds the log', async ({ page }) => {
+test('E-30 Ask PolarBear streams real steps beside Polar, then writes the checked answer under its sources and keeps the board', async ({ page }) => {
   const errors = watchConsole(page)
   await openCockpit(page)
   await openAsk(page)
@@ -107,11 +107,11 @@ test('E-30 Ask PolarBear streams real steps beside Polar, then reveals the check
   await expect(log(page)).toContainText('Reading your question')
   await expect(log(page)).toContainText('Looking up daily prices for RELIANCE')
   await expect(drawer(page).getByRole('article')).toContainText(ANSWER, { timeout: 20_000 })
-  await expect(log(page).getByRole('button', { name: /4 steps · 4 of 4 match/ })).toBeVisible()
+  await expect(log(page).getByRole('listitem')).toHaveCount(5)
   await expect(log(page).locator('svg[data-state="found"]')).toHaveCount(1)
   await expect(log(page)).not.toContainText(/Spent|credits/)
-  await log(page).getByRole('button', { name: /Show the log/ }).click()
   await expect(log(page).getByRole('listitem').filter({ hasText: 'Checking every figure against NSE data' })).toContainText('4 of 4 match')
+  await expect(drawer(page).getByRole('article').getByRole('region', { name: 'Sources' })).toContainText('Symbol history')
   await page.keyboard.press('Escape')
   await expect(drawer(page)).toBeHidden()
   expect(errors).toEqual([])
@@ -140,10 +140,18 @@ test('E-30 a sleeping research engine says so, wakes when asked, and its live li
   await expect(drawer(page).getByRole('article')).toContainText(ANSWER, { timeout: 20_000 })
 })
 
-test('E-30 deep thinking is locked on a free plan and opens a calm Pro sheet', async ({ page }) => {
+test("E-30 a free plan's first question thinks deeply once; then deep thinking is locked and opens a calm Pro sheet", async ({ page }) => {
   await openCockpit(page, 'plan=free')
   await openAsk(page)
   const deep = drawer(page).getByRole('switch', { name: /Deep thinking/ })
+  await expect(deep).toHaveAttribute('aria-checked', 'true')
+  await expect(drawer(page)).toContainText('Your first question thinks deeply, once. After that, deep thinking is part of Pro.')
+  await drawer(page).getByRole('textbox', { name: 'Your question' }).fill('How did RELIANCE do this year?')
+  const asked = page.waitForRequest('/v0/ask')
+  await drawer(page).getByRole('button', { name: 'Ask', exact: true }).click()
+  expect((await asked).postDataJSON()).toEqual({ question: 'How did RELIANCE do this year?', thinking: true })
+  await expect(drawer(page).getByRole('article')).toContainText(ANSWER, { timeout: 20_000 })
+  await expect(deep).toHaveAttribute('aria-checked', 'false')
   await deep.click()
   await expect(deep).toHaveAttribute('aria-checked', 'false')
   const sheet = page.getByRole('dialog', { name: 'Deep thinking is part of Pro.' })

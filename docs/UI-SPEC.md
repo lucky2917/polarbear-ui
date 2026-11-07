@@ -1,6 +1,14 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision P, 2026-11-07. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision Q, 2026-11-07. Owner: Gandreddi Ravi Sankar.
+
+Revision Q adds the public policy pages, `/terms`, `/privacy`, `/refunds` and `/contact` (7.20), linked from the
+landing's footer and the app's (D-108), and brings Morning Edge, its history, a stock's analysis, the Track record and
+the Research Desk into revision P's page frame: each opens on the hero, and every Pro part on them is the locked-Pro
+pattern (D-109). The Track record keeps the Morning Edge's backtest and live record apart from the history, opens each
+year of it and shows core's method (7.10, D-110). The Research Desk's log becomes an investigation board that keeps
+every step, and the answer writes itself under its sources; a free plan's first question thinks deeply once (7.12,
+D-111).
 
 Revision P gives the app two ways in (D-104): Classic, the default, with Home at `/` and one website-style page per
 service, and Cockpit, the trading terminal, now at `/cockpit`, which `/` opens once a person chooses it. A `Classic |
@@ -363,7 +371,8 @@ switch (`Layout`); below 1280 px the search keeps only its icon, and below 1024 
 switcher its name.
 
 Under the page area, beside the nav rail: the disclaimer's footer line (7.15), 11 px `--text-muted`
-on `--surface-1` with a hairline above.
+on `--surface-1` with a hairline above, and at its end the policy links `Terms`, `Privacy`, `Refunds` and `Contact`
+(7.20).
 
 There is no StatusBar (revision O): the engine version and the account id are not for members, and the feed's one
 quiet status is the TopBar's feed pill, whose tooltip lists each source's state. Before revision O it read: engine build version, feed sources
@@ -397,9 +406,9 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 Routes: `/signin`, `/` (Home in Classic, the cockpit in Cockpit, or the landing page when signed out, 7.16), `/cockpit`
 (the Terminal), `/markets`, `/symbol/:symbol`, `/orders`, `/portfolio`, `/predictions`, `/predictions/history`,
 `/predictions/:symbol`, `/models` (to `/track-record`), `/track-record`, `/strategies`, `/research`, `/live-trading` (and
-`/agent`, which redirects with its query), `/trades`, `/pricing` (8b), `/you`. All routes
-except `/signin` and the signed-out `/` require a session, and show nothing until onboarding is done (7.17) and the
-day's disclaimer is accepted (7.15).
+`/agent`, which redirects with its query), `/trades`, `/pricing` (8b), `/you`, and the policies `/terms`, `/privacy`,
+`/refunds` and `/contact` (7.20). All routes except `/signin`, the signed-out `/` and the policies require a session,
+and show nothing until onboarding is done (7.17) and the day's disclaimer is accepted (7.15).
 
 ### 7.1 Sign in (`/signin`)
 
@@ -893,6 +902,14 @@ running totals (D-18). A signed-out year request (401) is the error state; the p
 
 ### 7.10 Track record (`/track-record`)
 
+Revision Q (D-110) supersedes the cards below with the page frame: the hero counts the live Morning Edge sessions since
+`liveFrom` (a count, so neither kind reads as the headline, D-97), then the Morning Edge from the history's index
+(`GET /v0/public/edge-history`): the `Backtest` and `Live` blocks as on the history, each year's backtest and live days
+as tiles of their own (the year, its average day after charges with ▲ or ▼, toned like the heatmap's squares, and its
+sessions), each opening that year of the history, with `See every past day`, and core's method as sent. Below, `The
+other tools` as ruled rows: Big-move warnings, Research Desk, Strategy Builder as before, and Live AI trading, which
+links to its page and shows no number here.
+
 The public-safe record of each product (design section 11, D-80). One card per product, each with what it does in one
 plain line, its record as measured, and how fresh its data is; never how it is built, where it runs, what it is called
 inside, or its safeguards' internals. The architecture stays in the docs.
@@ -983,6 +1000,18 @@ yet."; `core_unavailable` "The playbook could not be read."; otherwise the texts
 error state with `Retry`.
 
 ### 7.12 Research Desk (`/research`)
+
+Revision Q (D-111): the page opens on the hero with the research engine's status line, and the question box with its
+note, `Ask`, deep thinking and `Try this question`, three questions of the kinds core's exam asks, which fill the box
+and ask nothing. The question being worked on is a panel headed by it: the investigation board, where each of core's
+steps lands as a card pinned to one thread as it happens (the live one lit, a failed one marked, its time and detail
+beside it) and the figure checks land as a stamp with their counts; the board is not folded when the answer arrives.
+Under it come the sources, then the answer, which writes itself out in about a second while the rest of its text holds
+its place (at once with reduced motion). Earlier replies of the visit follow, each with its question, sources first.
+Deep thinking: Pro switches it; a free plan whose `costs.firstQuestionDeep` is true has it on for its first question,
+with the chip `First question` and the line "Your first question thinks deeply, once. After that, deep thinking is part
+of Pro."; otherwise it is locked and pressing it opens the Pro sheet. The Ask drawer in the cockpit shows the same board
+and answer in a narrow form, with the same deep thinking rules.
 
 A person asks a question about NSE stocks and polarbear-core's research brain answers it through
 the engine (`POST /v0/ask`), using only figures its tools found in the data and its checker
@@ -1328,6 +1357,19 @@ backtested rules in plain words), `Recent questions` (each question's topic, the
 are never part of it. `Clear history` sends `DELETE /v0/me/memory` (204), which clears the questions, rules and
 checks; the style and watchlist stay, and the line beside the button says so. It opens from the user menu and the
 palette.
+
+### 7.20 Policies (`/terms`, `/privacy`, `/refunds`, `/contact`)
+
+Public pages, reachable signed in or out, outside the app's shell and loaded on their own (D-108), in the landing's
+look: the wordmark and the four policy links (the current one marked), a head over the glow and contours with the title
+in the display face, a plain lede and, on Terms and Privacy, `Last updated 7 November 2026`; then the text in one column
+of about 65 characters with a sticky `On this page` list beside it from 1024 px; then the landing's footer, which also
+carries the four links. Each policy opens at its top, or at its section when the link names one. The text states the
+service and its limits (paper trading, no real orders, no client money or securities, not investment advice, prices
+from NSE and other sources possibly delayed), the plans and credit rules (the only place the UI writes them rather than
+reading them from the engine), what is kept and where (ENGINE-SPEC 6.2, 6.6, 6.9 and 6.10: a tradebook file is never
+stored, only its reading), refunds and cancelling, the one contact address `support@polarbearr.app`, and the laws of
+India. They are drafts for the owner's lawyer; they claim no certification or compliance.
 
 ### 7.18 Shell tour
 
@@ -1861,6 +1903,10 @@ its full design now.
 | D-105 | The Agent page is Live AI trading at `/live-trading`; the agents' day after charges is its hero number, losses as plainly as gains, Agent Mind replays a finished day; a free plan sees today's order count and what Pro holds, from the engine's `plan_required` counts | Engine D-63: watching the agents live is Pro's, and the teaser shows what Pro holds without giving any stock away |
 | D-106 | One paid plan, Pro at ₹899 a month with 1,000 credits a paid period; members see their balance, the plan and pack prices and "your credits last until about" from the engine's `runsOutAt`, never a service's cost | Engine D-63 and D-69 |
 | D-107 | A screen asks the engine only for what the plan has: the live score waits for `fullPredictions` in the wallet | A refusal the plan already explains would only add a failed request |
+| D-108 | The policies are public routes outside the shell, each its own lazily loaded page, linked from both footers | Zoho Payments and Google review the live site for them; they must open signed out and add nothing to the first load |
+| D-109 | Every Pro part of Morning Edge, its history and a stock's analysis is a ProLock in place of the part: the live score, alerts as they happen, a free plan's stock outlook beyond the top 5, and a past day's report and remaining picks; the history reads a free plan's day, whose picks carry no sector or weight | Engine 6.9 cuts these for a free plan; a lock that says what it holds is honest, and a free year file no longer reads as unreadable |
+| D-110 | The Track record's Morning Edge comes from the history's index, backtest and live apart, with a tile a year and the hero counting live sessions | One source for the record on every page, and a count headlines it without making either kind the headline (D-97) |
+| D-111 | The Research Desk's log is a board that stays, the answer comes under its sources, and a free plan's first question asks for deep thinking while `firstQuestionDeep` holds | How the answer was found is the product; the engine gives each account one deep question, and a UI that sent `thinking: false` threw it away |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

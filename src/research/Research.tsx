@@ -1,37 +1,49 @@
-// UI-SPEC 7.12 Research Desk: a person asks about NSE stocks and polarbear-core's research brain
-// answers with figures it checked against its tools' data, or declines and says why. The page shows
-// what core sent and writes nothing about the market itself.
+// UI-SPEC 7.12 Research Desk: a person asks about NSE stocks and polarbear-core's research brain answers with figures it
+// checked against its tools' data, or declines and says why. The question's steps land on an investigation board as
+// they happen, and the answer writes itself under the sources it came from. The page shows what core sent and writes
+// nothing about the market itself.
 
-import { lazy, Suspense, useId, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { PlanSheet } from '../billing/Sheets.tsx'
-import { BrainLine, DeepThinking, PausedPanel } from '../components/AiControls.tsx'
+import { BrainLine, DeepThinking, PausedPanel, TASTE_NOTE, useDeepThinking } from '../components/AiControls.tsx'
 import { Button } from '../components/Button.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
-import { StationLog, type Outcome } from '../components/StationLog.tsx'
-import { useStreamed } from '../components/useStreamed.ts'
+import { Hero } from '../components/Hero.tsx'
+import { reducedMotion } from '../components/motion.ts'
+import { useStreamed, type Run } from '../components/useStreamed.ts'
 import { useBrain } from '../data/brain.ts'
 import type { AskAnswer, AskSource } from '../data/contract.ts'
-import { useValue } from '../data/live.ts'
-import { billing } from '../data/platform.ts'
 import { formatSession } from '../format.ts'
 import { BRAIN_TEXT } from '../strategies/describe.ts'
 import forms from '../trading/forms.module.css'
-import { answerOutcome, readableTool, sourceDays } from './describe.ts'
+import { readableTool, runOutcome, sourceDays } from './describe.ts'
+import { Investigation } from './Investigation.tsx'
 import styles from './Research.module.css'
 
 const AnswerChart = lazy(() => import('./AnswerChart.tsx'))
 
 const MAX_QUESTION = 1000
 const KEPT_PAIRS = 5
+const WAITING = 'Studying the data to answer your question. This can take up to five minutes.'
+// The answer writes itself in about a second, whatever its length.
+const WRITE_TICK_MS = 16
+const WRITE_TICKS = 70
 
-export type Pair = { id: number; question: string; reply: AskAnswer }
+/** Questions of the kinds the desk is examined on (core's brain exam); the first is the landing's recorded example. */
+export const TRY_QUESTIONS = [
+  'How did RELIANCE do this year?',
+  'Which did better in 2025, HDFCBANK or ICICIBANK, and by how much did each move?',
+  'How many NSE stocks rose and how many fell on 30 October 2026?',
+]
+
+type Pair = { id: number; question: string; reply: AskAnswer }
 
 function Sources({ sources }: { sources: AskSource[] }) {
   if (sources.length === 0) return null
   return (
-    <section aria-label="Sources">
+    <section aria-label="Sources" className={styles.sources}>
       <h3 className={styles.label}>Sources</h3>
-      <ul className={styles.sources}>
+      <ul>
         {sources.map((source, i) => (
           <li key={i}>
             <span className={styles.tool}>{readableTool(source.tool)}</span>
@@ -44,14 +56,30 @@ function Sources({ sources }: { sources: AskSource[] }) {
   )
 }
 
-/** One answer or decline with its question, sources and data date; shared with the Ask PolarBear drawer. */
-export function Reply({ pair: { question, reply } }: { pair: Pair }) {
+/** A fresh answer writes itself out; the rest of its text holds its place, so the panel never jumps as it grows. */
+function Written({ text, fresh }: { text: string; fresh: boolean }) {
+  const [shown, setShown] = useState(() => (fresh && !reducedMotion() ? 0 : text.length))
+  useEffect(() => {
+    if (shown >= text.length) return
+    const timer = setTimeout(() => setShown((n) => Math.min(text.length, n + Math.ceil(text.length / WRITE_TICKS))), WRITE_TICK_MS)
+    return () => clearTimeout(timer)
+  }, [shown, text.length])
   return (
-    <article className={styles.panel}>
-      <h2 className={styles.question}>{question}</h2>
+    <p className={styles.answer}>
+      {text.slice(0, shown)}
+      {shown < text.length && <span className={styles.unwritten}>{text.slice(shown)}</span>}
+    </p>
+  )
+}
+
+/** The answer under its sources: what the desk checked against, then what it found, or why it shows nothing. */
+function Answer({ reply, fresh = false }: { reply: AskAnswer; fresh?: boolean }) {
+  return (
+    <>
+      <Sources sources={reply.sources} />
       {reply.answer !== undefined ? (
         <>
-          <p className={styles.answer}>{reply.answer}</p>
+          <Written text={reply.answer} fresh={fresh} />
           {reply.charts.map((chart, i) => (
             <figure key={i} className={styles.figure}>
               <figcaption className={styles.label}>{chart.title}</figcaption>
@@ -68,25 +96,45 @@ export function Reply({ pair: { question, reply } }: { pair: Pair }) {
           <p className={styles.note}>The desk never shows a figure it could not check against the data.</p>
         </div>
       )}
-      <Sources sources={reply.sources} />
       <p className={styles.note}>Data through {formatSession(reply.dataThrough)}</p>
+    </>
+  )
+}
+
+/** An answer or decline kept from earlier in this visit, with its question. */
+function Reply({ pair: { question, reply } }: { pair: Pair }) {
+  return (
+    <article className={styles.panel}>
+      <h2 className={styles.question}>{question}</h2>
+      <Answer reply={reply} />
+    </article>
+  )
+}
+
+type CaseProps = { question: string; run: Run<AskAnswer>; waiting: string; compact?: boolean }
+
+/** The question being worked on: its board of steps, then the answer under its sources once it arrives. Shared with the Ask drawer. */
+export function Case({ question, run, waiting, compact }: CaseProps) {
+  return (
+    <article className={styles.panel} data-compact={compact || undefined}>
+      <h2 className={styles.question}>{question}</h2>
+      <Investigation log={run.log} outcome={runOutcome(run)} waiting={waiting} compact={compact} />
+      {run.state === 'done' && <Answer reply={run.result} fresh />}
     </article>
   )
 }
 
 export function Research() {
   const noteId = useId()
+  const box = useRef<HTMLTextAreaElement>(null)
   const [question, setQuestion] = useState('')
   const [asked, setAsked] = useState('')
-  const [deep, setDeep] = useState(false)
-  const [locked, setLocked] = useState(false)
   const [pairs, setPairs] = useState<Pair[]>([])
-  const wallet = useValue(billing)
+  const deep = useDeepThinking()
   const brain = useBrain()
   const desk = useStreamed<AskAnswer>('/v0/ask', '/v0/ask/resume', BRAIN_TEXT)
   const { run } = desk
   const studying = run?.state === 'running'
-  const canThink = wallet?.features.includes('deepThinking') ?? false
   const ready = question.trim() !== ''
 
   async function keep(reply: Promise<AskAnswer | undefined>, text: string) {
@@ -97,7 +145,7 @@ export function Research() {
 
   function ask(text: string) {
     setAsked(text)
-    void keep(desk.start({ question: text, thinking: deep }), text)
+    void keep(desk.start({ question: text, thinking: deep.on }), text)
   }
 
   function submit(event: FormEvent) {
@@ -105,73 +153,92 @@ export function Research() {
     if (ready && !studying) ask(question.trim())
   }
 
-  const outcome: Outcome | undefined =
-    run?.state === 'done' ? answerOutcome(run.result, run.log) : run?.state === 'paused' ? 'paused' : run?.state === 'failed' ? 'error' : undefined
+  function edit(text: string) {
+    setQuestion(text)
+    brain.nudge()
+  }
+
   const failed = run?.state === 'failed' ? run.failed : undefined
+  // The answer on the board is the newest one kept, so it shows once.
+  const current = run?.state === 'done' ? run.result : undefined
+  const kept = pairs.filter((p) => p.reply !== current)
 
   return (
     <div className={styles.page}>
-      {/* First, so the last panel stays the page's last child and fills it; a closed dialog takes no room. */}
       <PlanSheet
-        sheet={desk.sheet ?? (locked ? { kind: 'pro', feature: 'deepThinking', message: 'Deep thinking is part of Pro.' } : undefined)}
+        sheet={desk.sheet ?? deep.sheet}
         onClose={() => {
           desk.closeSheet()
-          setLocked(false)
+          deep.closeSheet()
         }}
       />
-      <header className={styles.header}>
-        <h1>Research Desk</h1>
-        <span className={styles.subtitle}>Ask about NSE stocks and get an answer checked against the data.</span>
-      </header>
-      <form className={styles.ask} aria-label="Question" onSubmit={submit}>
-        <BrainLine status={brain.status} />
-        <label className={forms.field}>
-          <span className={forms.label}>Your question</span>
-          <textarea
-            className={`${forms.input} ${styles.box}`}
-            value={question}
-            maxLength={MAX_QUESTION}
-            rows={3}
-            aria-describedby={noteId}
-            onChange={(e) => {
-              setQuestion(e.target.value)
-              brain.nudge()
-            }}
-          />
-        </label>
-        <p id={noteId} className={styles.note}>
-          Answers come only from NSE data its tools can check. The desk never predicts prices, and it says so when the data
-          cannot answer.
-        </p>
-        <div className={styles.actions}>
-          <Button type="submit" variant="primary" disabled={!ready || studying}>
-            {studying ? 'Studying' : 'Ask'}
-          </Button>
-          <DeepThinking on={deep} allowed={canThink} onToggle={() => (canThink ? setDeep((d) => !d) : setLocked(true))} />
-        </div>
-        {failed && 'reason' in failed && (
-          <p className={`${styles.reason} ${forms.error}`} role="alert">
-            {failed.reason}
+      <Hero
+        label="Research Desk"
+        kicker={<BrainLine status={brain.status} />}
+        title="Research Desk"
+        lede="Ask about any NSE stock. Every figure in an answer is checked against NSE data before you see it, under the sources it came from."
+      >
+        <form className={styles.ask} aria-label="Question" onSubmit={submit}>
+          <label className={forms.field}>
+            <span className={forms.label}>Your question</span>
+            <textarea
+              ref={box}
+              className={`${forms.input} ${styles.box}`}
+              value={question}
+              maxLength={MAX_QUESTION}
+              rows={3}
+              aria-describedby={noteId}
+              onChange={(e) => edit(e.target.value)}
+            />
+          </label>
+          <div role="group" aria-label="Try this question" className={styles.try}>
+            <span className={styles.tryLabel}>Try this question</span>
+            {TRY_QUESTIONS.map((q) => (
+              <button
+                key={q}
+                type="button"
+                className={styles.suggestion}
+                disabled={studying}
+                onClick={() => {
+                  edit(q)
+                  box.current?.focus()
+                }}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+          <p id={noteId} className={styles.note}>
+            Answers come only from NSE data its tools can check. The desk never predicts prices, and it says so when the data cannot
+            answer.
           </p>
+          <div className={styles.actions}>
+            <Button type="submit" variant="primary" disabled={!ready || studying}>
+              {studying ? 'Studying' : 'Ask'}
+            </Button>
+            <DeepThinking on={deep.on} allowed={deep.allowed} taste={deep.taste} onToggle={deep.toggle} />
+          </div>
+          {deep.taste && <p className={styles.note}>{TASTE_NOTE}</p>}
+          {failed && 'reason' in failed && (
+            <p className={`${styles.reason} ${forms.error}`} role="alert">
+              {failed.reason}
+            </p>
+          )}
+        </form>
+      </Hero>
+      <div className={styles.work}>
+        {run && <Case question={asked} run={run} waiting={WAITING} />}
+        {run?.state === 'paused' && <PausedPanel onResume={() => void keep(desk.resume(), asked)} />}
+        {failed && 'retry' in failed && (
+          <div className={styles.panel}>
+            <ErrorState message={failed.retry} onRetry={() => ask(asked)} />
+          </div>
         )}
-      </form>
-      {run && (
-        <StationLog log={run.log} outcome={outcome} waiting="Studying the data to answer your question. This can take up to five minutes." />
-      )}
-      {run?.state === 'paused' && <PausedPanel onResume={() => void keep(desk.resume(), asked)} />}
-      {failed && 'retry' in failed && (
-        <div className={styles.panel}>
-          <ErrorState message={failed.retry} onRetry={() => ask(asked)} />
-        </div>
-      )}
-      {pairs.map((pair, i) => (
-        <div key={pair.id} className={i === 0 && run?.state === 'done' ? styles.reveal : undefined}>
-          <Reply pair={pair} />
-        </div>
-      ))}
-      {pairs.length === 0 && !run && (
-        <p className={`${styles.panel} ${styles.note}`}>Answers show here, newest first. Nothing is kept after you leave the page.</p>
-      )}
+        {kept.map((pair) => <Reply key={pair.id} pair={pair} />)}
+        {pairs.length === 0 && !run && (
+          <p className={`${styles.panel} ${styles.note}`}>Answers show here, newest first. Nothing is kept after you leave the page.</p>
+        )}
+      </div>
     </div>
   )
 }
