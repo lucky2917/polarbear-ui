@@ -44,7 +44,7 @@ stock did, the result after charges and core's plain report (D-97).
 
 Revision M streams the Research Desk, the strategy draft and backtest and Trade check into the live log (8a),
 turns the models view into the Track record (7.10), opens a wallet from the balance (8c), claims the free credits
-with a phone check (7.17), shows what PolarBear remembers (7.19), takes payments through Zoho (8d), puts the market
+with a phone check (7.17), shows what PolarBear remembers (7.19), takes payments through Razorpay (8d), puts the market
 pulse on every page and the agents' mind in the cockpit's dock, removes model ids from every member screen, and
 explains each AI chip from its figures (D-80 to D-96).
 
@@ -1496,17 +1496,17 @@ newest first, with `Show more` from `GET /v0/billing/history`. The user menu's `
 
 ### 8d Payments
 
-Payments go through Zoho Payments. A buy button sends `POST /v0/billing/checkout` (`{plan}` or `{pack}`); only then
-does the page load Zoho's script (`static.zohocdn.com/zpay/zpay-js/v1/zpayments.js`, once), open its widget with the
-checkout's `widget` settings and ask it for the checkout's amount and payments session (D-94). The widget's
-`payment_id` and `signature` go to `POST /v0/billing/verify`, whose fresh wallet replaces the old one; the stream then
-reopens so the new plan's gates apply. A toast says `You are on Pro now.` or `60 credits added.`; a closed window says
-nothing; the engine's refusals (`Payments open soon.`, `You already have Pro.`, `The founding offer is full.`, `The
-payment could not be confirmed.`, `Payments are not reachable right now; try again in a minute.`) show as they are.
-`Cancel plan` is one step, `POST /v0/billing/cancel`, and then the wallet says "Your plan ends on <date>; you can also
-revoke the AutoPay mandate in your UPI app." (D-95). A wallet whose `status` is `halted` (four renewal debits failed)
-shows "Your Pro renewal could not be collected." with `Pay again`, a fresh checkout for the same plan, in the wallet
-and on `/pricing` (D-96).
+Payments go through Razorpay. A buy button sends `POST /v0/billing/checkout` (`{plan}` or `{pack}`); only then does
+the page load Razorpay Checkout's script (`checkout.razorpay.com/v1/checkout.js`, once) and open Checkout with the
+checkout's `keyId`, name `PolarBear`, its `description` and `prefill`, and either a pack's `orderId` with its amount
+or Pro's `subscriptionId` (D-94). Checkout's `razorpay_payment_id` and `razorpay_signature` go to
+`POST /v0/billing/verify`, whose fresh wallet replaces the old one; the stream then reopens so the new plan's gates
+apply. A toast says `You are on Pro now.` or `60 credits added.`; a closed window says nothing; the engine's refusals
+(`Payments open soon.`, `You already have Pro.`, `The payment could not be confirmed.`, `The payment has not gone
+through.`, `Payments are not reachable right now; try again in a minute.`) show as they are. `Cancel plan` is one
+step, `POST /v0/billing/cancel`, and then the wallet says "Your plan ends on <date>, and you will not be charged
+again." (D-95). A wallet whose `status` is `halted` (every retry of a month's charge failed) shows "Your Pro renewal
+could not be collected." with `Pay again`, a fresh checkout for the same plan, in the wallet and on `/pricing` (D-96).
 
 ## 9. States
 
@@ -1948,8 +1948,8 @@ its full design now.
 | D-91 | A watchlist row's chips sit on its second line before the company name, which shortens first | Beside a long symbol the chip was cut to `Leader` without its place |
 | D-92 | The market pulse sits under the TopBar on every signed-in page; the TopBar loses its index strip and session pill, and phones their 32 px index row | One index strip on every page: the old strip was truncated beside the search (`S` for SENSEX) and duplicated the session (review of main, 2026-11-02); this replaces D-58's Terminal-only pulse |
 | D-93 | The cockpit's dock gains an `Agents` tab with today's compact Agent Mind, shown only to whoever may watch the agents | Glass box (owner, 2026-11-02): the agents' live thinking beside the market, without leaving the cockpit; others would only see a refusal |
-| D-94 | Zoho's payment script loads only when a buy button is pressed, once per page, and never on any other path | No page pays for a third-party script it does not use, and the bundle budget holds |
-| D-95 | `Cancel plan` is one step; afterwards the wallet names the end date and the UPI AutoPay mandate | No questions asked; Pro lasts the paid period, and a UPI mandate is the one thing a person may also want to revoke themselves |
+| D-94 | Razorpay Checkout's script loads only when a buy button is pressed, once per page, and never on any other path | No page pays for a third-party script it does not use, and the bundle budget holds |
+| D-95 | `Cancel plan` is one step; afterwards the wallet names the end date and says nothing more is charged | No questions asked; Pro lasts the paid period, and cancelling stops the subscription at Razorpay, so the person has nothing else to revoke |
 | D-96 | A `halted` renewal shows its plain line with `Pay again` in the wallet and on `/pricing` | Four failed debits leave Pro waiting; the way back is one press, not a support mail |
 | D-97 | The history shows backtest and live days in two equal blocks and never adds them together: not in a headline, not within a year's figures, and not in a year's running total, where each kind has its own line | Backtest days were rebuilt later and 2024 to 2026 are not a clean test, so a single number would let the backtest pass for a live record (owner, 2026-11-06) |
 | D-98 | The accent pair follows the Indian market clock from the engine's phase and next change: amber at dawn, teal in the session, violet at dusk and slate on a closed day; only the accent, the session band and the hero glow change | The landing's identity grown into the app (plan 5a): specific to Indian markets, and nothing else on screen shifts with the hour |
@@ -1962,14 +1962,14 @@ its full design now.
 | D-105 | The Agent page is Live AI trading at `/live-trading`; the agents' day after charges is its hero number, losses as plainly as gains, Agent Mind replays a finished day; a free plan sees today's order count and what Pro holds, from the engine's `plan_required` counts | Engine D-63: watching the agents live is Pro's, and the teaser shows what Pro holds without giving any stock away |
 | D-106 | One paid plan, Pro at ₹899 a month with 1,000 credits a paid period; members see their balance, the plan and pack prices and "your credits last until about" from the engine's `runsOutAt`, never a service's cost | Engine D-63 and D-69 |
 | D-107 | A screen asks the engine only for what the plan has: the live score waits for `fullPredictions` in the wallet | A refusal the plan already explains would only add a failed request |
-| D-108 | The policies are public routes outside the shell, each its own lazily loaded page, linked from both footers | Zoho Payments and Google review the live site for them; they must open signed out and add nothing to the first load |
+| D-108 | The policies are public routes outside the shell, each its own lazily loaded page, linked from both footers | Razorpay and Google review the live site for them; they must open signed out and add nothing to the first load |
 | D-109 | Every Pro part of Morning Edge, its history and a stock's analysis is a ProLock in place of the part: the live score, alerts as they happen, a free plan's stock outlook beyond the top 5, and a past day's report and remaining picks; the history reads a free plan's day, whose picks carry no sector or weight | Engine 6.9 cuts these for a free plan; a lock that says what it holds is honest, and a free year file no longer reads as unreadable |
 | D-110 | The Track record's Morning Edge comes from the history's index, backtest and live apart, with a tile a year and the hero counting live sessions | One source for the record on every page, and a count headlines it without making either kind the headline (D-97) |
 | D-111 | The Research Desk's log is a board that stays, the answer comes under its sources, and a free plan's first question asks for deep thinking while `firstQuestionDeep` holds | How the answer was found is the product; the engine gives each account one deep question, and a UI that sent `thinking: false` threw it away |
 | D-112 | The Strategy Builder leads with the idea and three worked examples that only fill the box, reads the rule as a card and opens its report on core's verdict in a word or two and the account year by year | Someone who has never written a rule starts from words and sees why one idea works, one is refused and one dies on charges (launch plan, section 8); the word is read from core's verdict, so the browser judges nothing (D-18) |
 | D-113 | Trade check's waterfall uses only core's sums: net is gross less charges, and without the habits is net less `whatIfNetPnl`; the habits are cards, not steps | A trade can be in several habits, so stacking them would count it twice; core's total counts each trade once |
 | D-114 | The strategy draft, the backtest and Trade check show the investigation board, which moves to `src/components` | One look for every streamed answer across the app; the board keeps every step, like the Research Desk's |
-| D-115 | Pricing shows the credits as a month from `runsOutAt` and puts the policy links by the pay buttons | How long credits last is the honest measure (D-106); Zoho and the person should find the terms and refunds where they pay |
+| D-115 | Pricing shows the credits as a month from `runsOutAt` and puts the policy links by the pay buttons | How long credits last is the honest measure (D-106); Razorpay and the person should find the terms and refunds where they pay |
 | D-116 | Product news is a switch on Your PolarBear and an unticked box at onboarding, both the engine's `email-prefs`, saved as they change | Engine D-75 makes news opt-in; a refused save shows plainly instead of leaving a choice the engine does not hold |
 | D-117 | Markets, Orders and Portfolio open on the hero with one number, NIFTY 50 today, open orders, the account's P&L, and keep their dense working area in one panel | The Classic frame on every page, without taking density from those who trade from them in either mode |
 

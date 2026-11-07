@@ -175,32 +175,34 @@ test('E-36 Your PolarBear shows what it remembers, and Clear history keeps the s
   await expect(page.getByRole('button', { name: 'Clear history' })).toHaveCount(0)
 })
 
-const FAKE_WIDGET = `window.ZPayments = class {
-  constructor(options) { window.__zpay = options }
-  requestPaymentMethod(request) { window.__zpayRequest = request; return window.__zpayClose ? Promise.reject({ code: 'widget_closed' }) : Promise.resolve({ payment_id: 'pay_e2e', signature: 'mock-signature' }) }
-  close() {}
+const FAKE_CHECKOUT = `window.Razorpay = class {
+  constructor(options) { this.options = options; window.__rzp = { ...options, handler: undefined, modal: undefined } }
+  open() {
+    const { handler, modal } = this.options
+    setTimeout(() => (window.__rzpClose ? modal.ondismiss() : handler({ razorpay_payment_id: 'pay_e2e', razorpay_signature: 'mock-signature' })), 0)
+  }
 }`
 
-test('E-37 buying opens Zoho only on the press, pays the checkout and applies Pro, a pack, a cancel and a halted renewal', async ({ page }) => {
-  const zoho: string[] = []
-  page.on('request', (r) => r.url().includes('zohocdn.com') && zoho.push(r.url()))
-  await page.route('https://static.zohocdn.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: FAKE_WIDGET }))
+test('E-37 buying opens Razorpay only on the press, pays the checkout and applies Pro, a pack, a cancel and a halted renewal', async ({ page }) => {
+  const razorpay: string[] = []
+  page.on('request', (r) => r.url().includes('checkout.razorpay.com') && razorpay.push(r.url()))
+  await page.route('https://checkout.razorpay.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: FAKE_CHECKOUT }))
   const errors = watchConsole(page)
   await signIn(page, { query: 'plan=free&payments=1' })
   await visit(page, '/pricing')
   await expect(page.getByRole('button', { name: 'Payments open soon' })).toHaveCount(0)
-  expect(zoho).toEqual([])
+  expect(razorpay).toEqual([])
 
-  await page.evaluate(() => Object.assign(window, { __zpayClose: true }))
+  await page.evaluate(() => Object.assign(window, { __rzpClose: true }))
   await page.getByRole('button', { name: 'Get Pro' }).click()
   await expect(page.getByRole('button', { name: 'Get Pro' })).toBeEnabled()
   await expect(page.getByRole('status').filter({ hasText: 'could not' })).toHaveCount(0)
-  await page.evaluate(() => Object.assign(window, { __zpayClose: false }))
+  await page.evaluate(() => Object.assign(window, { __rzpClose: false }))
 
   await page.getByRole('button', { name: 'Get Pro' }).click()
   await expect(page.getByText('You are on Pro now.')).toBeVisible()
-  expect(zoho).toHaveLength(1)
-  expect(await page.evaluate(() => (window as unknown as { __zpayRequest: unknown }).__zpayRequest)).toMatchObject({ currency_code: 'INR', payments_session_id: 'ps_chk_2' })
+  expect(razorpay).toHaveLength(1)
+  expect(await page.evaluate(() => (window as unknown as { __rzp: unknown }).__rzp)).toMatchObject({ key: 'rzp_test_mock', subscription_id: 'sub_chk_2', name: 'PolarBear' })
   await expect(page.getByText('You are on Pro.')).toBeVisible()
 
   await page.getByRole('button', { name: /^Credits: / }).click()
@@ -208,12 +210,12 @@ test('E-37 buying opens Zoho only on the press, pays the checkout and applies Pr
   await wallet.getByRole('button', { name: 'Add · ₹99' }).click()
   await expect(page.getByText('60 credits added.')).toBeVisible()
   await wallet.getByRole('button', { name: 'Cancel plan' }).click()
-  await expect(wallet).toContainText(/Your plan ends on .+; you can also revoke the AutoPay mandate in your UPI app\./)
+  await expect(wallet).toContainText(/Your plan ends on .+, and you will not be charged again\./)
   expect(errors).toEqual([])
 })
 
 test('E-37 a halted Pro renewal says so and pays again; closed payments keep their reason', async ({ page }) => {
-  await page.route('https://static.zohocdn.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: FAKE_WIDGET }))
+  await page.route('https://checkout.razorpay.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: FAKE_CHECKOUT }))
   await signIn(page, { query: 'plan=pro&halted=1&payments=1' })
   await visit(page, '/pricing')
   const halted = page.getByRole('alert').filter({ hasText: 'Your Pro renewal could not be collected.' })

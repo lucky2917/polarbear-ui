@@ -51,7 +51,7 @@ questions and opens the chosen screen with a one-time tour of the shell (7.17, 7
 claims the free credits with a code first. The Research Desk, the strategy draft and backtest and Trade check stream
 their real steps into the live log too. The balance opens a wallet with the plan, every credit change and the packs;
 each button shows what it costs, a short balance or a Pro feature opens a calm plan sheet, and `/pricing` lays out
-the plans (8b, 8c). Once the engine opens payments, plans and packs are bought through Zoho Payments, whose script
+the plans (8b, 8c). Once the engine opens payments, plans and packs are bought through Razorpay Checkout, whose script
 loads only when a buy button is pressed (8d). `/you` shows what PolarBear remembers about you (7.19). Polar, the AI's face, is
 an SVG component in `src/components/Polar.tsx`.
 Revision O of the spec grows the app from the landing's look: one palette whose accent follows the market clock, the
