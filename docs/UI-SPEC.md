@@ -1,6 +1,16 @@
 # PolarBear UI Specification
 
-Document PB-UI-001, revision Q, 2026-11-07. Owner: Gandreddi Ravi Sankar.
+Document PB-UI-001, revision R, 2026-11-07. Owner: Gandreddi Ravi Sankar.
+
+Revision R finishes the page frame. The Strategy Builder takes an idea in plain words in its hero beside three worked
+examples, reads the rule back as a card and leads its report with core's verdict in a word or two and the account year
+by year after charges (7.11, D-112). Trade check draws the money from before charges to after them, and on Pro on to
+what skipping the costly habits would have left, each habit in rupees and the months one by one; it reads futures and
+options, and a free plan sees those parts as a lock with the engine's count and total (7.14, D-113). The strategy draft,
+the backtest and Trade check show their steps on the Research Desk's investigation board (D-114). Pricing leads with the
+one plan, shows the credits as a month and puts the policies by the pay buttons (8b, D-115); Your PolarBear adds the
+credits, the plan with its cancel, the ledger and the product news choice, which onboarding also offers, unticked (7.17,
+7.19, D-116). Markets, Orders and Portfolio open on their one number (7.3, 7.5, 7.6, D-117).
 
 Revision Q adds the public policy pages, `/terms`, `/privacy`, `/refunds` and `/contact` (7.20), linked from the
 landing's footer and the app's (D-108), and brings Morning Edge, its history, a stock's analysis, the Track record and
@@ -664,6 +674,9 @@ market closed every price shows its last close and no row flashes.
 
 ### 7.3 Markets (`/markets`)
 
+Revision R (D-117): the page opens on the hero with the NIFTY 50's change today, live, and a line of the breadth (risen,
+fallen and unchanged across the symbols streaming); the panels below keep their hairline grid in one rounded panel.
+
 ```
 +---------------------------------------------+------------------------------------+
 | Index cards (NIFTY 50, NIFTY BANK, SENSEX,  | Breadth                            |
@@ -696,6 +709,9 @@ columns (left 2/3, right 1/3):
 
 ### 7.5 Orders (`/orders`)
 
+Revision R (D-117): the hero counts the selected account's orders still open (working or partly filled) out of those
+placed today, from the stream; the tabs, filters and list sit in one panel under it.
+
 Tabs: `Open`, `Executed`, `All`. Filters: date range (today by default; presets Today,
 7 days, 30 days, 90 days), symbol, side, status. Table columns as the Orders dock tab
 plus Product and Validity. `Executed` lists trades (fills) instead: Time, Symbol,
@@ -704,6 +720,9 @@ full lifecycle (placed, modified, partially filled, filled, cancelled or rejecte
 each with time and values) from `GET /v0/orders/:id`. Paged, 50 rows per page.
 
 ### 7.6 Portfolio (`/portfolio`)
+
+Revision R (D-117): the hero shows the selected account's total P&L with its starting capital; the rest keeps its order
+in one rounded panel under it.
 
 Top: Accounts comparison, one row per paper account: name, profile, starting capital,
 equity, total P&L %, max drawdown, trades, win rate, and a 60 x 20 equity sparkline.
@@ -926,6 +945,19 @@ inside, or its safeguards' internals. The architecture stays in the docs.
 `/models` sends old links here. The nav label is `Record`.
 
 ### 7.11 Strategy Builder (`/strategies`)
+
+Revision R (D-112): the page opens on the hero with the research engine's status, `Describe your idea`, and `Start here`,
+three worked examples that only fill the box: an honest idea (core's surviving gap-up fade), one it refuses (a trap from
+core's builder exam that needs tomorrow's price) and one that looks good until charges (the contract's dip in an
+uptrend). `Write the rule` is the primary button; deep thinking on a draft stays Pro's, whatever the free first
+question's taste. A refusal reads `Refused:` and core's reason. Under the hero, `Your rule` (the form) sits beside the
+results: the live board of a draft or backtest, and the rule card, the rule's name, its code and core's plain reading (or
+`Refused:` and its reason). The report then takes the whole width and opens on core's verdict in a word or two, read from
+the words core's verdict starts with: `Works` (Holds up), `Doesn't survive charges` (Does not work, when the trades made
+money before charges; `Loses money` otherwise), `Not proven`, `Too few trades`; a verdict core adds later shows only as
+written. Under the verdict line and plain reading, the equity curve draws once from left to right with a line and label at
+each new year, and the years follow as columns of their money after charges, trades and net a trade (the Years table
+goes). The tiles and the other tables follow as before.
 
 A person writes a trading rule and gets an honest backtest of it from polarbear-core, through
 the engine (`POST /v0/strategies/check` and `POST /v0/strategies/backtest`). Nothing is saved
@@ -1180,6 +1212,17 @@ with `Retry`.
 
 ### 7.14 Trade check (`/trades`)
 
+Revision R (D-113): the page opens on the hero with the drop zone in it; once a report arrives the hero's figure is the
+net after charges. Core now reads stocks, futures and options from Zerodha, Upstox, Angel One, Dhan and Groww exports
+(engine `TradeReport` with `segment`, `underlying`, `expiry`, `expired`, `TradeProduct`, `whatIf`, `byMonth` and
+`whatIfNetPnl`). The report's head shows the money waterfall, a row a step: before charges, charges, after charges, and,
+with the habit replay, `Skip the costly habits` (less `whatIfNetPnl`) and `Without them`; each bar starts where the last
+ended. Pro then sees `Costly habits`, a card a habit with what its trades made, their count and the result without them,
+and `Month by month`, a column a month with its net, trades, share won and charges. Without `fullTradeCheck` (the
+report's `locked`) both give way to one ProLock that names how many more habits core found and, when there is one, what
+the habits' trades made together. P&L by symbol adds the segment; a trade's product reads `Overnight` for F&O held
+overnight, and a contract held to expiry is marked `expired`.
+
 A person drops a broker's tradebook CSV, or picks one, and gets an honest look at what the trades
 made after charges. The browser reads the file as text and sends it with its name to the engine
 (`POST /v0/trades/analyse`), which passes it to polarbear-core; core matches the fills into round
@@ -1343,11 +1386,19 @@ have passed and `Skip for now`. The engine's 400, 404, 409 and 429 messages show
 (D-84). Then the last screen says
 "15 free credits are yours." (the free plan's `signupCredits` from `GET /v0/billing`, or "Your free credits
 are in your wallet." when it cannot be read), with what each action costs and one button that opens the
-chosen first screen (`Open Trade check`; D-44). A save the engine refuses shows "Could not save your answers."
+chosen first screen (`Open Trade check`; D-44), above it an unticked `Send me product news and new features` box that
+sets the same choice as Your PolarBear's switch when ticked (D-116). A save the engine refuses shows "Could not save your answers."
 with `Try again` and `Continue anyway`, which shows onboarding again at the next sign-in. The disclaimer board
 follows, then the chosen screen.
 
 ### 7.19 Your PolarBear (`/you`)
+
+Revision R (D-116): the page opens on the hero with the balance; then `Your credits`, the month gauge (8b) with the next
+grant and `Manage plan` (the plan line, `Cancel plan` as in the wallet, or `See Pro and the credit packs`), beside the
+wallet's `History`, every change to the balance with refunds and bonuses; then what PolarBear remembers as below; then
+`Emails`: a `Product news` switch bound to `GET` and `PUT /v0/me/email-prefs` (`{ news }`), saved as it changes and put
+back with a plain line when the engine refuses, and the line that account emails (the welcome, receipts, and notices
+about the plan and credits) always come.
 
 What PolarBear remembers about the person, in full and newest first (`GET /v0/me/memory`, contract section 10): their
 style (the onboarding answers in the words they chose), up to 30 watchlist symbols, `Rules you tested` (the last 5
@@ -1427,6 +1478,13 @@ price with Pro's struck through while seats remain), the packs, and one link to 
 is false the sheet says "We are choosing a payment provider. Until then, everything runs on free credits." No
 countdown, no guilt. `/pricing` in the app shows the person's plan and balance above the landing's plan table, with
 `Take a founding seat` (or `Get Pro`), `Pay yearly` and each pack's `Buy` once payments open (8d).
+
+Revision R (D-115): `/pricing` opens on the hero with Pro's price and its credits a paid month, and the free plan's
+credits and the packs in the lede; then the person's plan, balance and the month gauge, a bar from today to the paid
+period's end (a month ahead on Free) filled to `runsOutAt`, with "Your credits last until about <date> at your pace."
+or, with no use in the last 7 days, "You used no credits in the last 7 days."; then the plan table, whose Pro card says a
+month's credits do not roll over; then the Terms, Privacy, Refunds and Contact links by the pay buttons. No service's
+cost shows.
 
 ### 8c The wallet
 
@@ -1591,6 +1649,7 @@ type FeedStatus = { source: string; state: "live" | "stale" | "reconnecting" | "
 | `GET /v0/agent/days?agent=`, `GET /v0/agent/days/:session?agent=` | An agent's journal: its sessions, then one day; no `agent` is the main agent (7.13) |
 | `GET/PUT /v0/agent/agents` | The platform's agents and whether this user may change them; the owner's change replaces the list (7.13) |
 | `POST /v0/trades/analyse` | Score a tradebook CSV, read in memory and not stored (7.14) |
+| `GET/PUT /v0/me/email-prefs` | Whether the person gets product news (7.17, 7.19) |
 | `GET /v0/disclaimer`, `POST /v0/disclaimer/accept` | The day's disclaimer and whether this user accepted it; accept the shown version, 409 when it is not the current one (7.15) |
 
 Request and response shapes for REST follow the entities above; anything not covered
@@ -1907,6 +1966,12 @@ its full design now.
 | D-109 | Every Pro part of Morning Edge, its history and a stock's analysis is a ProLock in place of the part: the live score, alerts as they happen, a free plan's stock outlook beyond the top 5, and a past day's report and remaining picks; the history reads a free plan's day, whose picks carry no sector or weight | Engine 6.9 cuts these for a free plan; a lock that says what it holds is honest, and a free year file no longer reads as unreadable |
 | D-110 | The Track record's Morning Edge comes from the history's index, backtest and live apart, with a tile a year and the hero counting live sessions | One source for the record on every page, and a count headlines it without making either kind the headline (D-97) |
 | D-111 | The Research Desk's log is a board that stays, the answer comes under its sources, and a free plan's first question asks for deep thinking while `firstQuestionDeep` holds | How the answer was found is the product; the engine gives each account one deep question, and a UI that sent `thinking: false` threw it away |
+| D-112 | The Strategy Builder leads with the idea and three worked examples that only fill the box, reads the rule as a card and opens its report on core's verdict in a word or two and the account year by year | Someone who has never written a rule starts from words and sees why one idea works, one is refused and one dies on charges (launch plan, section 8); the word is read from core's verdict, so the browser judges nothing (D-18) |
+| D-113 | Trade check's waterfall uses only core's sums: net is gross less charges, and without the habits is net less `whatIfNetPnl`; the habits are cards, not steps | A trade can be in several habits, so stacking them would count it twice; core's total counts each trade once |
+| D-114 | The strategy draft, the backtest and Trade check show the investigation board, which moves to `src/components` | One look for every streamed answer across the app; the board keeps every step, like the Research Desk's |
+| D-115 | Pricing shows the credits as a month from `runsOutAt` and puts the policy links by the pay buttons | How long credits last is the honest measure (D-106); Zoho and the person should find the terms and refunds where they pay |
+| D-116 | Product news is a switch on Your PolarBear and an unticked box at onboarding, both the engine's `email-prefs`, saved as they change | Engine D-75 makes news opt-in; a refused save shows plainly instead of leaving a choice the engine does not hold |
+| D-117 | Markets, Orders and Portfolio open on the hero with one number, NIFTY 50 today, open orders, the account's P&L, and keep their dense working area in one panel | The Classic frame on every page, without taking density from those who trade from them in either mode |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
