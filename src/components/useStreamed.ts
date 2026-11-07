@@ -15,7 +15,7 @@ const EXPIRED: Failure = { reason: 'Your saved progress has expired. Ask again t
 export type Run<T> =
   | { state: 'running'; log?: Log }
   | { state: 'done'; log?: Log; result: T }
-  | { state: 'paused'; log?: Log; resume: string; estimate?: number }
+  | { state: 'paused'; log?: Log; resume: string }
   | { state: 'failed'; log?: Log; failed: Failure }
 
 /** `path` streams the action; `resumePath` continues one paused for credits (contract section 10). */
@@ -36,7 +36,7 @@ export function useStreamed<T>(path: string, resumePath?: string, coreText?: Map
       return result
     } catch (error) {
       if (error instanceof Paused) {
-        setRun({ state: 'paused', log: latest, resume: error.resume, estimate: error.estimate })
+        setRun({ state: 'paused', log: latest, resume: error.resume })
         return undefined
       }
       const plan = sheetFor(error)

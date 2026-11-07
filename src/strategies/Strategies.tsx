@@ -23,7 +23,7 @@ import { billing, refreshBilling } from '../data/platform.ts'
 import { Paused, postStreamed, type Log } from '../data/steps.ts'
 import { checkStrategy, fetchStrategyLibrary } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
-import { formatBps, formatCreditRange, formatCredits, formatMoney, formatMoneyChange, formatPercent, formatPrice, formatQty, formatSession, formatShare, MISSING } from '../format.ts'
+import { formatBps, formatMoney, formatMoneyChange, formatPercent, formatPrice, formatQty, formatSession, formatShare, MISSING } from '../format.ts'
 import forms from '../trading/forms.module.css'
 import { BRAIN_TEXT, describeFailure, EXAMPLE_RULE, fromHundredths, playbookFailure, playbookOrder, setupStatus, toHundredths } from './describe.ts'
 import styles from './Strategies.module.css'
@@ -41,11 +41,10 @@ const VIEWS = [{ value: 'builder', label: 'Builder' }, { value: 'playbook', labe
 type View = (typeof VIEWS)[number]['value']
 type Action = 'draft' | 'check' | 'backtest'
 /** The live log of the streamed draft or backtest (UI-SPEC 8a), with a pause for credits on a draft. */
-type Live = { action: 'draft' | 'backtest'; log?: Log; outcome?: Outcome; resume?: string; estimate?: number }
+type Live = { action: 'draft' | 'backtest'; log?: Log; outcome?: Outcome; resume?: string }
 
 const DRAFT_WAIT = 'Writing a rule from your idea. This can take up to a minute.'
 const BACKTEST_WAIT = 'Testing the rule over its whole period with every Indian charge. This usually takes about 15 s.'
-const costWord = (n: number) => (n === 0 ? 'free' : formatCredits(n))
 type Answer = { key: string; plain?: string; reason?: string }
 
 const show = (value: number | undefined, format: (n: number) => string) => (value === undefined ? MISSING : format(value))
@@ -440,7 +439,7 @@ export function Strategies() {
       if (streamed) setLive({ action: streamed, log, outcome: 'found' })
     } catch (error) {
       if (error instanceof Paused && streamed) {
-        setLive({ action: streamed, log, outcome: 'paused', resume: error.resume, estimate: error.estimate })
+        setLive({ action: streamed, log, outcome: 'paused', resume: error.resume })
         return
       }
       const plan = sheetFor(error)
@@ -501,7 +500,7 @@ export function Strategies() {
             </p>
             <div className={styles.actions}>
               <Button variant="secondary" disabled={idea.trim() === '' || busy !== undefined} onClick={() => void run('draft')}>
-                {busy === 'draft' ? 'Writing the rule' : wallet ? `Write the rule · usually ${formatCreditRange(deep ? wallet.costs.draftThinking : wallet.costs.draft)}` : 'Write the rule'}
+                {busy === 'draft' ? 'Writing the rule' : 'Write the rule'}
               </Button>
               <DeepThinking
                 on={deep}
@@ -512,7 +511,7 @@ export function Strategies() {
             </div>
             {live?.action === 'draft' && <StationLog log={live.log} outcome={live.outcome} waiting={DRAFT_WAIT} />}
             {live?.action === 'draft' && live.resume && (
-              <PausedPanel estimate={live.estimate} onResume={() => void run('draft', { id: live.resume!, log: live.log })} />
+              <PausedPanel onResume={() => void run('draft', { id: live.resume!, log: live.log })} />
             )}
             {refusal?.idea === idea && <p className={`${styles.plain} ${forms.error}`} role="alert">{refusal.reason}</p>}
           </section>
@@ -592,7 +591,7 @@ export function Strategies() {
                 {busy === 'check' ? 'Checking rule' : 'Check rule'}
               </Button>
               <Button variant="secondary" disabled={!ready || busy !== undefined} onClick={() => void run('backtest')}>
-                {busy === 'backtest' ? 'Running backtest' : wallet ? `Run backtest · ${costWord(wallet.costs.backtest)}` : 'Run backtest'}
+                {busy === 'backtest' ? 'Running backtest' : 'Run backtest'}
               </Button>
             </div>
           </form>

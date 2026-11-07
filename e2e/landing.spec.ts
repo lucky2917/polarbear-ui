@@ -66,12 +66,7 @@ test('E-27 the number section, pricing and every call to action', async ({ page 
   const closed = pricing.getByRole('button', { name: 'Payments open soon' })
   await expect(closed).toHaveCount(2)
   for (const button of await closed.all()) await expect(button).toBeDisabled()
-  await expect(pricing.getByRole('definition')).toHaveText([
-    'Usually 8 to 12 credits; 15 to 25 credits with deep thinking on Pro',
-    'Usually 8 to 12 credits; 15 to 25 credits with deep thinking on Pro',
-    '3 credits, free on Pro',
-    'First one free, then 10 credits, free on Pro',
-  ])
+  await expect(pricing).not.toContainText(/usually|\d+ to \d+ credits|free on Pro|then \d+ credits/)
 
   for (const name of ['Check my trades free', 'Start free with 15 credits', 'Sign in']) {
     for (const link of await page.getByRole('link', { name }).all()) await expect(link).toHaveAttribute('href', '/signin')
@@ -134,12 +129,12 @@ async function showResearch(page: Page) {
   await page.getByText('Ask about any NSE stock. Get only checked figures.').scrollIntoViewIfNeeded()
 }
 
-test("E-27 the Research Desk example is whole and true, and its cost comes from the engine's plans", async ({ page }) => {
+test('E-27 the Research Desk example is whole and true, and no product names what it costs in credits', async ({ page }) => {
   const errors = watchConsole(page)
   await open(page)
   await showResearch(page)
-  await expect(page.getByText('Usually 8 to 12 credits a question')).toBeVisible()
-  await expect(page.locator('main')).not.toContainText('3 credits a question')
+  await expect(page.getByText('Questions use credits')).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(/usually|\d+ to \d+ credits|credits a question|then \d+ credits/)
   const answer = page.getByText(/^RELIANCE fell 25\.82% this year/)
   await expect(answer).toHaveText('RELIANCE fell 25.82% this year, from ₹1,570.40 at the end of 2025 to ₹1,164.90 at the close on 30 Oct 2026.')
   const spark = page.getByRole('img', { name: 'RELIANCE close, 2026' })
@@ -150,7 +145,7 @@ test("E-27 the Research Desk example is whole and true, and its cost comes from 
   expect(errors).toEqual([])
 })
 
-test('E-27 without the plans, pricing says it is being updated and the Research Desk is priced by effort', async ({ page }) => {
+test('E-27 without the plans, pricing says it is being updated and the Research Desk still says it uses credits', async ({ page }) => {
   await page.route('**/v0/public/plans', (route) => route.fulfill({ status: 503, json: { code: 'unavailable', message: 'down' } }))
   await open(page)
   const pricing = page.getByRole('region', { name: 'Pricing' })
@@ -158,7 +153,7 @@ test('E-27 without the plans, pricing says it is being updated and the Research 
   await expect(pricing).toContainText('Plans are being updated. Check back shortly.')
   await expect(pricing).not.toContainText(/Sign in|₹|credits? a/)
   await showResearch(page)
-  await expect(page.getByText('Priced by effort')).toBeVisible()
+  await expect(page.getByText('Questions use credits')).toBeVisible()
 })
 
 /** Characters of text a visitor can read between the fixed nav and the bottom of the screen. */

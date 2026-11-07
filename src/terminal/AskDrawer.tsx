@@ -1,6 +1,6 @@
 // UI-SPEC 7.2a and 8a: the Research Desk inside the cockpit. Polar beside the live log of core's real steps, the
-// research engine's status and warm-up (7.12a), the honest cost range on the button, deep thinking for Pro, and a
-// pause when credits run out that can be resumed from the same step (contract sections 1, 5, 8 and 10).
+// research engine's status and warm-up (7.12a), deep thinking for Pro, and a pause when credits run out that can be
+// resumed from the same step (contract sections 1, 5, 8 and 10).
 
 import { X } from 'lucide-react'
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react'
@@ -14,7 +14,6 @@ import { useBrain } from '../data/brain.ts'
 import type { AskAnswer } from '../data/contract.ts'
 import { useValue } from '../data/live.ts'
 import { billing } from '../data/platform.ts'
-import { formatCreditRange } from '../format.ts'
 import { answerOutcome } from '../research/describe.ts'
 import { Reply } from '../research/Research.tsx'
 import { BRAIN_TEXT } from '../strategies/describe.ts'
@@ -94,7 +93,6 @@ export function AskDrawer({ symbol, open, seed, start, onClose }: Props) {
 
   const lockedSheet = locked ? ({ kind: 'pro', feature: 'deepThinking', message: 'Deep thinking is part of Pro.' } as const) : undefined
 
-  const range = wallet ? formatCreditRange(deep ? wallet.costs.askThinking : wallet.costs.ask) : undefined
   const outcome: Outcome | undefined =
     run?.state === 'done' ? answerOutcome(run.result, run.log) : run?.state === 'paused' ? 'paused' : run?.state === 'failed' ? 'error' : undefined
 
@@ -132,7 +130,7 @@ export function AskDrawer({ symbol, open, seed, start, onClose }: Props) {
         <div className={styles.actions}>
           <DeepThinking on={deep} allowed={canThink} onToggle={toggleDeep} />
           <Button type="submit" variant="primary" disabled={!question.trim() || busy}>
-            {busy ? 'Studying' : range ? `Ask · usually ${range}` : 'Ask'}
+            {busy ? 'Studying' : 'Ask'}
           </Button>
         </div>
       </form>
@@ -140,7 +138,7 @@ export function AskDrawer({ symbol, open, seed, start, onClose }: Props) {
         {run && (
           <StationLog log={run.log} outcome={outcome} waiting="Studying the data" />
         )}
-        {run?.state === 'paused' && <PausedPanel estimate={run.estimate} onResume={() => void ask.resume()} />}
+        {run?.state === 'paused' && <PausedPanel onResume={() => void ask.resume()} />}
         {run?.state === 'failed' && ('retry' in run.failed ? (
           <ErrorState message={run.failed.retry} onRetry={() => void go(asked)} />
         ) : (

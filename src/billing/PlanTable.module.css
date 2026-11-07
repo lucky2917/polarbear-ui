@@ -88,27 +88,6 @@
   line-height: 18px;
 }
 
-.costs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--line);
-}
-
-.costs > div {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px 16px 0 0;
-}
-
-.costs dt {
-  color: var(--text-muted);
-}
-
-.costs dd {
-  font-family: var(--font-num);
-}
-
 @media (max-width: 899px) {
   .table {
     grid-template-columns: 1fr;
@@ -117,11 +96,6 @@
   .plan + .plan {
     border-top: 1px solid var(--line);
     border-left: 0;
-  }
-
-  .costs {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 8px;
   }
 }
 

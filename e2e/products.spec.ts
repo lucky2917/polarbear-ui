@@ -6,17 +6,17 @@ const ZERODHA = 'symbol,isin,trade_date,exchange,segment,series,trade_type,aucti
 const log = (page: Page) => page.getByRole('region', { name: 'Live log' })
 const FORBIDDEN = /Qwen|vLLM|LightGBM|RunPod|Chronos|FinBERT|architecture|pipeline/i
 
-test('E-32 the Research Desk streams real steps, shows its cost and engine status, then folds the log above the answer', async ({ page }) => {
+test('E-32 the Research Desk streams real steps and its engine status, shows no cost, then folds the log above the answer', async ({ page }) => {
   const errors = watchConsole(page)
   await signIn(page)
   await visit(page, '/research')
   await expect(page.getByRole('status').filter({ hasText: 'Research engine ready' })).toBeVisible()
   await page.getByRole('textbox', { name: 'Your question' }).fill('How did RELIANCE do this year?')
-  await page.getByRole('button', { name: 'Ask · usually 8 to 12 credits' }).click()
+  await page.getByRole('button', { name: 'Ask', exact: true }).click()
   await expect(log(page)).toContainText('Looking up daily prices for RELIANCE')
   await expect(page.getByRole('article')).toContainText(ANSWER, { timeout: 20_000 })
   await expect(log(page).getByRole('button', { name: /4 steps · 4 of 4 match/ })).toBeVisible()
-  await expect(log(page)).toContainText('Spent: 10 credits')
+  await expect(page.getByRole('main')).not.toContainText(/usually|Spent|\d+ credits?/)
   expect(errors).toEqual([])
 })
 
@@ -24,9 +24,8 @@ test('E-32 a short balance opens a calm sheet with the balance, Pro and the pack
   await signIn(page, { query: 'plan=free&credits=0' })
   await visit(page, '/research')
   await page.getByRole('textbox', { name: 'Your question' }).fill('How did RELIANCE do this year?')
-  await page.getByRole('button', { name: /^Ask · / }).click()
+  await page.getByRole('button', { name: 'Ask', exact: true }).click()
   const sheet = page.getByRole('dialog', { name: 'You are out of credits' })
-  await expect(sheet).toContainText('You are out of credits.')
   await expect(sheet).toContainText('Your balance: 0 credits')
   await expect(sheet).toContainText('Best value')
   await expect(sheet).toContainText('60 credits for ₹99, never expiring.')
@@ -39,13 +38,13 @@ test('E-32 a resume refused for credits opens the sheet and keeps the question p
   await signIn(page, { query: 'plan=free&credits=3' })
   await visit(page, '/research')
   await page.getByRole('textbox', { name: 'Your question' }).fill('How did RELIANCE do this year?')
-  await page.getByRole('button', { name: /^Ask · / }).click()
+  await page.getByRole('button', { name: 'Ask', exact: true }).click()
   await expect(page.getByText('Paused: you are out of credits. Your progress is saved for 24 hours.')).toBeVisible({ timeout: 20_000 })
   await page.getByRole('button', { name: 'Resume' }).click()
   await expect(page.getByRole('dialog', { name: 'You are out of credits' })).toBeVisible()
   await page.getByRole('dialog', { name: 'You are out of credits' }).getByRole('button', { name: 'Close' }).click()
   await expect(page.getByText('Paused: you are out of credits. Your progress is saved for 24 hours.')).toBeVisible()
-  await expect(log(page)).toContainText('Spent so far: 3 credits')
+  await expect(log(page)).not.toContainText(/Spent|credits/)
 })
 
 test('E-32 the strategy draft and the backtest stream their steps; a refused idea ends on its failed step', async ({ page }) => {
@@ -53,11 +52,11 @@ test('E-32 the strategy draft and the backtest stream their steps; a refused ide
   await visit(page, '/strategies')
   const idea = page.getByRole('region', { name: 'Idea' })
   await idea.getByRole('textbox', { name: 'Describe your idea' }).fill('Buy a dip in an uptrend')
-  await idea.getByRole('button', { name: /^Write the rule · usually 8 to 12 credits/ }).click()
+  await idea.getByRole('button', { name: 'Write the rule', exact: true }).click()
   await expect(idea.getByRole('region', { name: 'Live log' })).toContainText('Reading your idea')
   await expect(idea.getByRole('region', { name: 'Live log' }).getByRole('button', { name: /2 steps/ })).toBeVisible({ timeout: 20_000 })
 
-  await page.getByRole('button', { name: 'Run backtest · free' }).click()
+  await page.getByRole('button', { name: 'Run backtest', exact: true }).click()
   await expect(log(page).last()).toContainText('Reading daily NSE prices')
   await expect(page.getByRole('region', { name: 'Verdict' })).toBeVisible({ timeout: 20_000 })
   await expect(log(page).last().getByRole('button', { name: /6 steps/ })).toBeVisible()
@@ -68,10 +67,14 @@ test('E-32 the strategy draft and the backtest stream their steps; a refused ide
   await expect(idea.getByRole('alert')).toContainText("it needs tomorrow's price")
 })
 
-test('E-32 a free plan pays 3 credits a backtest and its first Trade check is free', async ({ page }) => {
-  await signIn(page, { query: 'plan=free' })
+test('E-32 a free plan sees no service priced, even when its balance falls short, and its first Trade check is free', async ({ page }) => {
+  await signIn(page, { query: 'plan=free&credits=2' })
   await visit(page, '/strategies')
-  await expect(page.getByRole('button', { name: 'Run backtest · 3 credits' })).toBeVisible()
+  await page.getByRole('button', { name: 'Run backtest', exact: true }).click()
+  const sheet = page.getByRole('dialog', { name: 'You are out of credits' })
+  await expect(sheet).toContainText('Your balance: 2 credits')
+  await expect(sheet).not.toContainText('You need')
+  await sheet.getByRole('button', { name: 'Close' }).click()
   await visit(page, '/trades')
   await expect(page.getByText('Up to 2 MB · your first check is free')).toBeVisible()
 })

@@ -19,7 +19,7 @@ export function Pricing() {
     <div className={styles.page}>
       <header className={styles.header}>
         <h1>Plans and credits</h1>
-        <span className={styles.subtitle}>Every button shows its cost before you press it.</span>
+        <span className={styles.subtitle}>Credits pay for questions, strategy drafts, backtests and Trade checks.</span>
       </header>
       {wallet ? (
         <>
@@ -30,7 +30,6 @@ export function Pricing() {
           <PlanTable
             plans={wallet.plans}
             packs={wallet.packs}
-            costs={wallet.costs}
             freeAction={null}
             paymentsOpen={wallet.paymentsOpen}
             current={wallet.plan}

@@ -14,7 +14,7 @@ import { PlanSheet, sheetFor, type Sheet } from '../billing/Sheets.tsx'
 import { useValue } from '../data/live.ts'
 import { billing, refreshBilling } from '../data/platform.ts'
 import { postStreamed, type Log } from '../data/steps.ts'
-import { formatCredits, formatMoney, formatMoneyChange, formatPrice, formatQty, formatShare } from '../format.ts'
+import { formatMoney, formatMoneyChange, formatPrice, formatQty, formatShare } from '../format.ts'
 import { describeFailure, type Failure } from '../strategies/describe.ts'
 import {
   coverage,
@@ -278,7 +278,7 @@ export function TradeCheck() {
           <FileUp size={24} strokeWidth={1.5} aria-hidden="true" />
           <span className={styles.dropLead}>Drop your tradebook CSV here, or choose a file</span>
           <span className={styles.caption}>
-            Up to 2 MB{wallet && ` · ${wallet.costs.firstTradeCheckFree ? 'your first check is free' : wallet.costs.tradeCheck === 0 ? 'free on your plan' : formatCredits(wallet.costs.tradeCheck)}`}
+            Up to 2 MB{wallet?.costs.firstTradeCheckFree && ' · your first check is free'}
           </span>
           <input
             type="file"

@@ -10,12 +10,12 @@ import { formatQty, formatRupees } from '../format.ts'
 import { CLOSED_REASON, FEATURE_LINES } from './PlanTable.tsx'
 import styles from './Sheets.module.css'
 
-export type Sheet = { kind: 'credits'; message: string } | { kind: 'pro'; feature: string; message: string }
+export type Sheet = { kind: 'credits' } | { kind: 'pro'; feature: string; message: string }
 
 /** The sheet for an engine refusal, or undefined when the refusal is not about credits or the plan. */
 export function sheetFor(error: unknown): Sheet | undefined {
   const e = error as { code?: string; message?: string; body?: { feature?: unknown } } | undefined
-  if (e?.code === 'payment_required') return { kind: 'credits', message: e.message ?? '' }
+  if (e?.code === 'payment_required') return { kind: 'credits' }
   if (e?.code === 'plan_required') return { kind: 'pro', feature: typeof e.body?.feature === 'string' ? e.body.feature : '', message: e.message ?? '' }
   return undefined
 }
@@ -48,7 +48,6 @@ export function PlanSheet({ sheet, onClose }: { sheet: Sheet | undefined; onClos
     <Modal open={open} title={title} onClose={onClose}>
       {sheet?.kind === 'credits' && (
         <div className={styles.sheet}>
-          <p className={styles.line}>{sheet.message}</p>
           {wallet && <p className={styles.balance}>Your balance: {formatQty(wallet.balance)} credits</p>}
           <ProOffer />
           {wallet?.packs.map((pack) => (

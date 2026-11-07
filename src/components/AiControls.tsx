@@ -4,7 +4,6 @@
 import { Lock } from 'lucide-react'
 import { Link } from 'react-router'
 import { brainText, type BrainStatus } from '../data/brain.ts'
-import { formatCredits } from '../format.ts'
 import { Button } from './Button.tsx'
 import { Chip } from './Chip.tsx'
 import styles from './AiControls.module.css'
@@ -33,11 +32,11 @@ export function DeepThinking({ on, allowed, onToggle, disabled }: DeepProps) {
 }
 
 /** Contract section 10: a question that ran out of credits is saved for 24 hours and can carry on. */
-export function PausedPanel({ estimate, onResume }: { estimate?: number; onResume: () => void }) {
+export function PausedPanel({ onResume }: { onResume: () => void }) {
   return (
     <div className={styles.paused} role="alert">
       <p>Paused: you are out of credits. Your progress is saved for 24 hours.</p>
-      {estimate !== undefined && <p className={styles.note}>About {formatCredits(estimate)} more would finish it.</p>}
+      <p className={styles.note}>Add credits, then press Resume to finish it.</p>
       <div className={styles.actions}>
         <span className={styles.best}>
           <Link to="/pricing" className={styles.upgrade}>Upgrade to Pro</Link>

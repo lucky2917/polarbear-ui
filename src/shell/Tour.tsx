@@ -18,7 +18,7 @@ const TOURS: Record<TourName, { key: string; stops: Stop[] }> = {
     key: 'pb-tour',
     stops: [
       { target: 'search', title: 'Search anything', line: 'Press / to find a symbol, a page or an action.' },
-      { target: 'credits', title: 'Your credits', line: 'Your balance lives here. Every button that spends credits shows its cost before you press it.' },
+      { target: 'credits', title: 'Your credits', line: 'Your balance lives here. Questions, strategy drafts, backtests and Trade checks spend from it.' },
       { target: 'help', title: 'Help, any time', line: 'Keyboard shortcuts and this tour are always here.' },
     ],
   },

@@ -1,11 +1,11 @@
-// The plans, the credit packs and what each action costs, all as the engine sends them (design section 10,
-// contract section 9): the UI never holds a price, a cost or a feature list.
+// The plans and the credit packs, as the engine sends them (design section 10, contract section 9): the UI never
+// holds a price or a feature list.
 
 import type { ReactNode } from 'react'
 import { Button, LinkButton } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
-import type { CheckoutItem, CreditCosts, CreditPack, Plan, PlanId } from '../data/contract.ts'
-import { formatCreditRange, formatCredits, formatMoney, formatQty, formatRupees } from '../format.ts'
+import type { CheckoutItem, CreditPack, Plan, PlanId } from '../data/contract.ts'
+import { formatMoney, formatQty, formatRupees } from '../format.ts'
 import styles from './PlanTable.module.css'
 
 const PER = { month: 'a month', year: 'a year' } as const
@@ -21,19 +21,6 @@ export const FEATURE_LINES: Record<string, string> = {
   unlimitedTradeChecks: 'Every Trade check free',
 }
 
-/** What each action costs on the free plan, and what Pro changes. Questions are paid by effort, so they show a range. */
-export function costRows(costs: CreditCosts, proFeatures: readonly string[]): [string, string][] {
-  // A cost already at nothing (the person is on Pro) is simply free.
-  const priced = (cost: number, feature: string, first = '') =>
-    cost === 0 ? formatCredits(0) : `${first}${formatCredits(cost)}${proFeatures.includes(feature) ? ', free on Pro' : ''}`
-  return [
-    ['Research Desk question', `Usually ${formatCreditRange(costs.ask)}; ${formatCreditRange(costs.askThinking)} with deep thinking on Pro`],
-    ['Strategy draft from an idea', `Usually ${formatCreditRange(costs.draft)}; ${formatCreditRange(costs.draftThinking)} with deep thinking on Pro`],
-    ['Backtest', priced(costs.backtest, 'unlimitedBacktests')],
-    ['Trade check', priced(costs.tradeCheck, 'unlimitedTradeChecks', costs.firstTradeCheckFree ? 'First one free, then ' : '')],
-  ]
-}
-
 /** Rupees a credit, so Pro and the packs can be compared on the same footing. */
 const perCredit = (pricePaise: number, credits: number) => `${formatMoney(Math.round(pricePaise / credits))} a credit`
 
@@ -44,7 +31,6 @@ function Unavailable() {
 type Props = {
   plans: Plan[]
   packs: CreditPack[]
-  costs: CreditCosts
   freeAction: ReactNode
   paymentsOpen: boolean
   /** The signed-in person's plan; without it (the landing) a buy button asks them to sign in. */
@@ -54,7 +40,7 @@ type Props = {
   busy?: string
 }
 
-export function PlanTable({ plans, packs, costs, freeAction, paymentsOpen, current, onBuy, busy }: Props) {
+export function PlanTable({ plans, packs, freeAction, paymentsOpen, current, onBuy, busy }: Props) {
   const byId = new Map(plans.map((p) => [p.id, p]))
   const free = byId.get('free')
   const monthly = byId.get('pro_monthly')
@@ -160,14 +146,6 @@ export function PlanTable({ plans, packs, costs, freeAction, paymentsOpen, curre
         )}
       </div>
       {!paymentsOpen && <p className={styles.reason}>{CLOSED_REASON}</p>}
-      <dl className={styles.costs} aria-label="What each action costs">
-        {costRows(costs, monthly?.features ?? []).map(([action, cost]) => (
-          <div key={action}>
-            <dt>{action}</dt>
-            <dd>{cost}</dd>
-          </div>
-        ))}
-      </dl>
     </div>
   )
 }

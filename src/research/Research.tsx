@@ -13,7 +13,7 @@ import { useBrain } from '../data/brain.ts'
 import type { AskAnswer, AskSource } from '../data/contract.ts'
 import { useValue } from '../data/live.ts'
 import { billing } from '../data/platform.ts'
-import { formatCreditRange, formatSession } from '../format.ts'
+import { formatSession } from '../format.ts'
 import { BRAIN_TEXT } from '../strategies/describe.ts'
 import forms from '../trading/forms.module.css'
 import { answerOutcome, readableTool, sourceDays } from './describe.ts'
@@ -105,7 +105,6 @@ export function Research() {
     if (ready && !studying) ask(question.trim())
   }
 
-  const range = wallet && formatCreditRange(deep ? wallet.costs.askThinking : wallet.costs.ask)
   const outcome: Outcome | undefined =
     run?.state === 'done' ? answerOutcome(run.result, run.log) : run?.state === 'paused' ? 'paused' : run?.state === 'failed' ? 'error' : undefined
   const failed = run?.state === 'failed' ? run.failed : undefined
@@ -146,7 +145,7 @@ export function Research() {
         </p>
         <div className={styles.actions}>
           <Button type="submit" variant="primary" disabled={!ready || studying}>
-            {studying ? 'Studying' : range ? `Ask · usually ${range}` : 'Ask'}
+            {studying ? 'Studying' : 'Ask'}
           </Button>
           <DeepThinking on={deep} allowed={canThink} onToggle={() => (canThink ? setDeep((d) => !d) : setLocked(true))} />
         </div>
@@ -159,7 +158,7 @@ export function Research() {
       {run && (
         <StationLog log={run.log} outcome={outcome} waiting="Studying the data to answer your question. This can take up to five minutes." />
       )}
-      {run?.state === 'paused' && <PausedPanel estimate={run.estimate} onResume={() => void keep(desk.resume(), asked)} />}
+      {run?.state === 'paused' && <PausedPanel onResume={() => void keep(desk.resume(), asked)} />}
       {failed && 'retry' in failed && (
         <div className={styles.panel}>
           <ErrorState message={failed.retry} onRetry={() => ask(asked)} />

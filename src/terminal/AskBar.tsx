@@ -1,12 +1,9 @@
 // Ask our AI from the foot of the chart (D-100): an empty bar opens the drawer's suggested questions; a typed one
-// shows what it usually costs on its button before it is pressed (D-82), then runs in the drawer's live log.
+// runs in the drawer's live log.
 
 import { useState, type FormEvent } from 'react'
 import { Button } from '../components/Button.tsx'
 import { Polar } from '../components/Polar.tsx'
-import { useValue } from '../data/live.ts'
-import { billing } from '../data/platform.ts'
-import { formatCreditRange } from '../format.ts'
 import styles from './AskBar.module.css'
 
 const MAX_QUESTION = 1000
@@ -15,9 +12,7 @@ type Props = { symbol: string; drawerOpen: boolean; onAsk: (question?: string) =
 
 export function AskBar({ symbol, drawerOpen, onAsk }: Props) {
   const [text, setText] = useState('')
-  const wallet = useValue(billing)
   const typed = text.trim()
-  const range = wallet ? formatCreditRange(wallet.costs.ask) : undefined
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -38,7 +33,7 @@ export function AskBar({ symbol, drawerOpen, onAsk }: Props) {
         onChange={(e) => setText(e.target.value)}
       />
       <Button type="submit" variant={typed ? 'primary' : 'secondary'} size={32}>
-        {typed ? (range ? `Ask · usually ${range}` : 'Ask') : `Ask about ${symbol}`}
+        {typed ? 'Ask' : `Ask about ${symbol}`}
       </Button>
     </form>
   )

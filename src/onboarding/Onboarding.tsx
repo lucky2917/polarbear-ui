@@ -8,7 +8,7 @@ import { Polar } from '../components/Polar.tsx'
 import { useValue } from '../data/live.ts'
 import { billing, saveProfile } from '../data/platform.ts'
 import type { MeProfile } from '../data/contract.ts'
-import { formatCreditRange, formatCredits, formatQty } from '../format.ts'
+import { formatQty } from '../format.ts'
 import { ClaimCredits } from './ClaimCredits.tsx'
 import { firstScreen, NO_ANSWERS, STEPS } from './steps.ts'
 import styles from './Onboarding.module.css'
@@ -72,8 +72,8 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
             </h1>
             {costs && (
               <p className={styles.line}>
-                A Research Desk question usually costs {formatCreditRange(costs.ask)} and a backtest {formatCredits(costs.backtest)}
-                {costs.firstTradeCheckFree ? ', and your first Trade check is free' : ''}. Every button shows its cost before you press it.
+                Questions, strategy drafts, backtests and Trade checks use credits
+                {costs.firstTradeCheckFree ? ', and your first Trade check is free' : ''}. Your balance is always on screen.
               </p>
             )}
             <div className={styles.actions}>

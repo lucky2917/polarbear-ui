@@ -33,7 +33,8 @@ test('E-28 a new person answers onboarding, gets their credits, accepts the boar
   await answer(page)
   expect((await saved).postDataJSON()).toEqual({ trades: 'intraday', experience: null, firstWant: 'trade_check', onboarded: true })
   await expect(question(page)).toHaveText('15 free credits are yours.')
-  await expect(page.getByText('A Research Desk question usually costs 8 to 12 credits and a backtest 3 credits, and your first Trade check is free.')).toBeVisible()
+  await expect(page.getByText('Questions, strategy drafts, backtests and Trade checks use credits, and your first Trade check is free. Your balance is always on screen.')).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(/usually|\d+ to \d+ credits|backtest \d/)
 
   await page.getByRole('button', { name: 'Open Trade check' }).click()
   await expect(disclaimer(page)).toBeVisible()

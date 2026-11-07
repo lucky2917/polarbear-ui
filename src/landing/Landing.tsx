@@ -30,7 +30,7 @@ const FAQ: [string, string][] = [
   ['Is this investment advice?', 'No. Predictions and answers come from AI models and can be wrong. Every trading decision is yours.'],
   ['Where do the numbers come from?', 'Charges use NSE and SEBI rates. Prices and answers come from NSE data. Anything we cannot check against the data, we do not show.'],
   ['Do you show past returns?', 'No. We do not advertise returns. Inside the app, each tool shows how it has done, losing days included.'],
-  ['Why do questions cost a range?', 'A question is paid by the work it takes: harder questions read more data and write more. The button shows the usual range before you ask, and the log shows what it has spent as it works.'],
+  ['How do credits work?', 'Free starts you with credits to try, and Pro adds more every month. Asking the Research Desk, writing strategies, backtests and Trade checks use credits; watching predictions, history and the agents never does. Your balance is always on screen, and if something fails on our side, the credits come back.'],
   ['Can I cancel Pro?', 'Yes, in one step from Manage plan, with no questions asked. Payments open soon; until then everything runs on free credits.'],
 ]
 
@@ -157,15 +157,14 @@ function Pricing({ plans }: { plans: RequestState<PublicPlans> }) {
         <header className={styles.sectionHead}>
           <h2 className={styles.sectionTitle}>Start free. Pay only for the heavy lifting.</h2>
           <p className={styles.sectionText}>
-            Credits pay for the work that takes real computing: research answers, drafted strategies and backtests. The price of each is on
-            its button before you press it.
+            Credits pay for the work that takes real computing: research answers, drafted strategies and backtests. If something fails on
+            our side, the credits come back.
           </p>
         </header>
         {plans.data ? (
           <PlanTable
             plans={plans.data.plans}
             packs={plans.data.packs}
-            costs={plans.data.costs}
             paymentsOpen={plans.data.plans.find((p) => p.id === 'pro_monthly')?.available ?? false}
             freeAction={
               <LinkButton variant="primary" size={40} href="/signin">
@@ -216,7 +215,7 @@ export default function Landing() {
               <h2 id="products-title" className={styles.sectionTitle}>Every tool tells you what it checked.</h2>
               <p className={styles.sectionText}>Five instruments, one rule: show the truth, even when it is not what you hoped.</p>
             </header>
-            <Scenes costs={plans.data?.costs} />
+            <Scenes />
           </div>
         </section>
         <Pricing plans={plans} />

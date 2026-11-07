@@ -5,7 +5,6 @@
 import { Check, CircleSlash, ShieldCheck, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Log, Step } from '../data/steps.ts'
-import { formatCredits } from '../format.ts'
 import { Polar, type PolarState } from './Polar.tsx'
 import styles from './StationLog.module.css'
 
@@ -93,7 +92,6 @@ export function StationLog({ log, outcome, waiting, at }: Props) {
         <p className={styles.head} role="status">
           <span className={styles.work}>{outcome === undefined ? waiting : HEADS[outcome]}</span>
           <span className={styles.meta}>
-            {log?.spent !== undefined && <span>{outcome === undefined || outcome === 'paused' ? 'Spent so far' : 'Spent'}: {formatCredits(log.spent)}</span>}
             {log && <span className={styles.clock}>{elapsed(outcome === undefined ? now - log.startedT : total)}</span>}
           </span>
         </p>
