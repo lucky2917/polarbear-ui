@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { readableTool, runOutcome, sourceDays } from './describe.ts'
+import { linkParts, readableTool, runOutcome, sourceDays } from './describe.ts'
 
 const source = { tool: 'compare', source: 'NSE bhavcopy (official end of day)' }
 
@@ -27,4 +27,16 @@ test("a run's outcome: a checked answer nods, a short check or a decline is unsu
   expect(runOutcome({ state: 'done', log: log(4), result: { ...reply, declined: 'not in the data' } })).toBe('unsure')
   expect(runOutcome({ state: 'paused', resume: 'r1' })).toBe('paused')
   expect(runOutcome({ state: 'failed', failed: { reason: 'refused' } })).toBe('error')
+})
+
+test('splits an answer into words and the web links in it, leaving sentence punctuation outside a link', () => {
+  expect(linkParts('Mint reported it (https://www.livemint.com/a?id=1). Then https://x.in/b, done')).toEqual([
+    { text: 'Mint reported it (' },
+    { text: 'https://www.livemint.com/a?id=1', href: 'https://www.livemint.com/a?id=1' },
+    { text: '). Then ' },
+    { text: 'https://x.in/b', href: 'https://x.in/b' },
+    { text: ', done' },
+  ])
+  expect(linkParts('No links, and javascript:alert(1) is only text.')).toEqual([{ text: 'No links, and javascript:alert(1) is only text.' }])
+  expect(linkParts('')).toEqual([])
 })

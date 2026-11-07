@@ -109,7 +109,7 @@ export function AskDrawer({ symbol, open, seed, start, onClose }: Props) {
             }}
           />
         </label>
-        <p id={noteId} className={styles.note}>Answers come only from NSE data its tools can check. It never predicts prices.</p>
+        <p id={noteId} className={styles.note}>Answers come only from NSE data and news articles its tools can check. It never predicts prices.</p>
         <div className={styles.actions}>
           <DeepThinking on={deep.on} allowed={deep.allowed} taste={deep.taste} onToggle={deep.toggle} />
           <Button type="submit" variant="primary" disabled={!question.trim() || busy}>

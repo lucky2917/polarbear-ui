@@ -342,6 +342,13 @@ describe('mock engine research desk', () => {
     expect(body.dataThrough).toBe('2026-10-30')
   })
 
+  test('answer a news question with the article it cites, linked in the answer and its sources', async () => {
+    const { status, body } = await post('/v0/ask', { question: 'What is the news on Reliance?' })
+    expect(status).toBe(200)
+    expect(body.answer).toContain('https://www.livemint.com/companies/news/reliance-q2-results')
+    expect(body.sources).toContainEqual(expect.objectContaining({ tool: 'article', url: 'https://www.livemint.com/companies/news/reliance-q2-results' }))
+  })
+
   test('decline a question asking to predict, keeping its sources', async () => {
     const { status, body } = await post('/v0/ask', { question: 'Predict RELIANCE for next week' })
     expect(status).toBe(200)
