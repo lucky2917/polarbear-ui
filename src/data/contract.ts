@@ -893,16 +893,22 @@ export type Billing = {
 /** `POST /v0/billing/checkout`: a paid plan, or a credit pack. */
 export type CheckoutItem = { plan: Exclude<PlanId, 'free'> } | { pack: string }
 
-/** The checkout's answer: what the Zoho Payments widget needs to take the payment (or set up the plan's mandate). */
+/** The checkout's answer: what Razorpay Checkout needs to take a pack's payment on its order or start Pro's subscription. */
 export type Checkout = {
   checkoutId: string
-  kind: 'payment' | 'mandate'
-  paymentsSessionId: string
-  /** Rupees as a decimal string, `"699.00"`, as the widget takes it. */
-  amount: string
+  kind: 'payment' | 'subscription'
+  keyId: string
+  /** A pack's order. */
+  orderId?: string
+  /** Pro's subscription. */
+  subscriptionId?: string
+  /** In paise, as Checkout takes it. */
+  amount: number
   currency: string
   description: string
-  widget: { accountId: string; apiKey: string; domain: string; testMode: boolean }
+  prefill: { name: string; email: string }
+  /** Test keys: Checkout takes test cards and nothing is charged. */
+  testMode: boolean
 }
 
 /** `POST /v0/me/phone`'s 202: how long the code lasts and when a new one may be asked for. */

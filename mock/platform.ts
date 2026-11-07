@@ -370,12 +370,14 @@ export function createPlatform() {
         account.payments.checkouts.set(checkoutId, item)
         const checkout: Checkout = {
           checkoutId,
-          kind: 'plan' in item ? 'mandate' : 'payment',
-          paymentsSessionId: `ps_${checkoutId}`,
-          amount: (priced.pricePaise / 100).toFixed(2),
+          kind: 'plan' in item ? 'subscription' : 'payment',
+          keyId: 'rzp_test_mock',
+          ...('plan' in item ? { subscriptionId: `sub_${checkoutId}` } : { orderId: `order_${checkoutId}` }),
+          amount: priced.pricePaise,
           currency: 'INR',
           description: `PolarBear ${priced.name}`,
-          widget: { accountId: 'mock-zoho-account', apiKey: 'mock-publishable-key', domain: 'IN', testMode: true },
+          prefill: { name: 'Demo User', email: 'demo@polarbear.local' },
+          testMode: true,
         }
         return { status: 200, body: checkout }
       }

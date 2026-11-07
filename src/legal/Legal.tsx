@@ -120,8 +120,8 @@ const TERMS: Section[] = [
     title: 'Paying, renewing and cancelling',
     body: (
       <>
-        <p>Pro renews every month by UPI AutoPay, and you get a notice before each debit. You can cancel at any time in the app: Pro stays until the end of the month you have paid for, and nothing more is debited. Refunds are covered in our <Link to="/refunds">Refunds and cancellation</Link> policy.</p>
-        <p>Payments are taken by our payment provider. PolarBear never sees your full card or UPI details.</p>
+        <p>Pro renews every month by card or UPI AutoPay through Razorpay, and you get a notice before each charge. You can cancel at any time in the app: Pro stays until the end of the month you have paid for, and you are not charged again. Refunds are covered in our <Link to="/refunds">Refunds and cancellation</Link> policy.</p>
+        <p>Payments are taken by Razorpay, our payment provider. PolarBear never sees your full card or UPI details.</p>
       </>
     ),
   },
@@ -204,7 +204,7 @@ const PRIVACY: Section[] = [
     body: (
       <ul>
         <li>Google, to sign you in.</li>
-        <li>Our payment provider, to take your payments.</li>
+        <li>Razorpay, our payment provider, to take your payments.</li>
         <li>Our SMS provider, to send the code when you confirm a mobile number.</li>
         <li>The hosted AI model provider, as described above.</li>
         <li>Amazon Web Services, which hosts our servers.</li>
@@ -244,8 +244,8 @@ const REFUNDS: Section[] = [
     title: 'Cancelling Pro',
     body: (
       <>
-        <p>Pro renews every month by UPI AutoPay, and you get a notice before each debit. You can cancel at any time in the app. Pro stays until the end of the month you have paid for, and nothing more is debited after you cancel.</p>
-        <p>The AutoPay mandate may still show in your UPI app until it ends. We send no debit after you cancel, and you can also revoke the mandate in your UPI app.</p>
+        <p>Pro renews every month by card or UPI AutoPay through Razorpay, and you get a notice before each charge. You can cancel at any time in the app. Pro stays until the end of the month you have paid for, and you are not charged again after you cancel.</p>
+        <p>Cancelling stops the subscription at Razorpay too, so the AutoPay mandate or card subscription ends with it.</p>
       </>
     ),
   },

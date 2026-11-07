@@ -1,4 +1,4 @@
-// The policy links every page carries, signed in or out (Zoho Payments and Google review the live site for them), and
+// The policy links every page carries, signed in or out (Razorpay and Google review the live site for them), and
 // the footer of the public pages: the landing and the policies.
 
 import { NavLink } from 'react-router'

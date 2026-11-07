@@ -50,8 +50,8 @@ export function planLine(b: Pick<Billing, 'plan' | 'status' | 'periodEndT' | 'ca
 /** D-69: members see how long their credits last at their own pace, never what a service costs. */
 export const lastsLine = (runsOutAt: string | null) => (runsOutAt === null ? undefined : `Your credits last until about ${formatSession(runsOutAt)} at your pace.`)
 
-/** After a cancel: Pro lasts the paid period, and the UPI mandate can go too. */
-export const endsLine = (periodEndT: number) => `Your plan ends on ${formatDate(periodEndT)}; you can also revoke the AutoPay mandate in your UPI app.`
+/** After a cancel: Pro lasts the paid period, and nothing more is charged. */
+export const endsLine = (periodEndT: number) => `Your plan ends on ${formatDate(periodEndT)}, and you will not be charged again.`
 
 /** The plan's own control: cancel it in one step once payments open, or say when it ends. */
 export function PlanControl({ wallet }: { wallet: Billing }) {

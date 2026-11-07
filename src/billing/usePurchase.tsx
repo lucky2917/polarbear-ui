@@ -1,5 +1,5 @@
 // A purchase from any button: the checkout, a calm toast when it is done, the engine's own words when it is not,
-// and nothing when the person simply closed the payment window.
+// the bank's reason when an attempt fails, and nothing when the person simply closed the payment window.
 
 import { useState } from 'react'
 import { Button } from '../components/Button.tsx'
@@ -7,7 +7,7 @@ import { toast } from '../components/Toast.tsx'
 import { ApiError } from '../data/api.ts'
 import type { Billing, CheckoutItem } from '../data/contract.ts'
 import { formatQty } from '../format.ts'
-import { buy, PaymentClosed, WidgetUnavailable } from './checkout.ts'
+import { buy, CheckoutUnavailable, PaymentClosed } from './checkout.ts'
 import styles from './Wallet.module.css'
 
 const itemId = (item: CheckoutItem) => ('plan' in item ? item.plan : item.pack)
@@ -23,10 +23,10 @@ export function usePurchase() {
   async function purchase(item: CheckoutItem) {
     setBusy(itemId(item))
     try {
-      toast(doneText(item, await buy(item)))
+      toast(doneText(item, await buy(item, (reason) => toast(reason, 'error'))))
     } catch (error) {
       if (error instanceof PaymentClosed) return
-      toast(error instanceof ApiError || error instanceof WidgetUnavailable ? error.message : 'Could not reach the engine.', 'error')
+      toast(error instanceof ApiError || error instanceof CheckoutUnavailable ? error.message : 'Could not reach the engine.', 'error')
     } finally {
       setBusy(undefined)
     }
