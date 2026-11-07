@@ -57,17 +57,18 @@ test('E-32 the strategy draft and the backtest stream their steps; a refused ide
   const idea = page.getByRole('region', { name: 'Idea' })
   await idea.getByRole('textbox', { name: 'Describe your idea' }).fill('Buy a dip in an uptrend')
   await idea.getByRole('button', { name: 'Write the rule', exact: true }).click()
-  await expect(idea.getByRole('region', { name: 'Live log' })).toContainText('Reading your idea')
-  await expect(idea.getByRole('region', { name: 'Live log' }).getByRole('button', { name: /2 steps/ })).toBeVisible({ timeout: 20_000 })
+  await expect(log(page)).toContainText('Reading your idea')
+  await expect(log(page).getByRole('status')).toContainText('Done', { timeout: 20_000 })
+  await expect(log(page).getByRole('listitem')).toHaveCount(2)
 
   await page.getByRole('button', { name: 'Run backtest', exact: true }).click()
-  await expect(log(page).last()).toContainText('Reading daily NSE prices')
+  await expect(log(page)).toContainText('Reading daily NSE prices')
   await expect(page.getByRole('region', { name: 'Verdict' })).toBeVisible({ timeout: 20_000 })
-  await expect(log(page).last().getByRole('button', { name: /6 steps/ })).toBeVisible()
+  await expect(log(page).getByRole('listitem'), 'the board keeps every step').toHaveCount(6)
 
   await idea.getByRole('textbox', { name: 'Describe your idea' }).fill('Buy when tomorrow is up')
   await idea.getByRole('button', { name: /^Write the rule/ }).click()
-  await expect(idea.getByRole('region', { name: 'Live log' }).getByRole('listitem').filter({ hasText: 'Checking that the rule can run' })).toContainText('failed')
+  await expect(log(page).getByRole('listitem').filter({ hasText: 'Checking that the rule can run' })).toContainText('failed')
   await expect(idea.getByRole('alert')).toContainText("it needs tomorrow's price")
 })
 

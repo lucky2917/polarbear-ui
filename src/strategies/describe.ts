@@ -1,5 +1,5 @@
 import { ApiError } from '../data/api.ts'
-import type { StrategyRule, StrategySetup } from '../data/contract.ts'
+import type { StrategyReport, StrategyRule, StrategySetup } from '../data/contract.ts'
 
 /** The contract's example, so the page shows something worth running on first load. */
 export const EXAMPLE_RULE: StrategyRule = {
@@ -14,6 +14,44 @@ export const EXAMPLE_RULE: StrategyRule = {
   capital: 100_000_000,
   since: '2016-01-01',
   until: '2026-12-31',
+}
+
+/**
+ * Worked examples for someone who has never written a rule (launch plan, section 8): they only fill the idea box. The
+ * honest idea is core's surviving gap-up fade, the refused one is a trap from core's builder exam, and the last is the
+ * contract's dip in an uptrend, which core's report shows making money before charges and losing it after them.
+ */
+export const START_HERE = [
+  {
+    kind: 'An honest idea',
+    idea: 'Sell short a stock at the next open after it gaps up more than 3%, and close it the same day.',
+    why: 'It uses only prices known before each trade, so the builder writes it as a rule and tests it.',
+  },
+  {
+    kind: 'One it refuses',
+    idea: "Buy when tomorrow's open will be higher than today's close.",
+    why: "It needs tomorrow's price, which nobody has when they trade, so the builder refuses it and says why.",
+  },
+  {
+    kind: 'Good until charges',
+    idea: 'Buy a stock above its 200-day average after a sharp two-day dip, and hold it up to 5 days.',
+    why: 'It makes money before charges. Run the backtest to see what is left after them.',
+  },
+] as const
+
+type Tone = 'up' | 'down' | 'warn' | 'muted'
+
+/**
+ * Core's verdict in a word or two, from the words it starts with; core decides, the page only shortens it. A loss is
+ * "Doesn't survive charges" only when the trades made money before them. Undefined for a verdict core adds later.
+ */
+export function plainVerdict(r: Pick<StrategyReport, 'verdict' | 'overall'>): { word: string; tone: Tone } | undefined {
+  const head = r.verdict.split(':', 1)[0]
+  if (head === 'Holds up') return { word: 'Works', tone: 'up' }
+  if (head === 'Does not work') return { word: (r.overall.grossBps ?? 0) > 0 ? "Doesn't survive charges" : 'Loses money', tone: 'down' }
+  if (head === 'Not proven') return { word: 'Not proven', tone: 'warn' }
+  if (head === 'Too few trades to judge') return { word: 'Too few trades', tone: 'muted' }
+  return undefined
 }
 
 const BACKTESTER_TEXT = new Map([

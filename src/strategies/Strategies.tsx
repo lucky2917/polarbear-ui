@@ -1,7 +1,7 @@
-// UI-SPEC 7.11 Strategy Builder: a person writes a trading rule, has core's research brain draft
-// one from an idea in English, or opens a setup from core's playbook, and polarbear-core reads it back
-// in plain English and backtests it on NSE data with every Indian charge. Ranges and limits are core's
-// to check; its reason shows beside the form.
+// UI-SPEC 7.11 Strategy Builder: a person writes a trading rule in plain words and core's research brain
+// drafts it, or they write it in the rule language or open a setup from core's playbook. polarbear-core reads
+// it back as a rule card in plain English and backtests it on NSE data with every Indian charge: the equity
+// curve year by year and a plain verdict. Ranges and limits are core's to check; its reason shows by the rule.
 
 import { lazy, Suspense, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../components/Button.tsx'
@@ -14,7 +14,10 @@ import table from '../components/Table.module.css'
 import { Tabs } from '../components/Tabs.tsx'
 import { PlanSheet, sheetFor, type Sheet } from '../billing/Sheets.tsx'
 import { BrainLine, DeepThinking, PausedPanel } from '../components/AiControls.tsx'
-import { StationLog, type Outcome } from '../components/StationLog.tsx'
+import { Hero } from '../components/Hero.tsx'
+import { Investigation } from '../components/Investigation.tsx'
+import { PeriodBars } from '../components/PeriodBars.tsx'
+import type { Outcome } from '../components/StationLog.tsx'
 import { reducedMotion } from '../components/motion.ts'
 import { useBrain } from '../data/brain.ts'
 import type { StrategyCheck, StrategyReport, StrategyRule, StrategySetup, StrategyTrade, StrategyYear, StressEpisode, TradeStats } from '../data/contract.ts'
@@ -23,9 +26,9 @@ import { billing, refreshBilling } from '../data/platform.ts'
 import { Paused, postStreamed, type Log } from '../data/steps.ts'
 import { checkStrategy, fetchStrategyLibrary } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
-import { formatBps, formatMoney, formatMoneyChange, formatPercent, formatPrice, formatQty, formatSession, formatShare, MISSING } from '../format.ts'
+import { formatBps, formatMoney, formatMoneyChange, formatMoneyCompact, formatPercent, formatPrice, formatQty, formatRupees, formatSession, formatShare, MISSING } from '../format.ts'
 import forms from '../trading/forms.module.css'
-import { BRAIN_TEXT, describeFailure, EXAMPLE_RULE, fromHundredths, playbookFailure, playbookOrder, setupStatus, toHundredths } from './describe.ts'
+import { BRAIN_TEXT, describeFailure, EXAMPLE_RULE, fromHundredths, plainVerdict, playbookFailure, playbookOrder, setupStatus, START_HERE, toHundredths } from './describe.ts'
 import styles from './Strategies.module.css'
 
 const CurveChart = lazy(() => import('./CurveChart.tsx'))
@@ -103,29 +106,25 @@ function StatsTable({ label, rows }: { label: string; rows: [string, TradeStats 
   )
 }
 
-function YearsTable({ years }: { years: StrategyYear[] }) {
+/** A year's money in whole rupees, in lakh from one lakh: `-₹46,533`, `+₹1.77 L`. */
+function yearMoney(paise: number): string {
+  const rounded = Math.round(paise / 100) * 100
+  const size = Math.abs(rounded)
+  return `${rounded < 0 ? '-' : rounded > 0 ? '+' : ''}${size >= LAKH_PAISE ? formatMoneyCompact(size) : formatRupees(size)}`
+}
+
+/** Each year's money after every charge, so the curve above it reads year by year. */
+function Years({ years }: { years: StrategyYear[] }) {
+  const periods = years.map((y) => ({
+    id: String(y.year),
+    name: String(y.year),
+    value: y.net,
+    text: yearMoney(y.net),
+    detail: `${formatQty(y.trades)} ${y.trades === 1 ? 'trade' : 'trades'}, ${show(y.netBps, formatBps)} a trade`,
+  }))
   return (
-    <div className={table.wrap}>
-      <table className={table.table} aria-label="Years">
-        <thead>
-          <tr>
-            <th>Year</th>
-            <th className={table.num}>Trades</th>
-            <th className={table.num}>Net a trade</th>
-            <th className={table.num}>Net</th>
-          </tr>
-        </thead>
-        <tbody>
-          {years.map((y) => (
-            <tr key={y.year}>
-              <td>{y.year}</td>
-              <td className={table.num}>{formatQty(y.trades)}</td>
-              <td className={table.num} data-sign={sign(y.netBps)}>{show(y.netBps, formatBps)}</td>
-              <td className={table.num} data-sign={Math.sign(y.net)}>{formatMoneyChange(y.net)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className={styles.years}>
+      <PeriodBars label="Years" periods={periods} />
     </div>
   )
 }
@@ -208,6 +207,7 @@ function TradesTable({ trades }: { trades: StrategyTrade[] }) {
 
 function Report({ report: r }: { report: StrategyReport }) {
   const { overall, equity, checks, skipped } = r
+  const word = plainVerdict(r)
   const tiles = [
     { label: 'Net a trade after charges', value: show(overall.netBps, formatBps), sign: sign(overall.netBps) },
     { label: 't', value: show(overall.t, twoDecimals) },
@@ -223,9 +223,21 @@ function Report({ report: r }: { report: StrategyReport }) {
     <>
       <section className={styles.panel} aria-label="Verdict">
         <div className={styles.verdict}>
+          {word && <p className={styles.word} data-tone={word.tone}>{word.word}</p>}
           <p className={styles.verdictLine}>{r.verdict}</p>
           <p>{r.plain}</p>
           <p className={styles.source}>{r.source}</p>
+        </div>
+        <div className={styles.curve}>
+          <h3 className={styles.curveTitle}>The account, year by year, after every charge</h3>
+          {r.equityCurve.length === 0 ? (
+            <p className={table.empty}>No equity curve.</p>
+          ) : (
+            <Suspense fallback={<div className={styles.chart} />}>
+              <CurveChart curve={r.equityCurve} />
+            </Suspense>
+          )}
+          <Years years={r.years} />
         </div>
         <dl className={styles.tiles} aria-label="Key numbers">
           {tiles.map((t) => (
@@ -237,15 +249,6 @@ function Report({ report: r }: { report: StrategyReport }) {
         </dl>
         <p className={styles.caption}>Deflated Sharpe is the chance the Sharpe is real, after allowing for every rule tried.</p>
       </section>
-      <Panel title="Equity curve">
-        {r.equityCurve.length === 0 ? (
-          <p className={table.empty}>No equity curve.</p>
-        ) : (
-          <Suspense fallback={<div className={styles.chart} />}>
-            <CurveChart curve={r.equityCurve} />
-          </Suspense>
-        )}
-      </Panel>
       <Panel title="Periods" caption="Shaped on data to 2024, checked on 2025, and 2026 kept unseen.">
         <StatsTable
           label="Periods"
@@ -255,9 +258,6 @@ function Report({ report: r }: { report: StrategyReport }) {
             ['Unseen (2026)', r.periods.unseen],
           ]}
         />
-      </Panel>
-      <Panel title="Years">
-        <YearsTable years={r.years} />
       </Panel>
       <Panel
         title="Checks"
@@ -390,6 +390,7 @@ export function Strategies() {
   const canThink = wallet?.features.includes('deepThinking') ?? false
   const top = useRef<HTMLDivElement>(null)
   const results = useRef<HTMLDivElement>(null)
+  const ideaBox = useRef<HTMLTextAreaElement>(null)
   const ruleKey = JSON.stringify(rule)
   // Core's sentence or reason answers one exact rule; after an edit it no longer applies.
   const shown = answer?.key === ruleKey ? answer : undefined
@@ -467,55 +468,87 @@ export function Strategies() {
     if (ready && !busy) void run('check')
   }
 
+  function editIdea(text: string) {
+    setIdea(text)
+    brain.nudge()
+  }
+
+  // A draft's or backtest's board sits at the top of the results, beside the rule it is working on.
+  const board = live && (
+    <div className={styles.panel}>
+      <Investigation log={live.log} outcome={live.outcome} waiting={live.action === 'draft' ? DRAFT_WAIT : BACKTEST_WAIT} />
+    </div>
+  )
+
   return (
     <div className={styles.page} ref={top}>
-      <header className={styles.header}>
-        <h1>Strategy Builder</h1>
-        <span className={styles.subtitle}>Write a rule and see how it would have traded on NSE, after every Indian charge.</span>
-      </header>
-      <div className={styles.views}>
-        <Tabs label="Strategy Builder" tabs={VIEWS} value={view} onChange={setView} />
-      </div>
-      {view === 'playbook' && <Playbook busy={busy !== undefined} onOpen={open} />}
-      <div className={styles.layout} hidden={view === 'playbook'}>
-        <div className={styles.side}>
-          <section className={styles.idea} aria-label="Idea">
-            <BrainLine status={brain.status} />
-            <label className={forms.field}>
-              <span className={forms.label}>Describe your idea</span>
-              <textarea
-                className={`${forms.input} ${styles.ideaText}`}
-                value={idea}
-                maxLength={MAX_IDEA}
-                rows={3}
-                aria-describedby={ideaHintId}
-                onChange={(e) => {
-                  setIdea(e.target.value)
-                  brain.nudge()
-                }}
-              />
-            </label>
-            <p id={ideaHintId} className={styles.hint}>
-              The research brain writes it as a rule in the form below. Check the rule and run the backtest yourself.
-            </p>
-            <div className={styles.actions}>
-              <Button variant="secondary" disabled={idea.trim() === '' || busy !== undefined} onClick={() => void run('draft')}>
-                {busy === 'draft' ? 'Writing the rule' : 'Write the rule'}
-              </Button>
-              <DeepThinking
-                on={deep}
-                allowed={canThink}
+      <Hero
+        label="Strategy Builder"
+        kicker={<BrainLine status={brain.status} />}
+        title="Strategy Builder"
+        lede="Write a trading idea in plain words. PolarBear turns it into a rule you can read, then tests it on ten years of NSE prices after every Indian charge."
+      >
+        <section className={styles.idea} aria-label="Idea">
+          <label className={forms.field}>
+            <span className={forms.label}>Describe your idea</span>
+            <textarea
+              ref={ideaBox}
+              className={`${forms.input} ${styles.ideaText}`}
+              value={idea}
+              maxLength={MAX_IDEA}
+              rows={3}
+              aria-describedby={ideaHintId}
+              onChange={(e) => editIdea(e.target.value)}
+            />
+          </label>
+          <p className={styles.startLabel} aria-hidden="true">Start here</p>
+          <div role="group" aria-label="Start here" className={styles.start}>
+            {START_HERE.map((example) => (
+              <button
+                key={example.kind}
+                type="button"
+                className={styles.example}
                 disabled={busy !== undefined}
-                onToggle={() => (canThink ? setDeep((d) => !d) : setSheet({ kind: 'pro', feature: 'deepThinking', message: 'Deep thinking is part of Pro.' }))}
-              />
-            </div>
-            {live?.action === 'draft' && <StationLog log={live.log} outcome={live.outcome} waiting={DRAFT_WAIT} />}
-            {live?.action === 'draft' && live.resume && (
-              <PausedPanel onResume={() => void run('draft', { id: live.resume!, log: live.log })} />
-            )}
-            {refusal?.idea === idea && <p className={`${styles.plain} ${forms.error}`} role="alert">{refusal.reason}</p>}
-          </section>
+                onClick={() => {
+                  editIdea(example.idea)
+                  ideaBox.current?.focus()
+                }}
+              >
+                <span className={styles.exampleKind}>{example.kind}</span>
+                <span className={styles.exampleIdea}>{example.idea}</span>
+                <span className={styles.exampleWhy}>{example.why}</span>
+              </button>
+            ))}
+          </div>
+          <p id={ideaHintId} className={styles.hint}>
+            The research brain writes it as a rule in the form below. Check the rule and run the backtest yourself.
+          </p>
+          <div className={styles.actions}>
+            <Button variant="primary" disabled={idea.trim() === '' || busy !== undefined} onClick={() => void run('draft')}>
+              {busy === 'draft' ? 'Writing the rule' : 'Write the rule'}
+            </Button>
+            <DeepThinking
+              on={deep}
+              allowed={canThink}
+              disabled={busy !== undefined}
+              onToggle={() => (canThink ? setDeep((d) => !d) : setSheet({ kind: 'pro', feature: 'deepThinking', message: 'Deep thinking is part of Pro.' }))}
+            />
+          </div>
+          {refusal?.idea === idea && (
+            <p className={`${styles.refused} ${forms.error}`} role="alert">
+              <strong>Refused:</strong> {refusal.reason}
+            </p>
+          )}
+        </section>
+      </Hero>
+      <div className={styles.work}>
+        <div className={styles.views}>
+          <Tabs label="Strategy Builder" tabs={VIEWS} value={view} onChange={setView} />
+        </div>
+        {view === 'playbook' && <Playbook busy={busy !== undefined} onOpen={open} />}
+        <div className={styles.builder} hidden={view === 'playbook'}>
           <form className={styles.form} aria-label="Rule" onSubmit={submit}>
+            <h2 className={styles.formTitle}>Your rule</h2>
             <label className={forms.field}>
               <span className={forms.label}>Name</span>
               <input className={forms.input} value={rule.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} />
@@ -595,32 +628,36 @@ export function Strategies() {
               </Button>
             </div>
           </form>
-        </div>
-        <div className={styles.results} ref={results}>
-          {(reading || shown?.reason) && (
-            <section className={styles.panel} aria-label="Rule check">
-              {reading && <p className={styles.plain} role="status">{reading}</p>}
-              {shown?.reason && <p className={`${styles.plain} ${forms.error}`} role="alert">{shown.reason}</p>}
-            </section>
-          )}
-          {failure ? (
-            <>
-              {failure.action === 'backtest' && live?.action === 'backtest' && <StationLog log={live.log} outcome={live.outcome} waiting={BACKTEST_WAIT} />}
+          <div className={styles.results} ref={results}>
+            {board}
+            {live?.action === 'draft' && live.resume && <PausedPanel onResume={() => void run('draft', { id: live.resume!, log: live.log })} />}
+            {(reading || shown?.reason) && (
+              <section className={styles.card} aria-label="Rule check" data-refused={shown?.reason ? '' : undefined}>
+                <p className={styles.cardKicker}>Your rule, as the backtester reads it</p>
+                <h2 className={styles.cardName}>{rule.name}</h2>
+                <code className={styles.cardEntry}>{rule.entry}</code>
+                {reading && <p className={styles.cardPlain} role="status">{reading}</p>}
+                {shown?.reason && (
+                  <p className={`${styles.cardPlain} ${forms.error}`} role="alert">
+                    <strong>Refused:</strong> {shown.reason}
+                  </p>
+                )}
+              </section>
+            )}
+            {failure ? (
               <div className={styles.panel}>
                 <ErrorState message={failure.message} onRetry={() => void run(failure.action)} />
               </div>
-            </>
-          ) : busy === 'backtest' ? (
-            <StationLog log={live?.log} waiting={BACKTEST_WAIT} />
-          ) : report ? (
-            <>
-              {live?.action === 'backtest' && <StationLog log={live.log} outcome={live.outcome} waiting={BACKTEST_WAIT} />}
-              <div className={styles.reveal}>
-                <Report report={report.report} />
-              </div>
-            </>
-          ) : (
-            <p className={`${styles.panel} ${table.empty}`}>Check the rule to read it back in plain English, then run the backtest.</p>
+            ) : (
+              !report && !live && !reading && !shown?.reason && (
+                <p className={`${styles.panel} ${table.empty}`}>Check the rule to read it back in plain English, then run the backtest.</p>
+              )
+            )}
+          </div>
+          {busy !== 'backtest' && !failure && report && (
+            <div className={styles.report}>
+              <Report report={report.report} />
+            </div>
           )}
         </div>
       </div>
