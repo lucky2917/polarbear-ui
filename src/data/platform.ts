@@ -1,7 +1,7 @@
 // Plans and credits, the onboarding profile and the public charges calculator (UI-SPEC revision J).
 
 import { ApiError, request } from './api.ts'
-import type { Billing, ChargesQuote, Feature, MeProfile, Memory, PhoneCodeSent, PhoneVerified, PublicPlans } from './contract.ts'
+import type { Billing, ChargesQuote, EmailPrefs, Feature, MeProfile, Memory, PhoneCodeSent, PhoneVerified, PublicPlans } from './contract.ts'
 import { useValue } from './live.ts'
 import { ValueStore } from './store.ts'
 
@@ -53,3 +53,6 @@ export const verifyPhone = (code: string) => request<PhoneVerified>('POST', '/v0
 
 export const fetchMemory = () => request<Memory>('GET', '/v0/me/memory')
 export const clearHistory = () => request<void>('DELETE', '/v0/me/memory')
+
+export const fetchEmailPrefs = () => request<EmailPrefs>('GET', '/v0/me/email-prefs')
+export const saveEmailPrefs = (body: EmailPrefs) => request<EmailPrefs>('PUT', '/v0/me/email-prefs', body)

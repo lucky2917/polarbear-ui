@@ -127,7 +127,7 @@ export function createMockServer(): Server {
       const reply = mockEdgeHistoryYear(decodeURIComponent(url.pathname.slice('/v0/edge/history/'.length)), !platform.has(sessionId, 'fullPredictions'))
       return send(res, reply.status, reply.body)
     }
-    if (!signedIn && /^\w+ \/v0\/(billing|me\/(profile|phone|memory))/.test(route)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
+    if (!signedIn && /^\w+ \/v0\/(billing|me\/(profile|phone|memory|email-prefs))/.test(route)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
     const platformReply = signedIn ? platform.route(route, url, body, sessionId) : undefined
     if (platformReply) return send(res, platformReply.status, platformReply.body)
 

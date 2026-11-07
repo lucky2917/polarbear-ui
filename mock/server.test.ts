@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { AgentAccount, AgentConfig, TradeReport } from '../src/data/contract.ts'
@@ -516,11 +517,27 @@ describe('mock engine trade check', () => {
     expect(zerodha.body.locked, 'Pro sees every finding').toBeUndefined()
   })
 
-  test('a free plan sees every finding but Pro\'s and the first 3 costly habits, with a count of the rest', async () => {
-    const report = { findings: ['charges', 'holding', 'payoff', 'revenge', 'busy', 'expiry_day', 'mix'].map((id) => ({ id, tone: id === 'mix' ? 'info' : 'warning', text: id })) } as TradeReport
-    const cut = lockProParts(report)
+  test('a free plan sees every finding but Pro\'s and the first 3 costly habits, with a count of the rest, and no what-if or months', async () => {
+    const whatIf = [{ id: 'revenge', label: 'Bigger trades opened right after a loss', trades: 3, netPnl: -9000, netPnlWithout: 735880 }]
+    const byMonth = [{ month: '2026-10', trades: 1, grossPnl: 2100, charges: 590, netPnl: 1510, winRate: 1 }]
+    const findings = ['charges', 'holding', 'payoff', 'revenge', 'busy', 'expiry_day', 'mix'].map((id) => ({ id, tone: id === 'mix' ? 'info' : 'warning', text: id }))
+    const cut = lockProParts({ findings, whatIf, byMonth, whatIfNetPnl: -9000 } as TradeReport)
     expect(cut.findings.map((f) => f.id)).toEqual(['charges', 'holding', 'payoff', 'revenge', 'mix'])
     expect(cut.locked).toEqual({ findings: 2 })
+    expect([cut.whatIf, cut.byMonth, cut.whatIfNetPnl]).toEqual([[], [], -9000])
+  })
+
+  test("an F&O tradebook gets core's F&O report: Pro sees each habit and month, Free their count and total", async () => {
+    const text = readFileSync(new URL('./fixtures/tradebook-fno.csv', import.meta.url), 'utf8')
+    const pro = (await post('/v0/trades/analyse', { name: 'fno.csv', text })).body as TradeReport
+    expect(pro).toMatchObject({ from: '2026-08-03', to: '2026-10-30', roundTrips: 37, whatIfNetPnl: -1_349_050 })
+    expect(pro.whatIf.map((w) => w.id)).toEqual(['expiry_day', 'held_to_expiry', 'deep_otm', 'overtrading', 'revenge'])
+    expect(pro.byMonth.map((m) => m.month)).toEqual(['2026-08', '2026-09', '2026-10'])
+    expect(pro.trades.find((t) => t.expired)).toMatchObject({ segment: 'options', underlying: 'NIFTY', exitPrice: 0 })
+    const { cookie, csrf } = await signIn('?plan=free')
+    const res = await fetch(`${base}/v0/trades/analyse`, { method: 'POST', headers: { cookie, 'x-pb-csrf': csrf, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'fno.csv', text }) })
+    const free = (await res.json()) as TradeReport
+    expect([free.whatIf, free.byMonth, free.whatIfNetPnl, free.locked]).toEqual([[], [], -1_349_050, { findings: 4 }])
   })
 
   test("refuses a file missing columns with core's message, one over 2 MB, and a body without a name", async () => {
@@ -574,7 +591,20 @@ describe('mock engine public routes', () => {
 
 describe('mock engine billing and profile', () => {
   test('need a session', async () => {
-    for (const path of ['/v0/billing', '/v0/billing/history', '/v0/me/profile']) expect((await fetch(`${base}${path}`)).status, path).toBe(401)
+    for (const path of ['/v0/billing', '/v0/billing/history', '/v0/me/profile', '/v0/me/email-prefs']) expect((await fetch(`${base}${path}`)).status, path).toBe(401)
+  })
+
+  test('product news is off until it is turned on, and the prefs take exactly { news }', async () => {
+    const { cookie, csrf } = await signIn('?user=new')
+    const prefs = async () => (await fetch(`${base}/v0/me/email-prefs`, { headers: { cookie } })).json()
+    const put = (body: unknown) =>
+      fetch(`${base}/v0/me/email-prefs`, { method: 'PUT', headers: { cookie, 'x-pb-csrf': csrf, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    expect(await prefs()).toEqual({ news: false })
+    const saved = await put({ news: true })
+    expect([saved.status, await saved.json()]).toEqual([200, { news: true }])
+    expect(await prefs()).toEqual({ news: true })
+    for (const bad of [{ news: 'yes' }, { news: true, receipts: false }, {}]) expect((await put(bad)).status, JSON.stringify(bad)).toBe(400)
+    expect(await prefs()).toEqual({ news: true })
   })
 
   test('a fresh free sign-in has its signup credits and nothing else; the demo owner is on Pro', async () => {

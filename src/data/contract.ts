@@ -728,17 +728,31 @@ export type AgentAccount = {
 export type AgentAccounts = { items: AgentAccount[]; asOfT: number }
 
 // Trade check (engine `POST /v0/trades/analyse`): core reads a broker's tradebook CSV in memory, matches its
-// fills into round trips and prices each at the engine's Indian charges. Nothing is stored. Money is paise.
+// fills into round trips, stocks, futures and options, and prices each at the engine's Indian charges. Nothing is
+// stored. Money is paise.
 
 export type TradeCheckRequest = { name: string; text: string }
 
 export type TradeFinding = { id: string; tone: 'good' | 'warning' | 'info'; text: string }
 
-export type TradeSymbol = { symbol: string; trades: number; netPnl: number; winRate: number }
+export type TradeSegment = 'equity' | 'futures' | 'options'
+
+/** `delivery` is a stock held overnight, `overnight` a future or option held overnight; not the paper venue's `Product`. */
+export type TradeProduct = 'intraday' | 'delivery' | 'overnight'
+
+/** One underlying in one segment. */
+export type TradeSymbol = { symbol: string; segment: TradeSegment; trades: number; netPnl: number; winRate: number }
 
 export type CheckedTrade = {
+  /** The stock, or the contract in words, such as `NIFTY 25 Aug 2026 24150 PE`. */
   symbol: string
-  product: Product
+  underlying: string
+  segment: TradeSegment
+  /** `YYYY-MM-DD`; null for a stock, or a contract whose day the file does not give. */
+  expiry: string | null
+  /** Held to expiry and closed at its settlement price. */
+  expired: boolean
+  product: TradeProduct
   side: 'long' | 'short'
   qty: number
   entryAt: string
@@ -750,8 +764,14 @@ export type CheckedTrade = {
   netPnl: number
 }
 
+/** The period read without one costly habit's trades. */
+export type TradeWhatIf = { id: string; label: string; trades: number; netPnl: number; netPnlWithout: number }
+
+/** `month` is `YYYY-MM`, the month the trades closed in; `winRate` 0 to 1. */
+export type TradeMonth = { month: string; trades: number; grossPnl: number; charges: number; netPnl: number; winRate: number }
+
 export type TradeReport = {
-  /** "Zerodha" or "Columns by name". */
+  /** `Zerodha`, `Upstox`, `Angel One`, `Dhan`, `Groww` or `Columns by name`. */
   broker: string | null
   from: string
   to: string
@@ -780,6 +800,12 @@ export type TradeReport = {
   trades: CheckedTrade[]
   /** At most 50. */
   skipped: { row: number; reason: string }[]
+  /** Each costly habit found, with what its trades made. Empty without Pro's `fullTradeCheck`. */
+  whatIf: TradeWhatIf[]
+  /** Oldest first. Empty without Pro's `fullTradeCheck`. */
+  byMonth: TradeMonth[]
+  /** What every costly habit's trades made together after charges, each trade counted once; null when none was found. Sent on every plan. */
+  whatIfNetPnl: number | null
   /** Without Pro's `fullTradeCheck`: the costly habits found beyond those in `findings`. */
   locked?: { findings: number }
 }
@@ -938,3 +964,6 @@ export type Memory = {
   questions: MemoryQuestion[]
   tradeChecks: MemoryTradeCheck[]
 }
+
+/** Engine `GET` and `PUT /v0/me/email-prefs`: product news, off until the person turns it on; account emails always come. */
+export type EmailPrefs = { news: boolean }

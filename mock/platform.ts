@@ -1,4 +1,4 @@
-import type { ApiErrorBody, Billing, ChargesQuote, Checkout, CheckoutItem, CreditCosts, CreditItem, CreditPack, Feature, MeProfile, Memory, Plan, PublicPlans, UsageRules } from '../src/data/contract.ts'
+import type { ApiErrorBody, Billing, ChargesQuote, Checkout, CheckoutItem, CreditCosts, CreditItem, CreditPack, EmailPrefs, Feature, MeProfile, Memory, Plan, PublicPlans, UsageRules } from '../src/data/contract.ts'
 
 // The engine's plans and charges as its platform contract serves them, mirroring the owner's config/plans.toml (D-63):
 // one paid plan, nothing unlimited on any plan, questions paid by effort. Payments are closed until a provider is chosen.
@@ -144,12 +144,22 @@ type Account = {
   phone?: { number?: string; verified: boolean; tries?: number }
   /** What it remembers beyond the profile, as the engine keeps it (contract section 10). */
   memory: Pick<Memory, 'watchlist' | 'strategies' | 'questions' | 'tradeChecks'>
+  /** Engine 6.11: product news is off until the person turns it on. */
+  emailNews: boolean
   /** Payments: open only with the `payments=1` hook; a Pro renewal can be `halted`. */
   payments: { open: boolean; halted: boolean; cancelAtPeriodEnd: boolean; checkouts: Map<string, CheckoutItem> }
 }
 
 // Mock only: the signature every payment verification accepts, as the fake widget in the tests returns it.
 export const MOCK_SIGNATURE = 'mock-signature'
+
+/** Like the engine: exactly `{ news }`, a boolean. */
+function readEmailPrefs(body: unknown): EmailPrefs | undefined {
+  if (typeof body !== 'object' || body === null) return undefined
+  const keys = Object.keys(body)
+  const { news } = body as { news?: unknown }
+  return keys.length === 1 && typeof news === 'boolean' ? { news } : undefined
+}
 
 function readCheckoutItem(body: unknown): CheckoutItem | undefined {
   const { plan, pack } = (body ?? {}) as { plan?: unknown; pack?: unknown }
@@ -200,6 +210,7 @@ export function createPlatform() {
     if (pro) history.unshift({ t: Date.now(), delta: MONTHLY_PRO, reason: 'subscription', detail: 'Pro, this month' })
     if (pro && !fresh) history.push(...spentThisWeek(Date.now()))
     accounts.set(sessionId, { profile: fresh ? FRESH : ONBOARDED, history, pro, checkedTrades: false, deepTasteUsed: false, phone: sms ? { verified: !waiting } : undefined, memory: fresh ? { watchlist: [], strategies: [], questions: [], tradeChecks: [] } : rememberedHistory(Date.now()),
+      emailNews: false,
       payments: { open: payments, halted: pro && halted, cancelAtPeriodEnd: false, checkouts: new Map() },
     })
   }
@@ -337,6 +348,15 @@ export function createPlatform() {
         const { trades, experience, firstWant } = account.profile
         const memory: Memory = { profile: { trades, experience, firstWant }, ...account.memory }
         return { status: 200, body: memory }
+      }
+      case 'GET /v0/me/email-prefs':
+        return account && { status: 200, body: { news: account.emailNews } satisfies EmailPrefs }
+      case 'PUT /v0/me/email-prefs': {
+        if (!account) return undefined
+        const prefs = readEmailPrefs(body)
+        if (!prefs) return fail(400, 'bad_request', 'email prefs must be { news } with news true or false')
+        account.emailNews = prefs.news
+        return { status: 200, body: prefs }
       }
       case 'POST /v0/billing/checkout': {
         if (!account) return undefined
