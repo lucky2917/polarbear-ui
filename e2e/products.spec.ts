@@ -177,6 +177,7 @@ test('E-36 Your PolarBear shows what it remembers, and Clear history keeps the s
 
 const FAKE_CHECKOUT = `window.Razorpay = class {
   constructor(options) { this.options = options; window.__rzp = { ...options, handler: undefined, modal: undefined } }
+  on() {}
   open() {
     const { handler, modal } = this.options
     setTimeout(() => (window.__rzpClose ? modal.ondismiss() : handler({ razorpay_payment_id: 'pay_e2e', razorpay_signature: 'mock-signature' })), 0)

@@ -22,7 +22,8 @@ type Options = {
   handler: (paid: Paid) => void
   modal: { ondismiss: () => void }
 }
-type RazorpayClass = new (options: Options) => { open: () => void }
+type Failed = { error?: { description?: string } }
+type RazorpayClass = new (options: Options) => { open: () => void; on: (event: 'payment.failed', listener: (failed: Failed) => void) => void }
 
 /** The person closed the payment window; nothing was paid, so nothing is said. */
 export class PaymentClosed extends Error {}
@@ -32,6 +33,7 @@ export class CheckoutUnavailable extends Error {}
 
 const NO_CHECKOUT = 'The payment window could not open. Try again.'
 const CLOSED = 'The payment window was closed.'
+const FAILED = 'The payment did not go through.'
 
 let loading: Promise<RazorpayClass> | undefined
 
@@ -64,12 +66,15 @@ function options(checkout: Checkout, handler: Options['handler'], ondismiss: () 
   return { key: checkout.keyId, ...paying, name: 'PolarBear', description: checkout.description, prefill: checkout.prefill, handler, modal: { ondismiss } }
 }
 
-/** Buys a plan or a pack: the checkout, Razorpay, then the engine's check. The fresh wallet replaces the old one. */
-export async function buy(item: CheckoutItem): Promise<Billing> {
+/** Buys a plan or a pack: the checkout, Razorpay, then the engine's check. The fresh wallet replaces the old one.
+ * A failed attempt leaves Razorpay's window open for another try, so it is only reported through `onFailed`. */
+export async function buy(item: CheckoutItem, onFailed: (reason: string) => void = () => {}): Promise<Billing> {
   const checkout = await request<Checkout>('POST', '/v0/billing/checkout', item)
   const Razorpay = await loadCheckout()
   const paid = await new Promise<Paid>((resolve, reject) => {
-    new Razorpay(options(checkout, resolve, () => reject(new PaymentClosed(CLOSED)))).open()
+    const payment = new Razorpay(options(checkout, resolve, () => reject(new PaymentClosed(CLOSED))))
+    payment.on('payment.failed', (failed) => onFailed(failed.error?.description || FAILED))
+    payment.open()
   })
   if (!paid.razorpay_payment_id || !paid.razorpay_signature) throw new PaymentClosed(CLOSED)
   const fresh = await request<Billing>('POST', '/v0/billing/verify', {

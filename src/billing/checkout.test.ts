@@ -17,18 +17,27 @@ const FRESH = { plan: 'pro_monthly', balance: 1_015 }
 type Script = { src: string; onload?: () => void; onerror?: () => void }
 type Options = { handler: (paid: unknown) => void; modal: { ondismiss: () => void } } & Record<string, unknown>
 
-function stubPage(checkout: { paid?: unknown; closes?: boolean }, loads = true) {
+function stubPage(checkout: { paid?: unknown; closes?: boolean; failsFirst?: unknown }, loads = true) {
   const scripts: Script[] = []
   const opened: Record<string, unknown>[] = []
   class Razorpay {
     options: Options
+    failed: (response: unknown) => void = () => {}
     constructor(options: Options) {
       this.options = options
+    }
+    on(event: string, listener: (response: unknown) => void) {
+      if (event === 'payment.failed') this.failed = listener
     }
     open() {
       const { handler, modal, ...shown } = this.options
       opened.push(shown)
-      queueMicrotask(() => (checkout.closes ? modal.ondismiss() : handler(checkout.paid)))
+      queueMicrotask(() => {
+        // A failed attempt leaves Razorpay's window open for another try.
+        if (checkout.failsFirst) this.failed(checkout.failsFirst)
+        if (checkout.closes) modal.ondismiss()
+        else handler(checkout.paid)
+      })
     }
   }
   vi.stubGlobal('window', loads ? { Razorpay } : {})
@@ -87,6 +96,28 @@ describe('buying through Razorpay Checkout', () => {
       description: 'PolarBear 60 credits',
       prefill: { name: 'Ravi', email: 'ravi@example.com' },
     })
+  })
+
+  test("a failed attempt reports the bank's reason and the window stays open for another try", async () => {
+    const page = stubPage({
+      failsFirst: { error: { description: 'Your bank declined the payment.' } },
+      paid: { razorpay_payment_id: 'pay_2', razorpay_signature: 'sig_2' },
+    })
+    const { buy } = await import('./checkout.ts')
+    const { stream } = await import('../data/stream.ts')
+    vi.spyOn(stream, 'retryNow').mockImplementation(() => {})
+    const failures: string[] = []
+    expect(await buy({ plan: 'pro_monthly' }, (reason) => failures.push(reason))).toEqual(FRESH)
+    expect(failures).toEqual(['Your bank declined the payment.'])
+    expect(page.fetch.mock.calls.map((c) => c[0])).toEqual(['/v0/billing/checkout', '/v0/billing/verify'])
+  })
+
+  test('a failed attempt without a reason still says the payment did not go through', async () => {
+    stubPage({ failsFirst: {}, closes: true })
+    const { buy, PaymentClosed } = await import('./checkout.ts')
+    const failures: string[] = []
+    await expect(buy({ pack: 'credits_60' }, (reason) => failures.push(reason))).rejects.toBeInstanceOf(PaymentClosed)
+    expect(failures).toEqual(['The payment did not go through.'])
   })
 
   test('a closed payment window verifies nothing and says nothing', async () => {
