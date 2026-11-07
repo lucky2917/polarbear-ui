@@ -10,13 +10,21 @@ const DECLINED: AskAnswer = {
   charts: [],
   dataThrough: ANSWER.dataThrough,
 }
+// The shape core sends for a news question: the article cited inline with its full link, and as a source.
+const ARTICLE = 'https://www.livemint.com/companies/news/reliance-q2-results'
+const NEWS: AskAnswer = {
+  answer: `Mint reported on 17 Oct 2026 that Reliance Industries posted its September quarter results (${ARTICLE}). This is news, not NSE data.`,
+  sources: [{ tool: 'article', source: 'Mint: Reliance Q2 results', from: '2026-10-17', to: '2026-10-17', url: ARTICLE }],
+  charts: [],
+  dataThrough: ANSWER.dataThrough,
+}
 const MAX_QUESTION = 1000
 
 type Reply = { status: number; body: AskAnswer | ApiErrorBody }
 
 /**
  * The reply for `POST /v0/ask`, or undefined for any other route. A question naming TCS, INFY or WIPRO
- * gets the same core error as their analysis; one asking to predict is declined.
+ * gets the same core error as their analysis; one asking to predict is declined; one about news cites an article.
  */
 export function researchRoute(route: string, body: unknown): Reply | undefined {
   if (route !== 'POST /v0/ask') return undefined
@@ -26,5 +34,6 @@ export function researchRoute(route: string, body: unknown): Reply | undefined {
   }
   const error = question.toUpperCase().match(/[A-Z]+/g)?.find((word) => Object.hasOwn(CORE_ERRORS, word))
   if (error) return { status: CORE_ERRORS[error][0], body: CORE_ERRORS[error][1] }
+  if (/news/i.test(question)) return { status: 200, body: NEWS }
   return { status: 200, body: /predict/i.test(question) ? DECLINED : ANSWER }
 }

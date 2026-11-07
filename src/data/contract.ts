@@ -623,7 +623,8 @@ export type StrategyDraftRequest = { idea: string; thinking?: boolean }
 
 export type AskRequest = { question: string; thinking?: boolean }
 
-export type AskSource = { tool: string; source: string; from?: string; to?: string }
+/** `url` is set on a news article the answer cites. */
+export type AskSource = { tool: string; source: string; from?: string; to?: string; url?: string }
 
 export type AskChart = { title: string; points: { day: string; value: number }[] }
 

@@ -1051,8 +1051,9 @@ traced; when it cannot verify every figure, it declines and says why. The screen
 sent and writes nothing about the market itself (D-20). Nav icon: lucide `Microscope`.
 
 *Question* panel: a textarea (up to 1000 characters), the `Ask` button, and a line under the box:
-"Answers come only from NSE data its tools can check. The desk never predicts prices, and it says
-so when the data cannot answer." An answer can take up to five minutes: `Ask` is disabled and
+"Answers come only from NSE data and news articles its tools can check, with a link to every
+article. The desk never predicts prices, and it says so when the data cannot answer." Links in an answer, and a cited
+article's name under Sources, open the article in a new tab once the answer is fully written. An answer can take up to five minutes: `Ask` is disabled and
 reads `Studying`, and a panel says "Studying the data to answer your question. This can take up
 to five minutes." over skeleton bars.
 

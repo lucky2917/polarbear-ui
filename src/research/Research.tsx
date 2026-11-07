@@ -16,7 +16,7 @@ import type { AskAnswer, AskSource } from '../data/contract.ts'
 import { formatSession } from '../format.ts'
 import { BRAIN_TEXT } from '../strategies/describe.ts'
 import forms from '../trading/forms.module.css'
-import { readableTool, runOutcome, sourceDays } from './describe.ts'
+import { linkParts, readableTool, runOutcome, sourceDays, webLink } from './describe.ts'
 import { Investigation } from '../components/Investigation.tsx'
 import styles from './Research.module.css'
 
@@ -38,6 +38,20 @@ export const TRY_QUESTIONS = [
 
 type Pair = { id: number; question: string; reply: AskAnswer }
 
+/** A cited article opens in a new tab, its site named beside it; any other source is its name. */
+function SourceName({ source }: { source: AskSource }) {
+  const link = webLink(source.url)
+  if (!link) return <span>{source.source}</span>
+  return (
+    <span>
+      <a href={link.href} target="_blank" rel="noopener noreferrer nofollow" className={styles.link}>
+        {source.source}
+      </a>{' '}
+      <span className={styles.days}>{link.site}</span>
+    </span>
+  )
+}
+
 function Sources({ sources }: { sources: AskSource[] }) {
   if (sources.length === 0) return null
   return (
@@ -47,7 +61,7 @@ function Sources({ sources }: { sources: AskSource[] }) {
         {sources.map((source, i) => (
           <li key={i}>
             <span className={styles.tool}>{readableTool(source.tool)}</span>
-            <span>{source.source}</span>
+            <SourceName source={source} />
             <span className={styles.days}>{sourceDays(source)}</span>
           </li>
         ))}
@@ -56,7 +70,20 @@ function Sources({ sources }: { sources: AskSource[] }) {
   )
 }
 
-/** A fresh answer writes itself out; the rest of its text holds its place, so the panel never jumps as it grows. */
+function Linked({ text }: { text: string }) {
+  return linkParts(text).map((part, i) =>
+    part.href ? (
+      <a key={i} href={part.href} target="_blank" rel="noopener noreferrer nofollow" className={styles.link}>
+        {part.text}
+      </a>
+    ) : (
+      part.text
+    ),
+  )
+}
+
+/** A fresh answer writes itself out; the rest of its text holds its place, so the panel never jumps as it grows.
+ * Its links open once it is fully written. */
 function Written({ text, fresh }: { text: string; fresh: boolean }) {
   const [shown, setShown] = useState(() => (fresh && !reducedMotion() ? 0 : text.length))
   useEffect(() => {
@@ -66,7 +93,7 @@ function Written({ text, fresh }: { text: string; fresh: boolean }) {
   }, [shown, text.length])
   return (
     <p className={styles.answer}>
-      {text.slice(0, shown)}
+      {shown < text.length ? text.slice(0, shown) : <Linked text={text} />}
       {shown < text.length && <span className={styles.unwritten}>{text.slice(shown)}</span>}
     </p>
   )
@@ -176,7 +203,7 @@ export function Research() {
         label="Research Desk"
         kicker={<BrainLine status={brain.status} />}
         title="Research Desk"
-        lede="Ask about any NSE stock. Every figure in an answer is checked against NSE data before you see it, under the sources it came from."
+        lede="Ask about any NSE stock or the market's news. Every figure in an answer is checked against NSE data or the article it came from before you see it, under the sources it came from."
       >
         <form className={styles.ask} aria-label="Question" onSubmit={submit}>
           <label className={forms.field}>
@@ -209,8 +236,8 @@ export function Research() {
             ))}
           </div>
           <p id={noteId} className={styles.note}>
-            Answers come only from NSE data its tools can check. The desk never predicts prices, and it says so when the data cannot
-            answer.
+            Answers come only from NSE data and news articles its tools can check, with a link to every article. The desk never
+            predicts prices, and it says so when the data cannot answer.
           </p>
           <div className={styles.actions}>
             <Button type="submit" variant="primary" disabled={!ready || studying}>
