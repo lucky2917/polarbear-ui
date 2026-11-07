@@ -238,6 +238,13 @@ describe('parseEdgeHistoryYear', () => {
     expect([day?.model, day?.buy[0].sector, day?.market.niftyPct]).toEqual([undefined, undefined, undefined])
   })
 
+  test("reads a free plan's day: picks without sector or weight, no report, and the locked counts", () => {
+    const free = { ...DAY, buy: [{ symbol: 'INFY', movePct: 0.5, vsAveragePct: 0.35 }], dropped: [], report: [], lockedBuy: 20, lockedSell: 20 }
+    const day = parseEdgeHistoryYear({ ...YEAR, days: [free] })?.days[0]
+    expect([day?.buy[0].weight, day?.lockedBuy, day?.lockedSell]).toEqual([undefined, 20, 20])
+    expect(parseEdgeHistoryYear({ ...YEAR, days: [{ ...free, lockedBuy: -1 }] })).toBeNull()
+  })
+
   test('a malformed day makes the year unreadable', () => {
     const bad = [
       { ...DAY, kind: 'paper' },

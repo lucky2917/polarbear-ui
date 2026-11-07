@@ -21,7 +21,7 @@ import { fetchAgentAccounts, fetchAgents } from '../data/trading.ts'
 import { agentTotals } from '../agent/describe.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { arrow, formatBps, formatMoney, formatMoneyChange, formatPercent, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
-import { EDGE_LISTS, headline, istToday, STATUS_CHIP, statusLine } from '../predictions/describe.ts'
+import { EDGE_LISTS, headline, istToday, picksCount, STATUS_CHIP, statusLine } from '../predictions/describe.ts'
 import { mode } from '../shell/mode.ts'
 import { shortName } from '../terminal/Watchlist.tsx'
 import styles from './Home.module.css'
@@ -104,21 +104,13 @@ function DayHero({ day, today, official, live }: { day: EdgeDay; today: string; 
       <Hero label="Today" kicker={kicker} title={title} figure={<HeroFigure value={formatBps(figure)} sign={Math.sign(figure)} words={words} />} />
     )
   }
-  const leaders = (call?.buy.length ?? 0) + (call?.lockedBuy ?? 0)
-  const laggards = (call?.sell.length ?? 0) + (call?.lockedSell ?? 0)
+  const picks = call && picksCount(call)
   return (
     <Hero
       label="Today"
       kicker={kicker}
       title={words}
-      figure={
-        call && (
-          <HeroFigure
-            value={formatQty(leaders + laggards)}
-            words={`picks from ${formatQty(call.stocks)} stocks: ${formatQty(leaders)} likely leaders and ${formatQty(laggards)} likely laggards. Our models' predictions, not advice.`}
-          />
-        )
-      }
+      figure={picks && <HeroFigure value={formatQty(picks.total)} words={`${picks.words} Our models' predictions, not advice.`} />}
     />
   )
 }

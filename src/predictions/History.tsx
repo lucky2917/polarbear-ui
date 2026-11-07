@@ -6,17 +6,18 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
+import { Hero, HeroFigure } from '../components/Hero.tsx'
+import { ProLock } from '../components/ProLock.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import type { EdgeHistoryDay, EdgeHistoryExtreme, EdgeHistoryIndex, EdgeHistoryKind, EdgeHistoryPick, EdgeHistorySummary, EdgeHistoryYear } from '../data/contract.ts'
-import { Hero } from '../components/Hero.tsx'
 import { fetchEdgeHistory, fetchEdgeHistoryYear, type HistoryResult } from '../data/models.ts'
 import { useRequest, type RequestState } from '../data/useRequest.ts'
 import { arrow, formatBps, formatPercent, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
-import { EDGE_LISTS, HISTORY_KINDS, sectorName, TOO_FEW_SESSIONS } from './describe.ts'
+import { EDGE_LISTS, HISTORY_KINDS, lockedDayLine, sectorName, TOO_FEW_SESSIONS } from './describe.ts'
 import { Heatmap } from './Heatmap.tsx'
 import { bands } from './heatmap.ts'
-import { DroppedList, ShadowHeader, show, signOf, Unreadable } from './Predictions.tsx'
+import { DroppedList, MockNote, SHADOW_NOTE, show, signOf, Unreadable } from './Predictions.tsx'
 import analysis from './Analysis.module.css'
 import shared from './Predictions.module.css'
 import styles from './History.module.css'
@@ -40,7 +41,7 @@ function KindChip({ kind }: { kind: EdgeHistoryKind }) {
 type Texts = { failed: string; missing: string; unreadable: string }
 
 /** The four panel states (UI-SPEC 9.2), then the history once it has been read. */
-function Loaded<T>({ request, texts, children }: { request: RequestState<HistoryResult<T>>; texts: Texts; children: (history: T) => ReactNode }) {
+export function Loaded<T>({ request, texts, children }: { request: RequestState<HistoryResult<T>>; texts: Texts; children: (history: T) => ReactNode }) {
   if (request.failed) return <ErrorState message={texts.failed} onRetry={request.retry} />
   if (!request.data) return <Skeleton rows={4} />
   if (request.data.state === 'missing') return <p className={styles.empty}>{texts.missing}</p>
@@ -77,12 +78,7 @@ function Block({ kind, title = HISTORY_KINDS[kind].label, line, summary }: Block
       <h2 className={styles.blockTitle}>{title}</h2>
       {line && <p className={styles.line}>{line}</p>}
       {summary.sessions > 0 && summary.netBps !== undefined && (
-        <p className={styles.figure}>
-          <span data-sign={Math.sign(summary.netBps)} data-move>
-            <span className={styles.arrow}>{arrow(summary.netBps)}</span> {formatBps(summary.netBps)}
-          </span>
-          <span className={styles.figureWords}>average a day</span>
-        </p>
+        <HeroFigure value={formatBps(summary.netBps)} sign={Math.sign(summary.netBps)} words="average a day, after charges" />
       )}
       {summary.sessions === 0 ? <p className={styles.line}>No {kind} days yet.</p> : <Stats summary={summary} />}
       {summary.sessions > 0 && summary.sessions < TOO_FEW_SESSIONS && <p className={styles.line}>Too few sessions to judge yet.</p>}
@@ -90,7 +86,7 @@ function Block({ kind, title = HISTORY_KINDS[kind].label, line, summary }: Block
   )
 }
 
-function Record({ index }: { index: EdgeHistoryIndex }) {
+export function Record({ index }: { index: EdgeHistoryIndex }) {
   const from = formatSession(index.liveFrom)
   return (
     <>
@@ -105,7 +101,7 @@ function Record({ index }: { index: EdgeHistoryIndex }) {
   )
 }
 
-function Method({ index }: { index: EdgeHistoryIndex }) {
+export function Method({ index }: { index: EdgeHistoryIndex }) {
   return (
     <section aria-label="How these days were made" className={`${styles.section} ${styles.method}`}>
       <h3 className={styles.blockTitle}>How these days were made</h3>
@@ -165,7 +161,7 @@ function PickTable({ side, picks }: { side: 'buy' | 'sell'; picks: EdgeHistoryPi
               <td className={shared.rank}>{i + 1}</td>
               <td><Link to={`/predictions/${encodeURIComponent(pick.symbol)}`} className={shared.symbol}>{pick.symbol}</Link></td>
               <td className={shared.sector}>{sectorName(pick.sector) ?? MISSING}</td>
-              <td className={shared.num}>{formatShare(pick.weight)}</td>
+              <td className={shared.num}>{pick.weight === undefined ? MISSING : formatShare(pick.weight)}</td>
               <td className={shared.num} data-sign={Math.sign(pick.movePct)} data-move>{arrow(pick.movePct)} {formatPercent(pick.movePct)}</td>
               <td className={shared.num} data-sign={Math.sign(pick.vsAveragePct)}>{formatPercent(pick.vsAveragePct)}</td>
             </tr>
@@ -195,23 +191,36 @@ function Market({ market }: { market: EdgeHistoryDay['market'] }) {
   )
 }
 
-function Day({ day, costBps }: { day: EdgeHistoryDay; costBps: number }) {
+function Day({ day, costBps, mock }: { day: EdgeHistoryDay; costBps: number; mock: boolean }) {
+  const lockedBuy = day.lockedBuy ?? 0
+  const lockedSell = day.lockedSell ?? 0
+  const locked = lockedBuy + lockedSell > 0
   return (
     <article aria-label={`${sessionWeekday(day.session)} ${formatSession(day.session)}`} className={styles.day}>
-      <header className={styles.section}>
-        <div className={styles.dayHead}>
-          <h2 className={styles.dayTitle}>
-            <span className={shared.weekday}>{sessionWeekday(day.session)}</span> {formatSession(day.session)}
-          </h2>
-          <KindChip kind={day.kind} />
-        </div>
-        {/* A live day's model is an internal id, which member screens never show (D-86); a backtest day's says what it learned from. */}
-        {day.kind === 'backtest' && day.model && <p className={styles.line}>Model: {day.model}</p>}
-        {day.madeAt && <p className={styles.line}>Published {istStamp(day.madeAt)} IST</p>}
-        <p className={styles.dayNet} data-sign={Math.sign(day.netBps)} data-move>
-          <span className={styles.arrow}>{arrow(day.netBps)}</span> {formatBps(day.netBps)} <span className={styles.figureWords}>after charges</span>
-        </p>
-        <dl className={shared.scoreFacts}>
+      <Hero
+        label="Morning Edge history"
+        kicker={
+          <>
+            <Link to={yearHref(day.session.slice(0, 4))} className={analysis.back}>
+              <ArrowLeft {...ICON} />Back to {day.session.slice(0, 4)}
+            </Link>
+            <Chip tone="warn">Shadow</Chip>
+            <KindChip kind={day.kind} />
+          </>
+        }
+        title={`${sessionWeekday(day.session)} ${formatSession(day.session)}`}
+        figure={<HeroFigure value={formatBps(day.netBps)} sign={Math.sign(day.netBps)} words="that day, after charges" />}
+        lede={
+          <>
+            {/* A live day's model is an internal id, which member screens never show (D-86); a backtest day's says what it learned from. */}
+            {day.kind === 'backtest' && day.model && <>Model: {day.model}. </>}
+            {day.madeAt && <>Published {istStamp(day.madeAt)} IST. </>}
+            {SHADOW_NOTE}
+          </>
+        }
+      >
+        {mock && <MockNote />}
+        <dl className={shared.facts}>
           <div><dt>Before charges</dt><dd data-sign={Math.sign(day.grossBps)}>{formatBps(day.grossBps)}</dd></div>
           <div><dt>Charges</dt><dd>{costText(costBps)}</dd></div>
           <div><dt>{EDGE_LISTS.buy.title}</dt><dd data-sign={Math.sign(day.buySideBps)}>{formatBps(day.buySideBps)}</dd></div>
@@ -221,17 +230,26 @@ function Day({ day, costBps }: { day: EdgeHistoryDay; costBps: number }) {
           A list scores when its stocks did as named: the leaders above the average of the {formatQty(day.market.stocks)} ranked
           stocks, the laggards below it. The day before charges is the mean of the two.
         </p>
-      </header>
+      </Hero>
       <section aria-label="Report" className={styles.section}>
         <h3 className={styles.heading}>What went right and wrong</h3>
-        <ol className={styles.report}>
-          {day.report.map((line, i) => <li key={i}>{line}</li>)}
-        </ol>
+        {day.report.length === 0 && locked ? (
+          <ProLock what="What went right and wrong that day" detail="Pro shows the day's report in plain words." />
+        ) : (
+          <ol className={styles.report}>
+            {day.report.map((line, i) => <li key={i}>{line}</li>)}
+          </ol>
+        )}
       </section>
       <div className={styles.pair}>
         <PickTable side="buy" picks={day.buy} />
         <PickTable side="sell" picks={day.sell} />
       </div>
+      {locked && (
+        <div className={styles.section}>
+          <ProLock what={lockedDayLine(lockedBuy, lockedSell)} detail="Pro shows every pick on both lists, with its sector and its share of the money." />
+        </div>
+      )}
       {day.dropped.length > 0 && <div className={styles.section}><DroppedList dropped={day.dropped} /></div>}
       <Market market={day.market} />
     </article>
@@ -332,32 +350,44 @@ export function EdgeHistory() {
     top.current?.scrollIntoView({ block: 'start' })
   }, [session])
   const noSession = <p className={styles.empty}>The history has no session on {session}.</p>
+  const mock = Boolean(ready?.mock || yearReady?.mock)
+  const first = ready?.years.length ? Math.min(...ready.years.map((y) => y.year)) : undefined
+  const opened = session ? yearReady?.days.some((d) => d.session === session) : false
   return (
     <div ref={top} className={shared.page}>
-      {session ? (
-        <ShadowHeader title="Morning Edge history" mock={Boolean(ready?.mock || yearReady?.mock)}>
-          <Link to={year ? yearHref(year) : '/predictions'} className={analysis.back}>
-            <ArrowLeft {...ICON} />{year ? `Back to ${year}` : 'All predictions'}
-          </Link>
-        </ShadowHeader>
-      ) : (
+      {session && !opened && (
+        <Hero
+          label="Morning Edge history"
+          kicker={
+            <Link to={year ? yearHref(year) : '/predictions'} className={analysis.back}>
+              <ArrowLeft {...ICON} />{year ? `Back to ${year}` : 'All predictions'}
+            </Link>
+          }
+          title="Morning Edge history"
+          lede={SHADOW_NOTE}
+        />
+      )}
+      {!session && (
         <Hero
           label="Morning Edge history"
           kicker={
             <>
               <Link to="/predictions" className={analysis.back}><ArrowLeft {...ICON} />All predictions</Link>
-              <span>Morning Edge history</span>
               <Chip tone="warn">Shadow</Chip>
             </>
           }
-          title="Every session since 2021, after charges."
-          lede={
-            ready
-              ? `${formatQty(ready.backtest.sessions + ready.live.sessions)} sessions: ${formatQty(ready.backtest.sessions)} rebuilt as a backtest and ${formatQty(ready.live.sessions)} published live before the open. Our models' predictions; they place no orders. Forecast, not advice.`
-              : "Our models' predictions. They place no orders. Forecast, not advice."
+          title={first === undefined ? 'Every session, after charges.' : `Every session since ${first}, after charges.`}
+          figure={
+            ready && (
+              <HeroFigure
+                value={formatQty(ready.backtest.sessions + ready.live.sessions)}
+                words={`sessions: ${formatQty(ready.backtest.sessions)} rebuilt as a backtest and ${formatQty(ready.live.sessions)} published live before the open, never added together.`}
+              />
+            )
           }
+          lede={SHADOW_NOTE}
         >
-          {(ready?.mock || yearReady?.mock) && <p className={shared.mock}>Mock data from the development server. These numbers are invented.</p>}
+          {mock && <MockNote />}
         </Hero>
       )}
       {session ? (
@@ -365,7 +395,7 @@ export function EdgeHistory() {
           <Loaded request={page} texts={yearTexts}>
             {(history) => {
               const day = history.days.find((d) => d.session === session)
-              return day ? <Day day={day} costBps={history.costBps} /> : noSession
+              return day ? <Day day={day} costBps={history.costBps} mock={mock} /> : noSession
             }}
           </Loaded>
         ) : (

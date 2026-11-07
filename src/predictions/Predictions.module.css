@@ -5,77 +5,6 @@
   padding-bottom: 40px;
 }
 
-.header {
-  composes: glow contour from '../components/Hero.module.css';
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 28px 32px 20px;
-}
-
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.title h1 {
-  font: 800 40px/44px var(--font-display);
-  letter-spacing: -0.005em;
-}
-
-/* D-102: the session's headline, the one number that matters, over the trading day's glow and the contours. */
-.hero {
-  composes: glow contour from '../components/Hero.module.css';
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px 40px;
-  padding: 28px 8px 8px;
-}
-
-.heroMain {
-  display: flex;
-  flex: 1 1 480px;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.heroAside {
-  flex: 0 1 340px;
-  min-width: 0;
-}
-
-.heroAside > section {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-}
-
-.kicker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-}
-
-.pageTitle {
-  font-size: var(--text-md);
-  font-weight: 600;
-}
-
-.headline {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 4px;
-  font: 800 clamp(40px, 5vw, 64px) / 0.95 var(--font-display);
-  text-wrap: balance;
-}
-
 .note,
 .caption,
 .hint {
@@ -129,7 +58,6 @@
   grid-area: rail;
   align-self: start;
   min-width: 0;
-  margin-top: 28px;
   border-radius: var(--radius-panel);
   background: var(--surface-1);
   overflow: hidden;
@@ -145,29 +73,15 @@
   background: var(--surface-1);
 }
 
-.sessionRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.sessionRow h2 {
-  font-size: var(--text-xl);
-  line-height: 30px;
+.session {
+  color: var(--text);
   font-weight: 600;
-}
-
-.weekday {
-  color: var(--text-muted);
-  font-weight: 500;
 }
 
 .stepper {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
 }
 
 .date {
@@ -179,10 +93,6 @@
   color: var(--text);
   font: 13px var(--font-num);
   color-scheme: inherit;
-}
-
-.statusLine {
-  color: var(--text-muted);
 }
 
 .facts,
@@ -220,7 +130,12 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 380px;
+  max-width: 100%;
   padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
 }
 
 .scoreHead,
@@ -243,23 +158,11 @@
   font: 800 28px/32px var(--font-display);
 }
 
-.net {
-  font: 600 28px/36px var(--font-num);
-  font-variant-numeric: tabular-nums;
-}
-
-.net span {
-  color: var(--text-muted);
-  font: 400 13px var(--font-sans);
-}
-
-.net[data-sign="1"],
 .num[data-sign="1"],
 .scoreFacts dd[data-sign="1"] {
   color: var(--up);
 }
 
-.net[data-sign="-1"],
 .num[data-sign="-1"],
 .scoreFacts dd[data-sign="-1"] {
   color: var(--down);
@@ -269,14 +172,8 @@
   color: var(--text-muted);
 }
 
-.locked {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--line);
-  color: var(--text-muted);
+.railLock {
+  margin: 12px;
 }
 
 .tableWrap {
@@ -477,10 +374,6 @@ a.symbol:hover {
       "rail" auto
       "record" auto
       / minmax(0, 1fr);
-  }
-
-  .rail {
-    margin-top: 0;
   }
 
   .recordBody {

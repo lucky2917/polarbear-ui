@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { MISSING } from '../src/format.ts'
 import { signIn, visit, watchConsole } from './helpers.ts'
 
-const lists = (page: Page) => page.getByRole('region', { name: 'Morning Edge' })
+// The page opens on the session's hero, then the picks, the alerts and the record.
+const lists = (page: Page) => page.getByRole('main')
 // The dawn board (D-102): each list is a list of cards, one a pick, in the call's order.
 const table = (page: Page, name: 'Likely leaders' | 'Likely laggards') => page.getByRole('list', { name: new RegExp(`^${name}`) })
 const card = (page: Page, symbol: string) => table(page, 'Likely leaders').getByRole('listitem').filter({ has: page.getByRole('link', { name: symbol, exact: true }) })
@@ -16,7 +17,7 @@ test('E-16 the session shows its lists, labels and no short-term direction', asy
   await visit(page, '/predictions')
   await expect(page.getByText("They place no orders. Forecast, not advice.", { exact: false })).toBeVisible()
   await expect(page.getByText('These numbers are invented.', { exact: false })).toBeVisible()
-  await expect(lists(page).getByRole('heading', { name: 'Friday 30 Oct 2026' })).toBeVisible()
+  await expect(lists(page).getByText('Friday 30 Oct 2026', { exact: true })).toBeVisible()
   await expect(lists(page).getByText('Final at 09:06:15 after the gap check')).toBeVisible()
   // Design section 11: no model name or internal id in member-facing text.
   await expect(page.locator('main')).not.toContainText('edge-2026-10-21')
@@ -121,7 +122,7 @@ test('E-16 the track record names the Morning Edge lists likely leaders and lagg
   await expect(page).toHaveURL('/track-record')
   const edge = page.getByRole('region', { name: 'Morning Edge' })
   await expect(edge).toContainText('likely leaders and laggards')
-  await expect(edge).toContainText('Leaders that beat the 500')
+  await expect(edge.getByRole('region', { name: 'Backtest' })).toBeVisible()
   await expect(page.locator('main')).not.toContainText(/\b(Buy|Sell) list|Buy and sell/)
 })
 
@@ -201,8 +202,23 @@ test('E-32 a free plan sees the top 5 of each list with one line for the rest, a
   await expect(liveScore(page)).toContainText('The live score, as the market moves')
   await expect(liveScore(page).getByRole('link', { name: /^Pro · ₹899 a month: / })).toHaveAttribute('href', '/pricing')
   await expect(net(page)).toHaveCount(0)
+  const rail = page.getByRole('complementary', { name: 'Alerts' })
+  await expect(rail).toContainText('Every alert as it happensOn your plan each alert arrives 30 minutes late.')
+  await expect(rail.getByRole('link', { name: /^Pro · ₹899 a month: Every alert as it happens$/ })).toHaveAttribute('href', '/pricing')
   expect(asked, 'a plan without the live score is never asked for it').toEqual([])
   expect(errors).toEqual([])
+})
+
+test("a free plan sees a stock's outlook only for the top 5, and the rest as Pro's lock, never as a chance", async ({ page }) => {
+  await signIn(page, { guest: true })
+  await visit(page, '/predictions/RELIANCE')
+  const reasons = page.getByRole('region', { name: 'Reasons' })
+  await expect(reasons.getByRole('link', { name: /^Pro · ₹899 a month: Its Morning Edge outlook today$/ })).toHaveAttribute('href', '/pricing')
+  await expect(reasons).not.toContainText('part of Pro')
+  await expect(page.getByText("Not in the top 5 of today's lists")).toBeVisible()
+  await visit(page, '/predictions/CIPLA')
+  await expect(page.getByRole('region', { name: 'Reasons' })).toContainText('55% chance to beat the average of the 500 most traded stocks today')
+  await expect(page.getByRole('region', { name: 'Reasons' }).getByRole('link', { name: /^Pro/ })).toHaveCount(0)
 })
 
 test("the cards show each pick's move on today's session only, never on a past or officially scored one", async ({ page }) => {
@@ -216,7 +232,7 @@ test("the cards show each pick's move on today's session only, never on a past o
   await expect(moves()).toHaveCount(0)
 
   await visit(page, '/predictions')
-  await expect(lists(page).getByRole('heading', { name: 'Friday 30 Oct 2026' })).toBeVisible()
+  await expect(lists(page).getByText('Friday 30 Oct 2026', { exact: true })).toBeVisible()
   await expect(table(page, 'Likely leaders').getByRole('listitem')).toHaveCount(25)
   await expect(moves(), 'a past session not yet scored').toHaveCount(0)
 

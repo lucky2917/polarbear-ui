@@ -124,7 +124,7 @@ export function createMockServer(): Server {
     const signedIn = sessions.has(sessionId)
     if (route.startsWith('GET /v0/edge/history/')) {
       if (!signedIn) return fail(res, 401, 'unauthenticated', 'Sign in required.')
-      const reply = mockEdgeHistoryYear(decodeURIComponent(url.pathname.slice('/v0/edge/history/'.length)))
+      const reply = mockEdgeHistoryYear(decodeURIComponent(url.pathname.slice('/v0/edge/history/'.length)), !platform.has(sessionId, 'fullPredictions'))
       return send(res, reply.status, reply.body)
     }
     if (!signedIn && /^\w+ \/v0\/(billing|me\/(profile|phone|memory))/.test(route)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
@@ -205,7 +205,7 @@ export function createMockServer(): Server {
       if (route === 'GET /v0/alerts') return send(res, 200, gateAlerts(mockAlerts(session), platform.has(sessionId, 'liveAlerts'), Date.now()))
       if (route === 'GET /v0/track-record') return send(res, 200, mockTrackRecord())
       const symbol = decodeURIComponent(url.pathname.slice('/v0/analyse/'.length)).toUpperCase()
-      const reply = mockAnalyse(symbol, Date.now())
+      const reply = mockAnalyse(symbol, Date.now(), !full)
       return send(res, reply.status, reply.body)
     }
 

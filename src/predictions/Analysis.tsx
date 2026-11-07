@@ -3,11 +3,14 @@ import { Suspense } from 'react'
 import { Await, Link, useLoaderData, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
+import { Hero } from '../components/Hero.tsx'
+import { ProLock } from '../components/ProLock.tsx'
 import type { Analysis, EdgeDay, Horizon, Reason } from '../data/contract.ts'
 import { fetchAlerts, fetchAnalysis, fetchEdge, type AnalysisResult } from '../data/models.ts'
+import { useFeature } from '../data/platform.ts'
 import { formatPercent, formatPrice, formatShare, formatTime, MISSING } from '../format.ts'
 import { ANALYSIS_TEXT, EDGE_LISTS } from './describe.ts'
-import { AlertList, ShadowHeader } from './Predictions.tsx'
+import { AlertList, MockNote, SHADOW_NOTE } from './Predictions.tsx'
 import styles from './Analysis.module.css'
 
 // Runs through the engine took 13 to 20 s on 2026-10-30 at a past bar; live runs also refresh filings first.
@@ -32,7 +35,8 @@ function placeIn(edge: EdgeDay | null, symbol: string): string {
     const share = weight === undefined ? '' : `, ${formatShare(weight)} of the ${owner} money`
     return `${title}, ${i + 1} of ${list.length}${share}`
   }
-  return "Not on today's lists"
+  // A free plan sees only each list's top 5, so a stock not among them may still be on a list.
+  return edge.call.lockedBuy || edge.call.lockedSell ? "Not in the top 5 of today's lists" : "Not on today's lists"
 }
 
 function StateBox({ text }: { text: string }) {
@@ -61,10 +65,21 @@ function RangeRow({ horizon, scale, price }: { horizon: Horizon; scale: number; 
   )
 }
 
-function Reasons({ reasons }: { reasons: Reason[] }) {
+/**
+ * A free plan gets a stock's Morning Edge outlook only for the lists' free top 5; for any other stock the engine sends
+ * no chance and an outlook reason saying it is Pro's, which reads as the lock it is.
+ */
+const lockedOutlook = (r: Reason, a: Analysis, allowed: boolean | undefined) => r.kind === 'outlook' && a.pBeatMarketToday === undefined && allowed === false
+
+function Reasons({ analysis }: { analysis: Analysis }) {
+  const allowed = useFeature('fullPredictions')
   return (
     <ol className={styles.reasons}>
-      {reasons.map((r, i) => (
+      {(analysis.reasons ?? []).map((r, i) => lockedOutlook(r, analysis, allowed) ? (
+        <li key={i} className={styles.locked}>
+          <ProLock what="Its Morning Edge outlook today" detail="Its chance to beat the 500 today and its rank among them. Free shows it for today's top 5 on each list." />
+        </li>
+      ) : (
         <li key={i}>
           <span className={styles.reasonMeta}>
             <span className={styles.kind}>{r.kind}</span>
@@ -122,7 +137,7 @@ function AnalysisBody({ result }: { result: AnalysisResult }) {
       {a.reasons && a.reasons.length > 0 && (
         <section aria-label="Reasons" className={styles.block}>
           <h2>Reasons</h2>
-          <Reasons reasons={a.reasons} />
+          <Reasons analysis={a} />
         </section>
       )}
       <Stamp analysis={a} />
@@ -138,9 +153,19 @@ export function AnalysisPage() {
   const mock = Boolean(edge?.mock || alerts?.some((a) => a.mock))
   return (
     <div className={styles.page}>
-      <ShadowHeader title={symbol} mock={mock}>
-        <Link to="/predictions" className={styles.back}><ArrowLeft {...ICON} />All predictions</Link>
-      </ShadowHeader>
+      <Hero
+        label={symbol}
+        kicker={
+          <>
+            <Link to="/predictions" className={styles.back}><ArrowLeft {...ICON} />All predictions</Link>
+            <Chip tone="warn">Shadow</Chip>
+          </>
+        }
+        title={symbol}
+        lede={SHADOW_NOTE}
+      >
+        {mock && <MockNote />}
+      </Hero>
       <div className={styles.body}>
         <div className={styles.toolbar}>
           <p className={styles.place}>{placeIn(edge, symbol)}</p>

@@ -110,11 +110,20 @@ test('E-34 the Track record shows each product with its record and freshness, an
   const errors = watchConsole(page)
   await signIn(page)
   await visit(page, '/track-record')
-  for (const name of ['Morning Edge', 'Big-move warnings', 'Research Desk', 'Strategy Builder', 'Trading agent']) {
-    await expect(page.getByRole('region', { name })).toBeVisible()
+  for (const name of ['Morning Edge', 'Big-move warnings', 'Research Desk', 'Strategy Builder', 'Live AI trading']) {
+    await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
   }
-  await expect(page.getByRole('region', { name: 'Morning Edge' })).toContainText('Sessions scored')
-  await expect(page.getByRole('region', { name: 'Morning Edge' })).toContainText('Winning sessions4 of 6')
+  // Backtest and live sit apart, the same size, each with its best and worst day; nothing adds them together (D-97).
+  const edge = page.getByRole('region', { name: 'Morning Edge' })
+  await expect(edge.getByRole('region', { name: 'Backtest' })).toContainText('Worst day04 Mar 2025 -121.1 bps')
+  await expect(edge.getByRole('region', { name: 'Live' })).toContainText('Worst day26 Oct 2026 -64.9 bps')
+  await expect(page.getByText('live Morning Edge sessions since 22 Oct 2026, each published before the open and scored after charges.')).toBeVisible()
+  const years = edge.getByRole('list', { name: "Each year's average day" }).getByRole('link')
+  await expect(years).toHaveText([/^2026Live▲ \+14\.0 bps/, /^2026Backtest▲ \+108\.9 bps/, /^2025Backtest▲ \+57\.8 bps/])
+  await years.last().click()
+  await expect(page).toHaveURL('/predictions/history?year=2025')
+  await page.goBack()
+  await expect(edge.getByRole('region', { name: 'How these days were made' })).toContainText('not a clean test')
   await expect(page.getByRole('region', { name: 'Strategy Builder' })).toContainText(/\d+ of \d+/)
   for (const path of ['/', '/track-record', '/predictions', '/predictions/RELIANCE', '/live-trading', '/research', '/strategies']) {
     await visit(page, path)

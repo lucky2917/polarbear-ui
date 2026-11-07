@@ -205,7 +205,7 @@ export function parseEdgeHistory(v: unknown): EdgeHistoryIndex | null {
 }
 
 const isHistoryPick = (v: unknown) =>
-  isFields(v) && isText(v.symbol) && optional(v.sector, isText) && isChance(v.weight) && isNumber(v.movePct) && isNumber(v.vsAveragePct)
+  isFields(v) && isText(v.symbol) && optional(v.sector, isText) && optional(v.weight, isChance) && isNumber(v.movePct) && isNumber(v.vsAveragePct)
 
 const isMarket = (v: unknown) =>
   isFields(v) &&
@@ -226,7 +226,9 @@ const isHistoryDay = (v: unknown) =>
   listOf(v.sell, isHistoryPick) &&
   listOf(v.dropped, isDrop) &&
   isMarket(v.market) &&
-  listOf(v.report, isText)
+  listOf(v.report, isText) &&
+  optional(v.lockedBuy, isCount) &&
+  optional(v.lockedSell, isCount)
 
 export function parseEdgeHistoryYear(v: unknown): EdgeHistoryYear | null {
   const ok =

@@ -1,5 +1,5 @@
-import type { EdgeDay, EdgeHistoryKind, EdgeLive, EdgeStatus, SessionScore } from '../data/contract.ts'
-import { formatTime, sessionWeekday } from '../format.ts'
+import type { EdgeCall, EdgeDay, EdgeHistoryKind, EdgeLive, EdgeStatus, SessionScore } from '../data/contract.ts'
+import { formatQty, formatTime, sessionWeekday } from '../format.ts'
 
 /** The Morning Edge's two lists by their side on the wire. They are AI predictions, not calls, so they are never labelled buy and sell. */
 export const EDGE_LISTS = {
@@ -92,4 +92,18 @@ export function headline(edge: EdgeDay, official: SessionScore | undefined, live
     return { figure: live.netBps, words: `a trade ${when}, after 10.63 bps of charges` }
   }
   return { words: edge.session === today ? "Today's picks are in." : `The picks for ${sessionWeekday(edge.session)}.` }
+}
+
+/** A session's picks counted, a free plan's locked ones included, for a hero that has no score to show yet. */
+export function picksCount(call: EdgeCall): { total: number; words: string } {
+  const leaders = call.buy.length + (call.lockedBuy ?? 0)
+  const laggards = call.sell.length + (call.lockedSell ?? 0)
+  return { total: leaders + laggards, words: `picks from ${formatQty(call.stocks)} stocks: ${formatQty(leaders)} likely leaders and ${formatQty(laggards)} likely laggards.` }
+}
+
+/** What a free plan's locked picks on a past day hold, said exactly. */
+export function lockedDayLine(buy: number, sell: number): string {
+  const part = (n: number, side: keyof typeof EDGE_LISTS) => `${formatQty(n)} more ${n === 1 ? EDGE_LISTS[side].one : EDGE_LISTS[side].title.toLowerCase()}`
+  const parts = [buy > 0 && part(buy, 'buy'), sell > 0 && part(sell, 'sell')].filter(Boolean)
+  return `${parts.join(' and ')} that day, with how each did`
 }

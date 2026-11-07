@@ -221,7 +221,7 @@ export function createCockpit() {
     if (method === 'GET' && path.startsWith('/v0/analyse/')) {
       // The analysis fixture made current: priced at the synthetic market's last price, five minutes ago.
       const symbol = decodeURIComponent(path.slice('/v0/analyse/'.length)).toUpperCase()
-      const reply = mockAnalyse(symbol, Date.now())
+      const reply = mockAnalyse(symbol, Date.now(), !has('fullPredictions'))
       if (reply.status !== 200 || !('horizons' in reply.body)) return reply
       return { status: 200, body: { ...reply.body, asofT: Date.now() - 5 * MINUTE, price: market.quote(symbol, m).ltp } }
     }

@@ -824,6 +824,26 @@ describe('mock engine plans and gates (contract section 9)', () => {
     expect((await (await fetch(`${base}/v0/edge`, { headers: { cookie: owner.cookie } })).json()).call.buy).toHaveLength(25)
   })
 
+  test("a free plan's past days keep their result and each list's top 5 without sector or weight, and no report", async () => {
+    const free = await signIn('?plan=free')
+    const day = (await (await fetch(`${base}/v0/edge/history/2025`, { headers: { cookie: free.cookie } })).json()).days.find((d: { session: string }) => d.session === '2025-03-04')
+    expect(day).toMatchObject({ netBps: expect.any(Number), lockedBuy: 20, lockedSell: 20, dropped: [], report: [] })
+    expect(Object.keys(day.buy[0]).sort()).toEqual(['movePct', 'symbol', 'vsAveragePct'])
+    const owner = await signIn()
+    const full = (await (await fetch(`${base}/v0/edge/history/2025`, { headers: { cookie: owner.cookie } })).json()).days.find((d: { session: string }) => d.session === '2025-03-04')
+    expect([full.buy.length, full.lockedBuy, full.report.length > 0]).toEqual([25, undefined, true])
+  })
+
+  test("a free plan's analysis keeps the outlook only for the lists' free top 5", async () => {
+    const free = await signIn('?plan=free')
+    const analyse = async (symbol: string, cookie: string) => (await fetch(`${base}/v0/analyse/${symbol}`, { headers: { cookie } })).json()
+    const locked = await analyse('RELIANCE', free.cookie)
+    expect(locked.pBeatMarketToday).toBeUndefined()
+    expect(locked.reasons[0]).toEqual({ kind: 'outlook', text: "Morning Edge: this stock's outlook is part of Pro. Free shows it for today's top 5 on each list." })
+    expect((await analyse('CIPLA', free.cookie)).pBeatMarketToday).toBe(0.5523)
+    expect((await analyse('RELIANCE', (await signIn()).cookie)).pBeatMarketToday).toBe(0.5523)
+  })
+
   test('a free plan keeps one watchlist of up to 15 symbols, and the refusal names Pro', async () => {
     const free = await signIn('?plan=free')
     const put = (lists: unknown) => fetch(`${base}/v0/watchlists`, { method: 'PUT', headers: { cookie: free.cookie, 'x-pb-csrf': free.csrf, 'content-type': 'application/json' }, body: JSON.stringify({ lists }) })

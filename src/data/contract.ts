@@ -101,7 +101,7 @@ export type EdgeHistoryIndex = {
 }
 
 /** A pick's move from the official open to the close, and against the ranked stocks' average, both in percent. */
-export type EdgeHistoryPick = { symbol: string; sector?: string; weight: number; movePct: number; vsAveragePct: number }
+export type EdgeHistoryPick = { symbol: string; sector?: string; weight?: number; movePct: number; vsAveragePct: number }
 
 export type EdgeHistoryDay = {
   session: string
@@ -121,6 +121,9 @@ export type EdgeHistoryDay = {
   dropped: GapDrop[]
   market: { niftyPct?: number; averagePct: number; stocks: number; sectors: Record<string, number> }
   report: string[]
+  /** A free plan gets each list's top 5 without sector or weight and no report; these count the picks Pro sees beyond them. */
+  lockedBuy?: number
+  lockedSell?: number
 }
 
 export type EdgeHistoryYear = {

@@ -14,6 +14,7 @@
 
 /* Backtest and live get the same panel and the same figure, so neither reads as the headline (D-97). */
 .block {
+  --hero-figure: 56px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -26,36 +27,6 @@
   font-size: var(--text-lg);
   line-height: 24px;
   font-weight: 600;
-}
-
-.figure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-}
-
-.figure > [data-sign] {
-  font: 800 56px/0.9 var(--font-display);
-  white-space: nowrap;
-}
-
-.figure > [data-sign="1"] {
-  color: var(--up);
-}
-
-.figure > [data-sign="-1"] {
-  color: var(--down);
-}
-
-.arrow {
-  display: inline-block;
-  font: 600 0.42em/1 var(--font-sans);
-  vertical-align: 0.42em;
-}
-
-.figureWords {
-  color: var(--text-muted);
 }
 
 .heading {
@@ -134,35 +105,6 @@
   min-width: 0;
 }
 
-.dayHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.dayTitle {
-  font-size: var(--text-xl);
-  line-height: 30px;
-  font-weight: 600;
-}
-
-.dayNet {
-  font: 800 72px/0.9 var(--font-display);
-}
-
-.dayNet[data-sign="1"] {
-  color: var(--up);
-}
-
-.dayNet[data-sign="-1"] {
-  color: var(--down);
-}
-
-.dayNet .figureWords {
-  font: 400 var(--text-lg) / 1 var(--font-sans);
-}
-
 .report li {
   line-height: 20px;
 }
@@ -197,11 +139,7 @@
     margin: 0 12px 16px;
   }
 
-  .figure > [data-sign] {
-    font-size: 44px;
-  }
-
-  .dayNet {
-    font-size: 56px;
+  .block {
+    --hero-figure: 44px;
   }
 }
