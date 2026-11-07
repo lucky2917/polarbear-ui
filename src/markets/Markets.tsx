@@ -1,14 +1,15 @@
-// UI-SPEC 7.3 Markets: index cards, the sector heatmap, breadth and the top lists, all from
-// `GET /v0/markets` every 15 s. Index values follow the live `indices` topic the Shell holds.
+// UI-SPEC 7.3 Markets: the NIFTY 50's day in the hero, then index cards, the sector heatmap, breadth and the
+// top lists, all from `GET /v0/markets` every 15 s. Index values follow the live `indices` topic the Shell holds.
 
 import { ChevronRight } from 'lucide-react'
 import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ErrorState } from '../components/ErrorState.tsx'
+import { Hero, HeroFigure } from '../components/Hero.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
-import type { Bar, Breadth, Mover, Quote } from '../data/contract.ts'
-import { quotes, useQuotesOf } from '../data/live.ts'
+import type { Bar, Breadth, Markets as MarketsData, Mover, Quote } from '../data/contract.ts'
+import { quotes, useQuote, useQuotesOf } from '../data/live.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { fetchMarkets } from '../data/trading.ts'
 import { arrow, formatChange, formatMoneyCompact, formatPercent, formatPrice, formatQty, MISSING } from '../format.ts'
@@ -134,6 +135,27 @@ function MoverTable({ label, rows }: { label: string; rows: Mover[] }) {
   )
 }
 
+const HEADLINE = INDICES[0]
+
+/** The page's one number: how the NIFTY 50 stands today, live, with the breadth under it. */
+function MarketsHero({ data }: { data: MarketsData | undefined }) {
+  const q = useQuote(HEADLINE) ?? data?.indices.find((i) => i.symbol === HEADLINE)
+  const pct = q && changePct(q.ltp, q.prevClose)
+  const b = data?.breadth
+  return (
+    <Hero
+      label="Markets"
+      title="Markets"
+      figure={q && pct !== undefined && <HeroFigure value={formatPercent(pct)} sign={Math.sign(pct)} words={`${HEADLINE} today, at ${formatPrice(q.ltp)}`} />}
+      lede={
+        data && b && b.advances + b.declines + b.unchanged > 0
+          ? `${formatQty(b.advances)} rising, ${formatQty(b.declines)} falling and ${formatQty(b.unchanged)} unchanged across the ${formatQty(data.universe)} symbols streaming now.`
+          : 'Indices, sectors and the day\'s biggest moves on NSE.'
+      }
+    />
+  )
+}
+
 export function Markets() {
   const markets = useRequest('markets', fetchMarkets, REFRESH_MS)
   const intraday = useRequest('intraday', loadIntraday, LINE_REFRESH_MS)
@@ -163,10 +185,7 @@ export function Markets() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1>Markets</h1>
-        {data && <p className={styles.caption}>Covers the {formatQty(data.universe)} symbols streaming now.</p>}
-      </header>
+      <MarketsHero data={data} />
       <div className={styles.layout}>
         <div className={styles.main}>
           <Panel

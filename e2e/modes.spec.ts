@@ -89,3 +89,28 @@ test('a browser that refuses storage still switches, for this tab only', async (
   await expect(page).toHaveURL('/predictions')
   expect(errors).toEqual([])
 })
+
+test('Markets, Orders and Portfolio open on their one number in either mode, with their working area under it', async ({ page }) => {
+  const errors = watchConsole(page)
+  await signIn(page, { query: 'market=open' })
+  const hero = page.locator('main header').first()
+  for (const mode of ['Classic', 'Cockpit'] as const) {
+    if (mode === 'Cockpit') await choose(page, 'Cockpit')
+    await visit(page, '/markets')
+    await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Markets')
+    await expect(hero).toContainText(/[▲▼] [+-]\d+\.\d\d%NIFTY 50 today, at [\d,]+\.\d\d/)
+    await expect(hero).toContainText(/\d+ rising, \d+ falling and \d+ unchanged across the \d+ symbols streaming now\./)
+    await expect(page.getByRole('region', { name: 'Indices' })).toBeVisible()
+
+    await visit(page, '/orders')
+    await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Orders')
+    await expect(hero).toContainText(/^Orders0open orders now, of 0 placed today on Mock account\./)
+    await expect(page.getByRole('tab', { name: 'Open' })).toBeVisible()
+
+    await visit(page, '/portfolio')
+    await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Portfolio')
+    await expect(hero).toContainText('₹0.00on Mock account since it started with ₹10.00 L of paper money.')
+    await expect(page.getByRole('region', { name: 'Accounts' })).toBeVisible()
+  }
+  expect(errors).toEqual([])
+})

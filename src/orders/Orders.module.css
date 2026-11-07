@@ -1,18 +1,19 @@
 .page {
   display: flex;
   flex-direction: column;
+  gap: 24px;
   min-height: 100%;
+  padding-bottom: 48px;
+}
+
+/* The dense working area under the hero: tabs, filters and the paged list in one panel. */
+.work {
+  display: flex;
+  flex-direction: column;
+  margin: 0 24px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
-}
-
-.header {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.header h1 {
-  font: 700 28px/32px var(--font-display);
-  letter-spacing: -0.005em;
+  overflow: hidden;
 }
 
 .bar {
@@ -142,4 +143,14 @@
 
 .events li[data-kind="rejected"] .reason {
   color: var(--down);
+}
+
+@media (max-width: 767px) {
+  .page {
+    gap: 16px;
+  }
+
+  .work {
+    margin: 0 12px;
+  }
 }

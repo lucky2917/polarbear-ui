@@ -1,10 +1,11 @@
-// UI-SPEC 7.6 Portfolio: every paper account side by side, then the selected account's metrics,
+// UI-SPEC 7.6 Portfolio: the selected account's result in the hero, every paper account side by side, then its metrics,
 // equity curve against NIFTY 50, sector allocation, and its holdings, positions, funds, risk
 // limits and trade history. Accounts, positions and holdings are live from the stream.
 
 import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
+import { Hero, HeroFigure } from '../components/Hero.tsx'
 import { Modal } from '../components/Modal.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import table from '../components/Table.module.css'
@@ -349,15 +350,27 @@ export function Portfolio() {
   const account = useSelectedAccount()
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1>Portfolio</h1>
-        {account && <span className={styles.subtitle}>{account.name}</span>}
-      </header>
-      {account ? (
-        <Body account={account} />
-      ) : (
-        <p className={`${table.empty} ${styles.panel}`}>No paper account yet. Open one from the account menu in the top bar.</p>
-      )}
+      <Hero
+        label="Portfolio"
+        title="Portfolio"
+        figure={
+          account && (
+            <HeroFigure
+              value={formatMoneyChange(account.totalPnl)}
+              sign={Math.sign(account.totalPnl)}
+              words={`on ${account.name} since it started with ${formatMoneyCompact(account.startingCapital)} of paper money.`}
+            />
+          )
+        }
+        lede="Every paper account side by side, then the chosen one's equity, holdings, positions, funds and risk limits."
+      />
+      <div className={styles.work}>
+        {account ? (
+          <Body account={account} />
+        ) : (
+          <p className={`${table.empty} ${styles.panel}`}>No paper account yet. Open one from the account menu in the top bar.</p>
+        )}
+      </div>
     </div>
   )
 }
