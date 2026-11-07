@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { disclaimer, watchConsole } from './helpers.ts'
+import { disclaimer, visit, watchConsole } from './helpers.ts'
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
 const question = (page: Page) => page.getByRole('heading', { level: 1 })
@@ -107,4 +107,19 @@ test('E-29 the tour follows onboarding once, Esc ends it, and Help replays it', 
     await tour(page).getByRole('button', { name: 'Skip tour' }).click()
     await expect(tour(page)).toHaveCount(0)
   }
+})
+
+test('E-28 product news is unticked until the person ticks it, and ticking it sets the email choice', async ({ page }) => {
+  await newPerson(page)
+  await answer(page)
+  const news = page.getByRole('checkbox', { name: 'Send me product news and new features' })
+  await expect(news).not.toBeChecked()
+  const saved = page.waitForRequest((r) => r.method() === 'PUT' && r.url().endsWith('/v0/me/email-prefs'))
+  await news.check()
+  expect((await saved).postDataJSON()).toEqual({ news: true })
+  await expect(news).toBeChecked()
+  await page.getByRole('button', { name: 'Open Trade check' }).click()
+  await disclaimer(page).getByRole('button', { name: 'I accept' }).click()
+  await visit(page, '/you')
+  await expect(page.getByRole('switch', { name: 'Product news' })).toBeChecked()
 })

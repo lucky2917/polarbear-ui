@@ -54,7 +54,7 @@ export const lastsLine = (runsOutAt: string | null) => (runsOutAt === null ? und
 export const endsLine = (periodEndT: number) => `Your plan ends on ${formatDate(periodEndT)}; you can also revoke the AutoPay mandate in your UPI app.`
 
 /** The plan's own control: cancel it in one step once payments open, or say when it ends. */
-function PlanControl({ wallet }: { wallet: Billing }) {
+export function PlanControl({ wallet }: { wallet: Billing }) {
   const [cancelling, setCancelling] = useState(false)
   if (wallet.cancelAtPeriodEnd && wallet.periodEndT !== null) return <p className={styles.note}>{endsLine(wallet.periodEndT)}</p>
   if (!wallet.paymentsOpen) {
@@ -83,7 +83,8 @@ function PlanControl({ wallet }: { wallet: Billing }) {
   )
 }
 
-function History({ first }: { first: Page<CreditItem> }) {
+/** Every change to the balance, newest first, refunds and bonuses included, with the engine's next pages. */
+export function Ledger({ first }: { first: Page<CreditItem> }) {
   const [more, setMore] = useState<CreditItem[]>([])
   const [next, setNext] = useState(first.next)
   const [failed, setFailed] = useState(false)
@@ -180,7 +181,7 @@ export function Wallet() {
             {!wallet.paymentsOpen && <p className={styles.note}>{CLOSED_REASON}</p>}
             <Link to="/pricing" className={styles.link} onClick={close}>Plans and prices</Link>
           </section>
-          <History key={wallet.history.items.length} first={wallet.history} />
+          <Ledger key={wallet.history.items.length} first={wallet.history} />
         </div>
       )}
     </Modal>

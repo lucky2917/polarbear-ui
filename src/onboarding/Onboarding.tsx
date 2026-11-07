@@ -4,6 +4,7 @@
 import { useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import { AuroraField } from '../components/AuroraField.tsx'
 import { Button } from '../components/Button.tsx'
+import { NewsChoice } from '../components/NewsChoice.tsx'
 import { Polar } from '../components/Polar.tsx'
 import { useValue } from '../data/live.ts'
 import { billing, saveProfile } from '../data/platform.ts'
@@ -76,6 +77,7 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
                 {costs.firstTradeCheckFree ? ', and your first Trade check is free' : ''}. Your balance is always on screen.
               </p>
             )}
+            <NewsChoice news={false}>Send me product news and new features</NewsChoice>
             <div className={styles.actions}>
               <Button variant="primary" size={48} disabled={'saving' in phase} onClick={() => onDone(screen.path)}>Open {screen.name}</Button>
             </div>

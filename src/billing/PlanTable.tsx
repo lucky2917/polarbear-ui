@@ -50,7 +50,7 @@ export function PlanTable({ plans, packs, freeAction, paymentsOpen, current, onB
           <section className={styles.plan} aria-label={free.name}>
             <h3 className={styles.name}>{free.name}</h3>
             <p className={styles.price}>{formatRupees(free.pricePaise)}</p>
-            <p className={styles.grant}>{free.signupCredits !== null && `${formatQty(free.signupCredits)} credits to try`}</p>
+            <p className={styles.grant}>{free.signupCredits !== null && `${formatQty(free.signupCredits)} credits, once, to try`}</p>
             <ul className={styles.features}>
               <li>The top 5 likely leaders and laggards each morning</li>
               <li>Markets, charts and paper trading</li>
@@ -69,8 +69,9 @@ export function PlanTable({ plans, packs, freeAction, paymentsOpen, current, onB
               {formatRupees(pro.pricePaise)} <span className={styles.per}>a month</span>
             </p>
             <p className={styles.grant}>
-              {formatQty(pro.monthlyCredits)} credits every month<span className={styles.rate}>, about {perCredit(pro.pricePaise, pro.monthlyCredits)}</span>
+              {formatQty(pro.monthlyCredits)} credits each paid month<span className={styles.rate}>, about {perCredit(pro.pricePaise, pro.monthlyCredits)}</span>
             </p>
+            <p className={styles.note}>A month's credits end with that month; they do not roll over.</p>
             <ul className={styles.features}>
               {pro.features.filter((f) => FEATURE_LINES[f]).map((f) => <li key={f}>{FEATURE_LINES[f]}</li>)}
               <li>{formatQty(pro.limits.watchlists)} watchlists of {formatQty(pro.limits.symbolsPerList)} symbols</li>
