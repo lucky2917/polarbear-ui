@@ -124,18 +124,9 @@
   }
 }
 
+/* Below a laptop's width the search keeps its icon, and / still opens it, to leave room for the layout switch. */
 @media (max-width: 1279px) {
   .clock {
-    display: none;
-  }
-}
-
-@media (max-width: 1023px) {
-  .bar {
-    gap: 12px;
-  }
-
-  .creditsWord {
     display: none;
   }
 
@@ -153,15 +144,18 @@
   }
 }
 
-@media (max-width: 767px) {
+/* A tablet keeps the feed's dot, as a phone does. */
+@media (max-width: 1023px) {
   .bar {
-    gap: 8px;
-    padding: 0 8px;
+    gap: 12px;
   }
 
-  .wordmark {
-    font-size: 13px;
-    letter-spacing: 0.12em;
+  .feed {
+    display: none;
+  }
+
+  .feedCompact {
+    display: inline;
   }
 
   .feedCompact > * {
@@ -169,17 +163,33 @@
     border: 0;
   }
 
-  .feed,
+  .creditsWord {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .bar {
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  /* A phone switches in More, beside the pages it does not keep in its tab bar. */
+  .mode {
+    display: none;
+  }
+
+  .wordmark {
+    font-size: 13px;
+    letter-spacing: 0.12em;
+  }
+
   .help {
     display: none;
   }
 
   .credits {
     padding: 0 8px;
-  }
-
-  .feedCompact {
-    display: inline;
   }
 }
 

@@ -30,6 +30,8 @@ const REASONS: Record<CreditItem['reason'], string> = {
   refund: 'Refund',
   purchase: 'Credit pack',
   subscription: 'Pro credits',
+  bonus: 'Bonus credits',
+  expire: 'Credits ended',
 }
 
 const credits = (n: number) => formatQty(Math.round(n))
@@ -44,6 +46,9 @@ export function planLine(b: Pick<Billing, 'plan' | 'status' | 'periodEndT' | 'ca
   if (b.status === 'halted') return `${name}, paused: the last payment did not go through`
   return `${name}, renews ${formatDate(b.periodEndT)}`
 }
+
+/** D-69: members see how long their credits last at their own pace, never what a service costs. */
+export const lastsLine = (runsOutAt: string | null) => (runsOutAt === null ? undefined : `Your credits last until about ${formatSession(runsOutAt)} at your pace.`)
 
 /** After a cancel: Pro lasts the paid period, and the UPI mandate can go too. */
 export const endsLine = (periodEndT: number) => `Your plan ends on ${formatDate(periodEndT)}; you can also revoke the AutoPay mandate in your UPI app.`
@@ -130,7 +135,8 @@ export function Wallet() {
           <section className={styles.balance} aria-label="Balance">
             <span className={styles.big}><CountUp value={wallet.balance} format={credits} /></span>
             <span className={styles.unit}>credits</span>
-            {wallet.monthlyGrant > 0 && (
+            {lastsLine(wallet.runsOutAt) && <p className={styles.note}>{lastsLine(wallet.runsOutAt)}</p>}
+            {wallet.nextGrantAt !== null && (
               <p className={styles.note}>+{formatQty(wallet.monthlyGrant)} more on {formatSession(wallet.nextGrantAt)}.</p>
             )}
           </section>

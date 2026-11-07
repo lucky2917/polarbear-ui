@@ -51,16 +51,6 @@
   letter-spacing: 0;
 }
 
-.struck {
-  color: var(--text-muted);
-  font: 600 28px/1 var(--font-display);
-  text-decoration-thickness: 2px;
-}
-
-.founding {
-  color: var(--text);
-}
-
 .grant {
   font-family: var(--font-num);
   font-size: 13px;

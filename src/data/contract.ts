@@ -702,8 +702,8 @@ export type AgentConfig = { id: string; name: string; capital: number }
 
 export type AgentConfigs = { items: AgentConfig[] }
 
-/** The platform's one list of agents; only its owner may change it. `public` lets every signed-in user watch them. */
-export type AgentList = AgentConfigs & { editable: boolean; public?: boolean }
+/** The platform's one list of agents; only its owner may change it. `public`: whether the caller may watch them live. */
+export type AgentList = AgentConfigs & { editable: boolean; public: boolean }
 
 export type AgentPosition = { symbol: string; qty: number; avgPrice: number; ltp: number; pnl: number }
 
@@ -777,27 +777,29 @@ export type TradeReport = {
   trades: CheckedTrade[]
   /** At most 50. */
   skipped: { row: number; reason: string }[]
+  /** Without Pro's `fullTradeCheck`: the costly habits found beyond those in `findings`. */
+  locked?: { findings: number }
 }
 
 // Platform polish (UI-SPEC revision J): plans and credits, the onboarding profile and the public charges
 // calculator, as the engine's platform contract fixes them. Credits are whole numbers, money whole paise and
 // times milliseconds since the epoch.
 
-export type PlanId = 'free' | 'pro_monthly' | 'pro_yearly' | 'founding'
+export type PlanId = 'free' | 'pro_monthly'
+
+/** What a plan unlocks beyond its credits (contract section 9). */
+export type Feature = 'deepThinking' | 'fullPredictions' | 'liveAlerts' | 'liveAgents' | 'fullTradeCheck'
 
 export type Plan = {
   id: PlanId
   name: string
   pricePaise: number
-  interval: 'month' | 'year' | null
+  interval: 'month' | null
   monthlyCredits: number
   signupCredits: number | null
-  /** Founding seats left; null for every other plan. */
-  seatsLeft: number | null
-  /** False for every paid plan while payments are closed, and for founding with no seats left. */
+  /** False for every paid plan while payments are closed. */
   available: boolean
-  /** What the plan unlocks beyond credits, such as `deepThinking` and `fullPredictions` on Pro. */
-  features: string[]
+  features: Feature[]
   limits: PlanLimits
 }
 
@@ -810,8 +812,8 @@ export type CostRange = { min: number; max: number }
 
 /**
  * Credits each action costs the caller now (contract sections 9 and 10): questions and drafts are paid by effort and
- * show a range; backtests and Trade checks are fixed, 0 where Pro makes them unlimited. Whether the caller may think
- * deeply is in `features`, not here.
+ * show a range; backtests and Trade checks are fixed on every plan. Members never see these (D-69); whether the caller
+ * may think deeply is in `features`.
  */
 export type CreditCosts = {
   ask: CostRange
@@ -822,9 +824,14 @@ export type CreditCosts = {
   tradeCheck: number
   /** The first Trade check ever is free for everyone (the hook). */
   firstTradeCheckFree: boolean
+  /** Whether the next Research Desk question thinks deeply on any plan, each account's one taste of it. */
+  firstQuestionDeep: boolean
 }
 
-export type CreditReason = 'signup' | 'monthly' | 'spend' | 'refund' | 'purchase' | 'subscription'
+/** What comes back on use and how much a day may use. */
+export type UsageRules = { bonusEvery: number; bonusCredits: number; bonusDays: number; dailyCap: number }
+
+export type CreditReason = 'signup' | 'monthly' | 'spend' | 'refund' | 'purchase' | 'subscription' | 'bonus' | 'expire'
 
 export type CreditItem = { t: number; delta: number; reason: CreditReason; detail: string }
 
@@ -836,18 +843,21 @@ export type Billing = {
   cancelAtPeriodEnd: boolean
   balance: number
   monthlyGrant: number
-  /** `YYYY-MM-DD`. */
-  nextGrantAt: string
+  /** `YYYY-MM-DD`, when the paid period ends and the next one's credits come; null on free or a plan set to end. */
+  nextGrantAt: string | null
+  /** `YYYY-MM-DD`, when the credits run out at the last 7 days' pace; null with no use in them. */
+  runsOutAt: string | null
   costs: CreditCosts
+  usage: UsageRules
   plans: Plan[]
   packs: CreditPack[]
   paymentsOpen: boolean
   /** What the caller's plan unlocks. */
-  features: string[]
+  features: Feature[]
   limits: PlanLimits
   history: Page<CreditItem>
   /** The signup credits wait for a verified phone (engine with an SMS provider); the balance is 0 meanwhile. */
-  trialPending?: boolean
+  trialPending: boolean
 }
 
 /** `POST /v0/billing/checkout`: a paid plan, or a credit pack. */
@@ -871,10 +881,13 @@ export type PhoneCodeSent = { expiresInSeconds: number; resendInSeconds: number 
 export type PhoneVerified = { credits: number; balance: number }
 
 /** A Pro feature asked for on a free plan (contract section 8). */
-export type PlanRequired = ApiErrorBody & { code: 'plan_required'; feature: string }
+export type PlanRequired = ApiErrorBody & { code: 'plan_required'; feature: Feature }
+
+/** The agents' live routes without `liveAgents`: what Pro would show, counted, with nothing about any stock. */
+export type AgentsLocked = PlanRequired & { agents: number; ordersToday: number }
 
 /** Engine `GET /v0/public/plans`, no session. */
-export type PublicPlans = { plans: Plan[]; packs: CreditPack[]; costs: CreditCosts }
+export type PublicPlans = { plans: Plan[]; packs: CreditPack[]; costs: CreditCosts; usage: UsageRules }
 
 /** A spending route's 402. */
 export type PaymentRequired = ApiErrorBody & { code: 'payment_required'; balance: number; cost: number }

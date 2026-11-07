@@ -4,14 +4,17 @@ import { Link, useLoaderData, useNavigate, useRevalidator, type LoaderFunctionAr
 import { Button, LinkButton } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
+import { HeroFigure } from '../components/Hero.tsx'
+import { ProLock } from '../components/ProLock.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import type { Alert, EdgeDay, EdgeLive, GapDrop, SessionScore, TrackRecord } from '../data/contract.ts'
 import { fetchAlertPage, fetchEdge, fetchEdgeLive, fetchTrackRecord, type EdgeLiveResult } from '../data/models.ts'
+import { useFeature } from '../data/platform.ts'
 import { useRequest } from '../data/useRequest.ts'
-import { arrow, formatBps, formatPercent, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
+import { formatBps, formatPercent, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
 import { Board } from './Board.tsx'
 import { Funnel } from './funnel/Funnel.tsx'
-import { EDGE_LISTS, istToday, showsLive, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
+import { EDGE_LISTS, headline, istToday, showsLive, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
 import styles from './Predictions.module.css'
 
 const RecordChart = lazy(() => import('./RecordChart.tsx'))
@@ -36,11 +39,16 @@ function subscribeVisibility(listener: () => void) {
 
 const usePageVisible = () => useSyncExternalStore(subscribeVisibility, () => document.visibilityState === 'visible')
 
-/** The session's live score, asked for on load and every 30 s while the page is visible, until the official score exists. */
+/**
+ * The session's live score, asked for on load and every 30 s while the page is visible, until the official score
+ * exists. A plan without it is never asked for it (contract section 9).
+ */
 function useEdgeLive(edge: EdgeDay | null, official: SessionScore | undefined): EdgeLiveResult | undefined {
   const visible = usePageVisible()
-  const session = edge?.call && !official ? edge.session : undefined
-  return useRequest(session && visible ? `edge-live|${session}` : undefined, () => fetchEdgeLive(session ?? ''), LIVE_MS).data
+  const allowed = useFeature('fullPredictions')
+  const session = edge?.call && !official && allowed ? edge.session : undefined
+  const asked = useRequest(session && visible ? `edge-live|${session}` : undefined, () => fetchEdgeLive(session ?? ''), LIVE_MS).data
+  return allowed === false && edge?.call && !official ? { state: 'locked' } : asked
 }
 
 const movePercent = (move: number) => formatPercent(move * 100)
@@ -86,18 +94,6 @@ function SessionStepper({ session, today }: { session: string; today: string }) 
   )
 }
 
-/** The page's headline (D-102): the one number that matters for the session, as the landing opens on its thesis. */
-function headline(edge: EdgeDay, official: SessionScore | undefined, live: EdgeLive | undefined, today: string): { figure?: number; words: string } {
-  const day = edge.session === today ? 'today' : `on ${sessionWeekday(edge.session)}`
-  if (!edge.call) return { words: edge.status === 'none' ? 'No lists this session.' : 'Nothing to show for this session.' }
-  if (official) return { figure: official.netBps, words: `a trade ${day}, after 10.63 bps of charges` }
-  if (live?.netBps !== undefined) {
-    const when = edge.session === today ? 'so far today' : `on ${sessionWeekday(edge.session)}, unofficial from live prices`
-    return { figure: live.netBps, words: `a trade ${when}, after 10.63 bps of charges` }
-  }
-  return { words: edge.session === today ? "Today's picks are in." : `The picks for ${sessionWeekday(edge.session)}.` }
-}
-
 function EdgeHero({ edge, today, official, live, mock, children }: { edge: EdgeDay; today: string; official?: SessionScore; live?: EdgeLive; mock: boolean; children?: ReactNode }) {
   const chip = STATUS_CHIP[edge.status]
   const call = edge.call
@@ -121,12 +117,7 @@ function EdgeHero({ edge, today, official, live, mock, children }: { edge: EdgeD
         {figure === undefined ? (
           <p className={styles.headline}>{words}</p>
         ) : (
-          <p className={styles.headline}>
-            <span className={styles.figure} data-sign={Math.sign(figure)} data-move>
-              <span className={styles.arrow}>{arrow(figure)}</span> {formatBps(figure)}
-            </span>
-            <span className={styles.figureWords}>{words}</span>
-          </p>
+          <HeroFigure value={formatBps(figure)} sign={Math.sign(figure)} words={words} />
         )}
         <p className={styles.statusLine}>{statusLine(edge)}</p>
         {call && (
@@ -182,6 +173,7 @@ function LiveFigures({ live }: { live: EdgeLive | undefined }) {
 
 function LiveBody({ result }: { result: EdgeLiveResult | undefined }) {
   if (result === undefined) return <LiveFigures live={undefined} />
+  if (result.state === 'locked') return <ProLock what="The live score, as the market moves" detail="Pro scores today's picks from live prices through the session." />
   if (result.state !== 'ready') return <p className={styles.waiting}>{LIVE_STATE_TEXT[result.state]}</p>
   if (result.live.waiting !== undefined) return <p className={styles.waiting}>{result.live.waiting}</p>
   return <LiveFigures live={result.live} />

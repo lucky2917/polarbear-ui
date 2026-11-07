@@ -58,7 +58,7 @@ function Remembered({ memory, onCleared }: { memory: Memory; onCleared: () => vo
           </dl>
         </Section>
         <Section title="Your watchlist">
-          {memory.watchlist.length === 0 ? <p className={styles.note}>No symbols yet. <Link to="/">Add them in the cockpit</Link>.</p> : (
+          {memory.watchlist.length === 0 ? <p className={styles.note}>No symbols yet. <Link to="/cockpit">Add them in the cockpit</Link>.</p> : (
             <p className={styles.symbols}>{memory.watchlist.join(', ')}</p>
           )}
         </Section>

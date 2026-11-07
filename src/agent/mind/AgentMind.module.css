@@ -26,6 +26,13 @@
   scrollbar-width: none;
 }
 
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
 .status,
 .behind {
   display: flex;

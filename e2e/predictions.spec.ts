@@ -185,7 +185,10 @@ test('E-32 an engine without the live score says so quietly, and the official sc
   expect(asked, 'no live score is asked for once the official one exists').toEqual([])
 })
 
-test('E-32 a free plan sees the top 5 of each list with one line for the rest, and the whole live score', async ({ page }) => {
+test('E-32 a free plan sees the top 5 of each list with one line for the rest, and the live score locked for Pro', async ({ page }) => {
+  const errors = watchConsole(page)
+  const asked: string[] = []
+  page.on('request', (r) => r.url().includes('/v0/edge/live') && asked.push(r.url()))
   await signIn(page, { guest: true })
   await visit(page, '/predictions')
   await expect(table(page, 'Likely leaders').getByRole('listitem')).toHaveCount(5)
@@ -195,8 +198,11 @@ test('E-32 a free plan sees the top 5 of each list with one line for the rest, a
   if (isMobile(page)) await page.getByRole('radio', { name: 'Laggards' }).check()
   await expect(table(page, 'Likely laggards').getByRole('listitem')).toHaveCount(5)
   await expect(page.getByText('20 more likely laggards today, with their chances')).toBeVisible()
-  await expect(liveScore(page)).toContainText('Priced 48 of 50')
-  await expect(net(page)).toBeVisible()
+  await expect(liveScore(page)).toContainText('The live score, as the market moves')
+  await expect(liveScore(page).getByRole('link', { name: /^Pro · ₹899 a month: / })).toHaveAttribute('href', '/pricing')
+  await expect(net(page)).toHaveCount(0)
+  expect(asked, 'a plan without the live score is never asked for it').toEqual([])
+  expect(errors).toEqual([])
 })
 
 test("the cards show each pick's move on today's session only, never on a past or officially scored one", async ({ page }) => {

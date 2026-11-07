@@ -169,6 +169,8 @@ describe('fetchEdgeLive', () => {
     expect(await fetchEdgeLive('2026-11-02')).toEqual({ state: 'unreadable' })
     stub(503, { code: 'unavailable', message: 'down' })
     expect(await fetchEdgeLive('2026-11-02')).toEqual({ state: 'failed' })
+    stub(403, { code: 'plan_required', message: 'The live score is part of Pro.', feature: 'fullPredictions' })
+    expect(await fetchEdgeLive('2026-11-02')).toEqual({ state: 'locked' })
   })
 })
 

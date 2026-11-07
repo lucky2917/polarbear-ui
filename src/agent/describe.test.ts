@@ -5,6 +5,7 @@ import {
   addSample,
   agentAccountsFrom,
   agentHref,
+  agentTotals,
   agentStatus,
   dayFailure,
   groupDigits,
@@ -80,10 +81,10 @@ test('refuses a budget out of range, one an agent already trades, and a thirteen
 })
 
 test("links to an agent's journal, keeping the main agent's original addresses", () => {
-  expect(agentHref('main')).toBe('/agent')
-  expect(agentHref('main', '2026-10-29')).toBe('/agent?session=2026-10-29')
-  expect(agentHref('inr-10000')).toBe('/agent?agent=inr-10000')
-  expect(agentHref('inr-10000', '2026-10-30')).toBe('/agent?agent=inr-10000&session=2026-10-30')
+  expect(agentHref('main')).toBe('/live-trading')
+  expect(agentHref('main', '2026-10-29')).toBe('/live-trading?session=2026-10-29')
+  expect(agentHref('inr-10000')).toBe('/live-trading?agent=inr-10000')
+  expect(agentHref('inr-10000', '2026-10-30')).toBe('/live-trading?agent=inr-10000&session=2026-10-30')
 })
 
 test("says how an agent's latest session went, or that it has not run", () => {
@@ -186,4 +187,15 @@ test("an engine without agent accounts: each agent's day from the account named 
     ['inr-25000', 'a-25', 2_500_000, 2, 3, 4, 1, 1, 0],
   ])
   expect(items[0].positions).toEqual([{ symbol: 'CIPLA', qty: 36, avgPrice: 100, ltp: 101, pnl: 36 }])
+})
+
+test("the agents' day together sums the engine's figures, losses included", () => {
+  const agent = (id: string, dayPnl: number, chargesToday: number, ordersPlaced: number, ordersFilled: number): AgentAccount => ({
+    agentId: id, name: id, capital: 100_000_00, accountId: `a-${id}`, equity: 100_000_00 + dayPnl, dayPnl, chargesToday,
+    openPositions: ordersFilled, ordersPlaced, ordersFilled, positions: [],
+  })
+  expect(agentTotals([agent('main', -1_383_41, 637_50, 24, 17), agent('inr-10000', 108_09, 7_50, 6, 5)])).toEqual({
+    agents: 2, capital: 200_000_00, dayPnl: -1_275_32, charges: 645_00, placed: 30, filled: 22, open: 22,
+  })
+  expect(agentTotals([])).toMatchObject({ agents: 0, dayPnl: 0, placed: 0 })
 })

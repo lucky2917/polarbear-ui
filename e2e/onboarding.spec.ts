@@ -32,7 +32,7 @@ test('E-28 a new person answers onboarding, gets their credits, accepts the boar
   const saved = page.waitForRequest((r) => r.method() === 'PUT' && r.url().endsWith('/v0/me/profile'))
   await answer(page)
   expect((await saved).postDataJSON()).toEqual({ trades: 'intraday', experience: null, firstWant: 'trade_check', onboarded: true })
-  await expect(question(page)).toHaveText('15 free credits are yours.')
+  await expect(question(page)).toHaveText('30 free credits are yours.')
   await expect(page.getByText('Questions, strategy drafts, backtests and Trade checks use credits, and your first Trade check is free. Your balance is always on screen.')).toBeVisible()
   await expect(page.locator('main')).not.toContainText(/usually|\d+ to \d+ credits|backtest \d/)
 
@@ -42,7 +42,7 @@ test('E-28 a new person answers onboarding, gets their credits, accepts the boar
   await disclaimer(page).getByRole('button', { name: 'I accept' }).click()
   await expect(page).toHaveURL('/trades')
   await expect(page.getByRole('heading', { name: 'Trade check' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Credits: 15\./ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Credits: 30\./ })).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -68,7 +68,7 @@ test('E-28 a save the engine refuses offers Try again', async ({ page }) => {
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Skip' }).click()
   await expect(question(page)).toHaveText('Could not save your answers.')
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(question(page)).toHaveText('15 free credits are yours.')
+  await expect(question(page)).toHaveText('30 free credits are yours.')
   await page.getByRole('button', { name: 'Open Trade check' }).click()
   await expect(disclaimer(page)).toBeVisible()
 })
@@ -88,8 +88,8 @@ test('E-29 the tour follows onboarding once, Esc ends it, and Help replays it', 
   await page.getByRole('button', { name: 'Open Trade check' }).click()
   await disclaimer(page).getByRole('button', { name: 'I accept' }).click()
 
-  // The Help stop is left out on a phone, where Help is hidden.
-  const stops = (page.viewportSize()?.width ?? 1440) < 768 ? 2 : 3
+  // The Help and layout stops are left out on a phone, where both are hidden.
+  const stops = (page.viewportSize()?.width ?? 1440) < 768 ? 2 : 4
   await expect(tour(page)).toContainText(`1 of ${stops}`)
   await expect(tour(page).getByRole('heading')).toHaveText('Search anything')
   await tour(page).getByRole('button', { name: 'Next' }).click()
@@ -100,7 +100,7 @@ test('E-29 the tour follows onboarding once, Esc ends it, and Help replays it', 
   await page.reload()
   await expect(nav(page)).toBeVisible()
   await expect(tour(page)).toHaveCount(0)
-  if (stops === 3) {
+  if (stops === 4) {
     await page.getByRole('button', { name: 'Help' }).click()
     await page.getByRole('button', { name: 'Show the tour again' }).click()
     await expect(tour(page).getByRole('heading')).toHaveText('Search anything')

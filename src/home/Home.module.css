@@ -1,0 +1,313 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 100%;
+  padding-bottom: 48px;
+}
+
+.today {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+  align-items: start;
+  gap: var(--gutter);
+  margin: -8px 24px 0;
+}
+
+.picks,
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px 24px 24px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gutter);
+  min-width: 0;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sideTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 3px solid var(--up);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.side[data-list="sell"] .sideTitle {
+  border-left-color: var(--down);
+}
+
+.sideTitle span {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.head {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  margin: 14px 0 4px;
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The page's one orchestrated moment after the hero: the picks land in the call's order, as on the dawn board. */
+.pick {
+  display: grid;
+  grid-template:
+    "rank symbol chance move" auto
+    "rank name chance move" auto
+    / 28px minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  animation: land var(--dur-acquire) var(--ease-out) calc(var(--i) * 50ms) both;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.rank {
+  grid-area: rank;
+  color: var(--text-dim);
+  font: 700 22px/1 var(--font-display);
+  text-align: right;
+}
+
+.symbol {
+  grid-area: symbol;
+  justify-self: start;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.symbol:hover {
+  color: var(--aurora-a);
+}
+
+.name {
+  grid-area: name;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chance {
+  grid-area: chance;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.move {
+  grid-area: move;
+  min-width: 64px;
+  color: var(--text-muted);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.move[data-sign="1"] {
+  color: var(--up);
+}
+
+.move[data-sign="-1"] {
+  color: var(--down);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  color: var(--aurora-a);
+  font-weight: 500;
+}
+
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quiet {
+  color: var(--text-muted);
+}
+
+.blockHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.blockHead h2 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.line {
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+.line strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pnl {
+  font: 800 36px/0.95 var(--font-display);
+  white-space: nowrap;
+}
+
+.pnl[data-sign="1"] {
+  color: var(--up);
+}
+
+.pnl[data-sign="-1"] {
+  color: var(--down);
+}
+
+.balance {
+  font: 800 36px/0.95 var(--font-display);
+}
+
+.balance span {
+  color: var(--text-muted);
+  font: 400 var(--text-md) / 20px var(--font-sans);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+/* An index of the services, ruled like a contents page rather than a grid of cards. */
+.services {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 24px 0;
+}
+
+.servicesTitle {
+  font: 800 var(--text-2xl) / 1 var(--font-display);
+}
+
+.serviceList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  column-gap: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.service {
+  display: grid;
+  grid-template:
+    "name arrow" auto
+    "line arrow" auto
+    / minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 16px;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
+  transition: border-color var(--dur-state) var(--ease-out);
+}
+
+.serviceName {
+  grid-area: name;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.serviceLine {
+  grid-area: line;
+  color: var(--text-muted);
+}
+
+.serviceArrow {
+  grid-area: arrow;
+  color: var(--text-dim);
+  transition: color var(--dur-state) var(--ease-out), transform var(--dur-state) var(--ease-out);
+}
+
+.service:hover {
+  border-bottom-color: var(--accent-line);
+}
+
+.service:hover .serviceArrow {
+  color: var(--aurora-a);
+  transform: translateX(3px);
+}
+
+@media (max-width: 1023px) {
+  .today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    gap: 16px;
+  }
+
+  .today,
+  .services {
+    margin-inline: 12px;
+  }
+
+  .picks,
+  .block {
+    padding: 16px;
+  }
+
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}

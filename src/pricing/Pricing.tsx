@@ -7,6 +7,7 @@ import { billing, billingFailed, refreshBilling } from '../data/platform.ts'
 import { useValue } from '../data/live.ts'
 import { PlanTable } from '../billing/PlanTable.tsx'
 import { RenewalHalted, usePurchase } from '../billing/usePurchase.tsx'
+import { lastsLine } from '../billing/Wallet.tsx'
 import { formatCredits } from '../format.ts'
 import styles from './Pricing.module.css'
 
@@ -25,6 +26,7 @@ export function Pricing() {
         <>
           <p className={styles.current}>
             You are on <Chip tone={wallet.plan === 'free' ? 'muted' : 'aurora'}>{current?.name ?? wallet.plan}</Chip> with {formatCredits(wallet.balance)}.
+            {lastsLine(wallet.runsOutAt) && ` ${lastsLine(wallet.runsOutAt)}`}
           </p>
           <RenewalHalted wallet={wallet} />
           <PlanTable

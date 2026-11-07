@@ -1,5 +1,6 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter, Navigate, useLocation } from 'react-router'
 import { Agent } from './agent/Agent.tsx'
+import { Home } from './home/Home.tsx'
 import { Markets } from './markets/Markets.tsx'
 import { Orders } from './orders/Orders.tsx'
 import { Portfolio } from './portfolio/Portfolio.tsx'
@@ -17,6 +18,12 @@ import { SymbolPage } from './symbol/SymbolPage.tsx'
 import { Terminal } from './terminal/Terminal.tsx'
 import { TradeCheck } from './trades/TradeCheck.tsx'
 
+/** The agents' page took a plain name; its old links, with their agent, session and view, still arrive. */
+function ToLiveTrading() {
+  const { search } = useLocation()
+  return <Navigate to={`/live-trading${search}`} replace />
+}
+
 export const router = createBrowserRouter([
   { path: '/signin', Component: SignIn },
   {
@@ -26,7 +33,8 @@ export const router = createBrowserRouter([
     ErrorBoundary: ShellError,
     HydrateFallback: () => null,
     children: [
-      { index: true, Component: Terminal },
+      { index: true, Component: Home },
+      { path: 'cockpit', Component: Terminal },
       { path: 'markets', Component: Markets },
       { path: 'symbol/:symbol', Component: SymbolPage },
       { path: 'orders', Component: Orders },
@@ -39,7 +47,8 @@ export const router = createBrowserRouter([
       { path: 'models', element: <Navigate to="/track-record" replace /> },
       { path: 'strategies', Component: Strategies },
       { path: 'research', Component: Research },
-      { path: 'agent', Component: Agent },
+      { path: 'live-trading', Component: Agent },
+      { path: 'agent', Component: ToLiveTrading },
       { path: 'trades', Component: TradeCheck },
       { path: 'pricing', Component: Pricing },
       { path: 'you', Component: YourPolarBear },

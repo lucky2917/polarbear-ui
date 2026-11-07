@@ -8,9 +8,11 @@ const log = (page: Page) => drawer(page).getByRole('region', { name: 'Live log' 
 const ticket = (page: Page) => page.getByRole('form', { name: 'Order ticket' })
 const wide = (page: Page) => (page.viewportSize()?.width ?? 1440) >= 768
 
+/** Signs in as someone who chose Cockpit in this browser, so `/` opens the terminal (D-104). */
 async function openCockpit(page: Page, query = '') {
+  await page.addInitScript(() => localStorage.setItem('pb-mode', 'cockpit'))
   await signIn(page, { query: `market=open${query ? `&${query}` : ''}` })
-  await expect(pulse(page)).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Watchlist' })).toBeVisible()
 }
 
 /** Opens the drawer the way the person would at this width: the A key on a wide screen, the chart's button on a phone. */
@@ -218,11 +220,11 @@ test("E-30 the dock's Agents tab shows the agents' thinking live to whoever may 
   await dock.getByRole('tab', { name: 'Agents' }).click()
   await expect(dock.getByRole('region', { name: 'Agent Mind' })).toBeVisible({ timeout: 15_000 })
   await expect(dock.getByRole('region', { name: 'Agent Mind' }).getByRole('button', { name: /^Morning plan: / })).toBeVisible({ timeout: 15_000 })
-  await expect(dock.getByRole('link', { name: 'Open the full view' })).toHaveAttribute('href', '/agent?view=mind')
+  await expect(dock.getByRole('link', { name: 'Open the full view' })).toHaveAttribute('href', '/live-trading?view=mind')
   expect(errors).toEqual([])
 
   await page.context().clearCookies()
-  await signIn(page, { query: 'user=guest&market=open' })
+  await openCockpit(page, 'user=guest')
   await expect(page.getByRole('region', { name: 'Dock' }).getByRole('tab', { name: 'Positions' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Dock' }).getByRole('tab', { name: 'Agents' })).toHaveCount(0)
 })

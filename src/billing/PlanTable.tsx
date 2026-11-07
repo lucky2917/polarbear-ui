@@ -4,21 +4,19 @@
 import type { ReactNode } from 'react'
 import { Button, LinkButton } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
-import type { CheckoutItem, CreditPack, Plan, PlanId } from '../data/contract.ts'
+import type { CheckoutItem, CreditPack, Feature, Plan, PlanId } from '../data/contract.ts'
 import { formatMoney, formatQty, formatRupees } from '../format.ts'
 import styles from './PlanTable.module.css'
-
-const PER = { month: 'a month', year: 'a year' } as const
 
 export const CLOSED_REASON = 'We are choosing a payment provider. Until then, everything runs on free credits.'
 
 /** What each Pro feature gives, in one honest line. The deep-thinking line claims nothing until it is measured. */
-export const FEATURE_LINES: Record<string, string> = {
+export const FEATURE_LINES: Record<Feature, string> = {
   deepThinking: 'Deep thinking: thinks deeper on harder questions',
-  fullPredictions: 'Every likely leader and laggard, not just the top 5',
+  fullPredictions: 'Every likely leader and laggard, not just the top 5, with the live score',
   liveAlerts: 'Alerts the moment they happen, not 30 minutes later',
-  unlimitedBacktests: 'Backtests at no credit cost',
-  unlimitedTradeChecks: 'Every Trade check free',
+  liveAgents: 'Live AI trading: our agents trade on paper, every order with its reason',
+  fullTradeCheck: 'Every Trade check finding, F&O habits and your month by month',
 }
 
 /** Rupees a credit, so Pro and the packs can be compared on the same footing. */
@@ -43,13 +41,8 @@ type Props = {
 export function PlanTable({ plans, packs, freeAction, paymentsOpen, current, onBuy, busy }: Props) {
   const byId = new Map(plans.map((p) => [p.id, p]))
   const free = byId.get('free')
-  const monthly = byId.get('pro_monthly')
-  const yearly = byId.get('pro_yearly')
-  const founding = byId.get('founding')
-  const foundingOpen = founding && (founding.seatsLeft ?? 0) > 0
-  const onPro = current !== undefined && current !== 'free'
-  const opening = (id: string) => (busy === id ? 'Opening payment' : undefined)
-  const proPrice = foundingOpen ? founding.pricePaise : monthly?.pricePaise
+  const pro = byId.get('pro_monthly')
+  const onPro = current === 'pro_monthly'
   return (
     <div className={styles.wrap}>
       <div className={styles.table}>
@@ -57,10 +50,7 @@ export function PlanTable({ plans, packs, freeAction, paymentsOpen, current, onB
           <section className={styles.plan} aria-label={free.name}>
             <h3 className={styles.name}>{free.name}</h3>
             <p className={styles.price}>{formatRupees(free.pricePaise)}</p>
-            <p className={styles.grant}>
-              {free.signupCredits !== null && `${formatQty(free.signupCredits)} credits to try`}
-              {free.monthlyCredits > 0 && `, ${formatQty(free.monthlyCredits)} more every month`}
-            </p>
+            <p className={styles.grant}>{free.signupCredits !== null && `${formatQty(free.signupCredits)} credits to try`}</p>
             <ul className={styles.features}>
               <li>The top 5 likely leaders and laggards each morning</li>
               <li>Markets, charts and paper trading</li>
@@ -69,35 +59,21 @@ export function PlanTable({ plans, packs, freeAction, paymentsOpen, current, onB
             <div className={styles.action}>{freeAction}</div>
           </section>
         )}
-        {monthly && (
-          <section className={`${styles.plan} ${styles.pro}`} aria-label={monthly.name}>
+        {pro && (
+          <section className={`${styles.plan} ${styles.pro}`} aria-label={pro.name}>
             <div className={styles.nameRow}>
-              <h3 className={styles.name}>{monthly.name}</h3>
+              <h3 className={styles.name}>{pro.name}</h3>
               <Chip tone="aurora">Best value</Chip>
             </div>
-            {foundingOpen ? (
-              <>
-                <p className={styles.price}>
-                  {formatRupees(founding.pricePaise)} <span className={styles.per}>{founding.interval && PER[founding.interval]}</span>{' '}
-                  <s className={styles.struck} aria-label={`was ${formatRupees(monthly.pricePaise)}`}>{formatRupees(monthly.pricePaise)}</s>
-                </p>
-                <p className={styles.founding}>
-                  Founding price, kept for as long as you stay subscribed. {formatQty(founding.seatsLeft ?? 0)} founding seats left.
-                </p>
-              </>
-            ) : (
-              <p className={styles.price}>
-                {formatRupees(monthly.pricePaise)} <span className={styles.per}>{monthly.interval && PER[monthly.interval]}</span>
-              </p>
-            )}
-            {yearly && <p className={styles.note}>Or {formatRupees(yearly.pricePaise)} {yearly.interval && PER[yearly.interval]}.</p>}
+            <p className={styles.price}>
+              {formatRupees(pro.pricePaise)} <span className={styles.per}>a month</span>
+            </p>
             <p className={styles.grant}>
-              {formatQty(monthly.monthlyCredits)} credits every month
-              {proPrice !== undefined && <span className={styles.rate}>, about {perCredit(proPrice, monthly.monthlyCredits)}</span>}
+              {formatQty(pro.monthlyCredits)} credits every month<span className={styles.rate}>, about {perCredit(pro.pricePaise, pro.monthlyCredits)}</span>
             </p>
             <ul className={styles.features}>
-              {monthly.features.filter((f) => FEATURE_LINES[f]).map((f) => <li key={f}>{FEATURE_LINES[f]}</li>)}
-              <li>{formatQty(monthly.limits.watchlists)} watchlists of {formatQty(monthly.limits.symbolsPerList)} symbols</li>
+              {pro.features.filter((f) => FEATURE_LINES[f]).map((f) => <li key={f}>{FEATURE_LINES[f]}</li>)}
+              <li>{formatQty(pro.limits.watchlists)} watchlists of {formatQty(pro.limits.symbolsPerList)} symbols</li>
             </ul>
             {!paymentsOpen ? (
               <div className={styles.action}><Unavailable /></div>
@@ -105,14 +81,9 @@ export function PlanTable({ plans, packs, freeAction, paymentsOpen, current, onB
               <p className={styles.note}>You are on Pro.</p>
             ) : onBuy ? (
               <div className={styles.action}>
-                <Button variant="primary" size={40} disabled={busy !== undefined} onClick={() => onBuy({ plan: foundingOpen ? 'founding' : 'pro_monthly' })}>
-                  {opening(foundingOpen ? 'founding' : 'pro_monthly') ?? (foundingOpen ? 'Take a founding seat' : 'Get Pro')}
+                <Button variant="primary" size={40} disabled={busy !== undefined} onClick={() => onBuy({ plan: 'pro_monthly' })}>
+                  {busy === 'pro_monthly' ? 'Opening payment' : 'Get Pro'}
                 </Button>
-                {yearly && (
-                  <Button variant="secondary" size={40} disabled={busy !== undefined} onClick={() => onBuy({ plan: 'pro_yearly' })}>
-                    {opening('pro_yearly') ?? 'Pay yearly'}
-                  </Button>
-                )}
               </div>
             ) : (
               <div className={styles.action}><LinkButton variant="primary" size={40} href="/signin">Sign in to get Pro</LinkButton></div>
@@ -130,7 +101,7 @@ export function PlanTable({ plans, packs, freeAction, paymentsOpen, current, onB
                   <span className={styles.rate}>{perCredit(pack.pricePaise, pack.credits)}</span>
                   {paymentsOpen && onBuy && (
                     <Button variant="secondary" size={28} disabled={busy !== undefined} onClick={() => onBuy({ pack: pack.id })}>
-                      {opening(pack.id) ?? 'Buy'}
+                      {busy === pack.id ? 'Opening payment' : 'Buy'}
                     </Button>
                   )}
                 </li>

@@ -13,6 +13,7 @@ import { useRequest } from '../data/useRequest.ts'
 import { Onboarding } from '../onboarding/Onboarding.tsx'
 import { CommandPalette } from './CommandPalette.tsx'
 import { DisclaimerBoard } from './Disclaimer.tsx'
+import { mode } from './mode.ts'
 import { Pulse } from './Pulse.tsx'
 import { NavRail } from './NavRail.tsx'
 import { ShortcutHelp, useGlobalShortcuts } from './shortcuts.tsx'
@@ -137,6 +138,7 @@ function SessionTone() {
 
 function SignedIn({ me, footer, tour }: { me: Me; footer: string; tour: boolean }) {
   const { pathname } = useLocation()
+  const layout = useValue(mode)
   useTopics(GLOBAL_TOPICS)
   useGlobalShortcuts()
   useEffect(() => {
@@ -149,7 +151,7 @@ function SignedIn({ me, footer, tour }: { me: Me; footer: string; tour: boolean 
     startTour('shell', { once: true })
   }, [tour])
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-mode={layout}>
       <SessionTone />
       <TopBar name={me.name} />
       <div className={styles.pulse}>

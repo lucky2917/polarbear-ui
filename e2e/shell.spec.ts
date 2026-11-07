@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test'
 import { MISSING } from '../src/format.ts'
 import { chooseTheme, expectTheme, expectTokens, openUserMenu, ROUTES, signIn, visit, watchConsole } from './helpers.ts'
 
-test('E-1 sign in lands on Terminal with the PAPER badge', async ({ page }) => {
+test('E-1 sign in lands on Home in Classic with the PAPER badge', async ({ page }) => {
   await signIn(page)
-  await expect(page.getByText('Paper', { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Cockpit' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('banner').getByText('Paper', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
 })
 
 test('E-8 every route renders with zero console errors', async ({ page }) => {
@@ -49,14 +49,14 @@ test('E-11 no horizontal page scroll at 360, 768, 1280 and 1440 px', async ({ pa
   }
 })
 
-test('a visitor can look around as a guest, who sees the agent as coming soon', async ({ page }) => {
+test('a visitor can look around as a guest, who sees what Live AI trading holds for Pro', async ({ page }) => {
   await visit(page, '/signin')
   await page.getByRole('link', { name: 'Look around as a guest' }).click()
   await expect(page).toHaveURL('/')
   await page.getByRole('dialog', { name: 'Before you continue' }).getByRole('button', { name: 'I accept' }).click()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
-  await visit(page, '/agent')
-  await expect(page.getByRole('heading', { name: 'AI trading agent' })).toBeVisible()
+  await visit(page, '/live-trading')
+  await expect(page.getByRole('region', { name: 'What Pro shows' })).toBeVisible()
 })
 
 test("a new guest's account is chosen and remembered even before the stream sends it", async ({ page }) => {
@@ -140,8 +140,8 @@ test('signing out with an already expired session still lands on sign in', async
   await expect(page).toHaveURL('/signin')
 })
 
-const PRIMARY = [['Predictions', '/predictions'], ['Research', '/research'], ['Agent, coming soon', '/agent'], ['Trades', '/trades'], ['Cockpit', '/']]
-const SECONDARY = [['Markets', '/markets'], ['Orders', '/orders'], ['Portfolio', '/portfolio'], ['Strategies', '/strategies']]
+const PRIMARY = [['Morning Edge', '/predictions'], ['Live AI trading', '/live-trading'], ['Research Desk', '/research'], ['Trade check', '/trades'], ['Home', '/']]
+const SECONDARY = [['History', '/predictions/history'], ['Track record', '/track-record'], ['Strategy Builder', '/strategies'], ['Cockpit', '/cockpit'], ['Markets', '/markets'], ['Orders', '/orders'], ['Portfolio', '/portfolio']]
 
 test('the nav reaches every page and marks the active one; a phone keeps five and opens the rest from More', async ({ page }) => {
   await signIn(page)
@@ -162,7 +162,7 @@ test('the nav reaches every page and marks the active one; a phone keeps five an
   if (phone) await expect(nav.getByRole('link', { name: 'Markets', exact: true })).toBeHidden()
 })
 
-test('unknown paths go to the cockpit', async ({ page }) => {
+test('unknown paths go home', async ({ page }) => {
   const errors = watchConsole(page)
   await signIn(page)
   await page.goto('/no-such-page')
@@ -183,7 +183,7 @@ test('an engine failure while loading the session offers a retry that recovers',
 test('the market pulse runs under the top bar on every page, and the top bar keeps one status, the feed', async ({ page }) => {
   const errors = watchConsole(page)
   await signIn(page)
-  for (const path of ['/predictions', '/agent', '/trades']) {
+  for (const path of ['/predictions', '/live-trading', '/trades']) {
     await visit(page, path)
     const pulse = page.getByRole('region', { name: 'Market pulse' })
     for (const index of ['NIFTY 50', 'BANK NIFTY', 'SENSEX', 'INDIA VIX']) await expect(pulse.getByRole('link').filter({ hasText: index })).toHaveCount(1)

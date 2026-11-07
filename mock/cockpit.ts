@@ -3,9 +3,9 @@
 // orders at the touch so the order ticket's status can be seen. Every other session keeps the quiet mock.
 
 import type { WebSocket } from 'ws'
-import type { Account, Alert, Bar, EdgeDay, Interval, LimitCheck, LimitUsage, Msg, Order, OrderPreview, OrderRequest, Position, SymbolInfo, Trade } from '../src/data/contract.ts'
+import type { Account, Alert, Bar, EdgeDay, Feature, Interval, LimitCheck, LimitUsage, Msg, Order, OrderPreview, OrderRequest, Position, SymbolInfo, Trade } from '../src/data/contract.ts'
 import { Market, type MarketMode } from './market.ts'
-import { gateAlerts, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge } from './models.ts'
+import { gateAlerts, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockEdgeLive } from './models.ts'
 import { leg } from './platform.ts'
 import { DEMO_ACCOUNT } from './trading.ts'
 
@@ -200,7 +200,7 @@ export function createCockpit() {
     return { ...value, session: istToday(now) }
   }
 
-  function route(method: string, url: URL, body: unknown, session: string, has: (feature: string) => boolean): Reply | undefined {
+  function route(method: string, url: URL, body: unknown, session: string, has: (feature: Feature) => boolean): Reply | undefined {
     const desk = desks.get(session)
     if (!desk) return undefined
     const m = desk.mode
@@ -252,6 +252,12 @@ export function createCockpit() {
     }
     if (route === 'GET /v0/edge' && !url.searchParams.has('session')) return { status: 200, body: today(mockEdge(LATEST_SESSION, !has('fullPredictions')), Date.now()) }
     if (route === 'GET /v0/alerts' && !url.searchParams.has('session')) return { status: 200, body: gateAlerts(today(mockAlerts(LATEST_SESSION), Date.now()), has('liveAlerts'), Date.now()) }
+    // Today's lists are the latest session's, so today's live score is too.
+    if (route === 'GET /v0/edge/live' && url.searchParams.get('session') === istToday(Date.now())) {
+      if (!has('fullPredictions')) return { status: 403, body: { code: 'plan_required', message: 'The live score is part of Pro.', feature: 'fullPredictions' } }
+      const live = mockEdgeLive(LATEST_SESSION, Date.now())
+      return { status: live.status, body: { ...live.body, session: istToday(Date.now()) } }
+    }
     return undefined
   }
 

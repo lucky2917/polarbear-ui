@@ -1,5 +1,5 @@
-import type { EdgeDay, EdgeHistoryKind, EdgeStatus } from '../data/contract.ts'
-import { formatTime } from '../format.ts'
+import type { EdgeDay, EdgeHistoryKind, EdgeLive, EdgeStatus, SessionScore } from '../data/contract.ts'
+import { formatTime, sessionWeekday } from '../format.ts'
 
 /** The Morning Edge's two lists by their side on the wire. They are AI predictions, not calls, so they are never labelled buy and sell. */
 export const EDGE_LISTS = {
@@ -80,4 +80,16 @@ export const TOO_FEW_SESSIONS = 20
 /** What a free plan's locked rows hold, said exactly (the locked-Pro pattern). */
 export function lockedLine(side: keyof typeof EDGE_LISTS, locked: number): string {
   return `${locked} more ${locked === 1 ? EDGE_LISTS[side].one : EDGE_LISTS[side].title.toLowerCase()} today, with their chances`
+}
+
+/** The page's headline (D-102): the one number that matters for the session, as the landing opens on its thesis. */
+export function headline(edge: EdgeDay, official: SessionScore | undefined, live: EdgeLive | undefined, today: string): { figure?: number; words: string } {
+  const day = edge.session === today ? 'today' : `on ${sessionWeekday(edge.session)}`
+  if (!edge.call) return { words: edge.status === 'none' ? 'No lists this session.' : 'Nothing to show for this session.' }
+  if (official) return { figure: official.netBps, words: `a trade ${day}, after 10.63 bps of charges` }
+  if (live?.netBps !== undefined) {
+    const when = edge.session === today ? 'so far today' : `on ${sessionWeekday(edge.session)}, unofficial from live prices`
+    return { figure: live.netBps, words: `a trade ${when}, after 10.63 bps of charges` }
+  }
+  return { words: edge.session === today ? "Today's picks are in." : `The picks for ${sessionWeekday(edge.session)}.` }
 }

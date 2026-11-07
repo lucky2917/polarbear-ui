@@ -76,32 +76,6 @@
   text-wrap: balance;
 }
 
-.figure {
-  font: 800 clamp(64px, 8vw, 104px) / 0.86 var(--font-display);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
-/* The triangle in the text face, sized to sit beside the numerals rather than tower over them. */
-.arrow {
-  display: inline-block;
-  font: 600 0.42em/1 var(--font-sans);
-  vertical-align: 0.42em;
-}
-
-.figure[data-sign="1"] {
-  color: var(--up);
-}
-
-.figure[data-sign="-1"] {
-  color: var(--down);
-}
-
-.figureWords {
-  color: var(--text-muted);
-  font: 400 var(--text-lg) / 26px var(--font-sans);
-}
-
 .note,
 .caption,
 .hint {

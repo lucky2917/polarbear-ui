@@ -54,24 +54,24 @@ test('E-27 the number section, pricing and every call to action', async ({ page 
   await expect(number.getByRole('list', { name: 'Where the charges go' }).getByRole('listitem')).toHaveCount(7)
 
   const pricing = page.getByRole('region', { name: 'Pricing' })
-  await expect(pricing.getByRole('region', { name: 'Pro', exact: true })).toContainText('₹499')
-  await expect(pricing.locator('s')).toHaveText('₹699')
-  await expect(pricing).toContainText('100 founding seats left.')
-  await expect(pricing).toContainText('Or ₹5,999 a year.')
+  await expect(pricing.getByRole('region', { name: 'Pro', exact: true })).toContainText('₹899 a month')
+  await expect(pricing.locator('s'), 'one plan at one price').toHaveCount(0)
+  await expect(pricing).not.toContainText(/founding|a year/)
   await expect(pricing.getByRole('region', { name: 'Pro', exact: true })).toContainText('Best value')
   await expect(pricing.getByRole('region', { name: 'Pro', exact: true })).toContainText('1,000 credits every month')
   await expect(pricing.getByRole('region', { name: 'Pro', exact: true })).toContainText('Deep thinking: thinks deeper on harder questions')
-  await expect(pricing.getByRole('region', { name: 'Credit packs' }).getByRole('listitem')).toHaveText([/₹9960 credits₹1\.65 a credit/, /₹249180 credits₹1\.38 a credit/])
-  await expect(pricing.getByRole('region', { name: 'Free', exact: true })).toContainText('15 credits to try')
+  await expect(pricing.getByRole('region', { name: 'Pro', exact: true })).toContainText('Live AI trading: our agents trade on paper, every order with its reason')
+  await expect(pricing.getByRole('region', { name: 'Credit packs' }).getByRole('listitem')).toHaveText([/₹9960 credits₹1\.65 a credit/, /₹299250 credits₹1\.20 a credit/, /₹599600 credits₹1\.00 a credit/])
+  await expect(pricing.getByRole('region', { name: 'Free', exact: true })).toContainText('30 credits to try')
   const closed = pricing.getByRole('button', { name: 'Payments open soon' })
   await expect(closed).toHaveCount(2)
   for (const button of await closed.all()) await expect(button).toBeDisabled()
   await expect(pricing).not.toContainText(/usually|\d+ to \d+ credits|free on Pro|then \d+ credits/)
 
-  for (const name of ['Check my trades free', 'Start free with 15 credits', 'Sign in']) {
+  for (const name of ['Check my trades free', 'Start free with 30 credits', 'Sign in']) {
     for (const link of await page.getByRole('link', { name }).all()) await expect(link).toHaveAttribute('href', '/signin')
   }
-  await page.getByRole('link', { name: 'Start free with 15 credits' }).click()
+  await page.getByRole('link', { name: 'Start free with 30 credits' }).click()
   await expect(page).toHaveURL('/signin')
 })
 

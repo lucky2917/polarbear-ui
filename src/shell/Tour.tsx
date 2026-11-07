@@ -1,4 +1,4 @@
-// UI-SPEC 7.18: once, right after onboarding, three stops around the shell; Help replays it. UI-SPEC 7.2a: the
+// UI-SPEC 7.18: once, right after onboarding, four stops around the shell; Help replays it. UI-SPEC 7.2a: the
 // cockpit's coach marks for a first paper trade use the same spotlight.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -20,6 +20,7 @@ const TOURS: Record<TourName, { key: string; stops: Stop[] }> = {
       { target: 'search', title: 'Search anything', line: 'Press / to find a symbol, a page or an action.' },
       { target: 'credits', title: 'Your credits', line: 'Your balance lives here. Questions, strategy drafts, backtests and Trade checks spend from it.' },
       { target: 'help', title: 'Help, any time', line: 'Keyboard shortcuts and this tour are always here.' },
+      { target: 'mode', title: 'Classic or Cockpit', line: 'Classic gives each service its own page. Cockpit puts trading on one screen. Switch any time.' },
     ],
   },
   trade: {

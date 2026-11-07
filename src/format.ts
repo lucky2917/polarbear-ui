@@ -126,8 +126,7 @@ export function formatRupees(paise: number): string {
   return paise % 100 === 0 ? `₹${whole.format(paise / 100)}` : formatMoney(paise)
 }
 
-/** `1 credit`, `3 credits`, `Free` for none. */
+/** `0 credits`, `1 credit`, `1,200 credits`. */
 export function formatCredits(n: number): string {
-  if (n === 0) return 'Free'
   return `${formatQty(n)} credit${n === 1 ? '' : 's'}`
 }

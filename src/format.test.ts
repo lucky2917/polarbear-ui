@@ -70,7 +70,7 @@ describe('prices and credits', () => {
   test('credits read as a count, and none reads as free', () => {
     expect(formatCredits(3)).toBe('3 credits')
     expect(formatCredits(1)).toBe('1 credit')
-    expect(formatCredits(0)).toBe('Free')
+    expect(formatCredits(0)).toBe('0 credits')
     expect(formatCredits(1200)).toBe('1,200 credits')
   })
 })

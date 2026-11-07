@@ -43,7 +43,7 @@ function Actions({ symbol }: { symbol: string }) {
       toast(e instanceof ApiError ? e.message : 'Could not save the watchlist.', 'error'),
     )
   }
-  const trade = (side: Side) => navigate(`/?s=${encodeURIComponent(symbol)}`, { state: { side } })
+  const trade = (side: Side) => navigate(`/cockpit?s=${encodeURIComponent(symbol)}`, { state: { side } })
 
   return (
     <div className={styles.actions}>

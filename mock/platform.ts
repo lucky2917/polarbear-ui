@@ -1,32 +1,27 @@
-import type { ApiErrorBody, Billing, ChargesQuote, Checkout, CheckoutItem, CreditCosts, CreditItem, CreditPack, MeProfile, Memory, Plan, PublicPlans } from '../src/data/contract.ts'
+import type { ApiErrorBody, Billing, ChargesQuote, Checkout, CheckoutItem, CreditCosts, CreditItem, CreditPack, Feature, MeProfile, Memory, Plan, PublicPlans, UsageRules } from '../src/data/contract.ts'
 
-// The engine's plans and charges as its platform contract serves them. The plans mirror the owner's
-// config/plans.toml; payments are closed until a provider is chosen, so every paid plan and pack is unavailable.
-// Contracts sections 9 and 10: a small trial, questions paid by effort, the best features in Pro.
-const FREE_COSTS: CreditCosts = {
-  ask: { min: 8, max: 12 }, askThinking: { min: 15, max: 25 }, draft: { min: 8, max: 12 }, draftThinking: { min: 15, max: 25 },
-  backtest: 3, tradeCheck: 10, firstTradeCheckFree: true,
+// The engine's plans and charges as its platform contract serves them, mirroring the owner's config/plans.toml (D-63):
+// one paid plan, nothing unlimited on any plan, questions paid by effort. Payments are closed until a provider is chosen.
+const COSTS: CreditCosts = {
+  ask: { min: 9, max: 16 }, askThinking: { min: 11, max: 22 }, draft: { min: 3, max: 3 }, draftThinking: { min: 6, max: 15 },
+  backtest: 3, tradeCheck: 10, firstTradeCheckFree: true, firstQuestionDeep: true,
 }
-const PRO_COSTS: CreditCosts = { ...FREE_COSTS, backtest: 0, tradeCheck: 0 }
-const SIGNUP_CREDITS = 15
-const MONTHLY_FREE = 0
+const USAGE: UsageRules = { bonusEvery: 200, bonusCredits: 20, bonusDays: 60, dailyCap: 300 }
+const SIGNUP_CREDITS = 30
 const MONTHLY_PRO = 1_000
-const PRO_FEATURES = ['deepThinking', 'fullPredictions', 'unlimitedBacktests', 'unlimitedTradeChecks', 'liveAlerts']
+const PERIOD_DAYS = 20
+const PRO_FEATURES: Feature[] = ['deepThinking', 'fullPredictions', 'liveAlerts', 'liveAgents', 'fullTradeCheck']
 const FREE_LIMITS = { watchlists: 1, symbolsPerList: 15 }
 const PRO_LIMITS = { watchlists: 10, symbolsPerList: 50 }
-const pro = (plan: Omit<Plan, 'monthlyCredits' | 'signupCredits' | 'features' | 'limits' | 'available'>): Plan => ({
-  ...plan, monthlyCredits: MONTHLY_PRO, signupCredits: null, available: false, features: PRO_FEATURES, limits: PRO_LIMITS,
-})
 const PLANS: Plan[] = [
-  { id: 'free', name: 'Free', pricePaise: 0, interval: null, monthlyCredits: MONTHLY_FREE, signupCredits: SIGNUP_CREDITS, seatsLeft: null, available: true, features: [], limits: FREE_LIMITS },
-  pro({ id: 'pro_monthly', name: 'Pro', pricePaise: 69_900, interval: 'month', seatsLeft: null }),
-  pro({ id: 'pro_yearly', name: 'Pro yearly', pricePaise: 599_900, interval: 'year', seatsLeft: null }),
-  pro({ id: 'founding', name: 'Founding Pro', pricePaise: 49_900, interval: 'month', seatsLeft: 100 }),
+  { id: 'free', name: 'Free', pricePaise: 0, interval: null, monthlyCredits: 0, signupCredits: SIGNUP_CREDITS, available: true, features: [], limits: FREE_LIMITS },
+  { id: 'pro_monthly', name: 'Pro', pricePaise: 89_900, interval: 'month', monthlyCredits: MONTHLY_PRO, signupCredits: null, available: false, features: PRO_FEATURES, limits: PRO_LIMITS },
 ]
 const SPEND_DETAIL = { ask: 'Research Desk question', draft: 'Strategy draft', backtest: 'Backtest', tradeCheck: 'Trade check' } as const
 const PACKS: CreditPack[] = [
   { id: 'credits_60', name: '60 credits', pricePaise: 9_900, credits: 60 },
-  { id: 'credits_180', name: '180 credits', pricePaise: 24_900, credits: 180 },
+  { id: 'credits_250', name: '250 credits', pricePaise: 29_900, credits: 250 },
+  { id: 'credits_600', name: '600 credits', pricePaise: 59_900, credits: 600 },
 ]
 const HISTORY_PAGE = 20
 
@@ -99,7 +94,7 @@ export function chargesQuote(params: URLSearchParams): Reply {
   return { status: 200, body: quote }
 }
 
-export const publicPlans = (): PublicPlans => ({ plans: PLANS, packs: PACKS, costs: FREE_COSTS })
+export const publicPlans = (): PublicPlans => ({ plans: PLANS, packs: PACKS, costs: COSTS, usage: USAGE })
 
 const ONBOARDED: MeProfile = { trades: 'both', experience: 'some', firstWant: 'research', onboarded: true }
 const FRESH: MeProfile = { trades: null, experience: null, firstWant: null, onboarded: false }
@@ -122,11 +117,20 @@ function readProfile(body: unknown): MeProfile | undefined {
   return fields as MeProfile
 }
 
-/** The first day of next month in IST, when the next free credits arrive. */
-function nextGrantDay(now: number): string {
-  const ist = new Date(now + 5.5 * 3_600_000)
-  const next = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + 1, 1))
-  return next.toISOString().slice(0, 10)
+const DAY_MS = 86_400_000
+const istDay = (t: number) => new Date(t + 5.5 * 3_600_000).toISOString().slice(0, 10)
+
+/**
+ * The day the balance runs out at the last 7 days' use, as the engine says it; Pro's grant ends with its period, so
+ * what is left of it lasts at most that long. A whole account's grant stands in for the engine's buckets.
+ */
+function runsOutDay(history: CreditItem[], balance: number, pro: boolean, now: number): string | null {
+  const used = -history.filter((i) => now - i.t < 7 * DAY_MS && (i.reason === 'spend' || i.reason === 'refund')).reduce((sum, i) => sum + i.delta, 0)
+  if (used <= 0) return null
+  const perDay = used / 7
+  const grant = pro ? Math.min(balance, MONTHLY_PRO) : 0
+  const days = Math.min(grant / perDay, PERIOD_DAYS) + (balance - grant) / perDay
+  return istDay(now + Math.floor(days) * DAY_MS)
 }
 
 type Account = {
@@ -134,6 +138,8 @@ type Account = {
   history: CreditItem[]
   pro: boolean
   checkedTrades: boolean
+  /** Contract section 9: each account's first Research Desk question thinks deeply on any plan. */
+  deepTasteUsed: boolean
   /** Contract section 10: with an SMS provider the signup credits wait for a verified phone. */
   phone?: { number?: string; verified: boolean; tries?: number }
   /** What it remembers beyond the profile, as the engine keeps it (contract section 10). */
@@ -147,7 +153,7 @@ export const MOCK_SIGNATURE = 'mock-signature'
 
 function readCheckoutItem(body: unknown): CheckoutItem | undefined {
   const { plan, pack } = (body ?? {}) as { plan?: unknown; pack?: unknown }
-  if (plan === 'pro_monthly' || plan === 'pro_yearly' || plan === 'founding') return { plan }
+  if (plan === 'pro_monthly') return { plan }
   if (typeof pack === 'string') return { pack }
   return undefined
 }
@@ -157,6 +163,15 @@ export const MOCK_CODE = '246810'
 const PHONE = /^(?:\+91)?[6-9]\d{9}$/
 // A number that has claimed its free credits before, as the engine refuses a second claim.
 const CLAIMED = '9999999999'
+// Mock only: what a Pro member who used PolarBear this week has spent, so the wallet can say how long the credits last.
+function spentThisWeek(now: number): CreditItem[] {
+  return [
+    { t: now - 1 * DAY_MS, delta: -14, reason: 'spend', detail: SPEND_DETAIL.ask },
+    { t: now - 2 * DAY_MS, delta: -3, reason: 'spend', detail: SPEND_DETAIL.backtest },
+    { t: now - 3 * DAY_MS, delta: -11, reason: 'spend', detail: SPEND_DETAIL.ask },
+  ]
+}
+
 // Mock only: an onboarded person's remembered history, an hour apart and newest first.
 function rememberedHistory(now: number): Account['memory'] {
   const hoursAgo = (n: number) => now - n * 3_600_000
@@ -183,7 +198,8 @@ export function createPlatform() {
     const waiting = sms && fresh
     const history: CreditItem[] = waiting ? [] : [{ t: Date.now(), delta: credits, reason: 'signup', detail: 'Signup credits' }]
     if (pro) history.unshift({ t: Date.now(), delta: MONTHLY_PRO, reason: 'subscription', detail: 'Pro, this month' })
-    accounts.set(sessionId, { profile: fresh ? FRESH : ONBOARDED, history, pro, checkedTrades: false, phone: sms ? { verified: !waiting } : undefined, memory: fresh ? { watchlist: [], strategies: [], questions: [], tradeChecks: [] } : rememberedHistory(Date.now()),
+    if (pro && !fresh) history.push(...spentThisWeek(Date.now()))
+    accounts.set(sessionId, { profile: fresh ? FRESH : ONBOARDED, history, pro, checkedTrades: false, deepTasteUsed: false, phone: sms ? { verified: !waiting } : undefined, memory: fresh ? { watchlist: [], strategies: [], questions: [], tradeChecks: [] } : rememberedHistory(Date.now()),
       payments: { open: payments, halted: pro && halted, cancelAtPeriodEnd: false, checkouts: new Map() },
     })
   }
@@ -191,7 +207,7 @@ export function createPlatform() {
   /** A fixed-price action's cost now: the first Trade check ever is free. Questions and drafts are paid by effort. */
   function fixedCost(account: Account, action: 'backtest' | 'tradeCheck'): number {
     if (action === 'tradeCheck' && !account.checkedTrades) return 0
-    return (account.pro ? PRO_COSTS : FREE_COSTS)[action]
+    return COSTS[action]
   }
 
   const balanceOf = (account: Account) => account.history.reduce((sum, item) => sum + item.delta, 0)
@@ -203,7 +219,9 @@ export function createPlatform() {
   function admit(sessionId: string, action: SpendAction, thinking: unknown): { status: number; body: Record<string, unknown> } | undefined {
     const account = accounts.get(sessionId)
     if (!account) return undefined
-    if (thinking === true && !account.pro) {
+    // A question may use the account's one taste of deep thinking (contract section 9).
+    const tastes = action === 'ask' && !account.deepTasteUsed
+    if (thinking === true && !account.pro && !tastes) {
       return { status: 403, body: { code: 'plan_required', message: 'Deep thinking is part of Pro.', feature: 'deepThinking' } }
     }
     // A question or draft starts on any balance and pauses when it runs out; it cannot start on none.
@@ -228,11 +246,12 @@ export function createPlatform() {
     if (!account) return
     const cost = action === 'ask' || action === 'draft' ? Math.min(spent ?? 0, balanceOf(account)) : fixedCost(account, action)
     if (action === 'tradeCheck') account.checkedTrades = true
+    if (action === 'ask') account.deepTasteUsed = true
     if (cost > 0) account.history.unshift({ t: Date.now(), delta: -cost, reason: 'spend', detail: SPEND_DETAIL[action] })
   }
 
   /** Whether this sign-in's plan has a feature. */
-  const has = (sessionId: string, feature: string) => (accounts.get(sessionId)?.pro ?? false) && PRO_FEATURES.includes(feature)
+  const has = (sessionId: string, feature: Feature) => (accounts.get(sessionId)?.pro ?? false) && PRO_FEATURES.includes(feature)
 
   /** Contract section 9: a free plan keeps one list of up to 15 symbols. */
   function checkWatchlists(sessionId: string, body: unknown): Reply | undefined {
@@ -246,17 +265,21 @@ export function createPlatform() {
     const start = cursor === null ? 0 : Number(cursor)
     const items = account.history.slice(start, start + HISTORY_PAGE)
     const next = start + HISTORY_PAGE < account.history.length ? String(start + HISTORY_PAGE) : null
+    const now = Date.now()
+    const periodEndT = account.pro ? now + PERIOD_DAYS * DAY_MS : null
     return {
       plan: account.pro ? 'pro_monthly' : 'free',
       status: !account.pro ? 'none' : account.payments.halted ? 'halted' : 'active',
-      periodEndT: account.pro ? Date.now() + 20 * 86_400_000 : null,
+      periodEndT,
       cancelAtPeriodEnd: account.payments.cancelAtPeriodEnd,
       balance: balanceOf(account),
-      monthlyGrant: account.pro ? MONTHLY_PRO : MONTHLY_FREE,
+      monthlyGrant: account.pro ? MONTHLY_PRO : 0,
       features: account.pro ? PRO_FEATURES : [],
       limits: account.pro ? PRO_LIMITS : FREE_LIMITS,
-      nextGrantAt: nextGrantDay(Date.now()),
-      costs: { ...(account.pro ? PRO_COSTS : FREE_COSTS), firstTradeCheckFree: !account.checkedTrades },
+      nextGrantAt: periodEndT !== null && !account.payments.cancelAtPeriodEnd ? istDay(periodEndT) : null,
+      runsOutAt: runsOutDay(account.history, balanceOf(account), account.pro, now),
+      costs: { ...COSTS, firstTradeCheckFree: !account.checkedTrades, firstQuestionDeep: !account.deepTasteUsed },
+      usage: USAGE,
       plans: account.payments.open ? PLANS.map((p) => ({ ...p, available: true })) : PLANS,
       packs: PACKS,
       paymentsOpen: account.payments.open,
@@ -319,7 +342,7 @@ export function createPlatform() {
         if (!account) return undefined
         if (!account.payments.open) return fail(503, 'billing_unavailable', 'Payments open soon.')
         const item = readCheckoutItem(body)
-        if (!item) return fail(400, 'bad_request', 'plan must be pro_monthly, pro_yearly or founding, or pack a pack id')
+        if (!item) return fail(400, 'bad_request', 'plan must be pro_monthly, or pack a pack id')
         if ('plan' in item && account.pro && !account.payments.halted) return fail(409, 'conflict', 'You already have Pro.')
         const priced = 'plan' in item ? PLANS.find((p) => p.id === item.plan) : PACKS.find((p) => p.id === item.pack)
         if (!priced) return fail(400, 'bad_request', 'No such plan or pack.')

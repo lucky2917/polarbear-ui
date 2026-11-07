@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import type { AgentAccount, AgentAccounts, AgentConfig, AgentConfigs, AgentDay, AgentDaySummary, AgentList, AgentPosition, ApiErrorBody, Page } from '../src/data/contract.ts'
+import type { AgentAccount, AgentAccounts, AgentConfig, AgentConfigs, AgentDay, AgentDaySummary, AgentList, AgentPosition, AgentsLocked, ApiErrorBody, Page } from '../src/data/contract.ts'
 import { isSession, LATEST_SESSION, mockEdge, mockMove, mockPrice } from './models.ts'
 
 // The agent's real journal from a sim run, with a brain note added, and a hand-made skipped day, newest first.
@@ -29,6 +29,15 @@ const REFUSED = [7, 1, 1, 2, 2, 3, 4, 0]
 const CHARGES_RATE = 0.0009
 const PICKS = mockEdge(LATEST_SESSION).call!
 let accountsStep = 0
+
+/** D-63: what the agents' live routes tell a plan without liveAgents, counted, with nothing about any stock. */
+export const AGENTS_LOCKED: AgentsLocked = {
+  code: 'plan_required',
+  message: 'Live AI trading is part of Pro.',
+  feature: 'liveAgents',
+  agents: DEFAULT_AGENTS.length,
+  ordersToday: PLACED.reduce((sum, n) => sum + n, 0),
+}
 
 /** One agent's account at this step: its filled orders are open positions on the latest lists, alternating leader and laggard. */
 function mockAccount(agent: AgentConfig, i: number, step: number): AgentAccount {
@@ -78,16 +87,16 @@ function listProblem(items: unknown): string | undefined {
 }
 
 /**
- * The reply for an agent route, or undefined when the route is not one of them. Only the platform's owner
- * may change the list, as on the engine; `shared` is the engine's PB_AGENT_PUBLIC, which lets everyone watch the
- * agents' accounts, made up here so each refresh moves. It is not kept: a PUT that passes the engine's rules is echoed, so
- * parallel tests never see each other's agents. Agents other than main have not run yet, so their journals
- * are empty.
+ * The reply for an agent route, or undefined when the route is not one of them. Only the platform's owner may change
+ * the list, as on the engine, and only those who `watch` (the owner, a plan with liveAgents, or anyone with the engine's
+ * PB_AGENT_PUBLIC) see the agents' accounts and journals; the accounts are made up here so each refresh moves. The list
+ * is not kept: a PUT that passes the engine's rules is echoed, so parallel tests never see each other's agents. Agents
+ * other than main have not run yet, so their journals are empty.
  */
-export function agentRoute(route: string, query: URLSearchParams, body: unknown, owner: boolean, shared: boolean): Reply | undefined {
-  if (route === 'GET /v0/agent/agents') return { status: 200, body: { items: DEFAULT_AGENTS, editable: owner, ...(shared && { public: true }) } }
+export function agentRoute(route: string, query: URLSearchParams, body: unknown, owner: boolean, watch: boolean): Reply | undefined {
+  if (route === 'GET /v0/agent/agents') return { status: 200, body: { items: DEFAULT_AGENTS, editable: owner, public: watch } }
   if (route === 'GET /v0/agent/accounts') {
-    if (!owner && !shared) return { status: 403, body: { code: 'forbidden', message: 'Only the owner can see the agents\' accounts.' } }
+    if (!watch) return { status: 403, body: AGENTS_LOCKED }
     const step = ++accountsStep
     return { status: 200, body: { items: DEFAULT_AGENTS.map((a, i) => mockAccount(a, i, step)), asOfT: Date.now() } }
   }
@@ -100,13 +109,14 @@ export function agentRoute(route: string, query: URLSearchParams, body: unknown,
   if (route !== 'GET /v0/agent/days' && !route.startsWith(DAY_ROUTE)) return undefined
   const agent = query.get('agent') ?? MAIN
   if (!AGENT_ID.test(agent)) return badRequest('agent must be 1 to 32 characters of a-z, 0-9 and -')
+  const session = route === 'GET /v0/agent/days' ? undefined : decodeURIComponent(route.slice(DAY_ROUTE.length))
+  if (session !== undefined && !isSession(session)) return badRequest('session must be a date like 2026-10-30')
+  if (!watch) return { status: 403, body: AGENTS_LOCKED }
   const days = agent === MAIN ? DAYS : []
-  if (route === 'GET /v0/agent/days') {
+  if (session === undefined) {
     const items = days.map((d) => ({ session: d.session, skipped: d.skipped, orders: d.orders?.length ?? 0, dayPnl: d.close?.dayPnl }))
     return { status: 200, body: { items, next: null } }
   }
-  const session = decodeURIComponent(route.slice(DAY_ROUTE.length))
-  if (!isSession(session)) return badRequest('session must be a date like 2026-10-30')
   const day = days.find((d) => d.session === session)
   return day ? { status: 200, body: day } : { status: 404, body: { code: 'not_found', message: 'core has not written this yet' } }
 }

@@ -141,14 +141,16 @@
   color: var(--down);
 }
 
+@media (max-width: 1023px) {
+  .capital {
+    display: none;
+  }
+}
+
 @media (max-width: 767px) {
   .trigger {
     flex: 0 1 auto;
     min-width: 0;
-  }
-
-  .capital {
-    display: none;
   }
 
   .menu {

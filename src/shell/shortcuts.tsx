@@ -8,7 +8,7 @@ import { useValue } from '../data/live.ts'
 import { helpOpen, paletteOpen } from './palette.ts'
 import styles from './shortcuts.module.css'
 
-const GO: Record<string, string> = { t: '/', m: '/markets', o: '/orders', p: '/portfolio' }
+const GO: Record<string, string> = { h: '/', t: '/cockpit', m: '/markets', o: '/orders', p: '/portfolio' }
 const CHORD_MS = 1_000
 
 export function isTyping(target: EventTarget | null): boolean {
@@ -51,7 +51,7 @@ const KEYS: [string, string][] = [
   ['Esc', 'Close; otherwise clear the ticket'],
   ['Up / Down, Enter', 'Move and select in the watchlist'],
   ['1 to 6', 'Chart interval'],
-  ['G then T, M, O, P', 'Terminal, Markets, Orders, Portfolio'],
+  ['G then H, T, M, O, P', 'Home, Cockpit, Markets, Orders, Portfolio'],
   ['?', 'This help'],
 ]
 

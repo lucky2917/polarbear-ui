@@ -92,14 +92,14 @@ test('E-32 Trade check streams its steps, and a file it cannot read ends on the 
 
 test('E-33 the wallet opens from the balance with the plan, packs that wait for payments, and every change', async ({ page }) => {
   await signIn(page, { query: 'plan=free' })
-  await page.getByRole('button', { name: /^Credits: 15\./ }).click()
+  await page.getByRole('button', { name: /^Credits: 30\./ }).click()
   const wallet = page.getByRole('dialog', { name: 'Your wallet' })
   await expect(wallet.getByRole('region', { name: 'Manage plan' })).toContainText('Free plan')
   await expect(wallet.getByRole('link', { name: /See Pro/ })).toHaveAttribute('href', '/pricing')
   const packs = wallet.getByRole('region', { name: 'Credit packs' })
-  await expect(packs.getByRole('button', { name: 'Payments open soon' })).toHaveCount(2)
+  await expect(packs.getByRole('button', { name: 'Payments open soon' })).toHaveCount(3)
   for (const b of await packs.getByRole('button', { name: 'Payments open soon' }).all()) await expect(b).toBeDisabled()
-  await expect(wallet.getByRole('region', { name: 'History' }).getByRole('listitem')).toContainText(['Free credits+15'])
+  await expect(wallet.getByRole('region', { name: 'History' }).getByRole('listitem')).toContainText(['Free credits+30'])
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'User menu' }).click()
   await page.getByRole('button', { name: 'Manage plan' }).click()
@@ -116,7 +116,7 @@ test('E-34 the Track record shows each product with its record and freshness, an
   await expect(page.getByRole('region', { name: 'Morning Edge' })).toContainText('Sessions scored')
   await expect(page.getByRole('region', { name: 'Morning Edge' })).toContainText('Winning sessions4 of 6')
   await expect(page.getByRole('region', { name: 'Strategy Builder' })).toContainText(/\d+ of \d+/)
-  for (const path of ['/track-record', '/predictions', '/predictions/RELIANCE', '/agent', '/research', '/strategies']) {
+  for (const path of ['/', '/track-record', '/predictions', '/predictions/RELIANCE', '/live-trading', '/research', '/strategies']) {
     await visit(page, path)
     expect(await page.locator('main').innerText(), path).not.toMatch(FORBIDDEN)
   }
@@ -126,7 +126,7 @@ test('E-34 the Track record shows each product with its record and freshness, an
 test('E-35 with a phone check on, a new person claims the free credits with a code', async ({ page }) => {
   await page.goto('/v0/auth/dev?user=new&sms=1')
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Skip' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verify your phone to get 15 free credits')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Verify your phone to get 30 free credits')
   await page.getByRole('textbox', { name: 'Mobile number' }).fill('99999 99999')
   await page.getByRole('button', { name: 'Send code' }).click()
   await expect(page.getByRole('alert')).toHaveText('This number has already had its free trial.')
@@ -138,7 +138,7 @@ test('E-35 with a phone check on, a new person claims the free credits with a co
   await expect(page.getByRole('alert')).toHaveText('That code is not right; 4 tries left.')
   await page.getByRole('textbox', { name: 'The 6-digit code we sent' }).fill('246810')
   await page.getByRole('button', { name: 'Verify and claim' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('15 free credits are yours.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('30 free credits are yours.')
 })
 
 test('E-36 Your PolarBear shows what it remembers, and Clear history keeps the style and watchlist', async ({ page }) => {
@@ -178,12 +178,12 @@ test('E-37 buying opens Zoho only on the press, pays the checkout and applies Pr
   expect(zoho).toEqual([])
 
   await page.evaluate(() => Object.assign(window, { __zpayClose: true }))
-  await page.getByRole('button', { name: 'Take a founding seat' }).click()
-  await expect(page.getByRole('button', { name: 'Take a founding seat' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Get Pro' }).click()
+  await expect(page.getByRole('button', { name: 'Get Pro' })).toBeEnabled()
   await expect(page.getByRole('status').filter({ hasText: 'could not' })).toHaveCount(0)
   await page.evaluate(() => Object.assign(window, { __zpayClose: false }))
 
-  await page.getByRole('button', { name: 'Take a founding seat' }).click()
+  await page.getByRole('button', { name: 'Get Pro' }).click()
   await expect(page.getByText('You are on Pro now.')).toBeVisible()
   expect(zoho).toHaveLength(1)
   expect(await page.evaluate(() => (window as unknown as { __zpayRequest: unknown }).__zpayRequest)).toMatchObject({ currency_code: 'INR', payments_session_id: 'ps_chk_2' })

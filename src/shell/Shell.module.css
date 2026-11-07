@@ -49,6 +49,12 @@
   height: 100dvh;
 }
 
+@media (min-width: 1280px) {
+  .shell[data-mode="classic"] {
+    grid-template-columns: 216px minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 767px) {
   .shell {
     grid-template:

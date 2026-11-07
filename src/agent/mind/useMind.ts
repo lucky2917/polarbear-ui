@@ -9,6 +9,8 @@ const PLAY_MS = 2_400
 const PLAY_STEP_MAX = 180
 // A backlog this long, as after the page was hidden for a while, lands at once.
 const PLAY_MAX = 80
+// A replay plays the whole session back one step at a time, about 10 s for a full day of 8 agents.
+const REPLAY_STEP_MS = 45
 
 export type MindFeed = {
   nodes: MindNodes
@@ -27,12 +29,12 @@ const NONE: ReadonlySet<string> = new Set()
 /**
  * The session's steps, read from the start and then every 3 s while the page is visible and `live`. A failed poll keeps
  * what is shown (each line is a fact that stays true) and says since when it is behind; a failed first read shows the
- * failure until `retry`.
+ * failure until `retry`. Each new `replay` count reads the session again and plays every step back in order.
  */
-export function useMind(session: string, live: boolean): MindFeed {
+export function useMind(session: string, live: boolean, replay = 0): MindFeed {
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<{ key: string; nodes: MindNodes; initial: ReadonlySet<string>; failed: boolean; behindSince?: number }>()
-  const key = `${attempt}|${session}`
+  const key = `${attempt}|${session}|${replay}`
 
   useEffect(() => {
     let cursor = '0'
@@ -49,9 +51,7 @@ export function useMind(session: string, live: boolean): MindFeed {
       setState({ key, nodes, initial, failed: false })
     }
 
-    function play(lines: MindLine[]) {
-      if (reducedMotion() || lines.length === 1 || lines.length > PLAY_MAX) return show(lines)
-      const step = Math.min(PLAY_STEP_MAX, PLAY_MS / lines.length)
+    function play(lines: MindLine[], step = Math.min(PLAY_STEP_MAX, PLAY_MS / lines.length)) {
       lines.forEach((line, i) => {
         const timer = setTimeout(() => {
           playing.delete(timer)
@@ -68,13 +68,17 @@ export function useMind(session: string, live: boolean): MindFeed {
           if (stopped) return
           cursor = page.next
           lastOk = Date.now()
-          if (first) {
+          if (first && replay > 0 && page.lines.length > 0 && !reducedMotion()) {
+            play(page.lines, REPLAY_STEP_MS)
+          } else if (first) {
             initial = new Set(page.lines.map((line) => line.id))
             show(page.lines)
-          } else if (page.lines.length > 0) {
-            play(page.lines)
-          } else {
+          } else if (page.lines.length === 0) {
             setState((s) => (s?.behindSince === undefined ? s : { key, nodes, initial, failed: false }))
+          } else if (reducedMotion() || page.lines.length === 1 || page.lines.length > PLAY_MAX) {
+            show(page.lines)
+          } else {
+            play(page.lines)
           }
         } catch {
           if (stopped) return
@@ -92,7 +96,7 @@ export function useMind(session: string, live: boolean): MindFeed {
       clearTimeout(poll)
       for (const timer of playing) clearTimeout(timer)
     }
-  }, [key, session, live])
+  }, [key, session, live, replay])
 
   const fresh = state?.key === key ? state : undefined
   return {

@@ -1,6 +1,6 @@
 // UI-SPEC 7.2 and 7.2a, the cockpit: watchlist, the big chart with what our AI did on it (D-99) and the Ask bar at its
 // foot (D-100), the ticket with the open positions, and the deck with the live tape (D-101); the session band sits
-// above every page. The selected symbol lives in the URL (`/?s=RELIANCE`). Phones show the list, then one symbol with
+// above every page. The selected symbol lives in the URL (`/cockpit?s=RELIANCE`). Phones show the list, then one symbol with
 // a Buy and Sell footer that opens the ticket as a sheet (6.3); tablets open the watchlist as a drawer (6.2).
 
 import { ArrowLeft, List } from 'lucide-react'

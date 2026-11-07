@@ -56,7 +56,7 @@ type LiveReply = { status: 200; body: EdgeLive & { mock: true } } | { status: 40
  * open and waits; the last pick of each list has no price yet. A free plan gets the top 5 of each list's moves,
  * and the score is still computed on every pick, as on the engine.
  */
-export function mockEdgeLive(session: string, now: number, free: boolean): LiveReply {
+export function mockEdgeLive(session: string, now: number): LiveReply {
   const day = mockEdge(session)
   if (!day.call) return { status: 404, body: { code: 'not_found', message: 'Mock: no Morning Edge for this session.' } }
   const step = ++liveStep
@@ -74,7 +74,6 @@ export function mockEdgeLive(session: string, now: number, free: boolean): LiveR
   const average = round(0.002 * Math.sin(step * 0.5), 4)
   const leadersMove = round(mean(moves(buy)), 4)
   const laggardsMove = round(mean(moves(sell)), 4)
-  const shown = (list: EdgeLivePick[]) => (free ? list.slice(0, FREE_PICKS) : list)
   return {
     status: 200,
     body: {
@@ -91,8 +90,7 @@ export function mockEdgeLive(session: string, now: number, free: boolean): LiveR
       leadersBeating: round(mean(moves(buy).map((m) => Number(m > average))), 4),
       laggardsLagging: round(mean(moves(sell).map((m) => Number(m < average))), 4),
       said: 0.5531,
-      byPick: [...shown(buy), ...shown(sell)],
-      ...(free && { lockedBuy: buy.length - FREE_PICKS, lockedSell: sell.length - FREE_PICKS }),
+      byPick: [...buy, ...sell],
       mock: true,
     },
   }
