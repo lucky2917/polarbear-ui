@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { readableTool, sourceDays } from './describe.ts'
+import { readableTool, runOutcome, sourceDays } from './describe.ts'
 
 const source = { tool: 'compare', source: 'NSE bhavcopy (official end of day)' }
 
@@ -16,4 +16,15 @@ test('shows the sessions a source covers, one session once, and nothing when cor
   expect(sourceDays({ ...source, from: '2026-10-30' })).toBe('30 Oct 2026')
   expect(sourceDays({ ...source, to: '2026-10-30' })).toBe('30 Oct 2026')
   expect(sourceDays(source)).toBeUndefined()
+})
+
+test("a run's outcome: a checked answer nods, a short check or a decline is unsure, and a pause or failure says so", () => {
+  const reply = { sources: [], charts: [], dataThrough: '2026-10-30' }
+  const log = (passed: number) => ({ startedT: 0, steps: [], checks: [{ label: 'Checking every figure', passed, total: 4 }] })
+  expect(runOutcome({ state: 'running' })).toBeUndefined()
+  expect(runOutcome({ state: 'done', log: log(4), result: { ...reply, answer: 'RELIANCE fell' } })).toBe('found')
+  expect(runOutcome({ state: 'done', log: log(3), result: { ...reply, answer: 'RELIANCE fell' } })).toBe('unsure')
+  expect(runOutcome({ state: 'done', log: log(4), result: { ...reply, declined: 'not in the data' } })).toBe('unsure')
+  expect(runOutcome({ state: 'paused', resume: 'r1' })).toBe('paused')
+  expect(runOutcome({ state: 'failed', failed: { reason: 'refused' } })).toBe('error')
 })

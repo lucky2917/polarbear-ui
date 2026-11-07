@@ -1,18 +1,19 @@
 // The price chart (UI-SPEC 7.2, D-1): KLineChart styled from the colour tokens, history from
 // `GET /v0/candles`, the forming bar from the `candles:` topic, indicators and drawings kept per
-// symbol through `/v0/layouts`, and this account's fills as markers. Loaded lazily.
+// symbol through `/v0/layouts`, and the orders on it, the agent's and the person's, as marks the
+// person can hover, tap or reach by keyboard (D-99). Loaded lazily.
 
 import { dispose, init, registerIndicator, registerOverlay, type Chart as KChart, type KLineData, type OverlayFigure, type Period } from 'klinecharts'
-import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type Ref } from 'react'
 import { request } from '../data/api.ts'
-import type { Bar, CandleHistory, Interval, Layout, Trade } from '../data/contract.ts'
+import type { Bar, CandleHistory, Interval, Layout } from '../data/contract.ts'
 import { candleHistory } from '../data/candles.ts'
 import { candleKey, candles } from '../data/live.ts'
 import { stream } from '../data/stream.ts'
-import { fetchLayout, fetchTrades, saveLayout } from '../data/trading.ts'
+import { fetchLayout, saveLayout } from '../data/trading.ts'
 import { vwap } from './ai.ts'
 import css from './Chart.module.css'
-import { collapsed, INDICATORS, type ChartHandle, type ChartState, type Levels } from './chartTools.ts'
+import { barAt, collapsed, INDICATORS, spreadLabels, type ChartHandle, type ChartMark, type ChartState, type Levels, type MarkSpot } from './chartTools.ts'
 
 const PERIODS: Record<Interval, Period> = {
   '1m': { type: 'minute', span: 1 },
@@ -24,6 +25,12 @@ const PERIODS: Record<Interval, Period> = {
 }
 
 const CANDLE_PANE = 'candle_pane'
+const INTRADAY_BAR_SPACE = 6
+const DAILY_BAR_SPACE = 8
+// Bars left after a mark when the chart scrolls back to it, so the order does not sit on the edge.
+const AFTER_MARK = 12
+// A mark is drawn only when all of it fits inside the pane.
+const MARK_ROOM = 12
 const INTRADAY = new Set<Interval>(['1m', '5m', '15m', '1h'])
 
 function token(name: string): string {
@@ -36,31 +43,35 @@ registerIndicator<{ vwap?: number }>({
   shortName: 'VWAP',
   series: 'price',
   precision: 2,
-  figures: [{ key: 'vwap', title: 'VWAP: ', type: 'line' }],
+  figures: [{ key: 'vwap', title: '', type: 'line' }],
   calc: (list) => vwap(list.map((k) => ({ t: k.timestamp, h: k.high, l: k.low, c: k.close, v: k.volume ?? 0 }))).map((v) => ({ vwap: v })),
 })
 
-type LevelData = { label: string; colour: string; band?: boolean }
+type LevelData = { label: string; colour: string }
+type LevelsData = { labels: string[]; colour: string }
 
-const LEGEND_HEIGHT = 32
+// Labels stay below the indicator legend in the pane's top left.
+const LEGEND_HEIGHT = 46
 
-/** A dashed level across the pane with its name at the left: the previous session's high, low and close. */
-registerOverlay<LevelData>({
-  name: 'pbLevel',
-  totalStep: 2,
+/**
+ * The previous session's high, low and close as dashed levels across the pane, drawn as one overlay so their names
+ * can be spread apart: two close levels used to print over each other.
+ */
+registerOverlay<LevelsData>({
+  name: 'pbLevels',
+  totalStep: 4,
   needDefaultPointFigure: false,
   needDefaultXAxisFigure: false,
   needDefaultYAxisFigure: false,
   createPointFigures: ({ coordinates, bounding, overlay }): OverlayFigure[] => {
-    const y = coordinates[0]?.y
-    if (y === undefined) return []
-    const { label, colour } = overlay.extendData
-    // The indicator legend owns the pane's top-left corner, so a level near the top labels itself below its line.
-    const below = y < LEGEND_HEIGHT
-    return [
+    const { labels, colour } = overlay.extendData
+    const ys = coordinates.map((c) => c.y)
+    const at = spreadLabels(ys, LEGEND_HEIGHT)
+    const text = { color: colour, size: 10, family: token('--font-num'), backgroundColor: token('--surface-1'), borderRadius: 3, paddingLeft: 4, paddingRight: 4, paddingTop: 1, paddingBottom: 1 }
+    return ys.flatMap((y, i): OverlayFigure[] => [
       { type: 'line', attrs: { coordinates: [{ x: 0, y }, { x: bounding.width, y }] }, styles: { style: 'dashed', color: colour, dashedValue: [3, 4] }, ignoreEvent: true },
-      { type: 'text', attrs: { x: 6, y: below ? y + 3 : y - 3, text: label, baseline: below ? 'top' : 'bottom' }, styles: { color: colour, size: 10, backgroundColor: 'transparent', paddingLeft: 0, paddingRight: 0 }, ignoreEvent: true },
-    ]
+      { type: 'text', attrs: { x: 8, y: at[i], text: labels[i], baseline: 'bottom' }, styles: text, ignoreEvent: true },
+    ])
   },
 })
 
@@ -78,7 +89,7 @@ registerOverlay<LevelData>({
     const { label, colour } = overlay.extendData
     return [
       { type: 'rect', attrs: { x: 0, y: top, width: bounding.width, height: Math.max(1, Math.abs(a.y - b.y)) }, styles: { style: 'fill', color: colour }, ignoreEvent: true },
-      { type: 'text', attrs: { x: bounding.width - 8, y: top + 3, text: label, align: 'right', baseline: 'top' }, styles: { color: token('--aurora-a'), size: 10, backgroundColor: 'transparent', paddingLeft: 0, paddingRight: 0 }, ignoreEvent: true },
+      { type: 'text', attrs: { x: bounding.width - 8, y: top + 3, text: label, align: 'right', baseline: 'top' }, styles: { color: token('--aurora-a'), size: 10, family: token('--font-num'), backgroundColor: 'transparent', paddingLeft: 0, paddingRight: 0 }, ignoreEvent: true },
     ]
   },
 })
@@ -88,15 +99,15 @@ type Drawing = { name: string; points: { timestamp?: number; value?: number }[] 
 type Props = {
   symbol: string
   interval: Interval
-  accountId: string | undefined
   onHover: (bar: Bar | undefined) => void
   /** Told the indicators shown whenever they change. */
   onIndicators: (names: string[]) => void
   /** Told whether history is loading, drawn, missing or unreadable, for `symbol|interval`. */
   onState: (state: ChartState, of: string) => void
   levels?: Levels
-  /** Changes when this account's fills on the symbol change, to redraw the markers. */
-  fillsKey: string
+  marks: ChartMark[]
+  /** Told which mark the person points at, focuses or taps, and where it sits; undefined when they leave it. */
+  onMark: (mark: ChartMark | undefined, spot?: MarkSpot) => void
   ref: Ref<ChartHandle>
 }
 
@@ -111,8 +122,8 @@ function styles() {
   const muted = token('--text-muted')
   const text = token('--text')
   const surface = token('--surface-2')
-  const font = token('--font-mono')
-  const axis = { axisLine: { color: line }, tickLine: { color: line }, tickText: { color: dim, size: 11, family: font } }
+  const font = token('--font-num')
+  const axis = { axisLine: { show: false, color: line }, tickLine: { show: false, color: line }, tickText: { color: dim, size: 11, family: font } }
   const crossText = { color: text, family: font, size: 11, borderColor: line, backgroundColor: surface }
   const lineStyle = (color: string) => ({ style: 'solid' as const, smooth: false, size: 1, color, dashedValue: [2, 2] })
   return {
@@ -121,7 +132,8 @@ function styles() {
       lines: [lineStyle(token('--aurora-b')), lineStyle(muted), lineStyle(token('--aurora-a')), lineStyle(dim), lineStyle(text)],
       tooltip: { title: { color: muted, family: font, size: 11 }, legend: { color: muted, family: font, size: 11 } },
     },
-    grid: { horizontal: { color: line, style: 'dashed' as const }, vertical: { color: line, style: 'dashed' as const } },
+    // Faint rows only: the candles carry the picture, not a lattice.
+    grid: { horizontal: { color: line, style: 'dashed' as const, dashedValue: [2, 4] }, vertical: { show: false } },
     candle: {
       type: 'candle_solid' as const,
       bar: { upColor: up, downColor: down, noChangeColor: dim, upBorderColor: up, downBorderColor: down, noChangeBorderColor: dim, upWickColor: up, downWickColor: down, noChangeWickColor: dim },
@@ -149,10 +161,29 @@ function styles() {
   }
 }
 
-export default function Chart({ symbol, interval, accountId, onHover, onIndicators, onState, fillsKey, levels, ref }: Props) {
+type Placed = ChartMark & MarkSpot
+
+/** Where each mark sits over the candle pane now, leaving out marks off the visible bars; null before any bars. */
+function place(chart: KChart, marks: readonly ChartMark[]): Placed[] | null {
+  const bars = chart.getDataList()
+  const pane = chart.getSize(CANDLE_PANE, 'main')
+  if (bars.length === 0 || !pane) return null
+  const starts = bars.map((b) => b.timestamp)
+  return marks.flatMap((mark) => {
+    const index = barAt(starts, mark.t)
+    if (index < 0) return []
+    const { x, y } = chart.convertToPixel({ dataIndex: index, value: mark.price / 100 }, { paneId: CANDLE_PANE }) as { x?: number; y?: number }
+    if (x === undefined || y === undefined || x < MARK_ROOM || x > pane.width - MARK_ROOM || y < MARK_ROOM || y > pane.height - MARK_ROOM) return []
+    return [{ ...mark, x, y }]
+  })
+}
+
+export default function Chart({ symbol, interval, onHover, onIndicators, onState, marks, onMark, levels, ref }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const chartRef = useRef<KChart | null>(null)
   const api = useRef<ChartHandle | null>(null)
+  const [placed, setPlaced] = useState<Placed[] | null>(null)
+  const replace = useRef<() => void>(() => undefined)
 
   useImperativeHandle(ref, () => ({
     toggleIndicator: (name) => api.current?.toggleIndicator(name),
@@ -171,15 +202,26 @@ export default function Chart({ symbol, interval, accountId, onHover, onIndicato
       const k = (data as { kLineData?: KLineData }).kLineData
       onHover(k ? { t: k.timestamp, o: toPaise(k.open), h: toPaise(k.high), l: toPaise(k.low), c: toPaise(k.close), v: k.volume ?? 0 } : undefined)
     })
-    const resize = new ResizeObserver(() => chart.resize())
+    // Marks follow the candles as the person scrolls, zooms or the pane resizes, once a frame at most.
+    let frame = 0
+    const follow = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => replace.current())
+    }
+    for (const action of ['onScroll', 'onZoom', 'onVisibleRangeChange'] as const) chart.subscribeAction(action, follow)
+    const resize = new ResizeObserver(() => {
+      chart.resize()
+      follow()
+    })
     resize.observe(el)
-    // The theme can change while the chart is open.
+    // The theme and the trading day's accent can change while the chart is open.
     const restyle = () => chart.setStyles(styles())
     const themeWatch = new MutationObserver(restyle)
-    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-session'] })
     const media = matchMedia('(prefers-color-scheme: light)')
     media.addEventListener('change', restyle)
     return () => {
+      cancelAnimationFrame(frame)
       resize.disconnect()
       themeWatch.disconnect()
       media.removeEventListener('change', restyle)
@@ -194,6 +236,8 @@ export default function Chart({ symbol, interval, accountId, onHover, onIndicato
     const live = { alive: true, stop: undefined as (() => void) | undefined }
     chart.setSymbol({ ticker: symbol, pricePrecision: 2, volumePrecision: 0 })
     chart.setPeriod(PERIODS[interval])
+    // Narrower intraday bars show the last few sessions at once, so a day the agent traded is usually in view.
+    chart.setBarSpace(INTRADAY.has(interval) ? INTRADAY_BAR_SPACE : DAILY_BAR_SPACE)
     chart.setDataLoader({
       getBars: async ({ type, timestamp, callback }) => {
         if (type === 'backward' || type === 'update') return callback([], false)
@@ -205,6 +249,7 @@ export default function Chart({ symbol, interval, accountId, onHover, onIndicato
           if (!live.alive) return
           callback(history.bars.map(toKLine), { forward: history.bars.length > 0, backward: false })
           if (!to) onState(history.bars.length > 0 ? 'ready' : 'empty', of)
+          requestAnimationFrame(() => replace.current())
         } catch {
           if (!live.alive) return
           callback([], false)
@@ -241,13 +286,15 @@ export default function Chart({ symbol, interval, accountId, onHover, onIndicato
     if (!chart) return
     const drawn: Levels = JSON.parse(levelsKey)
     const at = Date.now()
-    const muted = token('--text-muted')
-    const level = (value: number, label: string) =>
-      chart.createOverlay({ name: 'pbLevel', groupId: 'levels', lock: true, points: [{ timestamp: at, value: value / 100 }], extendData: { label, colour: muted } })
     if (drawn.previous) {
-      level(drawn.previous.high, 'Previous high')
-      level(drawn.previous.low, 'Previous low')
-      level(drawn.previous.close, 'Previous close')
+      const { high, low, close } = drawn.previous
+      chart.createOverlay({
+        name: 'pbLevels',
+        groupId: 'levels',
+        lock: true,
+        points: [high, low, close].map((value) => ({ timestamp: at, value: value / 100 })),
+        extendData: { labels: ['Previous high', 'Previous low', 'Previous close'], colour: token('--text-dim') },
+      })
     }
     if (drawn.band) {
       chart.createOverlay({
@@ -255,13 +302,22 @@ export default function Chart({ symbol, interval, accountId, onHover, onIndicato
         groupId: 'levels',
         lock: true,
         points: [{ timestamp: at, value: drawn.band.high / 100 }, { timestamp: at, value: drawn.band.low / 100 }],
-        extendData: { label: 'Next hour, 80% range', colour: token('--aurora-a-weak') },
+        extendData: { label: 'Next hour, 80% range', colour: token('--aurora-a-weak') } satisfies LevelData,
       })
     }
     return () => {
       chart.removeOverlay({ groupId: 'levels' })
     }
   }, [levelsKey, symbol, interval])
+
+  // The marks, placed again whenever they change; `replace` lets the chart's own events place them too.
+  useEffect(() => {
+    replace.current = () => {
+      const chart = chartRef.current
+      setPlaced(chart ? place(chart, marks) : null)
+    }
+    replace.current()
+  }, [marks, symbol, interval])
 
   // Indicators and drawings for this symbol, saved when they change.
   useEffect(() => {
@@ -338,31 +394,43 @@ export default function Chart({ symbol, interval, accountId, onHover, onIndicato
     }
   }, [symbol, onIndicators])
 
-  // UI-SPEC 7.2 trade markers: this account's fills on this symbol.
-  useEffect(() => {
+  const newest = marks.reduce<ChartMark | undefined>((a, m) => (a && a.t >= m.t ? a : m), undefined)
+  const showNewest = () => {
     const chart = chartRef.current
-    if (!chart || !accountId) return
-    let alive = true
-    fetchTrades({ account: accountId, symbol })
-      .then((page) => {
-        if (!alive) return
-        chart.removeOverlay({ groupId: 'fills' })
-        page.items.forEach((t: Trade) =>
-          chart.createOverlay({
-            name: 'simpleAnnotation',
-            groupId: 'fills',
-            lock: true,
-            points: [{ timestamp: t.t, value: t.price / 100 }],
-            extendData: `${t.side === 'buy' ? 'B' : 'S'} ${t.qty} @ ${(t.price / 100).toFixed(2)} · ${t.orderId}`,
-            styles: { text: { backgroundColor: token(t.side === 'buy' ? '--up' : '--down'), color: token('--bg') } },
-          }),
-        )
-      })
-      .catch(() => undefined)
-    return () => {
-      alive = false
-    }
-  }, [symbol, accountId, interval, fillsKey])
-
-  return <div ref={box} className={css.chart} aria-label={`${symbol} price chart`} role="img" />
+    if (!chart || !newest) return
+    const starts = chart.getDataList().map((b) => b.timestamp)
+    const index = barAt(starts, newest.t)
+    if (index >= 0) chart.scrollToTimestamp(starts[Math.min(index + AFTER_MARK, starts.length - 1)], 400)
+  }
+  return (
+    <>
+      {newest && placed && !placed.some((m) => m.id === newest.id) && (
+        <button type="button" className={css.jump} onClick={showNewest}>
+          <span aria-hidden="true">←</span> {newest.who === 'agent' ? "Show our agent's latest orders" : 'Show your latest orders'}
+        </button>
+      )}
+      <div ref={box} className={css.chart} aria-label={`${symbol} price chart`} role="img" onPointerDown={() => onMark(undefined)} />
+      <ol className={css.marks} aria-label={`Orders on ${symbol}`}>
+        {placed?.map((mark, i) => (
+          <li key={mark.id} className={css.spot} data-side={mark.side} style={{ '--x': `${mark.x}px`, '--y': `${mark.y}px`, '--i': i } as CSSProperties}>
+            <button
+              type="button"
+              className={css.mark}
+              data-who={mark.who}
+              data-side={mark.side}
+              data-opens={mark.opens || undefined}
+              aria-label={mark.label}
+              onPointerEnter={() => onMark(mark, mark)}
+              onPointerLeave={(e) => e.pointerType === 'mouse' && onMark(undefined)}
+              onFocus={() => onMark(mark, mark)}
+              onBlur={() => onMark(undefined)}
+              onClick={() => onMark(mark, mark)}
+            >
+              <span aria-hidden="true">{mark.side === 'buy' ? '▲' : '▼'}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </>
+  )
 }

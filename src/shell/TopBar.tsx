@@ -6,6 +6,7 @@ import { AccountSwitcher } from './AccountSwitcher.tsx'
 import { Credits } from './Credits.tsx'
 import { HelpMenu } from './HelpMenu.tsx'
 import { FeedPill } from './Indicators.tsx'
+import { ModeSwitch } from './ModeSwitch.tsx'
 import { paletteOpen } from './palette.ts'
 import { UserMenu } from './UserMenu.tsx'
 import styles from './TopBar.module.css'
@@ -37,6 +38,9 @@ export function TopBar({ name }: { name: string }) {
       <span className={styles.wordmark}>PolarBear</span>
       <AccountSwitcher />
       <Chip tone="warn">Paper</Chip>
+      <span className={styles.mode} data-tour="mode">
+        <ModeSwitch />
+      </span>
       <span className={styles.spacer} />
       <button type="button" className={styles.search} aria-label="Search symbols" data-tour="search" onClick={() => paletteOpen.set(true)}>
         <Search size={16} strokeWidth={1.5} aria-hidden="true" />

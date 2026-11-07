@@ -145,9 +145,10 @@ export async function fetchAlertPage(session: string | null): Promise<{ items: A
   return { items, delayedMinutes: typeof delay === 'number' ? delay : undefined }
 }
 
-/** `missing`: the engine has no live score for the session, or no live score route yet. */
+/** `missing`: the engine has no live score for the session, or no live score route yet. `locked`: the plan lacks it. */
 export type EdgeLiveResult =
   | { state: 'ready'; live: EdgeLive }
+  | { state: 'locked' }
   | { state: 'missing' }
   | { state: 'unreadable' }
   | { state: 'failed' }
@@ -158,6 +159,7 @@ export async function fetchEdgeLive(session: string): Promise<EdgeLiveResult> {
     const live = parseEdgeLive(await request<unknown>('GET', `/v0/edge/live${sessionQuery(session)}`))
     return live ? { state: 'ready', live } : { state: 'unreadable' }
   } catch (error) {
+    if (error instanceof ApiError && error.code === 'plan_required') return { state: 'locked' }
     return error instanceof ApiError && error.status === 404 ? { state: 'missing' } : { state: 'failed' }
   }
 }
@@ -203,7 +205,7 @@ export function parseEdgeHistory(v: unknown): EdgeHistoryIndex | null {
 }
 
 const isHistoryPick = (v: unknown) =>
-  isFields(v) && isText(v.symbol) && optional(v.sector, isText) && isChance(v.weight) && isNumber(v.movePct) && isNumber(v.vsAveragePct)
+  isFields(v) && isText(v.symbol) && optional(v.sector, isText) && optional(v.weight, isChance) && isNumber(v.movePct) && isNumber(v.vsAveragePct)
 
 const isMarket = (v: unknown) =>
   isFields(v) &&
@@ -224,7 +226,9 @@ const isHistoryDay = (v: unknown) =>
   listOf(v.sell, isHistoryPick) &&
   listOf(v.dropped, isDrop) &&
   isMarket(v.market) &&
-  listOf(v.report, isText)
+  listOf(v.report, isText) &&
+  optional(v.lockedBuy, isCount) &&
+  optional(v.lockedSell, isCount)
 
 export function parseEdgeHistoryYear(v: unknown): EdgeHistoryYear | null {
   const ok =

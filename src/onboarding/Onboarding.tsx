@@ -4,11 +4,12 @@
 import { useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import { AuroraField } from '../components/AuroraField.tsx'
 import { Button } from '../components/Button.tsx'
+import { NewsChoice } from '../components/NewsChoice.tsx'
 import { Polar } from '../components/Polar.tsx'
 import { useValue } from '../data/live.ts'
 import { billing, saveProfile } from '../data/platform.ts'
 import type { MeProfile } from '../data/contract.ts'
-import { formatCreditRange, formatCredits, formatQty } from '../format.ts'
+import { formatQty } from '../format.ts'
 import { ClaimCredits } from './ClaimCredits.tsx'
 import { firstScreen, NO_ANSWERS, STEPS } from './steps.ts'
 import styles from './Onboarding.module.css'
@@ -72,10 +73,11 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
             </h1>
             {costs && (
               <p className={styles.line}>
-                A Research Desk question usually costs {formatCreditRange(costs.ask)} and a backtest {formatCredits(costs.backtest)}
-                {costs.firstTradeCheckFree ? ', and your first Trade check is free' : ''}. Every button shows its cost before you press it.
+                Questions, strategy drafts, backtests and Trade checks use credits
+                {costs.firstTradeCheckFree ? ', and your first Trade check is free' : ''}. Your balance is always on screen.
               </p>
             )}
+            <NewsChoice news={false}>Send me product news and new features</NewsChoice>
             <div className={styles.actions}>
               <Button variant="primary" size={48} disabled={'saving' in phase} onClick={() => onDone(screen.path)}>Open {screen.name}</Button>
             </div>

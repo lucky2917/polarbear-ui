@@ -35,7 +35,7 @@ export default function EquityChart({ equity, nifty }: { equity: Point[]; nifty:
     // Canvas cannot read CSS variables, so the theme's tokens are read and reapplied on change.
     const paint = () => {
       const token = (name: string) => getComputedStyle(el).getPropertyValue(name).trim()
-      const axis = { color: token('--text-dim'), fontFamily: token('--font-mono'), fontSize: 11 }
+      const axis = { color: token('--text-dim'), fontFamily: token('--font-num'), fontSize: 11 }
       const line = (name: string, points: Point[], color: string, fill: boolean) => ({
         name,
         type: 'line',

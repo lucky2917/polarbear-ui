@@ -72,3 +72,44 @@ test('E-21 a busy research brain says so and Retry asks the same question again'
   await expect(page.getByRole('article')).toContainText(ANSWER)
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
+
+test('E-21 the answer writes itself under the sources it came from, and the board keeps every step', async ({ page }) => {
+  await ask(page, 'How did RELIANCE do this year?')
+  const reply = page.getByRole('article')
+  await expect(reply).toContainText(ANSWER)
+  const board = reply.getByRole('region', { name: 'Live log' })
+  await expect(board.getByRole('listitem').filter({ hasText: 'Looking up daily prices for RELIANCE' })).toContainText('204 sessions, 1 Jan to 30 Oct 2026')
+  const above = await reply.evaluate((article) => {
+    const sources = article.querySelector('[aria-label="Sources"]')!
+    const answer = [...article.querySelectorAll('p')].find((p) => p.textContent?.startsWith('RELIANCE fell'))!
+    return Boolean(sources.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+  expect(above, 'the sources come before the answer').toBe(true)
+})
+
+test('E-21 a suggested question fills the box and asks nothing until Ask', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (r) => r.url().endsWith('/v0/ask') && asked.push(r.url()))
+  const tries = page.getByRole('group', { name: 'Try this question' }).getByRole('button')
+  await expect(tries).toHaveCount(3)
+  await tries.first().click()
+  await expect(question(page)).toHaveValue('How did RELIANCE do this year?')
+  await expect(question(page)).toBeFocused()
+  expect(asked).toEqual([])
+})
+
+test("E-21 a free plan's first question thinks deeply once, then deep thinking is Pro's", async ({ page }) => {
+  await signIn(page, { guest: true })
+  await visit(page, '/research')
+  const deep = page.getByRole('switch', { name: /Deep thinking/ })
+  await expect(deep).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText('Your first question thinks deeply, once. After that, deep thinking is part of Pro.')).toBeVisible()
+  const first = page.waitForRequest('/v0/ask')
+  await ask(page, 'How did RELIANCE do this year?')
+  expect((await first).postDataJSON()).toEqual({ question: 'How did RELIANCE do this year?', thinking: true })
+  await expect(page.getByRole('article')).toContainText(ANSWER, { timeout: 20_000 })
+  await expect(deep).toHaveAttribute('aria-checked', 'false')
+  await expect(page.getByText('Your first question thinks deeply, once.', { exact: false })).toHaveCount(0)
+  await deep.click()
+  await expect(page.getByRole('dialog', { name: 'Deep thinking is part of Pro.' })).toBeVisible()
+})

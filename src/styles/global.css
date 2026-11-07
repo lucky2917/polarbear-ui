@@ -5,13 +5,6 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: 'Geist Mono';
-  src: url('../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
-
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -50,6 +43,10 @@ button, input {
 :focus-visible {
   outline: 2px solid var(--aurora-a);
   outline-offset: 2px;
+}
+
+::selection {
+  background: var(--aurora-a-weak);
 }
 
 /* UI-SPEC 5.6: a safety net for keyframe motion; components hold their reduced-motion poses in base styles. */

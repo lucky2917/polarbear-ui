@@ -1,15 +1,18 @@
-// UI-SPEC 7.5 Orders: the selected account's orders, or its fills, over a date range, paged by
-// the engine. A row opens the order's lifecycle in a side panel.
+// UI-SPEC 7.5 Orders: how many of today's paper orders are still open in the hero, then the selected
+// account's orders, or its fills, over a date range, paged by the engine. A row opens the order's lifecycle
+// in a side panel.
 
 import { useState } from 'react'
+import { Hero, HeroFigure } from '../components/Hero.tsx'
 import { Modal } from '../components/Modal.tsx'
 import { Segmented } from '../components/Segmented.tsx'
 import table from '../components/Table.module.css'
 import { Tabs } from '../components/Tabs.tsx'
 import { useSelectedAccount } from '../data/accounts.ts'
-import type { Order, OrderStatus, Side } from '../data/contract.ts'
+import type { Account, Order, OrderStatus, Side } from '../data/contract.ts'
 import { istDayStart, orders, useAll, useNow } from '../data/live.ts'
 import { fetchOrders, fetchTrades, type OrdersQuery, type TradesQuery } from '../data/trading.ts'
+import { formatQty } from '../format.ts'
 import forms from '../trading/forms.module.css'
 import { OrderHead, OrderRow } from '../trading/OrdersTable.tsx'
 import { Paged } from '../trading/Paged.tsx'
@@ -72,6 +75,22 @@ function TradeList({ query, today, onOpen }: { query: TradesQuery; today: number
   )
 }
 
+const OPEN = new Set<OrderStatus>(['working', 'partial'])
+
+/** The one number for orders: how many of today's, from the stream, still wait to fill. */
+function OrdersHero({ account, today }: { account: Account | undefined; today: number }) {
+  const placed = useAll(orders).filter((o) => o.accountId === account?.id && o.createdT >= today)
+  const open = placed.filter((o) => OPEN.has(o.status)).length
+  return (
+    <Hero
+      label="Orders"
+      title="Orders"
+      figure={account && <HeroFigure value={formatQty(open)} words={`open ${open === 1 ? 'order' : 'orders'} now, of ${formatQty(placed.length)} placed today on ${account.name}.`} />}
+      lede="Every paper order and fill on the account. Open a row to see its whole life, from placed to filled or cancelled."
+    />
+  )
+}
+
 export function Orders() {
   const account = useSelectedAccount()
   const now = useNow()
@@ -88,13 +107,11 @@ export function Orders() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1>Orders</h1>
-      </header>
+      <OrdersHero account={account} today={today} />
       {!account ? (
-        <p className={table.empty}>No paper account yet. Open one from the account menu in the top bar.</p>
+        <p className={`${styles.work} ${table.empty}`}>No paper account yet. Open one from the account menu in the top bar.</p>
       ) : (
-        <>
+        <div className={styles.work}>
           <div className={styles.bar}>
             <Tabs label="Orders" tabs={TABS} value={tab} onChange={setTab} />
           </div>
@@ -127,7 +144,7 @@ export function Orders() {
               />
             )}
           </section>
-        </>
+        </div>
       )}
       <Modal side open={openId !== undefined} title={`Order ${openId ?? ''}`} onClose={() => setOpenId(undefined)}>
         {openId !== undefined && <OrderLifecycle id={openId} today={today} />}

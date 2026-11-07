@@ -1,0 +1,154 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 6px;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.manage {
+  color: var(--aurora-a);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.manage:hover {
+  text-decoration: underline;
+}
+
+.empty {
+  padding: 0 14px 14px;
+  color: var(--text-muted);
+}
+
+.list {
+  margin: 0;
+  padding: 0 6px 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  width: 100%;
+  padding: 8px;
+  border-radius: var(--radius-control);
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--surface-2);
+}
+
+.symbol {
+  font-weight: 600;
+}
+
+.qty {
+  grid-row: 2;
+  color: var(--text-muted);
+  font-family: var(--font-num);
+  font-size: 12px;
+}
+
+.pnl {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  font-family: var(--font-num);
+  font-weight: 600;
+}
+
+.pnl[data-sign="1"] {
+  color: var(--up);
+}
+
+.pnl[data-sign="-1"] {
+  color: var(--down);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 14px 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+
+.summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.summary dt {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.summary dd {
+  font: 600 13px/18px var(--font-num);
+}
+
+.summary dd[data-sign="1"] {
+  color: var(--up);
+}
+
+.summary dd[data-sign="-1"] {
+  color: var(--down);
+}
+
+.budget dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.meter {
+  width: 56px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.meter > span {
+  display: block;
+  height: 100%;
+  background: var(--up);
+  transition: width var(--dur-panel) var(--ease-out);
+}
+
+.budget dd[data-state="near"] {
+  color: var(--warn);
+}
+
+.budget dd[data-state="near"] .meter > span {
+  background: var(--warn);
+}
+
+.budget dd[data-state="blocked"] {
+  color: var(--down);
+}
+
+.budget dd[data-state="blocked"] .meter > span {
+  background: var(--down);
+}
+

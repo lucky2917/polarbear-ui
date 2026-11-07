@@ -1,7 +1,8 @@
 // Plans and credits, the onboarding profile and the public charges calculator (UI-SPEC revision J).
 
 import { ApiError, request } from './api.ts'
-import type { Billing, ChargesQuote, MeProfile, Memory, PhoneCodeSent, PhoneVerified, PublicPlans } from './contract.ts'
+import type { Billing, ChargesQuote, EmailPrefs, Feature, MeProfile, Memory, PhoneCodeSent, PhoneVerified, PublicPlans } from './contract.ts'
+import { useValue } from './live.ts'
 import { ValueStore } from './store.ts'
 
 export type ChargesQuery = { buy: number; sell: number; qty: number; product: 'intraday' | 'delivery' }
@@ -35,9 +36,23 @@ export async function refreshBilling(): Promise<void> {
   }
 }
 
+/**
+ * Whether the plan has a feature, so a screen never asks the engine for what it would refuse: true on an engine without
+ * credits or when the wallet could not be read (the engine then says), undefined while it loads.
+ */
+export function useFeature(feature: Feature): boolean | undefined {
+  const wallet = useValue(billing)
+  const failed = useValue(billingFailed)
+  if (wallet === null || (wallet === undefined && failed)) return true
+  return wallet?.features.includes(feature)
+}
+
 /** Contract section 10: the free credits wait for a phone verified by a code; one claim per number. */
 export const claimPhone = (phone: string) => request<PhoneCodeSent>('POST', '/v0/me/phone', { phone })
 export const verifyPhone = (code: string) => request<PhoneVerified>('POST', '/v0/me/phone/verify', { code })
 
 export const fetchMemory = () => request<Memory>('GET', '/v0/me/memory')
 export const clearHistory = () => request<void>('DELETE', '/v0/me/memory')
+
+export const fetchEmailPrefs = () => request<EmailPrefs>('GET', '/v0/me/email-prefs')
+export const saveEmailPrefs = (body: EmailPrefs) => request<EmailPrefs>('PUT', '/v0/me/email-prefs', body)

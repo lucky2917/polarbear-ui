@@ -1,88 +1,142 @@
-/* Panels butt against each other with hairlines (UI-SPEC 3): the gaps show the line colour. */
 .page {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 24px;
   min-height: 100%;
-  background: var(--line);
+  padding-bottom: 48px;
 }
 
-.header {
+/* The idea is the hero's one thing: a wide box, the worked examples, and the button that writes the rule. */
+.idea {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  padding: 12px 16px;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 980px;
+  margin-top: 8px;
+}
+
+.ideaText {
+  height: auto;
+  padding: 12px 14px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
+  font: inherit;
+  font-size: var(--text-lg);
+  line-height: 26px;
+  resize: vertical;
 }
 
-.header h1 {
-  font: 700 28px/32px var(--font-display);
-  letter-spacing: -0.005em;
+.ideaText:focus-visible {
+  border-color: var(--accent-line);
 }
 
-.subtitle {
-  color: var(--text-muted);
+.startLabel {
+  margin-bottom: -4px;
+  color: var(--text-dim);
+  font-size: var(--text-xs);
 }
 
-.layout {
+.start {
   display: grid;
-  flex: 1;
-  grid-template-columns: 420px minmax(0, 1fr);
-  gap: 1px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--gutter);
 }
 
-/* The builder stays mounted behind the playbook; display: grid would otherwise beat the attribute. */
-.layout[hidden] {
-  display: none;
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-state) var(--ease-out), background-color var(--dur-state) var(--ease-out);
 }
 
-.views {
-  padding: 0 4px;
+.example:hover:not(:disabled) {
+  border-color: var(--accent-line);
   background: var(--surface-2);
 }
 
-.views + .panel {
-  flex: 1;
+.example:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.side {
+.exampleKind {
+  color: var(--aurora-a);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.exampleIdea {
+  color: var(--text);
+  line-height: 20px;
+}
+
+.exampleWhy {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.refused {
+  padding: 8px 12px;
+  border-left: 2px solid var(--down);
+}
+
+.work {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  min-width: 0;
+  gap: var(--gutter);
+  margin: 0 24px;
 }
 
-.idea,
+.views {
+  padding: 0 8px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+
+/* The rule beside what the backtester makes of it; the report then takes the whole width. */
+.builder {
+  display: grid;
+  grid-template-columns: 420px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--gutter);
+}
+
+/* The builder stays mounted behind the playbook; display: grid would otherwise beat the attribute. */
+.builder[hidden] {
+  display: none;
+}
+
 .form {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  padding: 16px;
+  padding: 20px 24px 24px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
 }
 
-.form {
-  flex: 1;
-}
-
-.ideaText {
-  height: auto;
-  padding: 6px 8px;
-  font: inherit;
-  resize: vertical;
+.formTitle {
+  font: 700 var(--text-xl) / 1.1 var(--font-display);
 }
 
 .entry {
   height: auto;
   padding: 6px 8px;
-  font: 13px/20px var(--font-mono);
+  font: 13px/20px var(--font-num);
   resize: vertical;
 }
 
 .date {
-  font: 13px var(--font-mono);
+  font: 13px var(--font-num);
   color-scheme: inherit;
 }
 
@@ -95,7 +149,7 @@
 }
 
 .hint code {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   color: var(--text);
 }
 
@@ -115,72 +169,143 @@
   gap: 8px;
 }
 
-.plain {
-  padding: 12px 16px;
-  border-left: 2px solid var(--aurora-a);
-}
-
-.plain[role="alert"] {
-  border-left-color: var(--down);
-}
-
 .results {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--gutter);
   min-width: 0;
 }
 
-.results > :last-child {
-  flex: 1;
+.report {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  gap: var(--gutter);
+  animation: reveal var(--dur-acquire) var(--ease-out);
 }
 
 .panel {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  padding-bottom: 8px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
+  overflow: hidden;
+}
+
+.panel:has(> section[aria-label="Live log"]) {
+  padding: 20px 24px;
 }
 
 .panelHead {
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-2);
+  padding: 16px 16px 0;
 }
 
 .panelTitle {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 700 var(--text-xl) / 1.1 var(--font-display);
 }
 
 .panel > .caption {
-  padding: 8px 12px 0;
+  padding: 4px 16px 12px;
 }
 
-.running {
-  padding: 16px 16px 0;
+/* The rule as a card: its name, its code, and what the backtester reads in it. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 24px 24px;
+  border-radius: var(--radius-panel);
+  background: linear-gradient(120deg, var(--aurora-a-weak), transparent 60%), var(--surface-1);
+  box-shadow: inset 3px 0 var(--aurora-a);
+}
+
+.card[data-refused] {
+  background: var(--surface-1);
+  box-shadow: inset 3px 0 var(--down);
+}
+
+.cardKicker {
   color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.cardName {
+  font: 800 var(--text-2xl) / 1 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.cardEntry {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  font: 13px/20px var(--font-num);
+  overflow-wrap: anywhere;
+}
+
+.cardPlain {
+  max-width: 72ch;
+  font-size: var(--text-md);
+  line-height: 24px;
+  text-wrap: pretty;
 }
 
 .verdict {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px;
+  padding: 20px 24px 16px;
+}
+
+/* Core's verdict in a word or two, the report's one bold moment. */
+.word {
+  font: 800 clamp(40px, 5vw, 64px) / 0.95 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.word[data-tone="up"] {
+  color: var(--up);
+}
+
+.word[data-tone="down"] {
+  color: var(--down);
+}
+
+.word[data-tone="warn"] {
+  color: var(--warn);
+}
+
+.word[data-tone="muted"] {
+  color: var(--text-muted);
 }
 
 .verdictLine {
-  font-size: 20px;
-  line-height: 28px;
+  font-size: var(--text-lg);
+  line-height: 26px;
   font-weight: 600;
   text-wrap: balance;
+}
+
+.curve {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 24px 20px;
+}
+
+/* Eleven years fit beside each other in the report's width. */
+.years {
+  --period-min: 88px;
+}
+
+.curveTitle {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 /* Flex rather than grid so the last row stretches instead of leaving empty line-coloured cells. */
@@ -209,12 +334,16 @@
 }
 
 .tile dd {
-  font: 500 20px/28px var(--font-mono);
+  font: 500 20px/28px var(--font-num);
   white-space: nowrap;
 }
 
-.verdict + .tiles + .caption {
-  padding: 8px 16px 12px;
+.tile dd[data-sign="1"] {
+  color: var(--up);
+}
+
+.tile dd[data-sign="-1"] {
+  color: var(--down);
 }
 
 .playbookLine {
@@ -269,26 +398,44 @@
 }
 
 .skipped dd {
-  font: 500 16px/24px var(--font-mono);
+  font: 500 16px/24px var(--font-num);
 }
 
 @media (max-width: 1279px) {
-  .layout {
+  .builder {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 767px) {
+  .page {
+    gap: 16px;
+  }
+
+  .work {
+    margin: 0 12px;
+  }
+
+  .form,
+  .card {
+    padding: 16px;
+  }
+
+  .verdict {
+    padding: 16px 16px 12px;
+  }
+
+  .curve {
+    padding: 0 16px 16px;
+  }
+
+  .ideaText {
+    font-size: var(--text-md);
+  }
+
   .skipped {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-.reveal {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  animation: reveal var(--dur-acquire) var(--ease-out);
 }
 
 @keyframes reveal {

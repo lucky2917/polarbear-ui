@@ -1,10 +1,9 @@
 // "How today's picks were made": the Morning Edge's real facts as a funnel the live score flows out of.
 
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
 import { CountUp } from '../../components/CountUp.tsx'
 import type { EdgeDay, EdgeLive, SessionScore } from '../../data/contract.ts'
-import { arrow, formatBps, formatPercent, formatQty, formatSession, formatShare, formatTime, MISSING } from '../../format.ts'
+import { formatBps, formatPercent, formatQty, formatSession, formatShare, formatTime, MISSING } from '../../format.ts'
 import { EDGE_LISTS, istToday } from '../describe.ts'
 import { buildFunnel, type Tile } from './funnel.ts'
 import styles from './Funnel.module.css'
@@ -88,23 +87,24 @@ function Streams({ width, live }: { width: number; live: boolean }) {
   )
 }
 
-function Tiles({ side, tiles, locked }: { side: 'buy' | 'sell'; tiles: Tile[]; locked: number }) {
+/** One mark a pick in the call's order, tinted by its move once the live score sends it; the board above names them. */
+function Strip({ side, tiles, locked }: { side: 'buy' | 'sell'; tiles: Tile[]; locked: number }) {
+  const moved = tiles.filter((t) => t.right !== undefined)
   return (
     <section className={styles.list} aria-label={EDGE_LISTS[side].title} data-list={side}>
       <h4>
         {formatQty(tiles.length + locked)} {EDGE_LISTS[side].title.toLowerCase()} <span>{EDGE_LISTS[side].subtitle}</span>
       </h4>
-      <ol className={styles.tiles}>
+      <ol className={styles.strip} aria-hidden="true">
         {tiles.map((t) => (
-          <li key={t.symbol} data-sign={t.move === undefined ? undefined : Math.sign(t.move)} data-right={t.right}>
-            <Link to={`/predictions/${encodeURIComponent(t.symbol)}`} title={`${t.symbol}: chance to beat the 500 today ${formatShare(t.chance)}`}>
-              <span className={styles.tileSymbol}>{t.symbol}</span>
-              <span className={styles.tileMove} data-move={t.move === undefined ? undefined : ''}>{t.move === undefined ? formatShare(t.chance, 0) : `${arrow(t.move)} ${movePercent(t.move)}`}</span>
-            </Link>
-          </li>
+          <li key={t.symbol} data-sign={t.move === undefined ? undefined : Math.sign(t.move)} data-right={t.right} title={t.symbol} />
         ))}
-        {locked > 0 && <li className={styles.locked}>+{formatQty(locked)} more with Pro</li>}
+        {Array.from({ length: locked }, (_, i) => <li key={`locked-${i}`} data-locked />)}
       </ol>
+      <p className={styles.stripNote}>
+        {moved.length > 0 ? `${moved.filter((t) => t.right).length} of ${moved.length} right so far` : `Chances ${formatShare(Math.min(...tiles.map((t) => t.chance)), 0)} to ${formatShare(Math.max(...tiles.map((t) => t.chance)), 0)}`}
+        {locked > 0 && `, ${formatQty(locked)} more with Pro`}
+      </p>
     </section>
   )
 }
@@ -219,8 +219,8 @@ export function Funnel({ edge, live, official }: Props) {
           )}
         </div>
         <div className={styles.lists} style={place(g.lists.x, g.lists.w)}>
-          <Tiles side="buy" tiles={funnel.leaders} locked={funnel.lockedLeaders} />
-          <Tiles side="sell" tiles={funnel.laggards} locked={funnel.lockedLaggards} />
+          <Strip side="buy" tiles={funnel.leaders} locked={funnel.lockedLeaders} />
+          <Strip side="sell" tiles={funnel.laggards} locked={funnel.lockedLaggards} />
         </div>
         <div className={styles.scoreCol} style={place(g.score.x, g.score.w)}>
           <Score funnel={funnel} official={official} />

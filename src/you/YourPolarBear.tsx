@@ -1,15 +1,23 @@
-// Contract section 10: what PolarBear remembers about the person, shown in full so nothing is hidden, with a way
-// to clear the history. Only non-identifying facts are kept: never a name, phone, balance or holding in rupees.
+// UI-SPEC 7.19 Your PolarBear: the person's credits as a month, the plan with its cancel, every change to the
+// balance, what PolarBear remembers about them with a way to clear it, and the emails they get. Memory holds only
+// non-identifying facts: never a name, phone, balance or holding in rupees.
 
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { CreditsGauge } from '../billing/CreditsGauge.tsx'
+import { RenewalHalted } from '../billing/usePurchase.tsx'
+import { Ledger, PlanControl, planLine, walletOpen } from '../billing/Wallet.tsx'
 import { Button } from '../components/Button.tsx'
+import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
+import { Hero, HeroFigure } from '../components/Hero.tsx'
+import { NewsChoice } from '../components/NewsChoice.tsx'
 import { Polar } from '../components/Polar.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { toast } from '../components/Toast.tsx'
-import type { Memory, MemoryTradeCheck } from '../data/contract.ts'
-import { clearHistory, fetchMemory } from '../data/platform.ts'
+import type { Billing, Memory, MemoryTradeCheck } from '../data/contract.ts'
+import { useValue } from '../data/live.ts'
+import { billing, billingFailed, clearHistory, fetchEmailPrefs, fetchMemory, refreshBilling } from '../data/platform.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { formatDate, formatMoneyChange, formatQty, formatSession, formatShare } from '../format.ts'
 import { STEPS } from '../onboarding/steps.ts'
@@ -24,7 +32,17 @@ function answerWords(field: 'trades' | 'experience' | 'firstWant', value: string
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={styles.section} aria-label={title}>
-      <h2 className={styles.title}>{title}</h2>
+      <h2 className={styles.heading}>{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+/** One kind of fact PolarBear remembers, inside the memory panel. */
+function Fact({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className={styles.fact} aria-label={title}>
+      <h3 className={styles.title}>{title}</h3>
       {children}
     </section>
   )
@@ -49,25 +67,25 @@ function Remembered({ memory, onCleared }: { memory: Memory; onCleared: () => vo
   }
   return (
     <>
-      <div className={styles.grid}>
-        <Section title="Your style">
-          <dl className={styles.facts}>
+      <div className={styles.facts}>
+        <Fact title="Your style">
+          <dl className={styles.answers}>
             <div><dt>Trades</dt><dd>{answerWords('trades', memory.profile.trades)}</dd></div>
             <div><dt>Experience</dt><dd>{answerWords('experience', memory.profile.experience)}</dd></div>
             <div><dt>Wanted first</dt><dd>{answerWords('firstWant', memory.profile.firstWant)}</dd></div>
           </dl>
-        </Section>
-        <Section title="Your watchlist">
-          {memory.watchlist.length === 0 ? <p className={styles.note}>No symbols yet. <Link to="/">Add them in the cockpit</Link>.</p> : (
+        </Fact>
+        <Fact title="Your watchlist">
+          {memory.watchlist.length === 0 ? <p className={styles.note}>No symbols yet. <Link to="/cockpit">Add them in the cockpit</Link>.</p> : (
             <p className={styles.symbols}>{memory.watchlist.join(', ')}</p>
           )}
-        </Section>
-        <Section title="Rules you tested">
+        </Fact>
+        <Fact title="Rules you tested">
           {memory.strategies.length === 0 ? <p className={styles.note}>No rules yet. The last five you backtest show here.</p> : (
             <ul className={styles.list}>{memory.strategies.map((r) => <li key={r.t}><span className={styles.when}>{formatDate(r.t)}</span>{r.plain}</li>)}</ul>
           )}
-        </Section>
-        <Section title="Recent questions">
+        </Fact>
+        <Fact title="Recent questions">
           {memory.questions.length === 0 ? <p className={styles.note}>Nothing yet. The topics of your questions show here.</p> : (
             <ul className={styles.list}>
               {memory.questions.map((q) => (
@@ -75,12 +93,12 @@ function Remembered({ memory, onCleared }: { memory: Memory; onCleared: () => vo
               ))}
             </ul>
           )}
-        </Section>
-        <Section title="Trade checks">
+        </Fact>
+        <Fact title="Trade checks">
           {memory.tradeChecks.length === 0 ? <p className={styles.note}>No checks yet. A file is never kept, only its span and result.</p> : (
             <ul className={styles.list}>{memory.tradeChecks.map((c) => <li key={c.t}><span className={styles.when}>{formatDate(c.t)}</span>{checkLine(c)}</li>)}</ul>
           )}
-        </Section>
+        </Fact>
       </div>
       {hasHistory && (
         <div className={styles.clear}>
@@ -92,28 +110,95 @@ function Remembered({ memory, onCleared }: { memory: Memory; onCleared: () => vo
   )
 }
 
+/** The balance as a month, the plan with its one-step cancel, and the way to more credits; never a service's cost (D-106). */
+function Credits({ wallet }: { wallet: Billing }) {
+  return (
+    <Section title="Your credits">
+      {wallet.trialPending ? (
+        <>
+          <p className={styles.line}>Your free credits wait for a phone check.</p>
+          <Button variant="secondary" onClick={() => walletOpen.set(true)}>Claim your free credits</Button>
+        </>
+      ) : (
+        <CreditsGauge wallet={wallet} />
+      )}
+      {wallet.nextGrantAt !== null && <p className={styles.note}>+{formatQty(wallet.monthlyGrant)} more on {formatSession(wallet.nextGrantAt)}.</p>}
+      <section className={styles.manage} aria-label="Manage plan">
+        <h3 className={styles.title}>Manage plan</h3>
+        <p className={styles.plan}>
+          <Chip tone={wallet.plan === 'free' ? 'muted' : 'aurora'}>{planName(wallet)}</Chip>
+          {planLine(wallet)}
+        </p>
+        {wallet.plan === 'free' ? <Link to="/pricing" className={styles.more}>See Pro and the credit packs</Link> : <PlanControl wallet={wallet} />}
+        <RenewalHalted wallet={wallet} />
+      </section>
+    </Section>
+  )
+}
+
+function Emails() {
+  const prefs = useRequest('email-prefs', fetchEmailPrefs)
+  return (
+    <Section title="Emails">
+      {prefs.data ? (
+        <NewsChoice news={prefs.data.news} toggle>Product news</NewsChoice>
+      ) : prefs.failed ? (
+        <ErrorState message="Could not load your email choices." onRetry={prefs.retry} />
+      ) : (
+        <Skeleton rows={1} />
+      )}
+      <p className={styles.line}>New features and products, now and then, only while this is on. Every news email has a link to stop them.</p>
+      <p className={styles.note}>Emails about your account always come: the welcome, your receipts, and notices about your plan and credits.</p>
+    </Section>
+  )
+}
+
+const planName = (wallet: Billing) => wallet.plans.find((p) => p.id === wallet.plan)?.name ?? wallet.plan
+
 export function YourPolarBear() {
+  const wallet = useValue(billing)
+  const walletFailed = useValue(billingFailed)
   const memory = useRequest('memory', fetchMemory)
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <Polar state="idle" size={56} />
-        <div>
-          <h1>Your PolarBear</h1>
-          <p className={styles.subtitle}>Polar knows your style, your watchlist and your strategies.</p>
-        </div>
-      </header>
-      <p className={styles.note}>
-        Answers use these facts to fit you, and every figure is still checked against NSE data. Your name, phone, balances and holdings
-        are never part of it.
-      </p>
-      {memory.failed ? (
-        <ErrorState message="Could not load what PolarBear remembers." onRetry={memory.retry} />
-      ) : memory.data ? (
-        <Remembered memory={memory.data} onCleared={memory.retry} />
-      ) : (
-        <Skeleton rows={6} />
-      )}
+      <Hero
+        label="Your PolarBear"
+        kicker={wallet && <Chip tone={wallet.plan === 'free' ? 'muted' : 'aurora'}>{planName(wallet)}</Chip>}
+        title="Your PolarBear"
+        figure={wallet && <HeroFigure value={formatQty(wallet.balance)} words={`credits left. ${planLine(wallet)}.`} />}
+        lede="Your credits and plan, what PolarBear remembers about how you trade, and the emails you get."
+        aside={<span className={styles.polar}><Polar state="idle" size={96} /></span>}
+      />
+      <div className={styles.work}>
+        {wallet ? (
+          <div className={styles.pair}>
+            <Credits wallet={wallet} />
+            <div className={`${styles.section} ${styles.ledger}`}>
+              <Ledger key={wallet.history.items.length} first={wallet.history} />
+            </div>
+          </div>
+        ) : wallet === undefined && (
+          <div className={styles.section}>
+            {walletFailed ? <ErrorState message="Could not load your credits." onRetry={() => void refreshBilling()} /> : <Skeleton rows={4} />}
+          </div>
+        )}
+        <section className={styles.section} aria-label="What PolarBear remembers">
+          <h2 className={styles.heading}>What PolarBear remembers</h2>
+          <p className={styles.line}>Polar knows your style, your watchlist and your strategies.</p>
+          <p className={styles.note}>
+            Answers use these facts to fit you, and every figure is still checked against NSE data. Your name, phone, balances and holdings
+            are never part of it.
+          </p>
+          {memory.failed ? (
+            <ErrorState message="Could not load what PolarBear remembers." onRetry={memory.retry} />
+          ) : memory.data ? (
+            <Remembered memory={memory.data} onCleared={memory.retry} />
+          ) : (
+            <Skeleton rows={6} />
+          )}
+        </section>
+        <Emails />
+      </div>
     </div>
   )
 }

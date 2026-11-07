@@ -1,3 +1,5 @@
+import type { Outcome } from '../components/StationLog.tsx'
+import type { Run } from '../components/useStreamed.ts'
 import type { AskAnswer, AskSource } from '../data/contract.ts'
 import { formatSession } from '../format.ts'
 
@@ -18,4 +20,11 @@ export function sourceDays({ from, to }: AskSource): string | undefined {
 export function answerOutcome(reply: Pick<AskAnswer, 'answer'>, log: { checks: { passed: number; total: number }[] } | undefined): 'found' | 'unsure' {
   const fullPass = (log?.checks ?? []).every((c) => c.passed === c.total)
   return reply.answer !== undefined && fullPass ? 'found' : 'unsure'
+}
+
+/** How a question's run ended, for the board's head and Polar; undefined while it works. */
+export function runOutcome(run: Run<AskAnswer>): Outcome | undefined {
+  if (run.state === 'done') return answerOutcome(run.result, run.log)
+  if (run.state === 'paused') return 'paused'
+  return run.state === 'failed' ? 'error' : undefined
 }

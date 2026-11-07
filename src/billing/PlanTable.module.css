@@ -8,7 +8,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
 }
 
@@ -51,18 +51,8 @@
   letter-spacing: 0;
 }
 
-.struck {
-  color: var(--text-muted);
-  font: 600 28px/1 var(--font-display);
-  text-decoration-thickness: 2px;
-}
-
-.founding {
-  color: var(--text);
-}
-
 .grant {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-size: 13px;
 }
 
@@ -88,27 +78,6 @@
   line-height: 18px;
 }
 
-.costs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--line);
-}
-
-.costs > div {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px 16px 0 0;
-}
-
-.costs dt {
-  color: var(--text-muted);
-}
-
-.costs dd {
-  font-family: var(--font-mono);
-}
-
 @media (max-width: 899px) {
   .table {
     grid-template-columns: 1fr;
@@ -117,11 +86,6 @@
   .plan + .plan {
     border-top: 1px solid var(--line);
     border-left: 0;
-  }
-
-  .costs {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 8px;
   }
 }
 
@@ -164,7 +128,7 @@
 
 .rate {
   color: var(--text-dim);
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-size: 12px;
 }
 

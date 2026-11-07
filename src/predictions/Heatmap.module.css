@@ -1,0 +1,270 @@
+.heatmap {
+  --cell: 17px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.legendNote {
+  margin-left: 12px;
+  color: var(--text-dim);
+}
+
+.band {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+}
+
+.bandName {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-bottom: 2px;
+}
+
+.year {
+  font: 800 28px/28px var(--font-display);
+}
+
+.kind {
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.band[data-kind="live"] .kind {
+  color: var(--aurora-a);
+  font-weight: 600;
+}
+
+/* A calendar a year wide: weeks across, Monday to Friday down. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(54, var(--cell));
+  grid-auto-rows: var(--cell);
+  gap: 0;
+}
+
+.grid[data-months] {
+  grid-template-rows: 18px;
+}
+
+.month,
+.rowName {
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.month {
+  grid-row: 1;
+  grid-column: var(--week) / span 4;
+}
+
+.rowName {
+  display: none;
+}
+
+.square,
+.swatch {
+  position: relative;
+  border-radius: 3px;
+}
+
+.square {
+  grid-column: var(--week);
+  grid-row: var(--weekday);
+  margin: 1.5px;
+  outline-offset: 1px;
+  transition: transform var(--dur-state) var(--ease-out);
+}
+
+.grid:not([data-months]) .square {
+  grid-row: calc(var(--weekday) - 1);
+}
+
+/* The tone is the gain or loss colour at a step of strength; the colour itself stays the token's. */
+.square::before,
+.swatch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--surface-3);
+}
+
+.square[data-sign="1"]::before,
+.swatch[data-sign="1"]::before {
+  background: var(--up);
+}
+
+.square[data-sign="-1"]::before,
+.swatch[data-sign="-1"]::before {
+  background: var(--down);
+}
+
+[data-level="1"]::before {
+  opacity: .28;
+}
+
+[data-level="2"]::before {
+  opacity: .48;
+}
+
+[data-level="3"]::before {
+  opacity: .72;
+}
+
+[data-level="4"]::before {
+  opacity: 1;
+}
+
+/* Never colour alone: each square carries its triangle. */
+.square::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  font-size: 6px;
+  line-height: 1;
+  opacity: .6;
+}
+
+.square[data-sign="1"]::after {
+  content: "▲";
+}
+
+.square[data-sign="-1"]::after {
+  content: "▼";
+}
+
+.square[data-level="4"]::after {
+  color: var(--surface-1);
+}
+
+.square:hover,
+.square:focus-visible {
+  z-index: 1;
+  transform: scale(1.35);
+}
+
+.band[data-kind="live"] .square {
+  box-shadow: 0 0 0 1px var(--accent-line);
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+}
+
+.tip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+
+.tip[data-below] {
+  transform: translate(-50%, 0);
+}
+
+.tipDay {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.tipNet {
+  font: 700 22px/24px var(--font-display);
+}
+
+.tipNet[data-sign="1"] {
+  color: var(--up);
+}
+
+.tipNet[data-sign="-1"] {
+  color: var(--down);
+}
+
+.tipNote {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+@media (max-width: 1279px) {
+  .heatmap {
+    --cell: 14px;
+  }
+
+  .band {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+}
+
+/* A phone lays each year out by month: a row a month, a square a session. */
+@media (max-width: 1023px) {
+  .heatmap {
+    --cell: 13px;
+  }
+
+  .band {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .bandName {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .grid,
+  .grid[data-months] {
+    grid-template-columns: 30px repeat(23, var(--cell));
+    grid-template-rows: none;
+    grid-auto-rows: var(--cell);
+  }
+
+  .month {
+    display: none;
+  }
+
+  .rowName {
+    display: block;
+    grid-row: var(--row);
+    grid-column: 1;
+    line-height: var(--cell);
+  }
+
+  .square,
+  .grid:not([data-months]) .square {
+    grid-column: var(--nth);
+    grid-row: var(--row);
+  }
+
+  .legendNote {
+    margin-left: 0;
+  }
+}

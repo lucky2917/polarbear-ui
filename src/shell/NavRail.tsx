@@ -1,27 +1,61 @@
-import { Bot, BrainCircuit, BriefcaseBusiness, ChartCandlestick, Ellipsis, FileSearch, FlaskConical, LayoutGrid, ListOrdered, Lock, Microscope, Telescope } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import {
+  Bot,
+  BrainCircuit,
+  BriefcaseBusiness,
+  CalendarDays,
+  ChartCandlestick,
+  Ellipsis,
+  FileSearch,
+  FlaskConical,
+  House,
+  LayoutGrid,
+  ListOrdered,
+  Microscope,
+  Telescope,
+  type LucideIcon,
+} from 'lucide-react'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { Modal } from '../components/Modal.tsx'
 import { Tooltip } from '../components/Tooltip.tsx'
+import { useValue } from '../data/live.ts'
+import { mode, type Mode } from './mode.ts'
+import { ModeSwitch } from './ModeSwitch.tsx'
 import styles from './NavRail.module.css'
 
-// `primary` items stay in a phone's tab bar; the rest open from More (D-75).
-const ITEMS = [
-  { to: '/', label: 'Cockpit', Icon: ChartCandlestick, primary: true },
-  { to: '/markets', label: 'Markets', Icon: LayoutGrid },
-  { to: '/orders', label: 'Orders', Icon: ListOrdered },
-  { to: '/portfolio', label: 'Portfolio', Icon: BriefcaseBusiness },
-  { to: '/predictions', label: 'Predictions', Icon: Telescope, primary: true },
-  { to: '/track-record', label: 'Record', Icon: BrainCircuit },
-  { to: '/strategies', label: 'Strategies', Icon: FlaskConical },
-  { to: '/research', label: 'Research', Icon: Microscope, primary: true },
-  // Closed to the public until it has a verified track record (UI-SPEC 7.13); the nav does not ask who owns it.
-  { to: '/agent', label: 'Agent', Icon: Bot, soon: true, primary: true },
-  { to: '/trades', label: 'Trades', Icon: FileSearch, primary: true },
-]
+/** `short` is the label a phone's tab bar has room for. */
+type Item = { to: string; label: string; short?: string; Icon: LucideIcon }
+
+const HOME: Item = { to: '/', label: 'Home', Icon: House }
+const COCKPIT: Item = { to: '/cockpit', label: 'Cockpit', Icon: ChartCandlestick }
+const EDGE: Item = { to: '/predictions', label: 'Morning Edge', short: 'Edge', Icon: Telescope }
+const LIVE: Item = { to: '/live-trading', label: 'Live AI trading', short: 'Live AI', Icon: Bot }
+const HISTORY: Item = { to: '/predictions/history', label: 'History', Icon: CalendarDays }
+const RECORD: Item = { to: '/track-record', label: 'Track record', short: 'Record', Icon: BrainCircuit }
+const RESEARCH: Item = { to: '/research', label: 'Research Desk', short: 'Research', Icon: Microscope }
+const STRATEGIES: Item = { to: '/strategies', label: 'Strategy Builder', short: 'Strategies', Icon: FlaskConical }
+const TRADE_CHECK: Item = { to: '/trades', label: 'Trade check', short: 'Trades', Icon: FileSearch }
+const MARKETS: Item = { to: '/markets', label: 'Markets', Icon: LayoutGrid }
+const ORDERS: Item = { to: '/orders', label: 'Orders', Icon: ListOrdered }
+const PORTFOLIO: Item = { to: '/portfolio', label: 'Portfolio', Icon: BriefcaseBusiness }
+
+/**
+ * Every page in both modes, in groups: Classic leads with today's AI and its tools, Cockpit with paper trading. The
+ * `tabs` stay in a phone's tab bar; the rest open from More (D-75).
+ */
+const RAIL: Record<Mode, { groups: Item[][]; tabs: Item[] }> = {
+  classic: {
+    groups: [[HOME, EDGE, LIVE, HISTORY, RECORD], [RESEARCH, STRATEGIES, TRADE_CHECK], [COCKPIT, MARKETS, ORDERS, PORTFOLIO]],
+    tabs: [HOME, EDGE, LIVE, RESEARCH, TRADE_CHECK],
+  },
+  cockpit: {
+    groups: [[COCKPIT, MARKETS, ORDERS, PORTFOLIO], [EDGE, HISTORY, RECORD, LIVE], [RESEARCH, STRATEGIES, TRADE_CHECK]],
+    tabs: [COCKPIT, EDGE, LIVE, RESEARCH, TRADE_CHECK],
+  },
+}
 
 /** UI-SPEC 5.6: one aurora marker that slides to the active item instead of jumping. */
-function useMarker() {
+function useMarker(current: Mode) {
   const nav = useRef<HTMLElement>(null)
   const marker = useRef<HTMLSpanElement>(null)
   const { pathname } = useLocation()
@@ -33,7 +67,7 @@ function useMarker() {
       if (!active) return
       const a = active.getBoundingClientRect()
       const n = nav.current!.getBoundingClientRect()
-      m.style.transform = `translate(${a.left - n.left}px, ${a.top - n.top}px)`
+      m.style.transform = `translate(${a.left - n.left}px, ${a.top - n.top + nav.current!.scrollTop}px)`
       m.style.width = `${a.width}px`
       m.style.height = `${a.height}px`
       // Placed once without motion, so the first paint does not slide in from the corner.
@@ -42,40 +76,44 @@ function useMarker() {
     place()
     addEventListener('resize', place)
     return () => removeEventListener('resize', place)
-  }, [pathname])
+  }, [pathname, current])
   return { nav, marker }
 }
 
 export function NavRail() {
-  const { nav, marker } = useMarker()
+  const current = useValue(mode)
+  const { nav, marker } = useMarker(current)
   const [more, setMore] = useState(false)
   const { pathname } = useLocation()
-  const inMore = ITEMS.some((i) => !i.primary && i.to === pathname)
+  const { groups, tabs } = RAIL[current]
+  const rest = groups.flat().filter((item) => !tabs.includes(item))
   return (
-    <nav ref={nav} aria-label="Main" className={styles.nav}>
+    <nav ref={nav} aria-label="Main" className={styles.nav} data-mode={current}>
       <span ref={marker} className={styles.marker} aria-hidden="true" />
-      {ITEMS.map(({ to, label, Icon, soon, primary }) => (
-        <Tooltip key={to} label={label}>
-          <NavLink to={to} end aria-label={soon ? `${label}, coming soon` : label} className={styles.item} data-secondary={!primary || undefined}>
-            <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
-            {soon ? (
-              <span className={styles.soon}>
-                <Lock size={8} strokeWidth={2.5} aria-hidden="true" />
-                Soon
-              </span>
-            ) : (
-              <span className={styles.label}>{label}</span>
-            )}
-          </NavLink>
-        </Tooltip>
+      {groups.map((group, i) => (
+        <Fragment key={group[0].to}>
+          {i > 0 && <span className={styles.rule} aria-hidden="true" />}
+          {group.map((item) => (
+            <Tooltip key={item.to} label={item.label}>
+              <NavLink to={item.to} end aria-label={item.label} className={styles.item} data-secondary={!tabs.includes(item) || undefined}>
+                <item.Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                <span className={styles.label}>{item.label}</span>
+                <span className={styles.short}>{item.short ?? item.label}</span>
+              </NavLink>
+            </Tooltip>
+          ))}
+        </Fragment>
       ))}
-      <button type="button" className={`${styles.item} ${styles.more}`} aria-label="More pages" data-current={inMore || undefined} onClick={() => setMore(true)}>
+      <button type="button" className={`${styles.item} ${styles.more}`} aria-label="More pages" data-current={rest.some((i) => i.to === pathname) || undefined} onClick={() => setMore(true)}>
         <Ellipsis size={20} strokeWidth={1.5} aria-hidden="true" />
-        <span className={styles.label}>More</span>
+        <span className={styles.short}>More</span>
       </button>
       <Modal open={more} title="More pages" onClose={() => setMore(false)}>
+        <div className={styles.sheetMode}>
+          <ModeSwitch onChosen={() => setMore(false)} />
+        </div>
         <ul className={styles.sheet}>
-          {ITEMS.filter((i) => !i.primary).map(({ to, label, Icon }) => (
+          {rest.map(({ to, label, Icon }) => (
             <li key={to}>
               <NavLink to={to} end className={styles.sheetItem} onClick={() => setMore(false)}>
                 <Icon size={18} strokeWidth={1.5} aria-hidden="true" />

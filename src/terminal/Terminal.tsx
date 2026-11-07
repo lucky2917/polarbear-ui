@@ -1,6 +1,7 @@
-// UI-SPEC 7.2 and 7.2a, the cockpit: the market pulse, watchlist, chart, order ticket, depth, the dock and the Ask
-// PolarBear drawer. The selected symbol lives in the URL (`/?s=RELIANCE`). Phones show the list, then one symbol
-// with a Buy and Sell footer that opens the ticket as a sheet (6.3); tablets open the watchlist as a drawer (6.2).
+// UI-SPEC 7.2 and 7.2a, the cockpit: watchlist, the big chart with what our AI did on it (D-99) and the Ask bar at its
+// foot (D-100), the ticket with the open positions, and the deck with the live tape (D-101); the session band sits
+// above every page. The selected symbol lives in the URL (`/cockpit?s=RELIANCE`). Phones show the list, then one symbol with
+// a Buy and Sell footer that opens the ticket as a sheet (6.3); tablets open the watchlist as a drawer (6.2).
 
 import { ArrowLeft, List } from 'lucide-react'
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
@@ -12,20 +13,30 @@ import { Modal } from '../components/Modal.tsx'
 import { useSelectedAccountId } from '../data/accounts.ts'
 import { candleHistory } from '../data/candles.ts'
 import type { Side } from '../data/contract.ts'
-import { holdings, orders, positions, useDerived, useIstDay, useNow, useTopics, useValue } from '../data/live.ts'
+import { holdings, istDayStart, news, orders, positions, session, useDerived, useIstDay, useNow, useTopics, useValue } from '../data/live.ts'
+import { sessionTone } from '../data/clock.ts'
+import type { AgentDay } from '../data/contract.ts'
 import { fetchAnalysis } from '../data/models.ts'
 import { billing } from '../data/platform.ts'
+import { fetchAgentDay, MAIN_AGENT } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { loadWatchlists, MAX_SYMBOLS, watchlists } from '../data/watchlists.ts'
+import { formatTime } from '../format.ts'
 import { isTyping } from '../shell/shortcuts.tsx'
 import { firstRun, startTour, tourOpen } from '../shell/Tour.tsx'
-import { istDate, nextHourRange, previousDay, rankWords, type SmartList } from './ai.ts'
-import { AskDrawer, suggestions } from './AskDrawer.tsx'
-import { ChartPanel } from './ChartPanel.tsx'
-import type { Levels } from './chartTools.ts'
+import { edgeRanks, istDate, nextHourRange, previousDay, type SmartList } from './ai.ts'
+import { AskBar } from './AskBar.tsx'
+import { AskDrawer, suggestions, type AskStart } from './AskDrawer.tsx'
+import { ChartPanel, type EdgeBadge } from './ChartPanel.tsx'
+import type { ChartMark, Levels } from './chartTools.ts'
 import { Dock, type DockTab } from './Dock.tsx'
+import { OpenPositions } from './OpenPositions.tsx'
 import { OrderTicket } from './OrderTicket.tsx'
+import { Tape } from './Tape.tsx'
+import { tapeItems } from './tape.ts'
+import { markResult, markTitle, markWhy, shortSession, type Mark } from './trail.ts'
 import { useCockpitAi } from './useAi.ts'
+import { useAgentAccount, useAgentSession, useMarks } from './useTrail.ts'
 import { Watchlist } from './Watchlist.tsx'
 import styles from './Terminal.module.css'
 
@@ -33,7 +44,7 @@ const FALLBACK_SYMBOL = 'RELIANCE'
 const WIDTH_KEY = 'pb-watch-width'
 const MIN_WIDTH = 240
 const MAX_WIDTH = 420
-const DEFAULT_WIDTH = 296
+const DEFAULT_WIDTH = 288
 // An analysis older than its hour says nothing about the next one (D-61).
 const ANALYSIS_FRESH_MS = 3_600_000
 
@@ -42,15 +53,71 @@ function rememberedWidth(): number {
   return n >= MIN_WIDTH && n <= MAX_WIDTH ? n : DEFAULT_WIDTH
 }
 
-/** UI-SPEC 7.2a: the previous session's levels from the daily bars, and core's next-hour range for the selected symbol. */
+/**
+ * UI-SPEC 7.2a: the previous session's levels from the daily bars, and core's next-hour range for the selected symbol.
+ * On a day the market does not open, "previous" is the session before the last one the chart shows.
+ */
 function useLevels(symbol: string): Levels {
   const day = useIstDay()
   const now = useNow()
+  const phase = useValue(session)
+  const closedDay = phase !== null && sessionTone(phase.phase, phase.nextChange, now) === 'closed'
   const daily = useRequest(`daily|${symbol}|${day}`, () => candleHistory(symbol, '1d'))
   const analysis = useRequest(`analysis|${symbol}`, () => fetchAnalysis(symbol))
   const ready = analysis.data?.state === 'ready' ? analysis.data.analysis : undefined
   const fresh = ready && ready.asofT !== undefined && now - ready.asofT < ANALYSIS_FRESH_MS ? ready : undefined
-  return useMemo(() => ({ previous: daily.data && previousDay(daily.data.bars, istDate(day)), band: nextHourRange(fresh) }), [daily.data, day, fresh])
+  return useMemo(() => {
+    const bars = daily.data?.bars
+    const last = bars?.at(-1)
+    const before = closedDay && last ? istDate(last.t) : istDate(day)
+    return { previous: bars && previousDay(bars, before), band: nextHourRange(fresh) }
+  }, [daily.data, day, fresh, closedDay])
+}
+
+/** D-99: why the agent placed an order, from its journal for that session, read when a mark is opened. */
+function AgentMarkCard({ mark }: { mark: Mark }) {
+  const day = useRequest<AgentDay>(`agent-day|${mark.session}`, () => fetchAgentDay(MAIN_AGENT, mark.session))
+  const order = day.data?.orders?.find((o) => o.symbol === mark.symbol)
+  const why = day.data ? markWhy(mark, order, day.data) : undefined
+  const result = markResult(order)
+  return (
+    <>
+      <p className={styles.cardKicker}>Our Morning Edge agent · {shortSession(mark.session)}, {formatTime(mark.t).slice(0, 5)}</p>
+      <p className={styles.cardTitle}>{markTitle(mark)}</p>
+      {why && <p>{why}</p>}
+      {!day.data && <p className={styles.cardQuiet}>{day.failed ? "The agent's journal could not be read." : "Reading the agent's journal"}</p>}
+      {result && <p className={styles.cardResult} data-sign={Math.sign(order?.outcome?.net ?? 0)}>{result}</p>}
+    </>
+  )
+}
+
+const agentMark = (m: Mark): ChartMark => ({
+  id: `agent-${m.orderId}`,
+  who: 'agent',
+  side: m.side,
+  opens: m.opens,
+  t: m.t,
+  price: m.price,
+  label: `Our agent ${markTitle(m)[0].toLowerCase()}${markTitle(m).slice(1)}, ${shortSession(m.session)} ${formatTime(m.t).slice(0, 5)}`,
+})
+
+/** The chart's word when the agent left this stock alone: which stocks it did trade, the person's own first (D-99). */
+function TradedHint({ symbol, session, traded, watched, onSelect }: { symbol: string; session: string; traded: string[]; watched: Set<string>; onSelect: (s: string) => void }) {
+  const yours = traded.filter((s) => watched.has(s) && s !== symbol)
+  const shown = (yours.length > 0 ? yours : traded).slice(0, 3)
+  return (
+    <p>
+      Our agent did not trade {symbol} on {shortSession(session)}. It traded {traded.length} stocks
+      {yours.length > 0 ? ', from your watchlist ' : ', such as '}
+      {shown.map((s, i) => (
+        <span key={s}>
+          {i > 0 && (i === shown.length - 1 ? ' and ' : ', ')}
+          <button type="button" className={styles.hintLink} onClick={() => onSelect(s)}>{s}</button>
+        </span>
+      ))}
+      .
+    </p>
+  )
 }
 
 function useMedia(query: string): boolean {
@@ -72,17 +139,21 @@ export function Terminal() {
   const [side, setSide] = useState<Side>('buy')
   const [focusN, setFocusN] = useState(0)
   const [picked, setPicked] = useState<{ price: number; n: number }>()
-  const [dockTab, setDockTab] = useState<DockTab>('positions')
+  const [dockTab, setDockTab] = useState<DockTab>('tape')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [sheet, setSheet] = useState(false)
   const [depthOpen, setDepthOpen] = useState(false)
   const [smart, setSmart] = useState<SmartList['id']>()
-  const [ask, setAsk] = useState<{ open: boolean; seed?: string }>({ open: false })
+  const [ask, setAsk] = useState<{ open: boolean; seed?: string; start?: AskStart }>({ open: false })
   const [width, setWidth] = useState(rememberedWidth)
   const phone = useMedia('(max-width: 767px)')
   const accountId = useSelectedAccountId()
   const ai = useCockpitAi()
   const wallet = useValue(billing)
+  const agentAccount = useAgentAccount()
+  const agentSession = useAgentSession(agentAccount)
+  const day = useIstDay()
+  const items = useValue(news)
   const first = useValue(firstRun)
   const touring = useValue(tourOpen)
   const ordersToday = useDerived(orders, (list) => list.filter((o) => o.accountId === accountId).length)
@@ -93,6 +164,11 @@ export function Terminal() {
   const fromUrl = params.get('s')
   const symbol = fromUrl ?? lists?.[activeList]?.symbols[0] ?? FALLBACK_SYMBOL
   const levels = useLevels(symbol)
+  const marks = useMarks(agentAccount, symbol)
+  const chartMarks = useMemo(() => marks.map(agentMark), [marks])
+  const byId = useMemo(() => new Map(marks.map((m) => [`agent-${m.orderId}`, m])), [marks])
+  const tradedSymbols = useMemo(() => [...new Set(agentSession.marks.map((m) => m.symbol))], [agentSession.marks])
+  const traded = useMemo(() => (agentSession.session ? { symbols: new Set(tradedSymbols), session: agentSession.session } : undefined), [tradedSymbols, agentSession.session])
 
   // D-68: right after onboarding, once the shell tour is done, coach a first paper trade.
   useEffect(() => {
@@ -126,6 +202,10 @@ export function Terminal() {
     [lists, held, carried, smartSymbols, symbol],
   )
   useTopics([...[...watched].sort().map((s) => `quote:${s}`), `depth:${symbol}`, 'news', 'edge', 'alerts'])
+  const tapeLines = useMemo(
+    () => tapeItems({ marks: agentSession.marks, journal: agentSession.journal, alerts: ai.alerts, news: items, watched }),
+    [agentSession.marks, agentSession.journal, ai.alerts, items, watched],
+  )
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -171,15 +251,28 @@ export function Terminal() {
       onSelect={select}
       onTrade={trade}
       ai={ai}
+      traded={traded}
       smart={smart}
       onSmart={setSmart}
       symbolLimit={wallet?.limits.symbolsPerList ?? MAX_SYMBOLS}
     />
   )
-  const openAsk = () => setAsk({ open: true, seed: suggestions(symbol)[0] })
-  const rank = ai.ranks.get(symbol)
-  const why = rank && rankWords(rank)
-  const drawer = <AskDrawer symbol={symbol} open={ask.open} seed={ask.seed} onClose={() => setAsk({ open: false })} />
+  const openAsk = (question?: string) =>
+    setAsk((a) => ({ open: true, seed: question ?? suggestions(symbol)[0], start: question ? { question, n: (a.start?.n ?? 0) + 1 } : undefined }))
+  const edgeRank = ai.edge ? edgeRanks(ai.edge, ai.edge.session).get(symbol) : undefined
+  const edge: EdgeBadge | undefined = edgeRank && ai.edge ? { ...edgeRank, session: ai.edge.session, today: ai.edge.session === istDate(day) } : undefined
+  const drawer = <AskDrawer symbol={symbol} open={ask.open} seed={ask.seed} start={ask.start} onClose={() => setAsk({ open: false })} />
+  const askBar = <AskBar symbol={symbol} drawerOpen={ask.open} onAsk={openAsk} />
+  const explain = (mark: ChartMark) => {
+    const m = byId.get(mark.id)
+    return m ? <AgentMarkCard mark={m} /> : <p>{mark.label}</p>
+  }
+  const hint =
+    agentSession.session && marks.length === 0 && tradedSymbols.length > 0 ? (
+      <TradedHint symbol={symbol} session={agentSession.session} traded={tradedSymbols} watched={new Set(lists?.flatMap((l) => l.symbols))} onSelect={select} />
+    ) : undefined
+  const chartProps = { symbol, accountId, levels, edge, marks: chartMarks, explain, hint, footer: askBar, defaultInterval: '15m' } as const
+  const tape = <Tape items={tapeLines} today={istDayStart(day)} onSelect={select} />
 
   function resizeStart(event: ReactPointerEvent) {
     const from = { x: event.clientX, w: width }
@@ -229,7 +322,7 @@ export function Terminal() {
           Watchlist
         </Button>
         <div className={styles.phoneChart}>
-          <ChartPanel symbol={symbol} accountId={accountId} levels={levels} why={why} onAsk={openAsk} />
+          <ChartPanel {...chartProps} />
         </div>
         <details className={styles.phoneDepth} open={depthOpen} onToggle={(e) => setDepthOpen(e.currentTarget.open)}>
           <summary>Market depth</summary>
@@ -256,11 +349,7 @@ export function Terminal() {
       {drawerOpen && <button type="button" className={styles.scrim} aria-label="Close watchlist" onClick={() => setDrawerOpen(false)} />}
       <div className={styles.chart}>
         <ChartPanel
-          symbol={symbol}
-          accountId={accountId}
-          levels={levels}
-          why={why}
-          onAsk={openAsk}
+          {...chartProps}
           toolbarExtra={
             <button type="button" className={styles.drawerButton} aria-label="Watchlist" onClick={() => setDrawerOpen(true)}>
               <List size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -269,14 +358,17 @@ export function Terminal() {
         />
       </div>
       <aside className={styles.rail} aria-label="Trade">
-        {ticket}
-        <div className={styles.depth}>
-          <h2 className={styles.panelTitle}>Market depth</h2>
-          <DepthLadder symbol={symbol} onPrice={pickPrice} />
+        <div className={styles.panel}>{ticket}</div>
+        <div className={styles.panel}>
+          <OpenPositions accountId={accountId} onSelect={select} onManage={() => setDockTab('positions')} />
         </div>
+        <details className={`${styles.panel} ${styles.depth}`}>
+          <summary>Market depth</summary>
+          <DepthLadder symbol={symbol} onPrice={pickPrice} />
+        </details>
       </aside>
       <div className={styles.dock}>
-        <Dock accountId={accountId} tab={dockTab} onTab={setDockTab} watched={watched} alerts={ai.alerts} delayedMinutes={ai.delayedMinutes} />
+        <Dock accountId={accountId} tab={dockTab} onTab={setDockTab} tape={tape} />
       </div>
       {drawer}
     </div>

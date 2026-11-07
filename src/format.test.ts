@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { arrow, formatChange, formatCreditRange, formatCredits, formatRupees, formatMoney, formatMoneyChange, formatMoneyCompact, formatPercent, formatStamp, formatTime, formatVolume } from './format.ts'
+import { arrow, formatChange, formatCredits, formatRupees, formatMoney, formatMoneyChange, formatMoneyCompact, formatPercent, formatStamp, formatTime, formatVolume } from './format.ts'
 
 describe('formatPercent', () => {
   test('signs and rounds to 2 decimals by default (UI-SPEC 5.4)', () => {
@@ -70,13 +70,7 @@ describe('prices and credits', () => {
   test('credits read as a count, and none reads as free', () => {
     expect(formatCredits(3)).toBe('3 credits')
     expect(formatCredits(1)).toBe('1 credit')
-    expect(formatCredits(0)).toBe('Free')
+    expect(formatCredits(0)).toBe('0 credits')
     expect(formatCredits(1200)).toBe('1,200 credits')
-  })
-
-  test('a question paid by effort shows its usual range', () => {
-    expect(formatCreditRange({ min: 8, max: 12 })).toBe('8 to 12 credits')
-    expect(formatCreditRange({ min: 15, max: 25 })).toBe('15 to 25 credits')
-    expect(formatCreditRange({ min: 3, max: 3 })).toBe('3 credits')
   })
 })

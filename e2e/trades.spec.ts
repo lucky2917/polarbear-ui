@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
 test('E-24 a Zerodha tradebook shows the tiles, findings, P&L by symbol and every trade', async ({ page }) => {
   const errors = watchConsole(page)
   await expect(page.getByText('Your file is read in memory and not stored.')).toBeVisible()
-  await expect(page.getByText('Zerodha tradebooks work as exported.')).toBeVisible()
+  await expect(page.getByText('CSV tradebooks from Zerodha, Upstox, Angel One, Dhan and Groww work as exported')).toBeVisible()
   await expect(page.getByText('Your report shows here.')).toBeVisible()
 
   const sent = page.waitForRequest(ROUTE)
@@ -37,6 +37,11 @@ test('E-24 a Zerodha tradebook shows the tiles, findings, P&L by symbol and ever
   await expect(tiles).toHaveText(['-₹145.88', '₹6,178.18', '102.4% of the profit before charges', '52.2%', '₹732.34', '₹803.34', '3.5'])
   await expect(tiles.first()).toHaveAttribute('data-sign', '-1')
   await expect(report).toContainText("Charges are estimates at standard Indian charges, not your broker's contract notes.")
+  await expect(report.getByRole('list', { name: 'Where the money went' }).getByRole('listitem')).toHaveText([
+    'Before charges+₹6,032.30', 'Charges-₹6,178.18', 'After charges-₹145.88',
+  ])
+  await expect(page.locator('main header').first()).toContainText('-₹145.88what the trades in tradebook-2026-10.csv made after ₹6,178.18 of charges.')
+  await expect(page.getByRole('region', { name: 'Costly habits' })).toContainText('No costly habit stood out in these trades.')
 
   const findings = page.getByRole('region', { name: 'Findings' }).getByRole('listitem')
   await expect(findings).toHaveCount(8)
@@ -46,8 +51,8 @@ test('E-24 a Zerodha tradebook shows the tiles, findings, P&L by symbol and ever
 
   const symbols = page.getByRole('table', { name: 'P&L by symbol' }).getByRole('row')
   await expect(symbols).toHaveCount(13)
-  await expect(symbols.nth(1).getByRole('cell')).toHaveText(['AXISBANK', '4', '0.0%', '-₹4,660.54'])
-  await expect(symbols.nth(3).getByRole('cell').nth(3)).toHaveAttribute('data-sign', '1')
+  await expect(symbols.nth(1).getByRole('cell')).toHaveText(['AXISBANK', 'Stock', '4', '0.0%', '-₹4,660.54'])
+  await expect(symbols.nth(3).getByRole('cell').nth(4)).toHaveAttribute('data-sign', '1')
 
   const trades = page.getByRole('table', { name: 'Trades' }).getByRole('row')
   await expect(trades).toHaveCount(70)
@@ -123,4 +128,42 @@ test('D-51 the sample tradebook gives a report without a file of your own', asyn
   const report = page.getByRole('region', { name: 'Report' })
   await expect(report.getByRole('heading')).toHaveText('sample-tradebook.csv')
   await expect(report).toContainText('Zerodha')
+})
+
+const fno = () => readFile(new URL('../mock/fixtures/tradebook-fno.csv', import.meta.url))
+
+test("E-24 an F&O tradebook on Pro draws the money to what skipping the costly habits would have left, each habit in rupees, and the months", async ({ page }) => {
+  const errors = watchConsole(page)
+  await pick(page).setInputFiles(csv('fno.csv', await fno()))
+  const steps = page.getByRole('list', { name: 'Where the money went' }).getByRole('listitem')
+  await expect(steps).toHaveText([
+    'Before charges+₹9,388.75', 'Charges-₹3,502.92', 'After charges+₹5,885.83', 'Skip the costly habits+₹13,490.50', 'Without them+₹19,376.33',
+  ])
+  const habits = page.getByRole('region', { name: 'Costly habits' }).getByRole('listitem')
+  await expect(habits).toHaveCount(5)
+  await expect(habits.first()).toHaveText('Options bought on their expiry day-₹6,547.35across 7 trades, after chargesWithout them +₹12,433.18')
+  const months = page.getByRole('list', { name: 'Months' }).getByRole('listitem')
+  await expect(months).toHaveText([/^-₹1,585\.95Aug 2026/, /^-₹3,634\.54Sept? 2026/, /^\+₹11,106\.32Oct 2026/])
+  const symbols = page.getByRole('table', { name: 'P&L by symbol' }).getByRole('row')
+  await expect(symbols.nth(1).getByRole('cell')).toHaveText(['NIFTY', 'Futures', '2', '100.0%', '+₹18,320.98'])
+  const expired = page.getByRole('table', { name: 'Trades' }).getByRole('row').filter({ hasText: 'NIFTY 27 Oct 2026 22600 PE' })
+  await expect(expired.getByRole('cell').nth(1)).toHaveText('Overnight')
+  await expect(expired.getByRole('cell').nth(5)).toHaveText('27 Oct 2026 15:30:00 expired')
+  await expect(page.getByRole('link', { name: /^Pro · / })).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('E-24 a free plan sees the habits Pro holds as a lock with their count and total, and no what-if or months', async ({ page }) => {
+  await page.context().clearCookies()
+  await signIn(page, { query: 'plan=free' })
+  await visit(page, '/trades')
+  await expect(page.getByText('Up to 2 MB · your first check is free')).toBeVisible()
+  await pick(page).setInputFiles(csv('fno.csv', await fno()))
+  await expect(page.getByRole('list', { name: 'Where the money went' }).getByRole('listitem')).toHaveCount(3)
+  const lock = page.getByRole('link', { name: 'Pro · ₹899 a month: 4 more costly habits found in these trades' })
+  await expect(lock).toHaveAttribute('href', '/pricing')
+  await expect(page.getByText("Together, your costly habits' trades made -₹13,490.50 after charges.")).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Costly habits' })).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Months' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Findings' }).getByRole('listitem')).toHaveCount(4)
 })

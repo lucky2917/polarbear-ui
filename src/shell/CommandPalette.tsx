@@ -19,17 +19,19 @@ const SEARCH_DEBOUNCE_MS = 100
 type Item = { id: string; section: 'Symbols' | 'Pages' | 'Actions'; label: string; run: () => void; symbol?: SymbolInfo }
 
 const PAGES = [
-  ['Cockpit', '/'],
+  ['Home', '/'],
+  ['Cockpit', '/cockpit'],
   ['Markets', '/markets'],
   ['Orders', '/orders'],
   ['Portfolio', '/portfolio'],
-  ['Predictions', '/predictions'],
+  ['Morning Edge', '/predictions'],
+  ['Morning Edge history', '/predictions/history'],
   ['Track record', '/track-record'],
   ['Your PolarBear', '/you'],
   ['Plans and credits', '/pricing'],
-  ['Strategies', '/strategies'],
-  ['Research', '/research'],
-  ['Agent', '/agent'],
+  ['Strategy Builder', '/strategies'],
+  ['Research Desk', '/research'],
+  ['Live AI trading', '/live-trading'],
   ['Trade check', '/trades'],
 ] as const
 
@@ -93,18 +95,18 @@ function PaletteBody() {
     close()
     navigate(to, { state })
   }
-  const selected = location.pathname === '/' ? params.get('s') : null
+  const selected = location.pathname === '/cockpit' ? params.get('s') : null
   const q = text.trim().toLowerCase()
   const matches = (label: string) => label.toLowerCase().includes(q)
   const items: Item[] = [
-    ...(q ? found : []).map((info): Item => ({ id: `s:${info.symbol}`, section: 'Symbols', label: info.symbol, symbol: info, run: () => go(`/?s=${encodeURIComponent(info.symbol)}`) })),
+    ...(q ? found : []).map((info): Item => ({ id: `s:${info.symbol}`, section: 'Symbols', label: info.symbol, symbol: info, run: () => go(`/cockpit?s=${encodeURIComponent(info.symbol)}`) })),
     ...PAGES.filter(([label]) => matches(label)).map(([label, to]): Item => ({ id: `p:${to}`, section: 'Pages', label, run: () => go(to) })),
     ...[
-      { id: 'a:ask', label: 'Ask PolarBear', run: () => go(selected ? `/?s=${encodeURIComponent(selected)}` : '/', { ask: true }) },
+      { id: 'a:ask', label: 'Ask PolarBear', run: () => go(selected ? `/cockpit?s=${encodeURIComponent(selected)}` : '/cockpit', { ask: true }) },
       ...(selected
         ? [
-            { id: 'a:buy', label: `Buy ${selected}`, run: () => go(`/?s=${encodeURIComponent(selected)}`, { side: 'buy' }) },
-            { id: 'a:sell', label: `Sell ${selected}`, run: () => go(`/?s=${encodeURIComponent(selected)}`, { side: 'sell' }) },
+            { id: 'a:buy', label: `Buy ${selected}`, run: () => go(`/cockpit?s=${encodeURIComponent(selected)}`, { side: 'buy' }) },
+            { id: 'a:sell', label: `Sell ${selected}`, run: () => go(`/cockpit?s=${encodeURIComponent(selected)}`, { side: 'sell' }) },
           ]
         : []),
       ...list.map((a) => ({ id: `a:acct:${a.id}`, label: `Switch account to ${a.name}`, run: () => { selectAccount(a.id); close() } })),

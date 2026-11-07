@@ -3,6 +3,7 @@ import { GridComponent, TooltipComponent } from 'echarts/components'
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { useEffect, useRef } from 'react'
+import { reducedMotion } from '../components/motion.ts'
 import type { StrategyReport } from '../data/contract.ts'
 import { formatMoney, formatMoneyCompact, formatSession } from '../format.ts'
 import styles from './Strategies.module.css'
@@ -18,12 +19,18 @@ export default function CurveChart({ curve }: { curve: StrategyReport['equityCur
     const el = ref.current
     if (!el) return
     const chart = echarts.init(el)
+    // The first point of each year carries the year's label and line, so the curve reads year by year.
+    const newYear = (index: number) => index === 0 || curve[index].day.slice(0, 4) !== curve[index - 1].day.slice(0, 4)
+    // The line draws once, left to right, when the report arrives; a theme change repaints without it.
+    let drawn = reducedMotion()
     // Canvas cannot read CSS variables, so the theme's tokens are read and reapplied on change.
     const paint = () => {
       const token = (name: string) => getComputedStyle(el).getPropertyValue(name).trim()
-      const axis = { color: token('--text-dim'), fontFamily: token('--font-mono'), fontSize: 11 }
+      const axis = { color: token('--text-dim'), fontFamily: token('--font-num'), fontSize: 11 }
       chart.setOption({
-        animation: false,
+        animation: !drawn,
+        animationDuration: 1600,
+        animationEasing: 'cubicOut',
         grid: { left: 12, right: 16, top: 16, bottom: 8, outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' },
         tooltip: {
           trigger: 'axis',
@@ -35,9 +42,10 @@ export default function CurveChart({ curve }: { curve: StrategyReport['equityCur
         xAxis: {
           type: 'category',
           data: curve.map((p) => p.day),
-          axisLabel: { ...axis, alignMaxLabel: 'right', formatter: (day: string) => formatSession(day).slice(3) },
+          axisLabel: { ...axis, interval: newYear, hideOverlap: true, formatter: (day: string) => day.slice(0, 4) },
           axisLine: { lineStyle: { color: token('--line-strong') } },
           axisTick: { show: false },
+          splitLine: { show: true, interval: newYear, lineStyle: { color: token('--line') } },
         },
         yAxis: {
           type: 'value',
@@ -57,6 +65,7 @@ export default function CurveChart({ curve }: { curve: StrategyReport['equityCur
           },
         ],
       })
+      drawn = true
     }
     paint()
     const themes = new MutationObserver(paint)

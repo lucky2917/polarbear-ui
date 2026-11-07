@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { ApiErrorBody } from '../src/data/contract.ts'
+import { AGENTS_LOCKED } from './agent.ts'
 import { isSession } from './models.ts'
 
 // A real replay of Friday 30 Oct 2026 through core's agents (8 agents, 231 lines; the orders were refused only because it
@@ -30,7 +31,7 @@ const istToday = (now: number) => new Date(now + 19_800_000).toISOString().slice
 
 /**
  * `GET /v0/agent/events` as the engine serves it: whole lines after a byte-offset cursor, at most 2,000 a page, and a
- * session with no file is `{ items: [], next: "0" }`. Only the owner reads them, or anyone when the agents are public.
+ * session with no file is `{ items: [], next: "0" }`. Only those who may watch the agents live read them (D-63).
  */
 export function createEventsReplay(now: () => number = Date.now) {
   const started = new Map<string, number>()
@@ -40,7 +41,7 @@ export function createEventsReplay(now: () => number = Date.now) {
     const after = query.get('after') ?? '0'
     if (!isSession(session)) return { status: 400, body: { code: 'bad_request', message: 'session must be a date like 2026-10-30' } }
     if (!CURSOR.test(after)) return { status: 400, body: { code: 'bad_request', message: 'after must be a cursor the engine sent' } }
-    if (!readable) return { status: 403, body: { code: 'forbidden', message: "Only the owner can watch the agents' thinking." } }
+    if (!readable) return { status: 403, body: AGENTS_LOCKED }
     if (session !== REPLAYED && session !== istToday(now())) return { status: 200, body: { items: [], next: '0' } }
     const key = `${signIn}|${session}`
     const since = started.get(key) ?? now()

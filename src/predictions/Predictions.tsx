@@ -1,16 +1,20 @@
 import { ArrowRight, ChevronLeft, ChevronRight, CircleX } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useLoaderData, useNavigate, useRevalidator, type LoaderFunctionArgs } from 'react-router'
-import { Button, LinkButton } from '../components/Button.tsx'
+import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
+import { Hero, HeroFigure } from '../components/Hero.tsx'
+import { ProLock } from '../components/ProLock.tsx'
 import { Segmented } from '../components/Segmented.tsx'
-import type { Alert, EdgeDay, EdgeLive, EdgeLivePick, EdgePick, GapDrop, SessionScore, TrackRecord } from '../data/contract.ts'
+import type { Alert, EdgeDay, EdgeLive, GapDrop, SessionScore, TrackRecord } from '../data/contract.ts'
 import { fetchAlertPage, fetchEdge, fetchEdgeLive, fetchTrackRecord, type EdgeLiveResult } from '../data/models.ts'
+import { useFeature } from '../data/platform.ts'
 import { useRequest } from '../data/useRequest.ts'
-import { arrow, formatBps, formatPercent, formatPrice, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
+import { formatBps, formatPercent, formatQty, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
+import { Board } from './Board.tsx'
 import { Funnel } from './funnel/Funnel.tsx'
-import { EDGE_LISTS, istToday, lockedLine, sectorName, showsLive, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
+import { EDGE_LISTS, headline, istToday, picksCount, showsLive, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
 import styles from './Predictions.module.css'
 
 const RecordChart = lazy(() => import('./RecordChart.tsx'))
@@ -18,8 +22,6 @@ const RecordChart = lazy(() => import('./RecordChart.tsx'))
 // UI-SPEC 7.9: polled until the stream client exists (M2).
 const POLL_MS = 15_000
 const LIVE_MS = 30_000
-// The in-app pricing page the billing work adds (platform design section 10).
-const PRICING = '/pricing'
 const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 
 export async function predictionsLoader({ request }: LoaderFunctionArgs) {
@@ -35,11 +37,16 @@ function subscribeVisibility(listener: () => void) {
 
 const usePageVisible = () => useSyncExternalStore(subscribeVisibility, () => document.visibilityState === 'visible')
 
-/** The session's live score, asked for on load and every 30 s while the page is visible, until the official score exists. */
+/**
+ * The session's live score, asked for on load and every 30 s while the page is visible, until the official score
+ * exists. A plan without it is never asked for it (contract section 9).
+ */
 function useEdgeLive(edge: EdgeDay | null, official: SessionScore | undefined): EdgeLiveResult | undefined {
   const visible = usePageVisible()
-  const session = edge?.call && !official ? edge.session : undefined
-  return useRequest(session && visible ? `edge-live|${session}` : undefined, () => fetchEdgeLive(session ?? ''), LIVE_MS).data
+  const allowed = useFeature('fullPredictions')
+  const session = edge?.call && !official && allowed ? edge.session : undefined
+  const asked = useRequest(session && visible ? `edge-live|${session}` : undefined, () => fetchEdgeLive(session ?? ''), LIVE_MS).data
+  return allowed === false && edge?.call && !official ? { state: 'locked' } : asked
 }
 
 const movePercent = (move: number) => formatPercent(move * 100)
@@ -48,18 +55,10 @@ export function Unreadable({ children }: { children: ReactNode }) {
   return <p className={styles.unreadable}><CircleX {...ICON} />{children}</p>
 }
 
-export function ShadowHeader({ title, mock, children }: { title: string; mock: boolean; children?: ReactNode }) {
-  return (
-    <header className={styles.header}>
-      <div className={styles.title}>
-        {children}
-        <h1>{title}</h1>
-        <Chip tone="warn">Shadow</Chip>
-      </div>
-      <p className={styles.note}>Our models' predictions. They place no orders. Forecast, not advice.</p>
-      {mock && <p className={styles.mock}>Mock data from the development server. These numbers are invented.</p>}
-    </header>
-  )
+export const SHADOW_NOTE = "Our models' predictions. They place no orders. Forecast, not advice."
+
+export function MockNote() {
+  return <p className={styles.mock}>Mock data from the development server. These numbers are invented.</p>
 }
 
 function SessionStepper({ session, today }: { session: string; today: string }) {
@@ -85,19 +84,37 @@ function SessionStepper({ session, today }: { session: string; today: string }) 
   )
 }
 
-function EdgeHeader({ edge, today }: { edge: EdgeDay; today: string }) {
+type HeroProps = { edge: EdgeDay; today: string; official?: SessionScore; live?: EdgeLive; mock: boolean; score?: ReactNode }
+
+/** D-102: the session's one number over the trading day's glow: its score once there is one, else how many picks it made. */
+function EdgeHero({ edge, today, official, live, mock, score }: HeroProps) {
   const chip = STATUS_CHIP[edge.status]
   const call = edge.call
+  const { figure, words } = headline(edge, official, live, today)
+  const picks = call && picksCount(call)
   return (
-    <div className={styles.edgeHeader}>
-      <div className={styles.sessionRow}>
-        <h2>
-          <span className={styles.weekday}>{sessionWeekday(edge.session)}</span> {formatSession(edge.session)}
-        </h2>
-        <Chip tone={chip.tone}>{chip.label}</Chip>
-        <SessionStepper session={edge.session} today={today} />
-      </div>
-      <p className={styles.statusLine}>{statusLine(edge)}</p>
+    <Hero
+      label="Morning Edge"
+      kicker={
+        <>
+          <Chip tone="warn">Shadow</Chip>
+          <span className={styles.session}>{sessionWeekday(edge.session)} {formatSession(edge.session)}</span>
+          <Chip tone={chip.tone}>{chip.label}</Chip>
+          <SessionStepper session={edge.session} today={today} />
+        </>
+      }
+      title={edge.session === today ? "Today's Morning Edge" : `${sessionWeekday(edge.session)}'s Morning Edge`}
+      figure={
+        figure !== undefined ? (
+          <HeroFigure value={formatBps(figure)} sign={Math.sign(figure)} words={words} />
+        ) : (
+          picks && <HeroFigure value={formatQty(picks.total)} words={picks.words} />
+        )
+      }
+      lede={`${statusLine(edge).replace(/\.?$/, '.')} ${SHADOW_NOTE}`}
+      aside={score}
+    >
+      {mock && <MockNote />}
       {call && (
         <dl className={styles.facts}>
           <div><dt>NSE data through</dt><dd>{formatSession(call.dataThrough)}</dd></div>
@@ -106,7 +123,7 @@ function EdgeHeader({ edge, today }: { edge: EdgeDay; today: string }) {
           <div><dt>Fund units skipped</dt><dd>{call.fundsSkipped ?? MISSING}</dd></div>
         </dl>
       )}
-    </div>
+    </Hero>
   )
 }
 
@@ -114,9 +131,6 @@ function OfficialScore({ official }: { official: SessionScore }) {
   return (
     <section aria-label="Score" className={styles.score}>
       <div className={styles.scoreHead}><h3>Score</h3><Chip tone="aurora">Official</Chip></div>
-      <p className={styles.net} data-sign={Math.sign(official.netBps)}>
-        {formatBps(official.netBps)} <span>net per trade after 10.63 bps</span>
-      </p>
       <dl className={styles.scoreFacts}>
         <div><dt>Leaders beat the 500</dt><dd>{formatShare(official.buysBeat, 0)}</dd></div>
         <div><dt>Laggards lagged the 500</dt><dd>{formatShare(official.sellsLagged, 0)}</dd></div>
@@ -139,9 +153,6 @@ export const signOf = (value: number | undefined) => (value === undefined ? unde
 function LiveFigures({ live }: { live: EdgeLive | undefined }) {
   return (
     <>
-      <p className={styles.net} data-sign={signOf(live?.netBps)}>
-        {show(live?.netBps, formatBps)} <span>net per trade after 10.63 bps</span>
-      </p>
       <dl className={styles.scoreFacts}>
         <div><dt>Leaders' move</dt><dd data-sign={signOf(live?.leadersMove)}>{show(live?.leadersMove, movePercent)}</dd></div>
         <div><dt>Laggards' move</dt><dd data-sign={signOf(live?.laggardsMove)}>{show(live?.laggardsMove, movePercent)}</dd></div>
@@ -155,6 +166,7 @@ function LiveFigures({ live }: { live: EdgeLive | undefined }) {
 
 function LiveBody({ result }: { result: EdgeLiveResult | undefined }) {
   if (result === undefined) return <LiveFigures live={undefined} />
+  if (result.state === 'locked') return <ProLock what="The live score, as the market moves" detail="Pro scores today's picks from live prices through the session." />
   if (result.state !== 'ready') return <p className={styles.waiting}>{LIVE_STATE_TEXT[result.state]}</p>
   if (result.live.waiting !== undefined) return <p className={styles.waiting}>{result.live.waiting}</p>
   return <LiveFigures live={result.live} />
@@ -180,70 +192,6 @@ function LiveScore({ result }: { result: EdgeLiveResult | undefined }) {
   )
 }
 
-/** A move that already happened, so it carries its arrow (UI-SPEC 5.1); `data-move` marks the only cells that may. */
-function MoveCell({ move }: { move: number | undefined }) {
-  return (
-    <td className={styles.num} data-sign={signOf(move)} data-move>
-      {move === undefined ? MISSING : `${arrow(move)} ${movePercent(move)}`}
-    </td>
-  )
-}
-
-type PickTableProps = { side: keyof typeof EDGE_LISTS; picks: EdgePick[]; live: Map<string, EdgeLivePick> | undefined; locked: number }
-
-/** Without `live` the table leaves out the live columns: the session is over or officially scored. */
-function PickTable({ side, picks, live, locked }: PickTableProps) {
-  return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
-        <caption>{EDGE_LISTS[side].title} <span className={styles.subtitle}>{EDGE_LISTS[side].subtitle}</span></caption>
-        <thead>
-          <tr>
-            <th scope="col">#</th>
-            <th scope="col">Symbol</th>
-            <th scope="col">Sector</th>
-            <th scope="col" className={styles.num}><abbr title="Chance to beat the 500 today">Chance</abbr></th>
-            <th scope="col" className={styles.num}><abbr title="Share of this list's money">Money</abbr></th>
-            {live && (
-              <>
-                <th scope="col" className={styles.num}>Open</th>
-                <th scope="col" className={styles.num}>Last</th>
-                <th scope="col" className={styles.num}>Since open</th>
-                <th scope="col">Right so far</th>
-              </>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {picks.map((pick, i) => (
-            <tr key={pick.symbol}>
-              <td className={styles.rank}>{i + 1}</td>
-              <td><Link to={`/predictions/${encodeURIComponent(pick.symbol)}`} className={styles.symbol}>{pick.symbol}</Link></td>
-              <td className={styles.sector}>{sectorName(pick.sector) ?? MISSING}</td>
-              <td className={styles.num}>{formatShare(pick.chance)}</td>
-              <td className={styles.num}>{pick.weight === undefined ? MISSING : formatShare(pick.weight)}</td>
-              {live && (
-                <>
-                  <td className={styles.num}>{MISSING}</td>
-                  <td className={styles.num}>{show(live.get(pick.symbol)?.ltp ?? undefined, formatPrice)}</td>
-                  <MoveCell move={live.get(pick.symbol)?.move ?? undefined} />
-                  <td>{MISSING}</td>
-                </>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {locked > 0 && (
-        <p className={styles.locked}>
-          {lockedLine(side, locked)}
-          <LinkButton variant="secondary" size={28} href={PRICING}>Pro</LinkButton>
-        </p>
-      )}
-    </div>
-  )
-}
-
 export function DroppedList({ dropped }: { dropped: GapDrop[] }) {
   return (
     <section aria-label="Dropped by the gap check" className={styles.dropped}>
@@ -258,25 +206,6 @@ export function DroppedList({ dropped }: { dropped: GapDrop[] }) {
         ))}
       </ul>
     </section>
-  )
-}
-
-function Lists({ edge, live }: { edge: EdgeDay; live: EdgeLivePick[] | undefined }) {
-  const [side, setSide] = useState<'buy' | 'sell'>('buy')
-  if (!edge.call) return null
-  const { buy, sell, dropped } = edge.call
-  const bySymbol = live && new Map(live.map((p) => [p.symbol, p]))
-  return (
-    <div className={styles.lists} data-side={side}>
-      <div className={styles.sideTabs}>
-        <Segmented label="List" options={[{ value: 'buy', label: EDGE_LISTS.buy.tab }, { value: 'sell', label: EDGE_LISTS.sell.tab }] as const} value={side} onChange={setSide} />
-      </div>
-      <div className={styles.pair}>
-        <div data-list="buy"><PickTable side="buy" picks={buy} live={bySymbol} locked={edge.call?.lockedBuy ?? 0} /></div>
-        <div data-list="sell"><PickTable side="sell" picks={sell} live={bySymbol} locked={edge.call?.lockedSell ?? 0} /></div>
-      </div>
-      {dropped.length > 0 && <DroppedList dropped={dropped} />}
-    </div>
   )
 }
 
@@ -321,10 +250,7 @@ function AlertsRail({ alerts, picks, delayedMinutes }: { alerts: Alert[] | null;
         </label>
       </div>
       {delayedMinutes !== undefined && (
-        <p className={styles.locked}>
-          Alerts reach free plans {delayedMinutes} minutes late; Pro gets them as they happen.
-          <LinkButton variant="secondary" size={28} href={PRICING}>Pro</LinkButton>
-        </p>
+        <ProLock className={styles.railLock} what="Every alert as it happens" detail={`On your plan each alert arrives ${delayedMinutes} minutes late.`} />
       )}
       {shown.length === 0 ? (
         <p className={styles.hint}>{alerts.length === 0 ? 'No alerts for this session.' : 'No alerts match.'}</p>
@@ -413,19 +339,38 @@ export function Predictions() {
 
   const mock = Boolean(edge?.mock || record?.mock || alerts?.some((a) => a.mock))
   const picks = new Set([...(edge?.call?.buy ?? []), ...(edge?.call?.sell ?? [])].map((p) => p.symbol))
+  const today = istToday(now)
+  const liveNow = edge && live?.state === 'ready' && showsLive(edge.session, now, official !== undefined) ? live.live : undefined
   return (
     <div className={styles.page}>
-      <ShadowHeader title="Predictions" mock={mock} />
+      {edge === null ? (
+        <Hero label="Morning Edge" kicker={<Chip tone="warn">Shadow</Chip>} title="Morning Edge" lede={SHADOW_NOTE}>
+          {mock && <MockNote />}
+        </Hero>
+      ) : (
+        <EdgeHero
+          edge={edge}
+          today={today}
+          official={official}
+          live={live?.state === 'ready' ? live.live : undefined}
+          mock={mock}
+          score={official ? <OfficialScore official={official} /> : edge.call && <LiveScore result={live} />}
+        />
+      )}
       <div className={styles.layout}>
-        <section aria-label="Morning Edge" className={styles.edge}>
+        <section aria-label="Picks" className={styles.edge}>
           {edge === null ? (
             <Unreadable>The lists could not be read; nothing is shown.</Unreadable>
           ) : (
             <>
-              <EdgeHeader edge={edge} today={istToday(now)} />
-              {official ? <OfficialScore official={official} /> : edge.call && <LiveScore result={live} />}
-              <Funnel edge={edge} live={live?.state === 'ready' && showsLive(edge.session, now, official !== undefined) ? live.live : undefined} official={official} />
-              <Lists edge={edge} live={showsLive(edge.session, now, official !== undefined) ? livePicks : undefined} />
+              <Board edge={edge} live={edge && showsLive(edge.session, now, official !== undefined) ? livePicks : undefined} average={liveNow?.average} />
+              {edge.call && edge.call.dropped.length > 0 && <DroppedList dropped={edge.call.dropped} />}
+              {edge.call && edge.session !== today && (
+                <Link to={`/predictions/history?session=${edge.session}`} className={styles.more}>
+                  See how each pick did on {sessionWeekday(edge.session)}<ArrowRight {...ICON} />
+                </Link>
+              )}
+              <Funnel edge={edge} live={liveNow} official={official} />
             </>
           )}
         </section>

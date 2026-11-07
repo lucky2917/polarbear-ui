@@ -37,7 +37,7 @@
 
 .table th.num,
 .table td.num {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   text-align: right;
 }
 

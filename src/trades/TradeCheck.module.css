@@ -1,42 +1,30 @@
-/* Panels butt against each other with hairlines (UI-SPEC 3): the gaps show the line colour. */
 .page {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 24px;
   min-height: 100%;
-  background: var(--line);
+  padding-bottom: 48px;
 }
 
-.page > :last-child {
-  flex: 1;
-}
-
-.header {
+.work {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  padding: 12px 16px;
-  background: var(--surface-1);
+  flex-direction: column;
+  gap: var(--gutter);
+  margin: 0 24px;
 }
 
-.header h1 {
-  font: 700 28px/32px var(--font-display);
-  letter-spacing: -0.005em;
-}
-
-.subtitle,
 .muted {
   color: var(--text-muted);
 }
 
+/* The file is the hero's one thing: the drop zone, and beside it what happens to the file. */
 .upload {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 16px 24px;
-  padding: 16px;
-  background: var(--surface-1);
+  max-width: 1080px;
+  margin-top: 8px;
 }
 
 .drop {
@@ -51,17 +39,18 @@
   min-height: 128px;
   padding: 16px;
   border: 1px dashed var(--line-strong);
-  border-radius: 4px;
-  background: var(--surface-2);
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
   color: var(--text-muted);
   text-align: center;
   cursor: pointer;
+  transition: border-color var(--dur-state) var(--ease-out), background-color var(--dur-state) var(--ease-out);
 }
 
 .drop:hover,
 .drop[data-dragging] {
-  border-color: var(--aurora-a);
-  background: var(--surface-3);
+  border-color: var(--accent-line);
+  background: var(--surface-2);
 }
 
 .drop:focus-within {
@@ -100,22 +89,19 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  padding: 8px 0;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
+  overflow: hidden;
+}
+
+.panel:has(> section[aria-label="Live log"]) {
+  padding: 20px 24px;
 }
 
 .panelTitle {
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding: 12px 16px 0;
+  font: 700 var(--text-xl) / 1.1 var(--font-display);
 }
 
 .caption,
@@ -127,12 +113,7 @@
 }
 
 .panel > .caption {
-  padding: 8px 12px;
-}
-
-/* The skeleton brings its own 16 px inset. */
-.reading > p {
-  padding: 16px 16px 0;
+  padding: 4px 16px 12px;
 }
 
 /* Calm, not alarming: the file is the problem, and the template shows how to fix it. */
@@ -165,15 +146,17 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  padding: 16px 16px 0;
+  padding: 12px 16px 0;
 }
 
 .fileName {
   min-width: 0;
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 600;
+  font: 700 var(--text-xl) / 1.1 var(--font-display);
   overflow-wrap: anywhere;
+}
+
+.money {
+  padding: 8px 16px 20px;
 }
 
 .coverage {
@@ -189,6 +172,14 @@
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: var(--line);
+}
+
+.tile dd[data-sign="1"] {
+  color: var(--up);
+}
+
+.tile dd[data-sign="-1"] {
+  color: var(--down);
 }
 
 .tile {
@@ -207,7 +198,7 @@
 }
 
 .tile dd {
-  font: 500 20px/28px var(--font-mono);
+  font: 500 20px/28px var(--font-num);
   white-space: nowrap;
 }
 
@@ -253,10 +244,79 @@
   max-height: 480px;
 }
 
+.expired {
+  color: var(--text-dim);
+}
+
+.lock {
+  border-radius: var(--radius-panel);
+}
+
+/* Pro's habit replay: a card a habit, its rupees first. */
+.habits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--gutter);
+  margin: 0;
+  padding: 0 16px 12px;
+  list-style: none;
+}
+
+.habit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+
+.habitName {
+  font-size: var(--text-md);
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.habitCost {
+  margin-top: 4px;
+  font: 800 var(--text-2xl) / 1 var(--font-display);
+}
+
+.habitCost[data-sign="-1"],
+.without [data-sign="-1"] {
+  color: var(--down);
+}
+
+.habitCost[data-sign="1"],
+.without [data-sign="1"] {
+  color: var(--up);
+}
+
+.habit .caption {
+  padding: 0;
+}
+
+.without {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+}
+
+.without span {
+  margin-left: 6px;
+  font-family: var(--font-num);
+  font-weight: 600;
+}
+
+.months {
+  padding: 0 16px 16px;
+}
+
 .reveal {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--gutter);
   animation: reveal var(--dur-acquire) var(--ease-out);
 }
 
@@ -264,5 +324,15 @@
   from {
     opacity: 0;
     transform: translateY(10px);
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    gap: 16px;
+  }
+
+  .work {
+    margin: 0 12px;
   }
 }

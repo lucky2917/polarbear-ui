@@ -87,13 +87,24 @@ export const fetchAgentDays = (agent: string) => request<Page<AgentDaySummary>>(
 export const fetchAgentDay = (agent: string, session: string) =>
   request<AgentDay>('GET', withQuery(`/v0/agent/days/${encodeURIComponent(session)}`, agentQuery(agent)))
 
-/** `missing`: the engine has no such route yet. Never rejects, so a refresh keeps running through a failed answer. */
-export type AgentAccountsResult = { state: 'ready'; accounts: AgentAccounts } | { state: 'missing' } | { state: 'failed' }
+/**
+ * `missing`: the engine has no such route yet. `locked`: the plan does not watch the agents live, and the engine says
+ * only how many agents there are and how many orders they placed today (D-63). Never rejects, so a refresh keeps
+ * running through a failed answer.
+ */
+export type AgentAccountsResult =
+  | { state: 'ready'; accounts: AgentAccounts }
+  | { state: 'locked'; agents?: number; ordersToday?: number }
+  | { state: 'missing' }
+  | { state: 'failed' }
+
+const count = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : undefined)
 
 export async function fetchAgentAccounts(): Promise<AgentAccountsResult> {
   try {
     return { state: 'ready', accounts: await request<AgentAccounts>('GET', '/v0/agent/accounts') }
   } catch (error) {
+    if (error instanceof ApiError && error.code === 'plan_required') return { state: 'locked', agents: count(error.body.agents), ordersToday: count(error.body.ordersToday) }
     return error instanceof ApiError && error.status === 404 ? { state: 'missing' } : { state: 'failed' }
   }
 }

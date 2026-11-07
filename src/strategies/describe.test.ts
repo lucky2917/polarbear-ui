@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { ApiError } from '../data/api.ts'
 import type { StrategySetup } from '../data/contract.ts'
-import { BRAIN_TEXT, describeFailure, fromHundredths, playbookFailure, playbookOrder, setupStatus, toHundredths } from './describe.ts'
+import { BRAIN_TEXT, describeFailure, fromHundredths, plainVerdict, playbookFailure, playbookOrder, setupStatus, toHundredths } from './describe.ts'
 
 const apiError = (status: number, code: string, message = 'from the engine') => new ApiError(status, { code, message })
 
@@ -64,5 +64,24 @@ describe('the playbook', () => {
     expect(playbookFailure(apiError(503, 'core_unavailable'))).toBe('The playbook could not be read.')
     expect(playbookFailure(apiError(500, 'internal', 'panic at bridge.rs:9'))).toBe('The engine could not answer. Try again.')
     expect(playbookFailure(new TypeError('Failed to fetch'))).toBe('Could not reach the engine.')
+  })
+})
+
+describe('plainVerdict', () => {
+  const verdict = (text: string, grossBps?: number) => plainVerdict({ verdict: text, overall: { trades: 4194, grossBps } })
+
+  test("shortens core's verdict to a word or two, without judging anything itself", () => {
+    expect(verdict('Holds up: profitable after every charge, on years it was not shaped on, and still when entered a session late.')).toEqual({ word: 'Works', tone: 'up' })
+    expect(verdict('Not proven: it does not hold on the year it never saw.')).toEqual({ word: 'Not proven', tone: 'warn' })
+    expect(verdict('Too few trades to judge: fewer than 30.')).toEqual({ word: 'Too few trades', tone: 'muted' })
+  })
+
+  test("a loss after charges says whether charges were what it could not survive", () => {
+    expect(verdict('Does not work: it loses money after charges.', 5.13)).toEqual({ word: "Doesn't survive charges", tone: 'down' })
+    expect(verdict('Does not work: it loses money after charges.', -19.7)).toEqual({ word: 'Loses money', tone: 'down' })
+  })
+
+  test('a verdict core adds later shows only as core wrote it', () => {
+    expect(verdict('Paused: the data is being rebuilt.')).toBeUndefined()
   })
 })

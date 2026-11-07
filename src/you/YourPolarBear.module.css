@@ -1,79 +1,135 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  max-width: 1120px;
-  padding: 20px 24px 40px;
+  gap: 24px;
+  padding-bottom: 48px;
 }
 
-.header {
+.work {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  flex-direction: column;
+  gap: var(--gutter);
+  margin: 0 24px;
 }
 
-.header h1 {
-  font: 700 28px/32px var(--font-display);
-}
-
-.subtitle {
-  color: var(--text-muted);
-}
-
-.grid {
+.pair {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 1px;
-  border: 1px solid var(--line);
-  /* The lines come from each section's shadow, so a short last row ends on the surface, not a grey block. */
-  background: var(--surface-1);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--gutter);
 }
 
 .section {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 16px;
+  align-items: stretch;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 24px 24px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
-  box-shadow: 0 0 0 1px var(--line);
+}
+
+.heading {
+  font: 700 var(--text-xl) / 1.1 var(--font-display);
+}
+
+/* The wallet's own ledger, headed like the panels beside it. */
+.ledger > section {
+  padding: 0;
+  border: 0;
+}
+
+.ledger h3 {
+  color: var(--text);
+  font: 700 var(--text-xl) / 1.1 var(--font-display);
 }
 
 .title {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 16px;
   font-weight: 500;
 }
 
+.line {
+  max-width: 72ch;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+.note {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.note a,
+.more {
+  color: var(--aurora-a);
+}
+
+.more {
+  align-self: flex-start;
+  font-weight: 500;
+}
+
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.manage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The kinds of fact side by side, each on the inner surface. */
 .facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--gutter);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+
+.answers {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.facts div {
+.answers div {
   display: flex;
   gap: 8px;
 }
 
-.facts dt {
+.answers dt {
   min-width: 96px;
   color: var(--text-dim);
 }
 
-.note {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.note a {
-  color: var(--aurora-a);
-}
-
 .symbols {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 .list {
@@ -88,7 +144,7 @@
 .when {
   margin-right: 8px;
   color: var(--text-dim);
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-size: 11px;
 }
 
@@ -97,4 +153,23 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
+}
+
+@media (max-width: 767px) {
+  .page {
+    gap: 16px;
+  }
+
+  /* On a phone the bear would take a row of its own under the lede. */
+  .polar {
+    display: none;
+  }
+
+  .work {
+    margin: 0 12px;
+  }
+
+  .section {
+    padding: 16px;
+  }
 }

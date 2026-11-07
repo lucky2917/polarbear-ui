@@ -2,3 +2,135 @@
   position: absolute;
   inset: 0;
 }
+
+.marks {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: clip;
+  pointer-events: none;
+}
+
+/* UI-SPEC 7.2: a buy sits below its price and a sell above it, on a short stem to the exact price. */
+.spot {
+  --lift: 15px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50% + var(--lift)));
+}
+
+.spot[data-side="sell"] {
+  --lift: -15px;
+}
+
+.spot::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: 6px;
+  background: var(--text-muted);
+}
+
+.spot[data-side="buy"]::before {
+  bottom: 100%;
+}
+
+.spot[data-side="sell"]::before {
+  top: 100%;
+}
+
+/*
+ * D-99: the agent's orders are the chart's one orchestrated moment: they land one after another when a stock opens.
+ * An opening order is a filled dot in its side's colour; the order that closes it is the same dot hollow.
+ */
+.mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+  background: var(--surface-1);
+  color: var(--text);
+  font-size: 8px;
+  line-height: 1;
+  pointer-events: auto;
+  cursor: pointer;
+  animation: land var(--dur-acquire) var(--ease-out) calc(var(--i) * 70ms) both;
+  transition: transform var(--dur-state) var(--ease-out), box-shadow var(--dur-state) var(--ease-out);
+}
+
+.mark[data-side="buy"] {
+  border-color: var(--up);
+  color: var(--up);
+}
+
+.mark[data-side="sell"] {
+  border-color: var(--down);
+  color: var(--down);
+}
+
+.mark[data-opens][data-side="buy"] {
+  background: var(--up);
+  color: var(--surface-1);
+}
+
+.mark[data-opens][data-side="sell"] {
+  background: var(--down);
+  color: var(--surface-1);
+}
+
+/* The agent's marks wear the trading day's accent as a halo; the person's own are plain. */
+.mark[data-who="agent"] {
+  box-shadow: 0 0 0 3px var(--surface-1), 0 0 0 4.5px var(--accent-line);
+}
+
+.mark:hover,
+.mark:focus-visible {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 3px var(--surface-1), 0 0 0 5px var(--aurora-a);
+}
+
+.mark[data-who="you"] {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-control);
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(.6);
+  }
+}
+
+/* Brings the newest order back into view when the person has scrolled away from it or it opened off screen. */
+.jump {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: land var(--dur-panel) var(--ease-out);
+}
+
+.jump:hover {
+  background: var(--surface-3);
+}

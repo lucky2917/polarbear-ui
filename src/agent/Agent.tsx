@@ -7,7 +7,9 @@ import { Fragment, useEffect, useId, useMemo, useState, type FormEvent, type Rea
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../components/Button.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
-import { Polar } from '../components/Polar.tsx'
+import { Chip } from '../components/Chip.tsx'
+import { Hero, HeroFigure } from '../components/Hero.tsx'
+import { ProLock } from '../components/ProLock.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
 import type { AgentAccount, AgentConfig, AgentDay, AgentDaySummary, AgentOrder, AgentPosition, Point } from '../data/contract.ts'
@@ -36,6 +38,7 @@ import {
   agentAccountsFrom,
   agentHref,
   agentStatus,
+  agentTotals,
   dayFailure,
   groupDigits,
   istClock,
@@ -62,6 +65,7 @@ type Board = { items?: AgentAccount[]; asOfT?: number; note?: string }
 
 const BOARD_NOTES = {
   missing: 'Live numbers are not available yet.',
+  locked: 'Live AI trading is part of Pro.',
   failed: 'Could not load the live numbers. Trying again in 15 s.',
 } as const
 
@@ -479,8 +483,10 @@ function Day({ day: d }: { day: AgentDay }) {
   )
 }
 
+/** Today's journal is read again as the agents write it, so its orders arrive while the page is open. */
 function SelectedDay({ agent, session }: { agent: string; session: string }) {
-  const day = useRequest(`${agent}|${session}`, () => fetchAgentDay(agent, session))
+  const today = istToday(useIstDay())
+  const day = useRequest(`${agent}|${session}`, () => fetchAgentDay(agent, session), session === today ? JOURNAL_MS : undefined)
   if (day.failed) {
     return (
       <div className={styles.panel}>
@@ -498,24 +504,18 @@ function SelectedDay({ agent, session }: { agent: string; session: string }) {
   return <Day day={day.data} />
 }
 
-/** UI-SPEC 7.13: the agent opens to the public once it has a verified track record; until then only its owner sees its page. */
+const LEDE =
+  'Every agent trades the same Morning Edge long-short picks, sized to its own budget, on its own paper account under fixed risk rules, and every trade carries its reason.'
+
+/**
+ * UI-SPEC 7.13, Live AI trading: the agents' paper trading today for whoever may watch it live (the owner, Pro's
+ * `liveAgents`), and for everyone else what Pro holds, counted, with no stock named (D-63).
+ */
 export function Agent() {
   const list = useRequest('agents', fetchAgents)
   if (list.failed) return <Whole><ErrorState message="Could not load the agents." onRetry={list.retry} /></Whole>
   if (!list.data) return <Whole><Skeleton rows={6} /></Whole>
-  if (!list.data.editable && !list.data.public) {
-    return (
-      <Whole>
-        <div className={styles.soon}>
-          <Polar state="idle" size={72} />
-          <div>
-            <h1>AI trading agent</h1>
-            <p>The agent is being tested on paper money and opens once it has a verified track record.</p>
-          </div>
-        </div>
-      </Whole>
-    )
-  }
+  if (!list.data.editable && !list.data.public) return <Teaser />
   return <Journal agents={list.data.items} editable={list.data.editable} />
 }
 
@@ -527,42 +527,118 @@ function Whole({ children }: { children: ReactNode }) {
   )
 }
 
-/** The owner's page, or with `editable` false the read-only page everyone may watch when the agents are public. */
+const kicker = (
+  <>
+    <Chip tone="warn">Paper trading</Chip>
+    <span>Our AI agents, on paper money</span>
+  </>
+)
+
+/** What Pro shows on this page; the engine counts it and names no stock. */
+function Teaser() {
+  const counts = useRequest('agent-accounts', fetchAgentAccounts).data
+  const locked = counts?.state === 'locked' ? counts : undefined
+  const agents = locked?.agents === undefined ? MISSING : formatQty(locked.agents)
+  return (
+    <div className={styles.page}>
+      <Hero
+        label="Live AI trading"
+        kicker={kicker}
+        title="Live AI trading"
+        figure={
+          <HeroFigure
+            value={locked?.ordersToday === undefined ? MISSING : formatQty(locked.ordersToday)}
+            words={`paper orders placed today by our ${agents} AI agents. Pro shows each one as it happens, with its reason.`}
+          />
+        }
+        lede={LEDE}
+      />
+      <section aria-label="What Pro shows" className={styles.teaser}>
+        <MindOutline agents={locked?.agents ?? 0} />
+        <ProLock
+          what="Watch our agents trade live"
+          holds={[
+            'Every order as it happens, with the reason it was placed',
+            "Each agent's positions and the day's profit or loss after charges, losses included",
+            'Agent Mind: a live map from the data to the screens, the basket and the orders',
+            'A replay of the whole day after the close',
+          ]}
+        />
+      </section>
+    </div>
+  )
+}
+
+/** The shape of Agent Mind without a word of it: four inputs, the plan, and a column per agent. */
+function MindOutline({ agents }: { agents: number }) {
+  const columns = Math.min(Math.max(agents, 1), 8)
+  const x = (i: number) => 40 + (i * 520) / Math.max(columns - 1, 1)
+  return (
+    <svg className={styles.outline} viewBox="0 0 600 260" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => <rect key={`in${i}`} x={60 + i * 130} y={8} width={92} height={28} rx={6} />)}
+      {[0, 1, 2, 3].map((i) => <path key={`l${i}`} d={`M${106 + i * 130} 36 C ${106 + i * 130} 60, 300 50, 300 76`} />)}
+      <rect x={230} y={76} width={140} height={34} rx={6} data-plan />
+      {Array.from({ length: columns }, (_, i) => (
+        <g key={i}>
+          <path d={`M300 110 C 300 130, ${x(i)} 124, ${x(i)} 146`} />
+          <rect x={x(i) - 26} y={146} width={52} height={22} rx={5} />
+          {[0, 1, 2].map((k) => <circle key={k} cx={x(i)} cy={186 + k * 22} r={4} />)}
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+/** The page's one number: the agents' day together, after charges, from their accounts as the engine reports them. */
+function DayFigure({ board }: { board: Board }) {
+  if (!board.items) return null
+  const t = agentTotals(board.items)
+  if (t.placed === 0) return <HeroFigure value="No orders yet" words={`today from our ${formatQty(t.agents)} agents.`} />
+  return (
+    <HeroFigure
+      value={formatMoneyChange(t.dayPnl)}
+      sign={Math.sign(t.dayPnl)}
+      words={`today across ${formatQty(t.agents)} agents, after ${formatMoney(t.charges)} of charges: ${formatQty(t.placed)} paper orders, ${formatQty(t.filled)} filled.`}
+    />
+  )
+}
+
+/** The owner's page, or with `editable` false the read-only page whoever may watch the agents live sees. */
 function Journal({ agents, editable }: { agents: AgentConfig[]; editable: boolean }) {
   const [params] = useSearchParams()
   const agent = params.get('agent') ?? MAIN_AGENT
-  const days = useRequest(`agent-days|${agent}`, () => fetchAgentDays(agent))
+  const days = useRequest(`agent-days|${agent}`, () => fetchAgentDays(agent), JOURNAL_MS)
   const session = params.get('session') ?? days.data?.items[0]?.session
   const polled = useRequest('agent-accounts', fetchAgentAccounts, BOARD_MS)
-  const live = (board: Board) => (
-    <>
-      <Agents selected={agent} loaded={agents} editable={editable} board={board} />
-      <LiveDay live={board.items?.find((a) => a.agentId === agent)} owner={editable} />
-    </>
-  )
-  return (
+  const page = (board: Board) => (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1>Agent</h1>
-        <span className={styles.subtitle}>
-          Every agent trades the same Morning Edge long-short picks, sized to its own budget, on its own paper account under
-          fixed risk rules, and every trade carries its reason.
-        </span>
-        <aside className={styles.leverage} aria-label="Leverage">
-          <strong>5x leverage</strong>
-          <span>
-            From 4 Nov 2026 every agent trades five times its own money: ₹10,00,000 trades about ₹48.5 lakh. Profits and losses are five times
-            bigger too, and each agent stops for the day once it loses 5% of its own money.
-          </span>
-        </aside>
-        {!editable && <span className={styles.watching}>Watching PolarBear's paper agents live</span>}
+      <Hero
+        label="Live AI trading"
+        kicker={<>{kicker}{!editable && <span>Watching PolarBear's paper agents live</span>}</>}
+        title="Live AI trading"
+        figure={<DayFigure board={board} />}
+        lede={LEDE}
+        aside={
+          <aside className={styles.leverage} aria-label="Leverage">
+            <strong>5x leverage</strong>
+            <span>
+              From 4 Nov 2026 every agent trades five times its own money: ₹10,00,000 trades about ₹48.5 lakh. Profits and losses are five times
+              bigger too, and each agent stops for the day once it loses 5% of its own money.
+            </span>
+          </aside>
+        }
+      />
+      <div className={styles.views}>
         <ViewSwitch />
-      </header>
+      </div>
       {mindOpen(params) ? (
-        <MindView />
+        <div className={styles.panel}>
+          <MindView />
+        </div>
       ) : (
         <>
-          {editable && polled.data?.state === 'missing' ? <StreamBoard agents={agents}>{live}</StreamBoard> : live(boardOf(polled.data))}
+          <Agents selected={agent} loaded={agents} editable={editable} board={board} />
+          <LiveDay live={board.items?.find((a) => a.agentId === agent)} owner={editable} />
           <div className={styles.layout}>
             <nav className={styles.sessions} aria-label="Sessions">
               {days.failed ? (
@@ -579,4 +655,5 @@ function Journal({ agents, editable }: { agents: AgentConfig[]; editable: boolea
       )}
     </div>
   )
+  return editable && polled.data?.state === 'missing' ? <StreamBoard agents={agents}>{page}</StreamBoard> : page(boardOf(polled.data))
 }

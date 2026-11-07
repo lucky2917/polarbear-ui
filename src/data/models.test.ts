@@ -169,6 +169,8 @@ describe('fetchEdgeLive', () => {
     expect(await fetchEdgeLive('2026-11-02')).toEqual({ state: 'unreadable' })
     stub(503, { code: 'unavailable', message: 'down' })
     expect(await fetchEdgeLive('2026-11-02')).toEqual({ state: 'failed' })
+    stub(403, { code: 'plan_required', message: 'The live score is part of Pro.', feature: 'fullPredictions' })
+    expect(await fetchEdgeLive('2026-11-02')).toEqual({ state: 'locked' })
   })
 })
 
@@ -234,6 +236,13 @@ describe('parseEdgeHistoryYear', () => {
     const day = parseEdgeHistoryYear({ ...YEAR, days: [DAY, live] })?.days[1]
     expect(day?.madeAt).toBe('2026-10-22T09:06:20')
     expect([day?.model, day?.buy[0].sector, day?.market.niftyPct]).toEqual([undefined, undefined, undefined])
+  })
+
+  test("reads a free plan's day: picks without sector or weight, no report, and the locked counts", () => {
+    const free = { ...DAY, buy: [{ symbol: 'INFY', movePct: 0.5, vsAveragePct: 0.35 }], dropped: [], report: [], lockedBuy: 20, lockedSell: 20 }
+    const day = parseEdgeHistoryYear({ ...YEAR, days: [free] })?.days[0]
+    expect([day?.buy[0].weight, day?.lockedBuy, day?.lockedSell]).toEqual([undefined, 20, 20])
+    expect(parseEdgeHistoryYear({ ...YEAR, days: [{ ...free, lockedBuy: -1 }] })).toBeNull()
   })
 
   test('a malformed day makes the year unreadable', () => {

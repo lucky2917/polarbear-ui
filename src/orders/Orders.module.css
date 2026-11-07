@@ -1,18 +1,19 @@
 .page {
   display: flex;
   flex-direction: column;
+  gap: 24px;
   min-height: 100%;
+  padding-bottom: 48px;
+}
+
+/* The dense working area under the hero: tabs, filters and the paged list in one panel. */
+.work {
+  display: flex;
+  flex-direction: column;
+  margin: 0 24px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
-}
-
-.header {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.header h1 {
-  font: 700 28px/32px var(--font-display);
-  letter-spacing: -0.005em;
+  overflow: hidden;
 }
 
 .bar {
@@ -44,7 +45,7 @@
   height: 32px;
   padding: 0 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
@@ -57,7 +58,7 @@
 }
 
 .mono {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 .lifecycle {
@@ -91,8 +92,6 @@
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .events {
@@ -135,7 +134,7 @@
 
 .eventValues {
   color: var(--text-muted);
-  font: 12px/18px var(--font-mono);
+  font: 12px/18px var(--font-num);
 }
 
 .reason {
@@ -144,4 +143,14 @@
 
 .events li[data-kind="rejected"] .reason {
   color: var(--down);
+}
+
+@media (max-width: 767px) {
+  .page {
+    gap: 16px;
+  }
+
+  .work {
+    margin: 0 12px;
+  }
 }

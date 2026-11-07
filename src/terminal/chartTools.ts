@@ -37,3 +37,38 @@ export type ChartState = 'loading' | 'ready' | 'empty' | 'error'
 
 /** Levels drawn on the candle pane: the previous session and core's next-hour range (D-61). */
 export type Levels = { previous?: { high: number; low: number; close: number }; band?: { low: number; high: number } }
+
+/** An order drawn on the chart at its time and average price: the agent's (D-99) or the person's own. */
+export type ChartMark = { id: string; who: 'agent' | 'you'; side: 'buy' | 'sell'; opens: boolean; t: number; price: number; label: string }
+
+/** Where a mark sits over the candle pane, in px from its top left. */
+export type MarkSpot = { x: number; y: number }
+
+/** The last bar that starts at or before `t`: the bar a fill at `t` belongs to, or -1 before the first. */
+export function barAt(starts: readonly number[], t: number): number {
+  let lo = 0
+  let hi = starts.length - 1
+  let found = -1
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1
+    if (starts[mid] <= t) {
+      found = mid
+      lo = mid + 1
+    } else hi = mid - 1
+  }
+  return found
+}
+
+const LABEL_GAP = 13
+
+/** Label positions for levels across the pane, top to bottom, pushed apart so two close levels never print over each other. */
+export function spreadLabels(ys: readonly number[], top: number): number[] {
+  const order = ys.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y)
+  const out: number[] = []
+  let last = top - LABEL_GAP
+  for (const { y, i } of order) {
+    last = Math.max(y - 3, last + LABEL_GAP)
+    out[i] = last
+  }
+  return out
+}

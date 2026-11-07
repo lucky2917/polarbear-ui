@@ -2,6 +2,8 @@
 // The steps carry core's real labels; delays are short so tests stay quick (`MOCK_STEP_MS` scales them).
 
 import type { ServerResponse } from 'node:http'
+import type { TradeReport } from '../src/data/contract.ts'
+import { formatMoney, formatQty } from '../src/format.ts'
 
 const STEP_MS = Number(process.env.MOCK_STEP_MS ?? 320)
 // The real engine wakes in about 250 s; the mock wakes in a few seconds and reports a scaled estimate.
@@ -80,13 +82,19 @@ export const backtestRefusal = (reason: string): Script => [
   ...errorLine(422, 'rule_invalid', reason),
 ]
 
-export const analyseScript = (body: unknown): Script => [
-  ...step('s1', 'Reading your tradebook', '140 fills'),
-  ...step('s2', 'Matching buys and sells into round trips', '69 round trips, 2 still open'),
-  ...step('s3', 'Pricing every charge on each trade', '₹6,178.18 in charges', 2),
-  ...step('s4', 'Looking for patterns in how you trade', '8 findings'),
-  ...result(body),
-]
+const count = (n: number, noun: string) => `${formatQty(n)} ${noun}${n === 1 ? '' : 's'}`
+
+/** Core's steps, worded from the report it sends; the findings counted before a free plan's cut, as core found them. */
+export function analyseScript(body: TradeReport): Script {
+  const open = body.open > 0 ? `, ${formatQty(body.open)} still open` : ''
+  return [
+    ...step('s1', 'Reading your tradebook', count(body.fills, 'fill')),
+    ...step('s2', 'Matching buys and sells into round trips', `${count(body.roundTrips, 'round trip')}${open}`),
+    ...step('s3', 'Pricing every charge on each trade', `${formatMoney(body.summary.charges)} in charges`, 2),
+    ...step('s4', 'Looking for patterns in how you trade', count(body.findings.length + (body.locked?.findings ?? 0), 'finding')),
+    ...result(body),
+  ]
+}
 
 export const analyseRefusal = (message: string): Script => [
   { pause: 0, line: { type: 'step', id: 's1', label: 'Reading your tradebook', state: 'running' } },
@@ -179,7 +187,7 @@ export function scriptFor(route: Streamed, reply: Reply, body: unknown, brain: B
       return ok ? backtestScript(reply.body) : refuse()
     case 'POST /v0/trades/analyse':
       if (code === 'unreadable_file') return analyseRefusal(message)
-      return ok ? analyseScript(reply.body) : refuse()
+      return ok ? analyseScript(reply.body as TradeReport) : refuse()
   }
 }
 

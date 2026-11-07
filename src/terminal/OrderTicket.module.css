@@ -58,7 +58,7 @@
 }
 
 .preview > div > dd {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 .charges summary {
@@ -81,7 +81,7 @@
 }
 
 .charges dd {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 .limits {
@@ -113,7 +113,7 @@
 }
 
 .limitValue {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 .submit {
@@ -150,7 +150,7 @@
   gap: 6px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--surface-2);
   animation: arrive var(--dur-panel) var(--ease-out);
 }
@@ -186,7 +186,7 @@
 }
 
 .statusLine {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-size: 12px;
 }
 

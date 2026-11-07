@@ -2,8 +2,11 @@ import { expect, test, type Page } from '@playwright/test'
 import { MISSING } from '../src/format.ts'
 import { signIn, visit, watchConsole } from './helpers.ts'
 
-const lists = (page: Page) => page.getByRole('region', { name: 'Morning Edge' })
-const table = (page: Page, name: 'Likely leaders' | 'Likely laggards') => page.getByRole('table', { name: new RegExp(`^${name}`) })
+// The page opens on the session's hero, then the picks, the alerts and the record.
+const lists = (page: Page) => page.getByRole('main')
+// The dawn board (D-102): each list is a list of cards, one a pick, in the call's order.
+const table = (page: Page, name: 'Likely leaders' | 'Likely laggards') => page.getByRole('list', { name: new RegExp(`^${name}`) })
+const card = (page: Page, symbol: string) => table(page, 'Likely leaders').getByRole('listitem').filter({ has: page.getByRole('link', { name: symbol, exact: true }) })
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) < 768
 
 test.beforeEach(async ({ page }) => {
@@ -14,19 +17,19 @@ test('E-16 the session shows its lists, labels and no short-term direction', asy
   await visit(page, '/predictions')
   await expect(page.getByText("They place no orders. Forecast, not advice.", { exact: false })).toBeVisible()
   await expect(page.getByText('These numbers are invented.', { exact: false })).toBeVisible()
-  await expect(lists(page).getByRole('heading', { name: 'Friday 30 Oct 2026' })).toBeVisible()
+  await expect(lists(page).getByText('Friday 30 Oct 2026', { exact: true })).toBeVisible()
   await expect(lists(page).getByText('Final at 09:06:15 after the gap check')).toBeVisible()
   // Design section 11: no model name or internal id in member-facing text.
   await expect(page.locator('main')).not.toContainText('edge-2026-10-21')
   await expect(table(page, 'Likely leaders')).toHaveAccessibleName('Likely leaders may do better than the market today')
-  await expect(table(page, 'Likely leaders').locator('tbody tr')).toHaveCount(25)
+  await expect(table(page, 'Likely leaders').getByRole('listitem')).toHaveCount(25)
   if (isMobile(page)) {
     await expect(table(page, 'Likely laggards')).toBeHidden()
     await page.getByRole('radio', { name: 'Laggards' }).check()
   }
   await expect(table(page, 'Likely laggards')).toHaveAccessibleName('Likely laggards may do worse than the market today')
-  await expect(table(page, 'Likely laggards').locator('tbody tr')).toHaveCount(25)
-  await expect(page.getByRole('region', { name: 'Dropped by the gap check' })).toContainText('GALLANTT')
+  await expect(table(page, 'Likely laggards').getByRole('listitem')).toHaveCount(25)
+  await expect(page.getByRole('region', { name: 'Dropped by the gap check' }).first()).toContainText('GALLANTT')
   await expect(page.locator('main')).not.toContainText(/chance up/)
   const arrowsOutsideMoves = await page.locator('main').evaluate((main) => {
     const copy = main.cloneNode(true) as HTMLElement
@@ -48,7 +51,7 @@ test('E-17 every edge status says so and shows no lists when there are none', as
     await visit(page, `/predictions?session=${session}`)
     await expect(lists(page).getByText(chip, { exact: true })).toBeVisible()
     await expect(lists(page).getByText(line, { exact: false })).toBeVisible()
-    if (['2026-10-27', '2026-10-26'].includes(session)) await expect(lists(page).getByRole('table')).toHaveCount(0)
+    if (['2026-10-27', '2026-10-26'].includes(session)) await expect(lists(page).getByRole('list', { name: /^Likely/ })).toHaveCount(0)
   }
 })
 
@@ -119,14 +122,15 @@ test('E-16 the track record names the Morning Edge lists likely leaders and lagg
   await expect(page).toHaveURL('/track-record')
   const edge = page.getByRole('region', { name: 'Morning Edge' })
   await expect(edge).toContainText('likely leaders and laggards')
-  await expect(edge).toContainText('Leaders that beat the 500')
+  await expect(edge.getByRole('region', { name: 'Backtest' })).toBeVisible()
   await expect(page.locator('main')).not.toContainText(/\b(Buy|Sell) list|Buy and sell/)
 })
 
 const LIVE_ROUTE = '**/v0/edge/live?*'
 const liveScore = (page: Page) => page.getByRole('region', { name: 'Live score' })
-const net = (page: Page) => liveScore(page).getByText(/^[+-]?\d+\.\d bps net per trade after 10.63 bps$/)
-const sinceOpen = (page: Page, symbol: string) => table(page, 'Likely leaders').getByRole('row').filter({ hasText: symbol }).getByRole('cell').nth(7)
+// The session's net after charges is the page's headline (D-102).
+const net = (page: Page) => lists(page).getByText(/^[▲▼] [+-]\d+\.\d bps$/)
+const sinceOpen = (page: Page, symbol: string) => card(page, symbol).locator('[data-move]')
 // The mock's latest session; the lists show live prices only while the browser's clock is on that day.
 const SESSION_MORNING = new Date('2026-10-30T11:00:00+05:30')
 
@@ -143,7 +147,8 @@ test("E-32 the live score shows today's net, moves, shares and coverage, each pi
   await expect(card).toContainText(/Leaders beating\d+%/)
   await expect(card).toContainText(/Laggards lagging\d+%/)
   await expect(card).toContainText("Unofficial, from live prices since the open. The official score uses NSE's official open and close after 17:45.")
-  await expect(sinceOpen(page, 'CIPLA')).toHaveText(/^[▲▼] [+-]\d+\.\d{2}%$/)
+  await expect(lists(page)).toContainText('a trade so far today, after 10.63 bps of charges')
+  await expect(sinceOpen(page, 'CIPLA')).toHaveText(/^[▲▼] [+-]\d+\.\d{2}% since the open$/)
   await expect(sinceOpen(page, 'CIPLA')).toHaveAttribute('data-sign', /^-?1$/)
   const before = { net: await net(page).textContent(), move: await sinceOpen(page, 'CIPLA').textContent() }
 
@@ -163,7 +168,7 @@ test('E-32 before the open the live score gives its reason and no figures', asyn
   await expect(liveScore(page)).toContainText('The market opens at 09:15.')
   await expect(liveScore(page)).not.toContainText('net per trade')
   await expect(liveScore(page)).toContainText(/as of \d{2}:\d{2}:\d{2}/)
-  await expect(sinceOpen(page, 'CIPLA')).toHaveText(MISSING)
+  await expect(sinceOpen(page, 'CIPLA')).toHaveText(`${MISSING} since the open`)
 })
 
 test('E-32 an engine without the live score says so quietly, and the official score replaces it once scored', async ({ page }) => {
@@ -181,39 +186,58 @@ test('E-32 an engine without the live score says so quietly, and the official sc
   expect(asked, 'no live score is asked for once the official one exists').toEqual([])
 })
 
-test('E-32 a free plan sees the top 5 of each list with one line for the rest, and the whole live score', async ({ page }) => {
+test('E-32 a free plan sees the top 5 of each list with one line for the rest, and the live score locked for Pro', async ({ page }) => {
+  const errors = watchConsole(page)
+  const asked: string[] = []
+  page.on('request', (r) => r.url().includes('/v0/edge/live') && asked.push(r.url()))
   await signIn(page, { guest: true })
   await visit(page, '/predictions')
-  await expect(table(page, 'Likely leaders').locator('tbody tr')).toHaveCount(5)
-  const leaders = page.getByText('20 more likely leaders with Pro')
-  await expect(leaders).toBeVisible()
-  await expect(leaders.getByRole('link', { name: 'Pro' })).toHaveAttribute('href', '/pricing')
+  await expect(table(page, 'Likely leaders').getByRole('listitem')).toHaveCount(5)
+  // The locked-Pro pattern: the lock says exactly what it holds, with Pro's price on its button.
+  await expect(page.getByText('20 more likely leaders today, with their chances')).toBeVisible()
+  await expect(page.getByRole('link', { name: /20 more likely leaders today, with their chances/ })).toHaveAttribute('href', '/pricing')
   if (isMobile(page)) await page.getByRole('radio', { name: 'Laggards' }).check()
-  await expect(table(page, 'Likely laggards').locator('tbody tr')).toHaveCount(5)
-  await expect(page.getByText('20 more likely laggards with Pro')).toBeVisible()
-  await expect(liveScore(page)).toContainText('Priced 48 of 50')
-  await expect(net(page)).toBeVisible()
+  await expect(table(page, 'Likely laggards').getByRole('listitem')).toHaveCount(5)
+  await expect(page.getByText('20 more likely laggards today, with their chances')).toBeVisible()
+  await expect(liveScore(page)).toContainText('The live score, as the market moves')
+  await expect(liveScore(page).getByRole('link', { name: /^Pro · ₹899 a month: / })).toHaveAttribute('href', '/pricing')
+  await expect(net(page)).toHaveCount(0)
+  const rail = page.getByRole('complementary', { name: 'Alerts' })
+  await expect(rail).toContainText('Every alert as it happensOn your plan each alert arrives 30 minutes late.')
+  await expect(rail.getByRole('link', { name: /^Pro · ₹899 a month: Every alert as it happens$/ })).toHaveAttribute('href', '/pricing')
+  expect(asked, 'a plan without the live score is never asked for it').toEqual([])
+  expect(errors).toEqual([])
 })
 
-test("the lists show live columns on today's session only, never on a past or officially scored one", async ({ page }) => {
+test("a free plan sees a stock's outlook only for the top 5, and the rest as Pro's lock, never as a chance", async ({ page }) => {
+  await signIn(page, { guest: true })
+  await visit(page, '/predictions/RELIANCE')
+  const reasons = page.getByRole('region', { name: 'Reasons' })
+  await expect(reasons.getByRole('link', { name: /^Pro · ₹899 a month: Its Morning Edge outlook today$/ })).toHaveAttribute('href', '/pricing')
+  await expect(reasons).not.toContainText('part of Pro')
+  await expect(page.getByText("Not in the top 5 of today's lists")).toBeVisible()
+  await visit(page, '/predictions/CIPLA')
+  await expect(page.getByRole('region', { name: 'Reasons' })).toContainText('55% chance to beat the average of the 500 most traded stocks today')
+  await expect(page.getByRole('region', { name: 'Reasons' }).getByRole('link', { name: /^Pro/ })).toHaveCount(0)
+})
+
+test("the cards show each pick's move on today's session only, never on a past or officially scored one", async ({ page }) => {
   const errors = watchConsole(page)
-  const headers = () => table(page, 'Likely leaders').getByRole('columnheader')
-  const firstRow = () => table(page, 'Likely leaders').locator('tbody tr').first().getByRole('cell')
+  const moves = () => table(page, 'Likely leaders').locator('[data-move]')
   await page.clock.install({ time: new Date('2026-11-02T11:00:00+05:30') })
 
   await visit(page, '/predictions?session=2026-10-28')
   await expect(page.getByRole('region', { name: 'Score' })).toContainText('Official')
-  await expect(headers()).toHaveText(['#', 'Symbol', 'Sector', 'Chance', 'Money'])
-  await expect(firstRow()).toHaveCount(5)
+  await expect(table(page, 'Likely leaders').getByRole('listitem')).toHaveCount(25)
+  await expect(moves()).toHaveCount(0)
 
   await visit(page, '/predictions')
-  await expect(lists(page).getByRole('heading', { name: 'Friday 30 Oct 2026' })).toBeVisible()
-  await expect(headers(), 'a past session not yet scored').toHaveText(['#', 'Symbol', 'Sector', 'Chance', 'Money'])
-  await expect(firstRow()).toHaveCount(5)
+  await expect(lists(page).getByText('Friday 30 Oct 2026', { exact: true })).toBeVisible()
+  await expect(table(page, 'Likely leaders').getByRole('listitem')).toHaveCount(25)
+  await expect(moves(), 'a past session not yet scored').toHaveCount(0)
 
   await page.clock.setSystemTime(SESSION_MORNING)
   await visit(page, '/predictions')
-  await expect(headers()).toHaveText(['#', 'Symbol', 'Sector', 'Chance', 'Money', 'Open', 'Last', 'Since open', 'Right so far'])
-  await expect(firstRow()).toHaveCount(9)
+  await expect(moves()).toHaveCount(25)
   expect(errors).toEqual([])
 })

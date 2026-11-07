@@ -30,6 +30,8 @@ const REASONS: Record<CreditItem['reason'], string> = {
   refund: 'Refund',
   purchase: 'Credit pack',
   subscription: 'Pro credits',
+  bonus: 'Bonus credits',
+  expire: 'Credits ended',
 }
 
 const credits = (n: number) => formatQty(Math.round(n))
@@ -45,11 +47,14 @@ export function planLine(b: Pick<Billing, 'plan' | 'status' | 'periodEndT' | 'ca
   return `${name}, renews ${formatDate(b.periodEndT)}`
 }
 
+/** D-69: members see how long their credits last at their own pace, never what a service costs. */
+export const lastsLine = (runsOutAt: string | null) => (runsOutAt === null ? undefined : `Your credits last until about ${formatSession(runsOutAt)} at your pace.`)
+
 /** After a cancel: Pro lasts the paid period, and the UPI mandate can go too. */
 export const endsLine = (periodEndT: number) => `Your plan ends on ${formatDate(periodEndT)}; you can also revoke the AutoPay mandate in your UPI app.`
 
 /** The plan's own control: cancel it in one step once payments open, or say when it ends. */
-function PlanControl({ wallet }: { wallet: Billing }) {
+export function PlanControl({ wallet }: { wallet: Billing }) {
   const [cancelling, setCancelling] = useState(false)
   if (wallet.cancelAtPeriodEnd && wallet.periodEndT !== null) return <p className={styles.note}>{endsLine(wallet.periodEndT)}</p>
   if (!wallet.paymentsOpen) {
@@ -78,7 +83,8 @@ function PlanControl({ wallet }: { wallet: Billing }) {
   )
 }
 
-function History({ first }: { first: Page<CreditItem> }) {
+/** Every change to the balance, newest first, refunds and bonuses included, with the engine's next pages. */
+export function Ledger({ first }: { first: Page<CreditItem> }) {
   const [more, setMore] = useState<CreditItem[]>([])
   const [next, setNext] = useState(first.next)
   const [failed, setFailed] = useState(false)
@@ -130,7 +136,8 @@ export function Wallet() {
           <section className={styles.balance} aria-label="Balance">
             <span className={styles.big}><CountUp value={wallet.balance} format={credits} /></span>
             <span className={styles.unit}>credits</span>
-            {wallet.monthlyGrant > 0 && (
+            {lastsLine(wallet.runsOutAt) && <p className={styles.note}>{lastsLine(wallet.runsOutAt)}</p>}
+            {wallet.nextGrantAt !== null && (
               <p className={styles.note}>+{formatQty(wallet.monthlyGrant)} more on {formatSession(wallet.nextGrantAt)}.</p>
             )}
           </section>
@@ -174,7 +181,7 @@ export function Wallet() {
             {!wallet.paymentsOpen && <p className={styles.note}>{CLOSED_REASON}</p>}
             <Link to="/pricing" className={styles.link} onClick={close}>Plans and prices</Link>
           </section>
-          <History key={wallet.history.items.length} first={wallet.history} />
+          <Ledger key={wallet.history.items.length} first={wallet.history} />
         </div>
       )}
     </Modal>

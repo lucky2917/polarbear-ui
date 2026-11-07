@@ -19,7 +19,7 @@
 /* The page dims around the control in focus; the ring is the aurora, the mark of where you are. */
 .spotlight {
   position: absolute;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   box-shadow: 0 0 0 2px var(--aurora-a), 0 0 0 100vmax var(--scrim);
   transition:
     top var(--dur-panel) var(--ease-in-out),
@@ -36,7 +36,7 @@
   gap: 8px;
   padding: 16px;
   border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
   color: var(--text);
   box-shadow: var(--shadow-pop);
@@ -45,7 +45,7 @@
 
 .count {
   color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-size: 11px;
 }
 

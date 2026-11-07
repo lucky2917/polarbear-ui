@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { istToday, lockedLine, sectorName, showsLive, statusLine, stepSession } from './describe.ts'
+import { istToday, lockedDayLine, lockedLine, picksCount, sectorName, showsLive, statusLine, stepSession } from './describe.ts'
 
 describe('stepSession', () => {
   test('skips the weekend both ways', () => {
@@ -38,8 +38,8 @@ describe('statusLine', () => {
 })
 
 test("lockedLine counts a free plan's locked rows in the list's own words", () => {
-  expect(lockedLine('buy', 20)).toBe('20 more likely leaders with Pro')
-  expect(lockedLine('sell', 1)).toBe('1 more likely laggard with Pro')
+  expect(lockedLine('buy', 20)).toBe('20 more likely leaders today, with their chances')
+  expect(lockedLine('sell', 1)).toBe('1 more likely laggard today, with their chances')
 })
 
 test("the lists show live prices on today's session only, until the official score exists", () => {
@@ -49,4 +49,14 @@ test("the lists show live prices on today's session only, until the official sco
   expect(showsLive('2026-10-30', morning, false)).toBe(false)
   expect(showsLive('2026-10-30', morning, true)).toBe(false)
   expect(showsLive('2026-11-02', Date.parse('2026-11-01T23:59:00+05:30'), false), 'a session not yet begun is not today').toBe(false)
+})
+
+test("picksCount counts a free plan's locked picks with the shown ones", () => {
+  const call = { madeT: 0, model: 'm', dataThrough: '2026-10-29', stocks: 500, buy: [{ symbol: 'A', chance: 0.55 }], sell: [], dropped: [], lockedBuy: 24, lockedSell: 25 }
+  expect(picksCount(call)).toEqual({ total: 50, words: 'picks from 500 stocks: 25 likely leaders and 25 likely laggards.' })
+})
+
+test("lockedDayLine names only the lists with picks locked, in the lists' own words", () => {
+  expect(lockedDayLine(20, 20)).toBe('20 more likely leaders and 20 more likely laggards that day, with how each did')
+  expect(lockedDayLine(1, 0)).toBe('1 more likely leader that day, with how each did')
 })

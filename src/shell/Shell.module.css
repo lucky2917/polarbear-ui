@@ -1,11 +1,10 @@
 .shell {
   display: grid;
   grid-template:
-    "top top" 48px
+    "top top" 52px
     "nav pulse" auto
     "nav page" minmax(0, 1fr)
     "nav footer" auto
-    "status status" 24px
     / 56px minmax(0, 1fr);
   height: 100dvh;
 }
@@ -37,17 +36,38 @@
 /* Muted rather than dim: the disclaimer's footer must stay readable at 11 px. */
 .footer {
   grid-area: footer;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
   min-width: 0;
-  padding: 4px 16px;
+  padding: 6px 16px;
   border-top: 1px solid var(--line);
-  background: var(--surface-1);
+  background: var(--bg);
   color: var(--text-muted);
   font-size: 11px;
   line-height: 16px;
 }
 
+.policies {
+  display: flex;
+  gap: 12px;
+}
+
+.policies a:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .error {
   height: 100dvh;
+}
+
+@media (min-width: 1280px) {
+  .shell[data-mode="classic"] {
+    grid-template-columns: 216px minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 767px) {

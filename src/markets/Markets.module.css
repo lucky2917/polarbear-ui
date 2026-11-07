@@ -1,37 +1,25 @@
 .page {
   display: flex;
   flex-direction: column;
+  gap: 24px;
   min-height: 100%;
+  padding-bottom: 48px;
 }
 
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-1);
-}
-
-.header h1 {
-  font: 700 28px/32px var(--font-display);
-  letter-spacing: -0.005em;
-}
-
-.caption,
 .hint {
   color: var(--text-muted);
   font-size: 12px;
   line-height: 16px;
 }
 
-/* Panels butt against each other with hairlines (UI-SPEC 3). */
+/* The dense working area under the hero: panels butt against each other with hairlines (UI-SPEC 3). */
 .layout {
   display: grid;
-  flex: 1;
   grid-template-columns: minmax(0, 1fr) 400px;
+  margin: 0 24px;
+  border-radius: var(--radius-panel);
   background: var(--surface-1);
+  overflow: hidden;
 }
 
 .main,
@@ -69,8 +57,6 @@
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .cards {
@@ -100,7 +86,7 @@
 }
 
 .cardValue {
-  font: 500 20px/28px var(--font-mono);
+  font: 500 20px/28px var(--font-num);
 }
 
 .cardValue[data-delayed="true"] {
@@ -109,7 +95,7 @@
 
 .cardChange {
   overflow: hidden;
-  font: 12px/16px var(--font-mono);
+  font: 12px/16px var(--font-num);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -220,12 +206,10 @@
   color: var(--text-dim);
   font-size: 11px;
   line-height: 16px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .counts dd {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 .counts dd[data-kind="up"] {
@@ -259,6 +243,14 @@
 }
 
 @media (max-width: 767px) {
+  .page {
+    gap: 16px;
+  }
+
+  .layout {
+    margin: 0 12px;
+  }
+
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

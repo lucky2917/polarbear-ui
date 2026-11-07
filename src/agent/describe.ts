@@ -84,7 +84,7 @@ export function agentHref(agent: string, session?: string): string {
   if (agent !== MAIN_AGENT) params.set('agent', agent)
   if (session !== undefined) params.set('session', session)
   const query = params.toString()
-  return query ? `/agent?${query}` : '/agent'
+  return query ? `/live-trading?${query}` : '/live-trading'
 }
 
 /** An agent's latest session, newest first in its journal, in a few words. */
@@ -149,4 +149,18 @@ export function addSample(points: Point[], t: number, value: number): Point[] {
   const beforeLast = points.at(-2)
   const kept = beforeLast && t - beforeLast.t < SAMPLE_MS ? points.slice(0, -1) : points
   return [...kept, { t, value }].slice(-MAX_SAMPLES)
+}
+
+/** The agents' day together: every figure is a sum of the engine's, and the day's P&L is after charges. */
+export function agentTotals(items: AgentAccount[]) {
+  const sum = (pick: (a: AgentAccount) => number) => items.reduce((total, a) => total + pick(a), 0)
+  return {
+    agents: items.length,
+    capital: sum((a) => a.capital),
+    dayPnl: sum((a) => a.dayPnl),
+    charges: sum((a) => a.chargesToday),
+    placed: sum((a) => a.ordersPlaced),
+    filled: sum((a) => a.ordersFilled),
+    open: sum((a) => a.openPositions),
+  }
 }

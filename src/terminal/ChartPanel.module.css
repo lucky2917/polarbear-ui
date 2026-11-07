@@ -6,40 +6,54 @@
   background: var(--surface-1);
 }
 
+/* The panel's hero: the trading day's glow sits behind the price (D-98). */
 .header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-  min-height: 56px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
+  composes: glow from '../components/Hero.module.css';
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 20px;
+  padding: 14px 16px 12px 18px;
+  overflow: hidden;
 }
 
-.title {
+.header::before {
+  inset: -60% -10% -20% -20%;
+  opacity: .55;
+}
+
+.identity {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
   min-width: 0;
 }
 
 .symbol {
-  font-size: 16px;
-  line-height: 20px;
-  font-weight: 600;
+  font: 700 22px/26px var(--font-sans);
+  letter-spacing: -0.01em;
 }
 
+/* A company's whole name, wrapping if it must: never cut. */
 .name {
-  overflow: hidden;
-  max-width: 220px;
+  max-width: 34ch;
   color: var(--text-muted);
-  font-size: 11px;
-  line-height: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+
+.quote {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
 }
 
 .hero {
-  font: 500 28px/32px var(--font-mono);
+  font: 700 44px/40px var(--font-display);
+  letter-spacing: 0.005em;
 }
 
 .hero[data-delayed="true"] {
@@ -47,7 +61,9 @@
 }
 
 .change {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
+  font-size: var(--text-md);
+  font-weight: 500;
 }
 
 .change[data-sign="1"] {
@@ -60,22 +76,29 @@
 
 .toolbar {
   display: flex;
-  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px 12px;
+  gap: 6px;
 }
 
 .ohlcvRow {
+  position: absolute;
+  top: 8px;
+  right: 72px;
+  z-index: 2;
   display: flex;
   gap: 10px;
+  padding: 2px 8px;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  pointer-events: none;
 }
 
 .ohlcv {
   display: inline-flex;
   gap: 4px;
-  font: 12px/16px var(--font-mono);
+  font: 12px/18px var(--font-num);
 }
 
 .ohlcvLabel {
@@ -85,15 +108,19 @@
 .intervals {
   display: flex;
   gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
 }
 
 .interval {
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: calc(var(--radius-control) - 2px);
   color: var(--text-muted);
-  font: 12px/16px var(--font-mono);
+  font: 500 12px/16px var(--font-num);
   cursor: pointer;
+  transition: background-color var(--dur-state) var(--ease-out), color var(--dur-state) var(--ease-out);
 }
 
 .interval:hover {
@@ -108,9 +135,9 @@
 .tool {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-control);
   color: var(--text-muted);
   cursor: pointer;
 }
@@ -138,7 +165,7 @@
   gap: 8px;
   width: 100%;
   padding: 6px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   text-align: left;
   cursor: pointer;
 }
@@ -150,30 +177,14 @@
 .menuNote {
   padding: 6px 8px 2px;
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .chart {
   position: relative;
   flex: 1;
   min-height: 240px;
-}
-
-.loading {
-  position: absolute;
-  inset: 0;
-  background: var(--surface-1);
-}
-
-@media (max-width: 767px) {
-  .ohlcvRow {
-    display: none;
-  }
-
-  .hero {
-    font-size: 22px;
-    line-height: 28px;
-  }
+  border-top: 1px solid var(--line);
 }
 
 .range {
@@ -181,7 +192,7 @@
   align-items: center;
   gap: 6px;
   color: var(--text-dim);
-  font: 11px/16px var(--font-mono);
+  font: 12px/16px var(--font-num);
 }
 
 .rangeBar {
@@ -205,40 +216,17 @@
 
 .place {
   padding: 0 6px;
-  border: 1px solid var(--aurora-a);
-  border-radius: 3px;
-  color: var(--text);
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.ask {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-control);
   color: var(--text);
   font-size: 12px;
-  cursor: pointer;
-  transition: border-color var(--dur-state) var(--ease-out), box-shadow var(--dur-state) var(--ease-out);
-}
-
-.ask:hover {
-  border-color: var(--aurora-a);
-  box-shadow: 0 0 0 3px var(--aurora-a-weak);
-}
-
-.ask:active {
-  transform: translateY(1px);
+  line-height: 18px;
 }
 
 .cover {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 3;
   background: var(--surface-1);
 }
 
@@ -248,13 +236,108 @@
   color: var(--text-muted);
 }
 
-/* Glass box: why the AI put this stock on today's list, in its own figures. */
-.why {
-  flex-basis: 100%;
-  order: 10;
-  padding-left: 8px;
-  border-left: 2px solid var(--aurora-a);
+/* Glass box: the stock's place in a Morning Edge, in its own figures (D-88). */
+.edge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
   color: var(--text-muted);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--text-sm);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.edgeChip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-control);
+  background: var(--aurora-a-weak);
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.edgeChip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--aurora-a);
+}
+
+.edgeWords {
+  min-width: 0;
+}
+
+.card {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(300px, calc(100% - 24px));
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface-2);
+  font-size: var(--text-sm);
+  line-height: 19px;
+  pointer-events: none;
+  animation: card var(--dur-panel) var(--ease-out);
+}
+
+@keyframes card {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.hint {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 2;
+  max-width: min(440px, calc(100% - 96px));
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 19px;
+}
+
+@media (max-width: 767px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .toolbar {
+    justify-content: flex-start;
+  }
+
+  .hero {
+    font-size: 36px;
+    line-height: 34px;
+  }
+
+  .ohlcvRow {
+    display: none;
+  }
 }

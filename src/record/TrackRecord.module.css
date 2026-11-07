@@ -1,68 +1,191 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 20px 24px 40px;
+  gap: 40px;
+  padding-bottom: 48px;
 }
 
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 16px;
-}
-
-.header h1 {
-  font: 700 28px/32px var(--font-display);
-}
-
-.subtitle {
-  color: var(--text-muted);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
-  gap: 1px;
-  border: 1px solid var(--line);
-  /* The lines come from each card's shadow, so a short last row ends on the surface, not a grey block. */
-  background: var(--surface-1);
-}
-
-.card {
+.section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-  background: var(--surface-1);
-  box-shadow: 0 0 0 1px var(--line);
-  transition: background-color var(--dur-state) var(--ease-out);
+  gap: var(--gutter);
+  margin: 0 24px;
 }
 
-.card:hover {
-  background: var(--surface-2);
+/* The history's parts bring the margins of their own page; here they sit in this section's column. */
+.section > section {
+  margin: 0;
 }
 
-.cardHead {
+.sectionHead {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 8px;
+  margin-bottom: 8px;
 }
 
-.name {
-  font: 700 22px/26px var(--font-display);
+.sectionTitle {
+  font: 800 var(--text-2xl) / 1 var(--font-display);
 }
 
-.does {
-  max-width: 60ch;
+.line {
+  max-width: 72ch;
   color: var(--text-muted);
+  text-wrap: pretty;
 }
 
-.record {
+.note,
+.fresh {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  color: var(--aurora-a);
+  font-weight: 500;
+}
+
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The heatmap's way in: each year a tile toned like its squares, backtest and live apart. */
+.entry {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 20px 32px;
+  padding: 20px 24px 24px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+
+.entryHead {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+}
+
+.entryTitle {
+  font: 700 var(--text-xl) / 1.05 var(--font-display);
+}
+
+.years {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--gutter);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.years li {
+  animation: land var(--dur-acquire) var(--ease-out) calc(var(--i) * 60ms) both;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.year {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  transition: border-color var(--dur-state) var(--ease-out);
+}
+
+.year[data-sign="1"] {
+  border-left-color: var(--up);
+  background: var(--up-weak);
+}
+
+.year[data-sign="-1"] {
+  border-left-color: var(--down);
+  background: var(--down-weak);
+}
+
+.year:hover {
+  border-color: var(--accent-line);
+}
+
+.yearName {
+  font: 800 28px / 1 var(--font-display);
+}
+
+.kind {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.year[data-kind="live"] .kind:first-of-type {
+  color: var(--aurora-a);
+  font-weight: 600;
+}
+
+.yearNet {
+  margin-top: 6px;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.year[data-sign="1"] .yearNet {
+  color: var(--up);
+}
+
+.year[data-sign="-1"] .yearNet {
+  color: var(--down);
+}
+
+/* The other tools, ruled like a contents page rather than a grid of cards. */
+.tools {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+
+.tool {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 12px 40px;
+  padding: 20px 24px;
+}
+
+.tool + .tool {
+  border-top: 1px solid var(--line);
+}
+
+.toolHead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toolName {
+  font: 700 var(--text-xl) / 1.05 var(--font-display);
+}
+
+.toolRecord {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .stats {
@@ -79,42 +202,40 @@
 
 .stat dt {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 16px;
 }
 
 .stat dd {
-  font: 500 18px/24px var(--font-mono);
-}
-
-.stat dd[data-sign="1"] {
-  color: var(--up);
-}
-
-.stat dd[data-sign="-1"] {
-  color: var(--down);
-}
-
-.note,
-.fresh {
-  color: var(--text-dim);
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.fresh {
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.soon {
-  flex-direction: row;
-  align-items: center;
-  gap: 16px;
+  font: 500 18px / 24px var(--font-num);
+  font-variant-numeric: tabular-nums;
 }
 
 .footnote {
+  margin: 0 24px;
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 1023px) {
+  .entry,
+  .tool {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    gap: 28px;
+  }
+
+  .section,
+  .footnote {
+    margin: 0 12px;
+  }
+
+  .entry,
+  .tool {
+    padding: 16px;
+  }
 }

@@ -5,17 +5,19 @@ import { Toasts } from '../components/Toast.tsx'
 import { loadAccounts } from '../data/accounts.ts'
 import { ApiError, request } from '../data/api.ts'
 import type { Me } from '../data/contract.ts'
-import { useIstDay, useTopics } from '../data/live.ts'
+import { session, useIstDay, useNow, useTopics, useValue } from '../data/live.ts'
+import { sessionTone } from '../data/clock.ts'
 import { fetchProfile, refreshBilling } from '../data/platform.ts'
 import { fetchDisclaimer } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
+import { PolicyLinks } from '../legal/SiteFooter.tsx'
 import { Onboarding } from '../onboarding/Onboarding.tsx'
 import { CommandPalette } from './CommandPalette.tsx'
 import { DisclaimerBoard } from './Disclaimer.tsx'
+import { mode } from './mode.ts'
 import { Pulse } from './Pulse.tsx'
 import { NavRail } from './NavRail.tsx'
 import { ShortcutHelp, useGlobalShortcuts } from './shortcuts.tsx'
-import { StatusBar } from './StatusBar.tsx'
 import { TopBar } from './TopBar.tsx'
 import { firstRun, startTour, Tour } from './Tour.tsx'
 import { Wallet } from '../billing/Wallet.tsx'
@@ -117,8 +119,27 @@ function Board({ me, tour }: { me: Me; tour: boolean }) {
   )
 }
 
+/**
+ * D-98: the accent follows the engine's session phase, set on the root so menus and sheets in the top layer follow it
+ * too. A component of its own, so the one-second clock re-renders nothing else.
+ */
+function SessionTone() {
+  const phase = useValue(session)
+  const now = useNow()
+  const tone = phase ? sessionTone(phase.phase, phase.nextChange, now) : undefined
+  useEffect(() => {
+    const root = document.documentElement
+    if (tone) root.dataset.session = tone
+    return () => {
+      delete root.dataset.session
+    }
+  }, [tone])
+  return null
+}
+
 function SignedIn({ me, footer, tour }: { me: Me; footer: string; tour: boolean }) {
   const { pathname } = useLocation()
+  const layout = useValue(mode)
   useTopics(GLOBAL_TOPICS)
   useGlobalShortcuts()
   useEffect(() => {
@@ -131,7 +152,8 @@ function SignedIn({ me, footer, tour }: { me: Me; footer: string; tour: boolean 
     startTour('shell', { once: true })
   }, [tour])
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-mode={layout}>
+      <SessionTone />
       <TopBar name={me.name} />
       <div className={styles.pulse}>
         <Pulse />
@@ -142,8 +164,10 @@ function SignedIn({ me, footer, tour }: { me: Me; footer: string; tour: boolean 
           <Outlet />
         </div>
       </main>
-      <p className={styles.footer}>{footer}</p>
-      <StatusBar version={me.engineVersion} />
+      <footer className={styles.footer}>
+        <p>{footer}</p>
+        <PolicyLinks label="Legal" className={styles.policies} />
+      </footer>
       <CommandPalette />
       <ShortcutHelp />
       <Tour />

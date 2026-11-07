@@ -13,8 +13,6 @@
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -102,8 +100,6 @@
   font-size: 11px;
   line-height: 16px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .ranked,
@@ -128,14 +124,14 @@
 }
 
 .big {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-size: 32px;
   line-height: 36px;
   font-weight: 500;
 }
 
 .mono {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 .dropped {
@@ -161,15 +157,23 @@
   padding: 2px 6px;
   border: 1px solid var(--line-strong);
   border-left: 2px solid var(--down);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--surface-1);
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 .lists {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* Wide, each list's strip sits level with the stream that feeds it. */
+.frame[data-wide] .list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .list h4 {
@@ -184,80 +188,51 @@
   font-weight: 400;
 }
 
-.tiles {
+.strip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(25, minmax(0, 1fr));
+  gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.tiles a {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 3px 6px;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  background: var(--surface-1);
-  color: var(--text);
-  text-decoration: none;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 14px;
-  transition: background-color var(--dur-state), border-color var(--dur-state);
-}
-
-.tiles a:hover {
+.strip li {
+  height: 28px;
+  border-radius: 3px;
   background: var(--surface-3);
 }
 
-.list[data-list="buy"] .tiles a {
-  border-top: 2px solid var(--aurora-a);
+.list[data-list="buy"] .strip li {
+  box-shadow: inset 0 2px 0 var(--up);
 }
 
-.list[data-list="sell"] .tiles a {
-  border-top: 2px solid var(--aurora-b);
+.list[data-list="sell"] .strip li {
+  box-shadow: inset 0 2px 0 var(--down);
 }
 
-.tiles li[data-sign="1"] a {
+.strip li[data-sign="1"] {
   background: var(--up-weak);
 }
 
-.tiles li[data-sign="-1"] a {
+.strip li[data-sign="-1"] {
   background: var(--down-weak);
 }
 
-.tiles li[data-right="true"] a {
-  border-color: var(--aurora-a);
+.strip li[data-right="true"] {
+  outline: 1px solid var(--aurora-a);
 }
 
-.locked {
-  grid-column: span 5;
-  padding: 3px 6px;
+.strip li[data-locked] {
   border: 1px dashed var(--line-strong);
-  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+}
+
+.stripNote {
+  margin-top: 6px;
   color: var(--text-muted);
   font-size: 12px;
-}
-
-.tileSymbol {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.tileMove {
-  color: var(--text-muted);
-}
-
-.tiles li[data-sign="1"] .tileMove {
-  color: var(--up);
-}
-
-.tiles li[data-sign="-1"] .tileMove {
-  color: var(--down);
 }
 
 .scoreCol {
@@ -273,7 +248,7 @@
   padding: 12px;
   border: 1px solid var(--line-strong);
   border-top: 2px solid var(--aurora-a);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: var(--surface-1);
   animation: land var(--dur-panel) var(--ease-out);
 }
@@ -283,7 +258,7 @@
 }
 
 .net {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-size: 24px;
   line-height: 28px;
   font-weight: 500;
@@ -298,7 +273,7 @@
 }
 
 .asOf {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
 }
 
 .waiting {
@@ -323,7 +298,7 @@
 }
 
 .bars li > :last-child {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   text-align: right;
 }
 

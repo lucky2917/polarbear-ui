@@ -19,6 +19,6 @@ export function useCockpitAi() {
     const alerts = streamedAlerts.length > 0 ? streamedAlerts : (fetched ?? [])
     const today = istDate(day)
     const risks = moveRisks(alerts, istDayStart(day))
-    return { ranks: edgeRanks(edge, today), risks, lists: smartLists(edge, today, risks), alerts, delayedMinutes: alertAnswer.data?.delayedMinutes }
+    return { edge, ranks: edgeRanks(edge, today), risks, lists: smartLists(edge, today, risks), alerts, delayedMinutes: alertAnswer.data?.delayedMinutes }
   }, [day, edge, streamedAlerts, fetched, alertAnswer.data?.delayedMinutes])
 }

@@ -1,6 +1,6 @@
 // Platform contract section 11, "Agent Mind": the agents' session as a live tree, drawn only from the steps core wrote.
 
-import { Maximize, Minus, Plus } from 'lucide-react'
+import { Maximize, Minus, Plus, RotateCcw } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react'
 import { Button } from '../../components/Button.tsx'
 import { ErrorState } from '../../components/ErrorState.tsx'
@@ -8,6 +8,7 @@ import { reducedMotion } from '../../components/motion.ts'
 import { Segmented } from '../../components/Segmented.tsx'
 import { Skeleton } from '../../components/Skeleton.tsx'
 import { sparkPoints } from '../../portfolio/curve.ts'
+import { session as sessionPhase, useValue } from '../../data/live.ts'
 import { formatTime } from '../../format.ts'
 import { istToday } from '../../predictions/describe.ts'
 import type { MindNode, MindNodes, MindState } from './events.ts'
@@ -326,7 +327,11 @@ type Props = {
 export function AgentMind({ session, compact = false }: Props) {
   const [today] = useState(() => istToday(Date.now()))
   const live = session >= today
-  const feed = useMind(session, live)
+  const [replays, setReplays] = useState(0)
+  const feed = useMind(session, live, replays)
+  const phase = useValue(sessionPhase)?.phase
+  // A day is replayed once it is over: an earlier session, or today after the close.
+  const replayable = !compact && (!live || phase === 'closed' || phase === 'holiday')
   const tree = useMemo(() => buildTree(feed.nodes), [feed.nodes])
   const narrow = useNarrow()
   const [chosen, setChosen] = useState<string>()
@@ -364,7 +369,14 @@ export function AgentMind({ session, compact = false }: Props) {
         <div className={styles.focus}>
           <Segmented label="Show" options={options} value={focus} onChange={(value) => { setChosen(value); setSelected(undefined) }} />
         </div>
-        <Status tree={tree} live={live} behindSince={feed.behindSince} />
+        <div className={styles.tools}>
+          {replayable && (
+            <Button variant="secondary" size={28} onClick={() => setReplays((n) => n + 1)}>
+              <RotateCcw {...ICON} />Replay the day
+            </Button>
+          )}
+          <Status tree={tree} live={live} behindSince={feed.behindSince} />
+        </div>
       </div>
       {!compact && <Story parts={story(tree, branch)} />}
       <div className={styles.stage} data-panel={selectedBox ? 'open' : undefined}>

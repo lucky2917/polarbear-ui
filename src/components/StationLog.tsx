@@ -5,7 +5,6 @@
 import { Check, CircleSlash, ShieldCheck, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Log, Step } from '../data/steps.ts'
-import { formatCredits } from '../format.ts'
 import { Polar, type PolarState } from './Polar.tsx'
 import styles from './StationLog.module.css'
 
@@ -14,7 +13,7 @@ const LONG_STEP_MS = 10_000
 const TICK_MS = 100
 
 /** The time now, ten times a second while `running`, so the live line's clock moves smoothly. */
-function useTicker(running: boolean): number {
+export function useTicker(running: boolean): number {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     if (!running) return
@@ -26,7 +25,7 @@ function useTicker(running: boolean): number {
 
 export type Outcome = 'found' | 'unsure' | 'error' | 'paused'
 
-const HEADS: Record<Outcome, string> = { found: 'Done', unsure: 'Done', error: 'Stopped', paused: 'Paused' }
+export const HEADS: Record<Outcome, string> = { found: 'Done', unsure: 'Done', error: 'Stopped', paused: 'Paused' }
 
 /** `12.4 s`, `1 min 15 s`: elapsed time as the log shows it. */
 export function elapsed(ms: number): string {
@@ -93,7 +92,6 @@ export function StationLog({ log, outcome, waiting, at }: Props) {
         <p className={styles.head} role="status">
           <span className={styles.work}>{outcome === undefined ? waiting : HEADS[outcome]}</span>
           <span className={styles.meta}>
-            {log?.spent !== undefined && <span>{outcome === undefined || outcome === 'paused' ? 'Spent so far' : 'Spent'}: {formatCredits(log.spent)}</span>}
             {log && <span className={styles.clock}>{elapsed(outcome === undefined ? now - log.startedT : total)}</span>}
           </span>
         </p>
