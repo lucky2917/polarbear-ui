@@ -1,0 +1,47 @@
+.footer {
+  padding: 0 var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--surface-1);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 40px 0 48px;
+  color: var(--text-muted);
+}
+
+/* The brand's wordmark, the one place letters are spaced out in capitals. */
+.wordmark {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.fine {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 8px;
+}
+
+.links a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--dur-state) var(--ease-out);
+}
+
+.links a:hover,
+.links a[aria-current="page"] {
+  text-decoration-color: currentColor;
+}

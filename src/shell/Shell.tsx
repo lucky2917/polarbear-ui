@@ -10,6 +10,7 @@ import { sessionTone } from '../data/clock.ts'
 import { fetchProfile, refreshBilling } from '../data/platform.ts'
 import { fetchDisclaimer } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
+import { PolicyLinks } from '../legal/SiteFooter.tsx'
 import { Onboarding } from '../onboarding/Onboarding.tsx'
 import { CommandPalette } from './CommandPalette.tsx'
 import { DisclaimerBoard } from './Disclaimer.tsx'
@@ -163,7 +164,10 @@ function SignedIn({ me, footer, tour }: { me: Me; footer: string; tour: boolean 
           <Outlet />
         </div>
       </main>
-      <p className={styles.footer}>{footer}</p>
+      <footer className={styles.footer}>
+        <p>{footer}</p>
+        <PolicyLinks label="Legal" className={styles.policies} />
+      </footer>
       <CommandPalette />
       <ShortcutHelp />
       <Tour />

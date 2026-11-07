@@ -11,6 +11,7 @@ import { CountUp } from '../components/CountUp.tsx'
 import { Polar, type PolarState } from '../components/Polar.tsx'
 import { Reveal } from '../components/Reveal.tsx'
 import { fetchCharges, fetchPublicPlans } from '../data/platform.ts'
+import { SiteFooter } from '../legal/SiteFooter.tsx'
 import type { PublicPlans } from '../data/contract.ts'
 import { useRequest, type RequestState } from '../data/useRequest.ts'
 import { formatMoney, formatMoneyChange, formatQty, formatRupees } from '../format.ts'
@@ -221,13 +222,7 @@ export default function Landing() {
         <Pricing plans={plans} />
         <Questions />
       </main>
-      <footer className={styles.footer}>
-        <div className={styles.footerInner}>
-          <span className={styles.wordmark}>PolarBear</span>
-          <p>AI predictions, not advice. Paper trading only. Investments in the securities market are subject to market risks.</p>
-          <p className={styles.fineFooter}>PolarBear never places real orders. Charges are estimates at standard Indian rates, not your broker's contract notes.</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

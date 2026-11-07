@@ -24,8 +24,16 @@ function ToLiveTrading() {
   return <Navigate to={`/live-trading${search}`} replace />
 }
 
+// The policies are public and read rarely, so they load on their own, signed in or out.
+const legal = () => import('./legal/Legal.tsx')
+const NoFallback = () => null
+
 export const router = createBrowserRouter([
   { path: '/signin', Component: SignIn },
+  { path: '/terms', lazy: async () => ({ Component: (await legal()).Terms }), HydrateFallback: NoFallback },
+  { path: '/privacy', lazy: async () => ({ Component: (await legal()).Privacy }), HydrateFallback: NoFallback },
+  { path: '/refunds', lazy: async () => ({ Component: (await legal()).Refunds }), HydrateFallback: NoFallback },
+  { path: '/contact', lazy: async () => ({ Component: (await legal()).Contact }), HydrateFallback: NoFallback },
   {
     path: '/',
     Component: Shell,
