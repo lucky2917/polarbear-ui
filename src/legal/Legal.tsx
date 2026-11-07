@@ -165,7 +165,7 @@ const PRIVACY: Section[] = [
       <>
         <ul>
           <li>From Google, when you sign in: your name and email address.</li>
-          <li>Your answers when you join (what you trade, how long you have traded and what you wanted to see first) and your watchlists.</li>
+          <li>Your answers when you join (what you trade, how much you have traded and what you wanted to see first) and your watchlists.</li>
           <li>What you do on PolarBear: your paper trading accounts and trades, the questions you ask, the strategies you test and your Trade check readings.</li>
           <li>Your credits: every credit you receive and use.</li>
           <li>Payment records from our payment provider: what you paid for, when, and its reference. We never see your full card or UPI details.</li>
