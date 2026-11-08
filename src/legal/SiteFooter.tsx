@@ -11,6 +11,14 @@ const POLICIES = [
   { to: '/contact', name: 'Contact' },
 ] as const
 
+// Payment gateways check the live site for the business's legal name and the email it registered with them.
+export const OPERATOR = 'Gandreddi Ravi Sankar'
+export const OPERATOR_EMAIL = 'arjun.gandreddi2005@gmail.com'
+
+export function Operator() {
+  return <>PolarBear is run by {OPERATOR}, a sole proprietor in India. Email: <a href={`mailto:${OPERATOR_EMAIL}`}>{OPERATOR_EMAIL}</a>.</>
+}
+
 export function PolicyLinks({ label, className }: { label: string; className?: string }) {
   return (
     <nav aria-label={label} className={className}>
@@ -26,6 +34,7 @@ export function SiteFooter() {
         <span className={styles.wordmark}>PolarBear</span>
         <p>AI predictions, not advice. Paper trading only. Investments in the securities market are subject to market risks.</p>
         <p className={styles.fine}>PolarBear never places real orders. Charges are estimates at standard Indian rates, not your broker's contract notes.</p>
+        <p className={styles.fine}><Operator /></p>
         <PolicyLinks label="Legal" className={styles.links} />
       </div>
     </footer>

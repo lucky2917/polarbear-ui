@@ -5,11 +5,11 @@
 import type { ReactNode } from 'react'
 import { Link, ScrollRestoration } from 'react-router'
 import { Polar } from '../components/Polar.tsx'
-import { PolicyLinks, SiteFooter } from './SiteFooter.tsx'
+import { Operator, PolicyLinks, SiteFooter } from './SiteFooter.tsx'
 import styles from './Legal.module.css'
 
 const SUPPORT = 'support@polarbearr.app'
-const UPDATED = 'Last updated 7 November 2026'
+const UPDATED = 'Last updated 8 November 2026'
 
 const Mail = () => <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a>
 
@@ -72,6 +72,7 @@ const TERMS: Section[] = [
           <li><strong>Trade check</strong>: a reading of your own broker tradebook.</li>
         </ul>
         <p>Everything on PolarBear is paper trading. PolarBear places no real orders, does not handle your money or your securities, and is not a broker.</p>
+        <p><Operator /></p>
       </>
     ),
   },
