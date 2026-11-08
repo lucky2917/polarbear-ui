@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { expectTheme, signIn, visit, watchConsole } from './helpers.ts'
 
 const SUPPORT = 'support@polarbearr.app'
+const OPERATOR = 'PolarBear is run by Gandreddi Ravi Sankar, a sole proprietor in India.'
+const OPERATOR_EMAIL = 'arjun.gandreddi2005@gmail.com'
 const PAGES = [
   { path: '/terms', link: 'Terms', title: 'Terms of use', dated: true },
   { path: '/privacy', link: 'Privacy', title: 'Privacy policy', dated: true },
@@ -10,14 +12,16 @@ const PAGES = [
 ]
 const title = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
 
-test('signed out, every policy opens on its own with the support address, and only Terms and Privacy carry a date', async ({ page }) => {
+test('signed out, every policy opens on its own with the support address and the operator, and only Terms and Privacy carry a date', async ({ page }) => {
   const errors = watchConsole(page)
   for (const { path, link, title: name, dated } of PAGES) {
     await page.goto(path)
     await expect(title(page, name)).toBeVisible()
     await expect(page.getByRole('link', { name: SUPPORT }).first()).toHaveAttribute('href', `mailto:${SUPPORT}`)
     await expect(page.getByRole('navigation', { name: 'Policies' }).getByRole('link', { name: link })).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByText('Last updated 7 November 2026')).toHaveCount(dated ? 1 : 0)
+    await expect(page.getByText('Last updated 8 November 2026')).toHaveCount(dated ? 1 : 0)
+    await expect(page.getByRole('contentinfo')).toContainText(OPERATOR)
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: OPERATOR_EMAIL })).toHaveAttribute('href', `mailto:${OPERATOR_EMAIL}`)
     await expect(page.getByRole('navigation', { name: 'Main' }), 'no app shell, and no sign-in needed').toHaveCount(0)
   }
   expect(errors).toEqual([])
@@ -31,6 +35,7 @@ test('the policies say what the service is and what it keeps, in the facts the e
   await expect(terms).toContainText('₹899 a month, GST included, with 1,000 credits for each paid month')
   await expect(terms).toContainText('60 credits for ₹99, 250 for ₹299 and 600 for ₹599')
   await expect(terms).toContainText('These terms are governed by the laws of India.')
+  await expect(terms).toContainText(OPERATOR)
 
   await page.goto('/privacy')
   const privacy = page.getByRole('article')
@@ -46,6 +51,7 @@ test('the policies say what the service is and what it keeps, in the facts the e
 
 test('the landing footer links every policy, and a policy opens at its top', async ({ page }) => {
   await page.goto('/')
+  await expect(page.getByRole('contentinfo')).toContainText(OPERATOR)
   const footer = page.getByRole('contentinfo').getByRole('navigation', { name: 'Legal' })
   await expect(footer.getByRole('link')).toHaveText(PAGES.map((p) => p.link))
   await footer.getByRole('link', { name: 'Refunds' }).click()
