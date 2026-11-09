@@ -9,6 +9,9 @@ export const MIN_BUDGET = 5_000
 export const MAX_BUDGET = 1_00_00_000
 export const MAX_AGENTS = 12
 
+/** The Senior Trader's budget slots, which the engine lists among the agents with ids starting `st-`. */
+export const isSenior = (id: string) => id.startsWith('st-')
+
 const SIZES = new Map([[1, 'Full'], [0.5, 'Half'], [0, 'Stopped']])
 
 /** The agent's position size for the day; a size core adds later shows as a percent. */

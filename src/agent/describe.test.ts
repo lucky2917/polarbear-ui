@@ -9,6 +9,7 @@ import {
   agentStatus,
   dayFailure,
   groupDigits,
+  isSenior,
   istClock,
   liveState,
   newAgent,
@@ -85,6 +86,10 @@ test("links to an agent's journal, keeping the main agent's original addresses",
   expect(agentHref('main', '2026-10-29')).toBe('/live-trading?session=2026-10-29')
   expect(agentHref('inr-10000')).toBe('/live-trading?agent=inr-10000')
   expect(agentHref('inr-10000', '2026-10-30')).toBe('/live-trading?agent=inr-10000&session=2026-10-30')
+})
+
+test("tells the Senior Trader's slots by their st- prefix", () => {
+  expect(['st-main', 'st-inr-10000', 'main', 'inr-10000', 'first-st'].map(isSenior)).toEqual([true, true, false, false, false])
 })
 
 test("says how an agent's latest session went, or that it has not run", () => {

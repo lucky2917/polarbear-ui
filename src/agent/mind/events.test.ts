@@ -78,6 +78,13 @@ describe('fetchLines', () => {
     ])
   })
 
+  test("reads the Senior Trader's own stream when asked for it", async () => {
+    const fetch = vi.fn(async () => Response.json({ items: [line(1)], next: '40' }))
+    vi.stubGlobal('fetch', fetch)
+    await fetchLines('2026-11-11', '0', 'senior')
+    expect(fetch.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['/v0/agent/events?session=2026-11-11&after=0&stream=senior'])
+  })
+
   test('a session with no file yet answers no lines and takes the cursor back to the start', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ items: [], next: '0' })))
     await expect(fetchLines('2026-11-02', '5120')).resolves.toEqual({ lines: [], next: '0' })

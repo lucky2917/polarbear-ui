@@ -95,20 +95,23 @@ export function mergeLines(nodes: MindNodes, lines: readonly MindLine[]): MindNo
 
 export type MindPage = { lines: MindLine[]; next: string }
 
-async function fetchPage(session: string, after: string): Promise<MindPage & { full: boolean }> {
-  const query = new URLSearchParams({ session, after })
+async function fetchPage(session: string, after: string, stream?: string): Promise<MindPage & { full: boolean }> {
+  const query = new URLSearchParams({ session, after, ...(stream && { stream }) })
   const body = await request<unknown>('GET', `/v0/agent/events?${query}`)
   if (!isFields(body) || !Array.isArray(body.items) || !isText(body.next)) throw new Error('The agents’ steps could not be read.')
   const lines = body.items.map(parseLine).filter((line): line is MindLine => line !== null)
   return { lines, next: body.next, full: body.items.length >= PAGE_MAX }
 }
 
-/** Every line written after the cursor, asking again at once while the engine sends full pages. */
-export async function fetchLines(session: string, after: string): Promise<MindPage> {
+/**
+ * Every line written after the cursor, asking again at once while the engine sends full pages. Without a `stream` the
+ * lines are the agents'; `senior` reads the Senior Trader's own.
+ */
+export async function fetchLines(session: string, after: string, stream?: 'senior'): Promise<MindPage> {
   const lines: MindLine[] = []
   let cursor = after
   for (;;) {
-    const page = await fetchPage(session, cursor)
+    const page = await fetchPage(session, cursor, stream)
     lines.push(...page.lines)
     const moved = page.next !== cursor
     cursor = page.next
