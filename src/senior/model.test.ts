@@ -184,7 +184,11 @@ describe('seniorState', () => {
   test("a plan decision that failed says the plain basket traded, whatever notes came first", () => {
     const note: MindLine = { t: T + 5, id: 'sr-20', parent: 'sr-1', stage: 'note', state: 'done', label: 'Note', detail: 'entry window closed' }
     const failed = flow('sr-23', 8, 'decision', 'trader', 'trader', { state: 'failed', label: 'plan: no decision, the brain was late', data: { kind: 'plan', tier: 2, calls: 3, agreed: false } })
-    expect(seniorState([root, note, failed]).plan).toEqual({ multiplier: null, vetoes: [], sleeve: [], note: 'No plan from the brain today: the plain basket traded.' })
+    expect(seniorState([root, note, failed]).plan).toEqual({ multiplier: null, vetoes: [], sleeve: [], note: 'No plan today: the brain was late, so the plain basket traded.' })
+    const disagreed = flow('sr-25', 8, 'decision', 'trader', 'trader', { state: 'failed', label: 'plan: no decision, the calls disagreed', data: { kind: 'plan' } })
+    expect(seniorState([root, disagreed]).plan.note).toBe('No plan today: its three independent calls disagreed, so the plain basket traded.')
+    const malformed = flow('sr-26', 8, 'decision', 'trader', 'trader', { state: 'failed', label: 'plan: no decision, no submit_plan call', data: { kind: 'plan' } })
+    expect(seniorState([root, malformed]).plan.note, 'an internal reason is never shown').toBe('No plan from the brain today: the plain basket traded.')
     expect(seniorState([root, note]).plan.note, 'a note is never taken for the plan').toBeNull()
     const planned = seniorState([root, failed, flow('sr-24', 9, 'decision', 'trader', 'trader', { data: { kind: 'plan', multiplier: 1, note: 'Full size.' } })])
     expect(planned.plan).toMatchObject({ multiplier: 1, note: 'Full size.' })

@@ -86,12 +86,21 @@ const texts = (v: unknown): string[] => (Array.isArray(v) ? v.map(text).filter((
 const MAIN_SLOT = 'st-main'
 const SLOT_PREFIX = /^st-[a-z0-9-]+:/
 const NO_PLAN = 'No plan from the brain today: the plain basket traded.'
+// Only reasons worded for the public; any other failure, such as a malformed reply, shows the plain NO_PLAN.
+const NO_PLAN_BECAUSE: Record<string, string> = {
+  'the calls disagreed': 'No plan today: its three independent calls disagreed, so the plain basket traded.',
+  'the brain was late': 'No plan today: the brain was late, so the plain basket traded.',
+  "the day's brain budget is spent": "No plan today: the day's brain budget was spent, so the plain basket traded.",
+}
 // Core's desk reports are cited by ids like `news:INFY`, named after the desk that wrote them.
 const DESK_REPORT = /^(premarket|news|market|positions|risk):/
 
 /** The plan from core's latest plan decision; a decision that failed means the plain basket traded. */
 function planOf(decision: MindNode | undefined): SeniorState['plan'] {
-  if (decision?.state === 'failed') return { multiplier: null, vetoes: [], sleeve: [], note: NO_PLAN }
+  if (decision?.state === 'failed') {
+    const reason = /no decision, (.+)$/.exec(decision.label ?? '')?.[1] ?? ''
+    return { multiplier: null, vetoes: [], sleeve: [], note: NO_PLAN_BECAUSE[reason] ?? NO_PLAN }
+  }
   const data = decision?.data ?? {}
   return {
     multiplier: num(data.multiplier) ?? null,
