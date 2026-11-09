@@ -46,7 +46,7 @@ export type TicketView = {
   expect?: string
   wrongIf?: string
   sizeReason?: string
-  /** A share of the sleeve's loss limits, or core's own words for it. */
+  /** A share, 0 to 1, of the sleeve's daily loss limit, or core's own words for it. */
   riskUsed?: number | string
   deviation?: string
   result?: string
@@ -75,8 +75,9 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : u
 const records = (v: unknown): MindData[] => (Array.isArray(v) ? v.filter((x): x is MindData => typeof x === 'object' && x !== null && !Array.isArray(x)) : [])
 const texts = (v: unknown): string[] => (Array.isArray(v) ? v.map(text).filter((s) => s !== undefined) : [text(v)].filter((s) => s !== undefined))
 
-function planOf(root: MindNode | undefined, decision: MindNode | undefined, note: MindNode | undefined): SeniorState['plan'] {
-  const data = { ...root?.data, ...decision?.data }
+/** The plan from core's plan decision; without one, a note written before the first ticket says why. */
+function planOf(decision: MindNode | undefined, note: MindNode | undefined): SeniorState['plan'] {
+  const data = decision?.data ?? {}
   return {
     multiplier: num(data.multiplier) ?? null,
     vetoes: records(data.vetoes).flatMap((v) => {
@@ -134,7 +135,12 @@ export function seniorState(lines: readonly MindLine[]): SeniorState {
   const nodes = Object.fromEntries(NODES.map((n) => [n.id, { count: 0, lastT: null }])) as Record<NodeId, NodeActivity>
   const flows: Flow[] = []
   const touched = new Map<string, Set<NodeId>>()
+  const read = new Set<string>()
   for (const line of lines) {
+    // A line core wrote twice, as a retried write can, moves data once.
+    const key = `${line.id}|${line.t}`
+    if (read.has(key)) continue
+    read.add(key)
     const step = merged.get(line.id)
     const stage = line.stage ?? step?.stage
     const flow = line.data?.flow as { from?: unknown; to?: unknown } | undefined
@@ -151,15 +157,16 @@ export function seniorState(lines: readonly MindLine[]): SeniorState {
   const steps = [...merged.values()]
   const of = (stage: string) => steps.filter((n) => n.stage === stage)
   const nodesOf = (n: MindNode) => [...(touched.get(n.id) ?? [])]
-  const root = steps.find((n) => n.stage === 'plan' && n.parent === null)
-  const decision = of('decision').findLast((n) => n.data.kind === 'plan')
+  // A restart the same day opens a new root; the earlier one never closes.
+  const root = steps.findLast((n) => n.stage === 'plan' && n.parent === null)
+  const firstTicket = of('ticket').reduce((first, n) => Math.min(first, n.t0), Infinity)
   return {
     nodes,
     flows,
-    plan: planOf(root, decision, of('note').at(-1)),
+    plan: planOf(of('decision').findLast((n) => n.data.kind === 'plan'), of('note').findLast((n) => n.t0 < firstTicket)),
     tickets: of('ticket').map((n) => ticketOf(n, nodesOf(n), merged)).reverse(),
     receipts: of('receipt').map((n) => receiptOf(n, nodesOf(n))).reverse(),
-    slots: of('slot').flatMap((n) => (n.agent ? [{ agent: n.agent, label: n.label ?? n.agent }] : [])),
+    slots: [...new Map(of('slot').flatMap((n) => (n.agent ? [[n.agent, { agent: n.agent, label: n.label ?? n.agent }] as const] : []))).values()],
     wisdom: records(root?.data.wisdom).flatMap((w) => {
       const [id, line, evidence] = [text(w.id), text(w.text), text(w.evidence)]
       return id && line ? [{ id, text: line, evidence: evidence ?? '' }] : []

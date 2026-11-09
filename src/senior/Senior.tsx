@@ -189,7 +189,7 @@ function Why({ why, receipts }: { why: TicketView['why']; receipts: ReadonlyMap<
 }
 
 function Ticket({ ticket: t, receipts }: { ticket: TicketView; receipts: ReadonlyMap<string, ReceiptView> }) {
-  const risk = typeof t.riskUsed === 'number' ? `${formatShare(t.riskUsed, 0)} of the sleeve's loss limits` : t.riskUsed
+  const risk = typeof t.riskUsed === 'number' ? `${formatShare(t.riskUsed, 0)} of the sleeve's daily loss limit` : t.riskUsed
   return (
     <article className={styles.ticket} aria-label={`Ticket ${t.ticketId ?? t.id}`} data-deviation={t.deviation ? '' : undefined}>
       <header className={styles.ticketHead}>
@@ -297,14 +297,13 @@ function Live({ session, agents }: { session: string; agents: AgentConfig[] }) {
   const feed = useSenior(session)
   const board = boardOf(useRequest('agent-accounts', fetchAgentAccounts, BOARD_MS).data)
   const [selected, setSelected] = useState<NodeId>()
-  const failedFirst = feed.error !== undefined && feed.lines.length === 0
   return (
     <div className={styles.page}>
-      <SeniorHero chip={feed.loaded && !failedFirst && <DayChip state={feed.state} live={feed.live} />} />
+      <SeniorHero chip={feed.loaded && !feed.failed && <DayChip state={feed.state} live={feed.live} />} />
       <div className={styles.work}>
-        <Desk state={feed.state} loaded={feed.loaded && !failedFirst} live={feed.live} selected={selected} onSelect={setSelected}>
-          {failedFirst && <ErrorState message="Could not load the Senior Trader's events." onRetry={feed.retry} />}
-          {!failedFirst && feed.error !== undefined && <p className={styles.behind} role="status">Not updated; trying again every 3 s.</p>}
+        <Desk state={feed.state} loaded={feed.loaded && !feed.failed} live={feed.live} selected={selected} onSelect={setSelected}>
+          {feed.failed && <ErrorState message="Could not load the Senior Trader's events." onRetry={feed.retry} />}
+          {!feed.failed && feed.error !== undefined && <p className={styles.behind} role="status">Not updated; trying again every 3 s.</p>}
         </Desk>
         <Day feed={feed} selected={selected} />
         <Agents title="Slots" selected="" loaded={agents} editable={false} board={board} shows={isSenior} />

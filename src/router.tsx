@@ -19,10 +19,22 @@ import { SymbolPage } from './symbol/SymbolPage.tsx'
 import { Terminal } from './terminal/Terminal.tsx'
 import { TradeCheck } from './trades/TradeCheck.tsx'
 
+// A link to one agent or to the Mind is a link to the Morning Edge agents' page, which moved under Morning Edge.
+const toAgents = (search: string) => {
+  const query = new URLSearchParams(search)
+  return query.has('agent') || query.has('view')
+}
+
 /** The agents' page took a plain name; its old links, with their agent, session and view, still arrive. */
 function ToLiveTrading() {
   const { search } = useLocation()
-  return <Navigate to={`/live-trading${search}`} replace />
+  return <Navigate to={`${toAgents(search) ? '/predictions/in-action' : '/live-trading'}${search}`} replace />
+}
+
+/** The Senior Trader's page, which keeps this address; the agents' old links on it go on to their page. */
+function LiveTrading() {
+  const { search } = useLocation()
+  return toAgents(search) ? <Navigate to={`/predictions/in-action${search}`} replace /> : <Senior />
 }
 
 // The policies are public and read rarely, so they load on their own, signed in or out.
@@ -58,7 +70,7 @@ export const router = createBrowserRouter([
       { path: 'models', element: <Navigate to="/track-record" replace /> },
       { path: 'strategies', Component: Strategies },
       { path: 'research', Component: Research },
-      { path: 'live-trading', Component: Senior },
+      { path: 'live-trading', Component: LiveTrading },
       { path: 'agent', Component: ToLiveTrading },
       { path: 'trades', Component: TradeCheck },
       { path: 'pricing', Component: Pricing },

@@ -17,7 +17,7 @@ test("Home shows a Pro member the day: the session's picks, the agents' day afte
   await expect(picks(page).getByRole('link', { name: 'See all 50 picks' })).toHaveAttribute('href', '/predictions')
   await expect(picks(page).getByRole('link', { name: /^Pro · / })).toHaveCount(0)
 
-  await expect(agents(page)).toContainText(/[▲▼] [+-]₹[\d,]+\.\d{2}Today across 16 agents, after ₹[\d,]+\.\d{2} of charges\. 388 paper orders, 346 filled\./)
+  await expect(agents(page)).toContainText(/[▲▼] [+-]₹[\d,]+\.\d{2}Today across 8 agents, after ₹[\d,]+\.\d{2} of charges\. 102 paper orders, 82 filled\./)
   await expect(agents(page).getByRole('link', { name: 'Watch them live' })).toHaveAttribute('href', '/live-trading')
 
   await expect(credits(page)).toContainText('1,002 credits')
@@ -40,7 +40,7 @@ test('Home shows a free plan its top 5 a side with what Pro adds, the agents cou
   await expect(picks(page)).toContainText('40 more picks today, with their chances')
   await expect(picks(page).getByRole('link', { name: 'Pro · ₹899 a month: 40 more picks today, with their chances' })).toHaveAttribute('href', '/pricing')
 
-  await expect(agents(page)).toContainText('Our 16 AI agents trade the Morning Edge picks on paper money every trading day.')
+  await expect(agents(page)).toContainText('Our 8 AI agents trade the Morning Edge picks on paper money every trading day.')
   await expect(agents(page).getByRole('link', { name: /^Pro · ₹899 a month: Watch them trade live/ })).toBeVisible()
   await expect(agents(page), 'no stock or figure of the day').not.toContainText(/CIPLA|₹[\d,]+\.\d{2}/)
 

@@ -552,7 +552,6 @@ const kicker = (
 function Teaser() {
   const counts = useRequest('agent-accounts', fetchAgentAccounts).data
   const locked = counts?.state === 'locked' ? counts : undefined
-  const agents = locked?.agents === undefined ? MISSING : formatQty(locked.agents)
   return (
     <div className={styles.page}>
       <Hero
@@ -562,7 +561,7 @@ function Teaser() {
         figure={
           <HeroFigure
             value={locked?.ordersToday === undefined ? MISSING : formatQty(locked.ordersToday)}
-            words={`paper orders placed today by our ${agents} AI agents. Pro shows each one as it happens, with its reason.`}
+            words="paper orders placed today by our AI agents. Pro shows each one as it happens, with its reason."
           />
         }
         lede={LEDE}

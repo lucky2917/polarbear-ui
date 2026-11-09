@@ -155,11 +155,32 @@ describe('seniorState', () => {
     expect(state.tickets[0]).toMatchObject({ why: [{ text: 'Near its upper band' }], deviation: 'Against hold: the band lock is the tail', expect: undefined, riskUsed: undefined })
   })
 
-  test("without the brain's plan the latest note says why, and a plan on the root is read too", () => {
-    const late = seniorState([root, { t: T + 5, id: 'sr-20', parent: 'sr-1', stage: 'note', state: 'done', label: 'Brain late', detail: 'brain late: plain basket' }])
+  test("without the brain's plan, a note from before the first ticket says why; the plan's own note comes first", () => {
+    const note = (id: string, t: number, detail: string): MindLine => ({ t: T + t, id, parent: 'sr-1', stage: 'note', state: 'done', label: 'Note', detail })
+    const ticket = flow('sr-21', 20, 'ticket', 'trader', 'gate', { data: { ticketId: 'T-1', action: 'hold' } })
+    const late = seniorState([root, note('sr-20', 5, 'brain late: plain basket'), ticket, note('sr-22', 30, 'entry window closed')])
     expect(late.plan).toEqual({ multiplier: null, vetoes: [], sleeve: [], note: 'brain late: plain basket' })
-    const onRoot = seniorState([root, { t: T + 6, id: 'sr-1', state: 'done', data: { multiplier: 1, note: 'Full size.' } }])
-    expect(onRoot.plan).toMatchObject({ multiplier: 1, note: 'Full size.' })
-    expect(onRoot.day).toEqual({ state: 'done', t0: T, t: T + 6 })
+    expect(seniorState([root, ticket, note('sr-22', 30, 'entry window closed')]).plan.note, 'a note after the first ticket is not the plan').toBeNull()
+    const planned = seniorState([root, note('sr-20', 5, 'brain late: plain basket'), flow('sr-23', 8, 'decision', 'trader', 'trader', { data: { kind: 'plan', multiplier: 1, note: 'Full size.' } })])
+    expect(planned.plan).toMatchObject({ multiplier: 1, note: 'Full size.' })
+  })
+
+  test('the plan comes from the plan decision, never from the root', () => {
+    expect(seniorState([root, { t: T + 6, id: 'sr-1', state: 'done', data: { multiplier: 1, note: 'Full size.' } }]).plan).toEqual({ multiplier: null, vetoes: [], sleeve: [], note: null })
+  })
+
+  test('after a restart the day is the last root, and each slot is listed once', () => {
+    const again: MindLine = { ...root, t: T + 600_000, id: 'sr-50', data: { wisdom: [{ id: 'hold', text: 'Holding to the close has beaten every stop', evidence: 'T9' }] } }
+    const state = seniorState([root, slot, again, { ...slot, t: T + 600_001, id: 'sr-51', parent: 'sr-50' }, { t: T + 900_000, id: 'sr-50', state: 'done' }])
+    expect(state.day).toEqual({ state: 'done', t0: T + 600_000, t: T + 900_000 })
+    expect(state.wisdom.map((w) => w.id)).toEqual(['hold'])
+    expect(state.slots).toEqual([{ agent: 'st-main', label: 'Senior Trader ₹10 lakh' }])
+  })
+
+  test('a line seen twice moves data once', () => {
+    const line = flow('sr-3', 10, 'desk', 'src_world', 'desk_premarket')
+    const state = seniorState([root, line, line])
+    expect(state.flows).toHaveLength(1)
+    expect(state.nodes.src_world.count).toBe(1)
   })
 })

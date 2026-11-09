@@ -66,7 +66,9 @@ test('every service stays in both modes\' navigation, and old links keep working
   for (const href of pages) expect(await hrefs(), `Cockpit reaches ${href}`).toContain(href)
 
   await visit(page, '/agent?view=mind')
-  await expect(page).toHaveURL('/live-trading?view=mind')
+  await expect(page).toHaveURL('/predictions/in-action?view=mind')
+  await visit(page, '/live-trading?view=mind')
+  await expect(page).toHaveURL('/predictions/in-action?view=mind')
   await visit(page, '/models')
   await expect(page).toHaveURL('/track-record')
 })

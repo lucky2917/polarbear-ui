@@ -8,8 +8,10 @@ export type SeniorFeed = {
   /** Every line read so far, in the order core wrote them. */
   lines: MindLine[]
   state: SeniorState
-  /** Why the last read failed; a failed first read stops until `retry`, a later one keeps the lines and goes on polling. */
+  /** Why the last read failed; a later failed read keeps the lines and goes on polling. */
   error?: unknown
+  /** The first read failed, so nothing is read again until `retry`. */
+  failed: boolean
   /** Today's session, read again every 3 s while the page is visible. */
   live: boolean
   loaded: boolean
@@ -23,7 +25,7 @@ export function useSenior(session: string): SeniorFeed {
   const [today] = useState(() => istToday(Date.now()))
   const live = session >= today
   const [attempt, setAttempt] = useState(0)
-  const [feed, setFeed] = useState<{ key: string; lines: MindLine[]; error?: unknown }>()
+  const [feed, setFeed] = useState<{ key: string; lines: MindLine[]; error?: unknown; failed?: boolean }>()
   const key = `${attempt}|${session}`
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export function useSenior(session: string): SeniorFeed {
           setFeed({ key, lines })
         } catch (error) {
           if (stopped) return
-          setFeed({ key, lines, error })
+          setFeed({ key, lines, error, failed: first })
           if (first) return
         }
         first = false
@@ -61,5 +63,5 @@ export function useSenior(session: string): SeniorFeed {
   const fresh = feed?.key === key ? feed : undefined
   const lines = fresh?.lines ?? NONE
   const state = useMemo(() => seniorState(lines), [lines])
-  return { lines, state, error: fresh?.error, live, loaded: fresh !== undefined, retry: () => setAttempt((n) => n + 1) }
+  return { lines, state, error: fresh?.error, failed: fresh?.failed ?? false, live, loaded: fresh !== undefined, retry: () => setAttempt((n) => n + 1) }
 }

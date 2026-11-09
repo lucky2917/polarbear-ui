@@ -39,6 +39,9 @@ const EDGES: [NodeId, NodeId][] = [
 type Box = { id: NodeId; label: string; column: number; x: number; y: number; w: number; h: number }
 type Layout = { width: number; height: number; wide: boolean; boxes: Map<NodeId, Box>; heads: { label: string; x: number; y: number }[] }
 
+// Boxes in the order the eye reads them, column by column, so Tab moves through the map the same way.
+const READING = [...NODES].sort((a, b) => a.column - b.column || ROW[a.id] - ROW[b.id])
+
 const WIDE = { width: 1120, box: 148, height: 58, trader: 120, row: 84, top: 32 }
 const NARROW = { width: 360, height: 52, trader: 60, row: 100, top: 20, gap: 6, most: 150 }
 
@@ -46,7 +49,7 @@ function layoutMap(wide: boolean): Layout {
   const boxes = new Map<NodeId, Box>()
   if (wide) {
     const step = (WIDE.width - WIDE.box) / 5
-    for (const n of NODES) {
+    for (const n of READING) {
       const h = n.id === 'trader' ? WIDE.trader : WIDE.height
       const y = WIDE.top + (ROW[n.id] + 0.5) * WIDE.row - h / 2
       boxes.set(n.id, { id: n.id, label: n.label, column: n.column, x: n.column * step, y, w: WIDE.box, h })
@@ -55,7 +58,7 @@ function layoutMap(wide: boolean): Layout {
     return { width: WIDE.width, height: WIDE.top + 5 * WIDE.row, wide, boxes, heads }
   }
   COLUMNS.forEach((_, c) => {
-    const row = NODES.filter((n) => n.column === c).sort((a, b) => ROW[a.id] - ROW[b.id])
+    const row = READING.filter((n) => n.column === c)
     const w = Math.min(NARROW.most, (NARROW.width - (row.length - 1) * NARROW.gap) / row.length)
     const left = (NARROW.width - row.length * w - (row.length - 1) * NARROW.gap) / 2
     row.forEach((n, i) => {

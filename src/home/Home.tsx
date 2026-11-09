@@ -18,7 +18,7 @@ import { fetchEdge, fetchEdgeLive, fetchTrackRecord } from '../data/models.ts'
 import { billing, useFeature } from '../data/platform.ts'
 import { useSymbolInfo } from '../data/symbols.ts'
 import { fetchAgentAccounts, fetchAgents } from '../data/trading.ts'
-import { agentTotals } from '../agent/describe.ts'
+import { agentTotals, isSenior } from '../agent/describe.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { arrow, formatBps, formatMoney, formatMoneyChange, formatPercent, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
 import { EDGE_LISTS, headline, istToday, picksCount, STATUS_CHIP, statusLine } from '../predictions/describe.ts'
@@ -167,8 +167,9 @@ function Picks({ day, live }: { day: EdgeDay; live?: EdgeLive }) {
 }
 
 /**
- * Today's paper trading by our agents for whoever may watch it live; everyone else sees what Pro holds, from the list
- * of agents alone, so Home never asks for what the plan would refuse (D-63).
+ * Today's paper trading by our Morning Edge agents for whoever may watch it live; everyone else sees what Pro holds,
+ * from the list of agents alone, so Home never asks for what the plan would refuse (D-63). The Senior Trader's slots
+ * trade their own way and are left out.
  */
 function AgentsToday() {
   const list = useRequest('home-agent-list', fetchAgents)
@@ -184,13 +185,13 @@ function AgentsToday() {
         <p className={styles.quiet}>Could not load the agents.</p>
       ) : list.data && !watches ? (
         <>
-          <p className={styles.line}>Our {formatQty(list.data.items.length)} AI agents trade the Morning Edge picks on paper money every trading day.</p>
+          <p className={styles.line}>Our {formatQty(list.data.items.filter((a) => !isSenior(a.id)).length)} AI agents trade the Morning Edge picks on paper money every trading day.</p>
           <ProLock what="Watch them trade live" detail="Every order as it happens, with its reason, and the day's profit or loss after charges." />
         </>
       ) : board === undefined ? (
         <Skeleton rows={3} />
       ) : board.state === 'ready' ? (
-        <AgentsDay totals={agentTotals(board.accounts.items)} />
+        <AgentsDay totals={agentTotals(board.accounts.items.filter((a) => !isSenior(a.agentId)))} />
       ) : (
         <p className={styles.quiet}>{board.state === 'missing' ? 'Live numbers are not available yet.' : 'Could not load the agents. Trying again in 15 s.'}</p>
       )}
