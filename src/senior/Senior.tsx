@@ -16,7 +16,7 @@ import table from '../components/Table.module.css'
 import type { AgentConfig } from '../data/contract.ts'
 import { fetchAgentAccounts, fetchAgents } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
-import { formatShare, formatTime, MISSING } from '../format.ts'
+import { formatQty, formatShare, formatTime, MISSING } from '../format.ts'
 import { istToday } from '../predictions/describe.ts'
 import { ArchitectureMap } from './ArchitectureMap.tsx'
 import { NODES, seniorState, type NodeId, type ReceiptView, type SeniorState, type TicketView } from './model.ts'
@@ -26,6 +26,7 @@ import styles from './Senior.module.css'
 const COMPLIANCE = "PolarBear's AI, paper trading. Not investment advice."
 const BOARD_MS = 15_000
 const ACTIVITY_MAX = 8
+const RECEIPTS_MAX = 50
 const LEDE =
   "PolarBear's Senior Trader runs its own paper book on 8 budget slots at 5x. Its desks read the market, it asks PolarBear's products and keeps a receipt of each answer, and every action it takes carries a ticket that is scored after the close."
 const NOTHING = seniorState([])
@@ -46,7 +47,10 @@ const DAY: Record<string, { text: string; tone: 'aurora' | 'muted' | 'down' }> =
 }
 
 function DayChip({ state, live }: { state: SeniorState; live: boolean }) {
-  const day = state.day ? DAY[state.day.state] : { text: live ? 'Starts at 08:40' : 'No session', tone: 'muted' as const }
+  // A past day whose root is still open is one core never closed: it stopped, it is not working.
+  const day = !state.day
+    ? { text: live ? 'Starts at 08:40' : 'No session', tone: 'muted' as const }
+    : state.day.state === 'running' && !live ? { text: 'Did not close', tone: 'muted' as const } : DAY[state.day.state]
   return <Chip tone={day.tone}>{day.text}</Chip>
 }
 
@@ -130,11 +134,11 @@ function Desk({ state, loaded, live, selected, onSelect, children }: DeskProps) 
 }
 
 function Plan({ plan }: { plan: SeniorState['plan'] }) {
-  const empty = plan.multiplier === null && plan.vetoes.length === 0 && plan.sleeve.length === 0 && plan.note === null
+  const plain = plan.multiplier === null && plan.vetoes.length === 0 && plan.sleeve.length === 0
   return (
     <Panel title="The plan">
-      {empty ? (
-        <p className={styles.empty}>The plan is written by 09:00.</p>
+      {plain ? (
+        <p className={styles.empty}>{plan.note ?? 'The plan is written by 09:06.'}</p>
       ) : (
         <div className={styles.plan}>
           <dl className={styles.facts}>
@@ -188,8 +192,12 @@ function Why({ why, receipts }: { why: TicketView['why']; receipts: ReadonlyMap<
   )
 }
 
-function Ticket({ ticket: t, receipts }: { ticket: TicketView; receipts: ReadonlyMap<string, ReceiptView> }) {
-  const risk = typeof t.riskUsed === 'number' ? `${formatShare(t.riskUsed, 0)} of the sleeve's daily loss limit` : t.riskUsed
+type TicketProps = { ticket: TicketView; receipts: ReadonlyMap<string, ReceiptView>; slotName: (agent?: string) => string }
+
+function Ticket({ ticket: t, receipts, slotName }: TicketProps) {
+  // Core tickets carry no sleeve risk, and a sleeve's risk is each slot's own, so it is given for the slot shown.
+  const risk = t.part !== 'sleeve' ? undefined
+    : typeof t.riskUsed === 'number' ? `${formatShare(t.riskUsed, 0)} of the daily sleeve loss limit on ${slotName(t.slot)}` : (t.riskUsed ?? MISSING)
   return (
     <article className={styles.ticket} aria-label={`Ticket ${t.ticketId ?? t.id}`} data-deviation={t.deviation ? '' : undefined}>
       <header className={styles.ticketHead}>
@@ -197,6 +205,7 @@ function Ticket({ ticket: t, receipts }: { ticket: TicketView; receipts: Readonl
         {t.symbol && <strong>{t.symbol}</strong>}
         {t.part && <Chip tone={t.part === 'sleeve' ? 'aurora' : 'muted'}>{t.part === 'sleeve' ? 'Sleeve' : 'Core'}</Chip>}
         {t.deviation && <Chip tone="warn">Deviation</Chip>}
+        <span className={styles.slots}>on {formatQty(t.slots)} slot{t.slots === 1 ? '' : 's'}</span>
         <time>{formatTime(t.t)}</time>
       </header>
       <p className={styles.what}>{t.what ?? MISSING}</p>
@@ -205,21 +214,25 @@ function Ticket({ ticket: t, receipts }: { ticket: TicketView; receipts: Readonl
         <div><dt>Expect</dt><dd>{t.expect ?? MISSING}</dd></div>
         <div><dt>Wrong if</dt><dd>{t.wrongIf ?? MISSING}</dd></div>
         <div><dt>Size</dt><dd>{t.sizeReason ?? MISSING}</dd></div>
-        <div><dt>Risk used</dt><dd>{risk ?? MISSING}</dd></div>
+        {risk !== undefined && <div><dt>Risk used</dt><dd>{risk}</dd></div>}
         {t.deviation && <div data-deviation=""><dt>Deviation</dt><dd>{t.deviation}</dd></div>}
-        <div><dt>Result</dt><dd>{t.result ?? 'Scored after the close'}</dd></div>
+        <div><dt>Result</dt><dd>{t.result ?? 'Waiting for the gate'}</dd></div>
       </dl>
     </article>
   )
 }
 
-function Tickets({ tickets, receipts, empty }: { tickets: TicketView[]; receipts: ReceiptView[]; empty: string }) {
+type TicketsProps = { tickets: TicketView[]; receipts: ReceiptView[]; slots: SeniorState['slots']; empty: string }
+
+function Tickets({ tickets, receipts, slots, empty }: TicketsProps) {
   const byId = new Map(receipts.map((r) => [r.id, r]))
+  const names = new Map(slots.map((s) => [s.agent, s.label]))
+  const slotName = (agent?: string) => (agent && names.get(agent)) ?? 'its slot'
   return (
     <Panel title="Tickets">
       {tickets.length === 0 ? <p className={styles.empty}>{empty}</p> : (
         <div className={styles.tickets}>
-          {tickets.map((t) => <Ticket key={t.id} ticket={t} receipts={byId} />)}
+          {tickets.map((t) => <Ticket key={t.id} ticket={t} receipts={byId} slotName={slotName} />)}
         </div>
       )}
     </Panel>
@@ -227,8 +240,10 @@ function Tickets({ tickets, receipts, empty }: { tickets: TicketView[]; receipts
 }
 
 function Receipts({ receipts, empty }: { receipts: ReceiptView[]; empty: string }) {
+  const shown = receipts.slice(0, RECEIPTS_MAX)
   return (
     <Panel title="Product receipts">
+      {receipts.length > RECEIPTS_MAX && <p className={styles.caption}>Showing the latest {RECEIPTS_MAX} of {formatQty(receipts.length)}.</p>}
       {receipts.length === 0 ? <p className={styles.empty}>{empty}</p> : (
         <div className={table.wrap}>
           <table className={`${table.table} ${styles.receipts}`} aria-label="Receipts">
@@ -243,7 +258,7 @@ function Receipts({ receipts, empty }: { receipts: ReceiptView[]; empty: string 
               </tr>
             </thead>
             <tbody>
-              {receipts.map((r) => (
+              {shown.map((r) => (
                 <tr key={r.id} id={`receipt-${r.id}`}>
                   <td className={table.num}>{formatTime(r.t)}</td>
                   <td>{productOf(r)}</td>
@@ -286,7 +301,7 @@ function Day({ feed, selected }: { feed: SeniorFeed; selected?: NodeId }) {
   return (
     <>
       <Plan plan={state.plan} />
-      <Tickets tickets={state.tickets.filter(passed)} receipts={state.receipts} empty={none('tickets')} />
+      <Tickets tickets={state.tickets.filter(passed)} receipts={state.receipts} slots={state.slots} empty={none('tickets')} />
       <Receipts receipts={state.receipts.filter(passed)} empty={none('receipts')} />
     </>
   )

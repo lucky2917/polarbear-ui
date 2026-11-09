@@ -561,12 +561,6 @@ function Teaser() {
         label="Predictions in action"
         kicker={kicker}
         title="Predictions in action"
-        figure={
-          <HeroFigure
-            value={locked?.ordersToday === undefined ? MISSING : formatQty(locked.ordersToday)}
-            words="paper orders placed today by our AI agents. Pro shows each one as it happens, with its reason."
-          />
-        }
         lede={LEDE}
       />
       <section aria-label="What Pro shows" className={styles.teaser}>

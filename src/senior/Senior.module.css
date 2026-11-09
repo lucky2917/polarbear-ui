@@ -232,6 +232,11 @@
   gap: 6px 8px;
 }
 
+.slots {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
 .ticketHead time {
   margin-left: auto;
   color: var(--text-dim);

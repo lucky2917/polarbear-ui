@@ -192,7 +192,7 @@ test('E-26 a free plan sees what Live AI trading holds, counted, with no stock n
   await expect(page.getByRole('heading', { name: 'Predictions in action', level: 1 })).toBeVisible()
   const hero = page.locator('main header').first()
   await expect(hero).toContainText('Paper trading')
-  await expect(hero).toContainText('388paper orders placed today by our AI agents. Pro shows each one as it happens, with its reason.')
+  await expect(hero, 'the engine counts both strategies together, so no count is shown').not.toContainText(/paper orders placed today/)
   const lock = page.getByRole('region', { name: 'What Pro shows' })
   await expect(lock).toContainText('Watch our agents trade live')
   await expect(lock.getByRole('listitem')).toHaveCount(4)

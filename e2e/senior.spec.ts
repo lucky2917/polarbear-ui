@@ -1,8 +1,18 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { expectTheme, signIn, visit, watchConsole } from './helpers.ts'
 
-// The mock replays the Senior Trader's day (11 Nov 2026, 122 lines) one line every 60 ms from each sign-in's first
-// read, for that session and for today; the page reads it every 3 s.
+// The mock replays the Senior Trader's day (11 Nov 2026) in about 5 s from each sign-in's first read, for that session
+// and for today; the page reads it every 3 s. The checks follow what the day's file holds, so a new day's file can take
+// its place.
+const DAY = readFileSync(new URL('../mock/fixtures/senior-events-2026-11-11.ndjson', import.meta.url), 'utf8')
+  .trim()
+  .split('\n')
+  .map((line) => JSON.parse(line) as { stage?: string; data?: { flow?: { from?: string; to?: string }; deviation?: string } })
+const PRODUCTS: Record<string, string> = { p_edge: 'Morning Edge', p_research: 'Research Desk', p_strategy: 'Strategy Builder', p_tradecheck: 'Trade check', p_alerts: 'Alerts' }
+const RECEIPTS_FROM = [...new Set(DAY.filter((l) => l.stage === 'receipt').flatMap((l) => [l.data?.flow?.from, l.data?.flow?.to]).flatMap((id) => (id && PRODUCTS[id] ? [PRODUCTS[id]] : [])))]
+const TICKETS = DAY.some((l) => l.stage === 'ticket')
+const DEVIATION = DAY.some((l) => l.stage === 'ticket' && l.data?.deviation)
 
 const COMPLIANCE = "PolarBear's AI, paper trading. Not investment advice."
 const map = (page: Page) => page.getByRole('region', { name: 'The Senior Trader at work' })
@@ -21,42 +31,47 @@ test("the Senior Trader's page draws its desk live from its own events", async (
   await expect(page.getByRole('heading', { name: 'Senior Trader', level: 1 })).toBeVisible()
   await expect(page.getByText(COMPLIANCE)).toBeVisible()
   await expect(parts(page)).toHaveCount(18)
-  await expect(node(page, 'Research Desk')).toHaveAccessibleName(/^Research Desk: [1-9]\d* flows?, last at \d\d:\d\d:\d\d$/, { timeout: 15_000 })
+  if (RECEIPTS_FROM.includes('Research Desk')) {
+    await expect(node(page, 'Research Desk')).toHaveAccessibleName(/^Research Desk: [1-9]\d* flows?, last at \d\d:\d\d:\d\d$/, { timeout: 15_000 })
+  }
 
   const tickets = page.getByRole('region', { name: 'Tickets' }).getByRole('article')
-  await expect(tickets.first()).toBeVisible({ timeout: 15_000 })
-  await expect(tickets.first()).toContainText('Why')
-  await expect(tickets.first()).toContainText('Wrong if')
-  const veto = tickets.filter({ hasText: 'KISSHT' }).first()
-  await expect(veto.getByRole('link', { name: 'Research Desk receipt' })).toHaveAttribute('href', '#receipt-sr-018')
+  if (TICKETS) {
+    const told = tickets.filter({ hasText: 'Why' }).filter({ hasText: 'Wrong if' })
+    await expect(told.first()).toBeVisible({ timeout: 15_000 })
+    await expect(told.first()).toContainText(/on \d+ slots?/)
+    for (const link of await tickets.locator('a[href^="#receipt-"]').all()) await expect(link).toHaveText(/ receipt$/)
+  }
+  if (DEVIATION) await expect(tickets.getByText('Deviation', { exact: true }).first()).toBeVisible({ timeout: 15_000 })
 
   const slots = page.getByRole('region', { name: 'Slots' }).getByRole('listitem')
   await expect(slots).toHaveCount(8)
   for (const slot of await slots.all()) await expect(slot).toContainText('Senior Trader')
 
-  await expect(page.getByRole('region', { name: 'The plan' })).toContainText('KISSHT', { timeout: 15_000 })
+  await expect(page.getByRole('region', { name: 'The plan' })).toContainText(/Core size|No plan from the brain today/, { timeout: 15_000 })
   await expect(page.getByRole('region', { name: 'Desk wisdom' }).getByRole('listitem')).toHaveCount(10)
-  await expect(page.getByRole('region', { name: 'Tickets' })).toContainText('Against the hold line', { timeout: 15_000 })
-  await expect(page.getByRole('region', { name: 'Product receipts' }).getByRole('row').filter({ hasText: 'Trade check' })).toHaveCount(1, { timeout: 15_000 })
   await expect(page.locator('main'), 'moves in percent, never an exchange price').not.toContainText(/LTP|Last price/)
   await expectTheme(page, await theme(page))
   expect(errors).toEqual([])
 })
 
-test('a node filters the feeds below to what passed through it, and again shows all', async ({ page }) => {
+test("each product's receipts show when its node is chosen, and choosing it again shows all", async ({ page }) => {
+  test.skip(RECEIPTS_FROM.length === 0, "the day's file has no receipts")
   await signIn(page)
   await visit(page, '/live-trading')
   const receipts = page.getByRole('region', { name: 'Product receipts' }).locator('tbody tr')
-  await expect(receipts.filter({ hasText: 'Trade check' })).toHaveCount(1, { timeout: 20_000 })
-  const research = node(page, 'Research Desk')
-  await research.click()
-  await expect(research).toHaveAttribute('aria-pressed', 'true')
-  await expect(receipts).toHaveCount(2)
-  await expect(receipts.filter({ hasNotText: 'Research Desk' })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'Activity' }).getByRole('listitem').filter({ hasNotText: 'Research Desk' })).toHaveCount(0)
-  await research.click()
-  await expect(research).toHaveAttribute('aria-pressed', 'false')
-  await expect(receipts.filter({ hasText: 'Trade check' })).toHaveCount(1)
+  await expect(receipts.first()).toBeVisible({ timeout: 20_000 })
+  for (const product of RECEIPTS_FROM) {
+    const chosen = node(page, product)
+    await expect(chosen).toHaveAccessibleName(new RegExp(`^${product}: [1-9]`), { timeout: 15_000 })
+    await chosen.click()
+    await expect(chosen).toHaveAttribute('aria-pressed', 'true')
+    await expect(receipts.first()).toContainText(product)
+    await expect(receipts.filter({ hasNotText: product })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Activity' }).getByRole('listitem').filter({ hasNotText: product })).toHaveCount(0)
+    await chosen.click()
+    await expect(chosen).toHaveAttribute('aria-pressed', 'false')
+  }
 })
 
 test('before the first event, or with lines it does not know, the map stands and says when the trader starts', async ({ page }) => {

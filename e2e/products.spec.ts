@@ -115,7 +115,7 @@ test('E-34 the Track record shows each product with its record and freshness, an
   const errors = watchConsole(page)
   await signIn(page)
   await visit(page, '/track-record')
-  for (const name of ['Morning Edge', 'Big-move warnings', 'Research Desk', 'Strategy Builder', 'Live AI trading']) {
+  for (const name of ['Morning Edge', 'Big-move warnings', 'Research Desk', 'Strategy Builder', 'Predictions in action']) {
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
   }
   // Backtest and live sit apart, the same size, each with its best and worst day; nothing adds them together (D-97).

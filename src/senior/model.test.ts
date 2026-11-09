@@ -103,13 +103,14 @@ describe('seniorState', () => {
         },
       }),
       flow('sr-10', 400, 'ticket', 'trader', 'gate', {
+        agent: 'st-main',
         data: {
-          ticketId: 'T-2',
+          ticketId: 'st-main:plan-0',
           part: 'sleeve',
           action: 'enter',
           symbol: 'HINDALCO',
           what: 'Buy 40 HINDALCO, about ₹2,00,000',
-          why: ['Aluminium up overnight', 'sr-7b', 'sr-8'],
+          why: ['Aluminium up overnight', 'sr-7b', 'sr-8', 'news:HINDALCO'],
           expect: 'Up 0.8% by 15:15, 58%',
           wrongIf: 'Down 1% by 11:00: cover',
           sizeReason: 'Half the per-name cap',
@@ -119,7 +120,6 @@ describe('seniorState', () => {
       flow('sr-11', 500, 'ticket', 'trader', 'gate', {
         data: { ticketId: 'T-3', part: 'core', action: 'trim', what: 'Trim SKYGOLD by half', why: 'Near its upper band', deviation: 'Against hold: the band lock is the tail' },
       }),
-      { t: T + 900, id: 'sr-10', data: { result: 'Up 1.1%: expectation met' } },
     ])
     expect(state.day).toEqual({ state: 'running', t0: T, t: T })
     expect(state.wisdom).toEqual([{ id: 'auction', text: 'The edge is paid at the auction price. Entries after 09:16 keep about 30% of it', evidence: 'T8' }])
@@ -138,30 +138,55 @@ describe('seniorState', () => {
     expect(state.tickets[1]).toEqual({
       id: 'sr-10',
       t: T + 400,
-      ticketId: 'T-2',
+      ticketId: 'plan-0',
+      slot: 'st-main',
+      slots: 1,
       part: 'sleeve',
       action: 'enter',
       symbol: 'HINDALCO',
       what: 'Buy 40 HINDALCO, about ₹2,00,000',
-      why: [{ text: 'Aluminium up overnight' }, { text: 'Edge says buy' }, { text: 'trader to p_research', receipt: 'sr-8' }],
+      why: [{ text: 'Aluminium up overnight' }, { text: 'Edge says buy' }, { text: 'trader to p_research', receipt: 'sr-8' }, { text: 'News desk report' }],
       expect: 'Up 0.8% by 15:15, 58%',
       wrongIf: 'Down 1% by 11:00: cover',
       sizeReason: 'Half the per-name cap',
       riskUsed: 0.18,
       deviation: undefined,
-      result: 'Up 1.1%: expectation met',
+      result: undefined,
       nodes: ['trader', 'gate'],
     })
     expect(state.tickets[0]).toMatchObject({ why: [{ text: 'Near its upper band' }], deviation: 'Against hold: the band lock is the tail', expect: undefined, riskUsed: undefined })
   })
 
-  test("without the brain's plan, a note from before the first ticket says why; the plan's own note comes first", () => {
-    const note = (id: string, t: number, detail: string): MindLine => ({ t: T + t, id, parent: 'sr-1', stage: 'note', state: 'done', label: 'Note', detail })
-    const ticket = flow('sr-21', 20, 'ticket', 'trader', 'gate', { data: { ticketId: 'T-1', action: 'hold' } })
-    const late = seniorState([root, note('sr-20', 5, 'brain late: plain basket'), ticket, note('sr-22', 30, 'entry window closed')])
-    expect(late.plan).toEqual({ multiplier: null, vetoes: [], sleeve: [], note: 'brain late: plain basket' })
-    expect(seniorState([root, ticket, note('sr-22', 30, 'entry window closed')]).plan.note, 'a note after the first ticket is not the plan').toBeNull()
-    const planned = seniorState([root, note('sr-20', 5, 'brain late: plain basket'), flow('sr-23', 8, 'decision', 'trader', 'trader', { data: { kind: 'plan', multiplier: 1, note: 'Full size.' } })])
+  test("one card per decision across the slots, with the main slot's line, its gate's answer and its score", () => {
+    const SLOTS = ['st-inr-10000', 'st-main', 'st-inr-15000']
+    const ticket = (agent: string, i: number, symbol: string, t: number): MindLine =>
+      flow(`tk-${symbol}-${i}`, t, 'ticket', 'trader', 'gate', { agent, data: { ticketId: `${agent}:${symbol === 'SKYGOLD' ? 'trim-1' : 'plan-0'}`, part: symbol === 'SKYGOLD' ? 'core' : 'sleeve', action: 'enter', symbol, riskUsed: agent === 'st-main' ? 0.25 : 0.4 } })
+    const gate = (agent: string, i: number, symbol: string, t: number, refused?: string): MindLine =>
+      flow(`gt-${symbol}-${i}`, t, 'gate', 'gate', 'gate', { agent, state: refused ? 'failed' : 'done', label: refused ?? 'allowed', data: { ticketId: `${agent}:${symbol === 'SKYGOLD' ? 'trim-1' : 'plan-0'}`, result: refused ?? 'allowed' } })
+    const lines = [
+      root,
+      ...SLOTS.map((agent, i) => ticket(agent, i, 'HINDALCO', 10 + i)),
+      ...SLOTS.map((agent, i) => gate(agent, i, 'HINDALCO', 20 + i, agent === 'st-main' ? undefined : 'the sleeve is closed')),
+      ...SLOTS.map((agent, i) => ticket(agent, i, 'SKYGOLD', 30 + i)),
+      ...SLOTS.map((agent, i) => gate(agent, i, 'SKYGOLD', 40 + i, agent === 'st-main' ? 'past 15:10 the square-off closes the book' : undefined)),
+      flow('sc-1', 90, 'score', 'engine', 'evidence', { agent: 'st-main', label: 'enter HINDALCO: +12 bps by 15:15', data: { ticketId: 'st-main:plan-0', bps: 12, rupees: 240 } }),
+    ]
+    const state = seniorState(lines)
+    expect(state.tickets.map((t) => [t.ticketId, t.symbol, t.slot, t.slots, t.riskUsed, t.result])).toEqual([
+      ['trim-1', 'SKYGOLD', 'st-main', 3, 0.25, 'Refused: past 15:10 the square-off closes the book'],
+      ['plan-0', 'HINDALCO', 'st-main', 3, 0.25, 'enter HINDALCO: +12 bps by 15:15'],
+    ])
+    const sent = seniorState(lines.slice(0, -1)).tickets[1]
+    expect(sent.result, "the gate let the main slot's ticket through and it is not scored yet").toBe('Sent')
+    expect(seniorState(lines.slice(0, 4)).tickets[0].result, 'no answer from the gate yet').toBeUndefined()
+  })
+
+  test("a plan decision that failed says the plain basket traded, whatever notes came first", () => {
+    const note: MindLine = { t: T + 5, id: 'sr-20', parent: 'sr-1', stage: 'note', state: 'done', label: 'Note', detail: 'entry window closed' }
+    const failed = flow('sr-23', 8, 'decision', 'trader', 'trader', { state: 'failed', label: 'plan: no decision, the brain was late', data: { kind: 'plan', tier: 2, calls: 3, agreed: false } })
+    expect(seniorState([root, note, failed]).plan).toEqual({ multiplier: null, vetoes: [], sleeve: [], note: 'No plan from the brain today: the plain basket traded.' })
+    expect(seniorState([root, note]).plan.note, 'a note is never taken for the plan').toBeNull()
+    const planned = seniorState([root, failed, flow('sr-24', 9, 'decision', 'trader', 'trader', { data: { kind: 'plan', multiplier: 1, note: 'Full size.' } })])
     expect(planned.plan).toMatchObject({ multiplier: 1, note: 'Full size.' })
   })
 
@@ -177,10 +202,13 @@ describe('seniorState', () => {
     expect(state.slots).toEqual([{ agent: 'st-main', label: 'Senior Trader ₹10 lakh' }])
   })
 
-  test('a line seen twice moves data once', () => {
+  test('a line seen twice moves data once, but a receipt closed in the millisecond it opened moves data both ways', () => {
     const line = flow('sr-3', 10, 'desk', 'src_world', 'desk_premarket')
     const state = seniorState([root, line, line])
     expect(state.flows).toHaveLength(1)
     expect(state.nodes.src_world.count).toBe(1)
+    const opened = flow('sr-4', 20, 'receipt', 'trader', 'p_research', { state: 'running', data: { product: 'Research Desk' } })
+    const closed: MindLine = { t: T + 20, id: 'sr-4', state: 'done', data: { flow: { from: 'p_research', to: 'trader' }, ok: true } }
+    expect(seniorState([root, opened, closed]).flows.map((f) => `${f.from}>${f.to}`)).toEqual(['trader>p_research', 'p_research>trader'])
   })
 })

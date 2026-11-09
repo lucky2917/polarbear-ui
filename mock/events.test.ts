@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { createEventsReplay } from './events.ts'
 
@@ -29,15 +30,20 @@ describe('the mock events route', () => {
     expect(route(ROUTE, query('2026-11-01', '77'), 'a', true)).toEqual({ status: 200, body: { items: [], next: '0' } })
   })
 
-  test("serves the Senior Trader's own stream for 11 Nov and today, opening on its plan, and refuses an unknown stream", () => {
+  test("serves the Senior Trader's own stream for 11 Nov and today, opening on its plan, the whole day within about 5 s", () => {
+    const total = readFileSync(new URL('./fixtures/senior-events-2026-11-11.ndjson', import.meta.url), 'utf8').trim().split('\n').length
     let now = Date.parse('2026-11-11T03:10:00Z')
     const route = createEventsReplay(() => now)
     const senior = (session: string, after?: string) => new URLSearchParams({ ...Object.fromEntries(query(session, after)), stream: 'senior' })
     const first = route(ROUTE, senior('2026-11-11'), 'a', true)!.body as { items: { id: string; stage: string; parent: null }[]; next: string }
-    expect(first.items).toEqual([expect.objectContaining({ id: 'sr-001', stage: 'plan', parent: null, agent: 'senior' })])
+    expect(first.items).toEqual([expect.objectContaining({ stage: 'plan', parent: null, agent: 'senior' })])
     expect((route(ROUTE, query('2026-11-11'), 'a', true)!.body as typeof first).items[0].id, 'the agents keep their own stream').toBe('1a198965ce8-1')
-    now += 60 * 1000
-    expect((route(ROUTE, senior('2026-11-11', first.next), 'a', true)!.body as typeof first).items).toHaveLength(122 - 1)
+    now += 2_500
+    const half = route(ROUTE, senior('2026-11-11', first.next), 'a', true)!.body as typeof first
+    expect(half.items.length).toBeGreaterThan(0)
+    expect(half.items.length).toBeLessThan(total - 1)
+    now += 2_600
+    expect((route(ROUTE, senior('2026-11-11', half.next), 'a', true)!.body as typeof first).items).toHaveLength(total - 1 - half.items.length)
     expect((route(ROUTE, senior('2026-11-10'), 'a', true)!.body as typeof first).items).toHaveLength(0)
     expect(route(ROUTE, new URLSearchParams({ session: '2026-11-11', stream: '../x' }), 'a', true)).toMatchObject({ status: 400, body: { code: 'bad_request' } })
     expect(route(ROUTE, senior('2026-11-11'), 'b', false)?.status).toBe(403)

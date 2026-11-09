@@ -4,10 +4,12 @@ import { AGENTS_LOCKED } from './agent.ts'
 import { isSession } from './models.ts'
 
 // A real replay of Friday 30 Oct 2026 through core's agents (8 agents, 231 lines; the orders were refused only because it
-// ran at night), and the Senior Trader's day on Wednesday 11 Nov 2026 (122 lines), made by hand to the event contract
-// until core's rehearsal replaces it. The mock serves each for its own session and for today, one more line every
-// LINE_MS from each sign-in's first read, so the tree and the map grow live in development and tests.
-const LINE_MS = 60
+// ran at night), and the Senior Trader's day on Wednesday 11 Nov 2026, made by hand to the event contract until core's
+// rehearsal replaces it. The mock serves each for its own session and for today, a few more lines at a time from each
+// sign-in's first read, so the tree and the map grow live in development and tests.
+const AGENT_LINE_MS = 60
+// The Senior Trader writes thousands of lines a day, so its whole day replays in about this long, however long it is.
+const SENIOR_REPLAY_MS = 5_000
 const PAGE_MAX = 2_000
 const CURSOR = /^\d{1,12}$/
 
@@ -25,9 +27,10 @@ function readLines(name: string) {
   return lines
 }
 
+const SENIOR = readLines('senior-events-2026-11-11.ndjson')
 const STREAMS = new Map([
-  ['agent', { session: '2026-10-30', lines: readLines('agent-events-2026-10-30.ndjson') }],
-  ['senior', { session: '2026-11-11', lines: readLines('senior-events-2026-11-11.ndjson') }],
+  ['agent', { session: '2026-10-30', lines: readLines('agent-events-2026-10-30.ndjson'), lineMs: AGENT_LINE_MS }],
+  ['senior', { session: '2026-11-11', lines: SENIOR, lineMs: SENIOR_REPLAY_MS / SENIOR.length }],
 ])
 
 type Reply = { status: number; body: { items: unknown[]; next: string } | ApiErrorBody }
@@ -55,7 +58,7 @@ export function createEventsReplay(now: () => number = Date.now) {
     const key = `${signIn}|${name}|${session}`
     const since = started.get(key) ?? now()
     started.set(key, since)
-    const written = Math.min(stream.lines.length, 1 + Math.floor((now() - since) / LINE_MS))
+    const written = Math.min(stream.lines.length, 1 + Math.floor((now() - since) / stream.lineMs))
     const from = Number(after)
     const page = stream.lines.slice(0, written).filter((line) => line.start >= from).slice(0, PAGE_MAX)
     return { status: 200, body: { items: page.map((line) => line.event), next: String(page.at(-1)?.end ?? from) } }
