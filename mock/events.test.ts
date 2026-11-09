@@ -29,6 +29,20 @@ describe('the mock events route', () => {
     expect(route(ROUTE, query('2026-11-01', '77'), 'a', true)).toEqual({ status: 200, body: { items: [], next: '0' } })
   })
 
+  test("serves the Senior Trader's own stream for 11 Nov and today, opening on its plan, and refuses an unknown stream", () => {
+    let now = Date.parse('2026-11-11T03:10:00Z')
+    const route = createEventsReplay(() => now)
+    const senior = (session: string, after?: string) => new URLSearchParams({ ...Object.fromEntries(query(session, after)), stream: 'senior' })
+    const first = route(ROUTE, senior('2026-11-11'), 'a', true)!.body as { items: { id: string; stage: string; parent: null }[]; next: string }
+    expect(first.items).toEqual([expect.objectContaining({ id: 'sr-001', stage: 'plan', parent: null, agent: 'senior' })])
+    expect((route(ROUTE, query('2026-11-11'), 'a', true)!.body as typeof first).items[0].id, 'the agents keep their own stream').toBe('1a198965ce8-1')
+    now += 60 * 1000
+    expect((route(ROUTE, senior('2026-11-11', first.next), 'a', true)!.body as typeof first).items).toHaveLength(122 - 1)
+    expect((route(ROUTE, senior('2026-11-10'), 'a', true)!.body as typeof first).items).toHaveLength(0)
+    expect(route(ROUTE, new URLSearchParams({ session: '2026-11-11', stream: '../x' }), 'a', true)).toMatchObject({ status: 400, body: { code: 'bad_request' } })
+    expect(route(ROUTE, senior('2026-11-11'), 'b', false)?.status).toBe(403)
+  })
+
   test('refuses a bad session or cursor and anyone but the owner', () => {
     const route = createEventsReplay()
     expect(route(ROUTE, query('2026-02-30'), 'a', true)?.status).toBe(400)

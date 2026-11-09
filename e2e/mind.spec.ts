@@ -17,7 +17,7 @@ const showAll = (page: Page) => mind(page).getByRole('radio', { name: 'All agent
 
 test('E-33 the Mind view grows the tree live from the agents’ steps', async ({ page }) => {
   const errors = watchConsole(page)
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   await page.getByRole('radio', { name: 'Mind' }).click()
   await expect(page).toHaveURL(/view=mind/)
   await expect(page.getByRole('radio', { name: 'Mind' })).toBeChecked()
@@ -38,7 +38,7 @@ test('E-33 the Mind view grows the tree live from the agents’ steps', async ({
 })
 
 test('E-33 a node opens its real data, by pointer or keyboard', async ({ page }) => {
-  await visit(page, '/live-trading?view=mind')
+  await visit(page, '/predictions/in-action?view=mind')
   const basket = mind(page).getByRole('button', { name: /^Basket: Built its basket/ }).first()
   // Focus pans the tree to the node; on a phone the page's sticky bars cover a node until the person scrolls to it.
   await basket.focus({ timeout: 15_000 })
@@ -72,7 +72,7 @@ test('E-33 a node opens its real data, by pointer or keyboard', async ({ page })
 })
 
 test('E-33 one agent at a time, its orders as leaves with their rank, chance and status', async ({ page }) => {
-  await visit(page, '/live-trading?view=mind')
+  await visit(page, '/predictions/in-action?view=mind')
   await mind(page).getByRole('radio', { name: 'Agent ₹10,000' }).check({ timeout: 15_000 })
   await expect(agents(page)).toHaveCount(1)
   await expect(agents(page)).toHaveAccessibleName(/^Agent: Agent ₹10,000/)
@@ -96,7 +96,7 @@ test('E-33 one agent at a time, its orders as leaves with their rank, chance and
 })
 
 test('E-33 the agent node focuses its agent from its panel', async ({ page }) => {
-  await visit(page, '/live-trading?view=mind')
+  await visit(page, '/predictions/in-action?view=mind')
   await showAll(page)
   await agents(page).first().click({ timeout: 15_000 })
   const panel = page.getByRole('complementary', { name: 'Agent details' })
@@ -108,17 +108,17 @@ test('E-33 the agent node focuses its agent from its panel', async ({ page }) =>
 
 test('E-33 before the agents start, the Mind says when they will', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-04T08:00:00+05:30'))
-  await visit(page, '/live-trading?view=mind')
+  await visit(page, '/predictions/in-action?view=mind')
   await expect(page.getByText('The agents start at 09:03; their thinking appears here live.')).toBeVisible()
   await expect(mind(page)).toHaveCount(0)
-  await visit(page, '/live-trading?view=mind&session=2026-10-29')
+  await visit(page, '/predictions/in-action?view=mind&session=2026-10-29')
   await expect(page.getByText('The agents wrote no thinking for this session.')).toBeVisible()
 })
 
 test('E-33 a failed first read offers Retry, and a later failure keeps the tree and says it is behind', async ({ page }) => {
   let fail = true
   await page.route('**/v0/agent/events?*', (route) => (fail ? route.fulfill({ status: 503, json: { code: 'engine_down', message: 'down' } }) : route.fallback()))
-  await visit(page, '/live-trading?view=mind')
+  await visit(page, '/predictions/in-action?view=mind')
   await expect(page.getByRole('alert')).toContainText("Could not load the agents' thinking.")
   fail = false
   await page.getByRole('button', { name: 'Retry' }).click()
@@ -130,7 +130,7 @@ test('E-33 a failed first read offers Retry, and a later failure keeps the tree 
 
 test('E-33 with reduced motion the tree is calm and still, in either theme’s tokens', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await visit(page, '/live-trading?view=mind')
+  await visit(page, '/predictions/in-action?view=mind')
   await showAll(page)
   await expect(agents(page)).toHaveCount(8, { timeout: 30_000 })
   const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)
@@ -143,7 +143,7 @@ test('E-33 when the agents are public, a guest watches their thinking too', asyn
   await context.clearCookies()
   await page.goto('/v0/auth/dev?guest=1&public=1')
   await page.getByRole('dialog', { name: 'Before you continue' }).getByRole('button', { name: 'I accept' }).click()
-  await visit(page, '/live-trading?view=mind')
+  await visit(page, '/predictions/in-action?view=mind')
   await expect(page.getByText("Watching PolarBear's paper agents live")).toBeVisible()
   await expect(mind(page).getByRole('button', { name: /^Morning plan: / })).toBeVisible()
 })

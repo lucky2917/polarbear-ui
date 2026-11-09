@@ -81,11 +81,12 @@ describe('seniorState', () => {
     expect(state.day).toBeNull()
   })
 
-  test('reads plan, tickets and receipts from data', () => {
+  test('reads plan, tickets and receipts from data, a ticket citing steps by their ids', () => {
     const state = seniorState([
       root,
       slot,
       flow('sr-7', 100, 'receipt', 'p_edge', 'trader', { data: { product: 'Morning Edge', input: 'edge/2026-11-11.json', output: '25 buys, 25 sells', ms: 12, ok: true } }),
+      { t: T + 150, id: 'sr-7b', parent: 'sr-1', stage: 'report', state: 'done', label: 'Edge says buy' },
       flow('sr-8', 200, 'receipt', 'trader', 'p_research', { state: 'running', data: { product: 'Research Desk', input: 'Does the scheme change the stock?' } }),
       { t: T + 260, id: 'sr-8', state: 'done', data: { flow: { from: 'p_research', to: 'trader' }, output: 'Yes', ms: 41_800, ok: true } },
       flow('sr-9', 300, 'decision', 'trader', 'trader', {
@@ -108,7 +109,7 @@ describe('seniorState', () => {
           action: 'enter',
           symbol: 'HINDALCO',
           what: 'Buy 40 HINDALCO, about ₹2,00,000',
-          why: ['Aluminium up overnight', 'sr-8'],
+          why: ['Aluminium up overnight', 'sr-7b', 'sr-8'],
           expect: 'Up 0.8% by 15:15, 58%',
           wrongIf: 'Down 1% by 11:00: cover',
           sizeReason: 'Half the per-name cap',
@@ -142,7 +143,7 @@ describe('seniorState', () => {
       action: 'enter',
       symbol: 'HINDALCO',
       what: 'Buy 40 HINDALCO, about ₹2,00,000',
-      why: ['Aluminium up overnight', 'sr-8'],
+      why: [{ text: 'Aluminium up overnight' }, { text: 'Edge says buy' }, { text: 'trader to p_research', receipt: 'sr-8' }],
       expect: 'Up 0.8% by 15:15, 58%',
       wrongIf: 'Down 1% by 11:00: cover',
       sizeReason: 'Half the per-name cap',
@@ -151,7 +152,7 @@ describe('seniorState', () => {
       result: 'Up 1.1%: expectation met',
       nodes: ['trader', 'gate'],
     })
-    expect(state.tickets[0]).toMatchObject({ why: ['Near its upper band'], deviation: 'Against hold: the band lock is the tail', expect: undefined, riskUsed: undefined })
+    expect(state.tickets[0]).toMatchObject({ why: [{ text: 'Near its upper band' }], deviation: 'Against hold: the band lock is the tail', expect: undefined, riskUsed: undefined })
   })
 
   test("without the brain's plan the latest note says why, and a plan on the root is read too", () => {

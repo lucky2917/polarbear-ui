@@ -14,6 +14,7 @@ import { istToday } from '../../predictions/describe.ts'
 import type { MindNode, MindNodes, MindState } from './events.ts'
 import { dotAt, layoutMind, type Box, type Layout } from './layout.ts'
 import { NodeDetail } from './NodeDetail.tsx'
+import { motionPath, particleLayer, spawn } from './particles.ts'
 import { boxPnl, buildTree, dayPnl, dayPnlText, handOff, INPUTS, stageName, story, type MindTree } from './tree.ts'
 import { useMind } from './useMind.ts'
 import { useViewport } from './viewport.ts'
@@ -22,7 +23,6 @@ import styles from './AgentMind.module.css'
 const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const ALL = 'all'
 const MAIN_AGENT = 'main'
-const PARTICLE_MS = 1_100
 const MAX_PARTICLES = 16
 const REVEAL_STEP_MS = 70
 const SPARK = { width: 110, height: 12 }
@@ -35,8 +35,6 @@ const subscribeNarrow = (listener: () => void) => {
   return () => query.removeEventListener('change', listener)
 }
 const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => matchMedia(narrowQuery).matches)
-
-const motionPath = () => typeof CSS !== 'undefined' && CSS.supports('offset-path', 'path("M 0 0 L 1 1")')
 
 function Glyph({ state }: { state: MindState }) {
   return (
@@ -134,23 +132,6 @@ function carried(from: Box | undefined, to: Box | undefined): string | undefined
   if (to?.kind === 'agent') return handOff(to.node)
   if (from === undefined || from.kind === 'agent' || to?.kind === 'leaf') return undefined
   return handOff(from.node, from.branch)
-}
-
-function spawn(layer: HTMLElement, d: string, label: string | undefined, tone: string) {
-  const path = `path("${d}")`
-  const items = [Object.assign(document.createElement('span'), { className: styles.particle })]
-  if (label) items.push(Object.assign(document.createElement('span'), { className: styles.carry, textContent: label }))
-  for (const el of items) {
-    el.dataset.tone = tone
-    el.style.setProperty('offset-path', path)
-    layer.append(el)
-    const run = el.animate(
-      [{ offsetDistance: '0%', opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { offsetDistance: '100%', opacity: 0 }],
-      { duration: PARTICLE_MS, easing: 'cubic-bezier(.65, 0, .35, 1)' },
-    )
-    run.onfinish = () => el.remove()
-    run.oncancel = () => el.remove()
-  }
 }
 
 /** Sends data along the links as steps land: into each new step from the one before it, and out of each input as it is read. */
@@ -267,7 +248,7 @@ function Canvas({ layout, nodes, selected, onSelect, revealed, fill, focus, late
               <BoxBody box={box} compact={layout.compact} />
             </button>
           ))}
-          <div ref={layer} className={styles.particles} aria-hidden="true" />
+          <div ref={layer} className={particleLayer} aria-hidden="true" />
         </div>
       </div>
       <div className={styles.controls}>

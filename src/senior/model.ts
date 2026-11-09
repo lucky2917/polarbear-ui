@@ -1,7 +1,7 @@
 // The Senior Trader's events, read into what its page shows. Core writes them as Mind lines; a line that moves data
 // between two parts of the desk names them in `data.flow`. Anything this page does not know is left out, never thrown on.
 
-import { mergeLines, type MindData, type MindLine, type MindNode, type MindState } from '../agent/mind/events.ts'
+import { mergeLines, type MindData, type MindLine, type MindNode, type MindNodes, type MindState } from '../agent/mind/events.ts'
 
 export const NODES = [
   { id: 'src_nse', label: 'NSE', column: 0 },
@@ -41,8 +41,8 @@ export type TicketView = {
   action?: string
   symbol?: string
   what?: string
-  /** Core's reasons; an entry may be a receipt's id. */
-  why: string[]
+  /** Core's reasons. One that names another step reads as that step's label, and one that names a receipt links to it. */
+  why: { text: string; receipt?: string }[]
   expect?: string
   wrongIf?: string
   sizeReason?: string
@@ -54,9 +54,9 @@ export type TicketView = {
 }
 
 export type ReceiptView = { id: string; t: number; product?: string; input?: string; output?: string; ms?: number; ok?: boolean; nodes: NodeId[] }
-export type Veto = { symbol: string; reason: string }
-export type SleeveCall = { symbol: string; side?: string; rupees?: number; why?: string }
-export type WisdomLine = { id: string; text: string; evidence: string }
+type Veto = { symbol: string; reason: string }
+type SleeveCall = { symbol: string; side?: string; rupees?: number; why?: string }
+type WisdomLine = { id: string; text: string; evidence: string }
 
 export type SeniorState = {
   nodes: Record<NodeId, NodeActivity>
@@ -91,7 +91,7 @@ function planOf(root: MindNode | undefined, decision: MindNode | undefined, note
   }
 }
 
-function ticketOf(n: MindNode, nodes: NodeId[]): TicketView {
+function ticketOf(n: MindNode, nodes: NodeId[], steps: MindNodes): TicketView {
   const d = n.data
   const risk = d.riskUsed
   return {
@@ -102,7 +102,11 @@ function ticketOf(n: MindNode, nodes: NodeId[]): TicketView {
     action: text(d.action),
     symbol: text(d.symbol),
     what: text(d.what),
-    why: texts(d.why),
+    why: texts(d.why).map((entry) => {
+      const cited = steps.get(entry)
+      if (!cited) return { text: entry }
+      return { text: cited.label ?? entry, ...(cited.stage === 'receipt' && { receipt: entry }) }
+    }),
     expect: text(d.expect),
     wrongIf: text(d.wrongIf),
     sizeReason: text(d.sizeReason),
@@ -153,7 +157,7 @@ export function seniorState(lines: readonly MindLine[]): SeniorState {
     nodes,
     flows,
     plan: planOf(root, decision, of('note').at(-1)),
-    tickets: of('ticket').map((n) => ticketOf(n, nodesOf(n))).reverse(),
+    tickets: of('ticket').map((n) => ticketOf(n, nodesOf(n), merged)).reverse(),
     receipts: of('receipt').map((n) => receiptOf(n, nodesOf(n))).reverse(),
     slots: of('slot').flatMap((n) => (n.agent ? [{ agent: n.agent, label: n.label ?? n.agent }] : [])),
     wisdom: records(root?.data.wisdom).flatMap((w) => {

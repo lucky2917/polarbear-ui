@@ -11,6 +11,7 @@ import { Pricing } from './pricing/Pricing.tsx'
 import { TrackRecord } from './record/TrackRecord.tsx'
 import { YourPolarBear } from './you/YourPolarBear.tsx'
 import { Research } from './research/Research.tsx'
+import { Senior } from './senior/Senior.tsx'
 import { Shell, ShellError, shellLoader } from './shell/Shell.tsx'
 import { SignIn } from './signin/SignIn.tsx'
 import { Strategies } from './strategies/Strategies.tsx'
@@ -49,13 +50,15 @@ export const router = createBrowserRouter([
       { path: 'portfolio', Component: Portfolio },
       { path: 'predictions', Component: Predictions, loader: predictionsLoader, ErrorBoundary: PredictionsError },
       { path: 'predictions/history', Component: EdgeHistory },
+      // The Morning Edge agents' journal and Mind; `/live-trading` is the Senior Trader's.
+      { path: 'predictions/in-action', Component: Agent },
       { path: 'predictions/:symbol', Component: AnalysisPage, loader: analysisLoader, ErrorBoundary: PredictionsError },
       { path: 'track-record', Component: TrackRecord },
       // The models page became the Track record (design section 11); old links still arrive.
       { path: 'models', element: <Navigate to="/track-record" replace /> },
       { path: 'strategies', Component: Strategies },
       { path: 'research', Component: Research },
-      { path: 'live-trading', Component: Agent },
+      { path: 'live-trading', Component: Senior },
       { path: 'agent', Component: ToLiveTrading },
       { path: 'trades', Component: TradeCheck },
       { path: 'pricing', Component: Pricing },

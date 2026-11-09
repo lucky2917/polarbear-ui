@@ -41,6 +41,7 @@ import {
   agentTotals,
   dayFailure,
   groupDigits,
+  isSenior,
   istClock,
   liveState,
   newAgent,
@@ -61,7 +62,7 @@ const SPARK = { width: 144, height: 24 }
 const samples = new KeyedStore<Point[]>()
 
 /** The board's live numbers by agent, the engine's time for them, or a quiet line saying why there are none. */
-type Board = { items?: AgentAccount[]; asOfT?: number; note?: string }
+export type Board = { items?: AgentAccount[]; asOfT?: number; note?: string }
 
 const BOARD_NOTES = {
   missing: 'Live numbers are not available yet.',
@@ -69,11 +70,14 @@ const BOARD_NOTES = {
   failed: 'Could not load the live numbers. Trying again in 15 s.',
 } as const
 
-function boardOf(result: AgentAccountsResult | undefined): Board {
+export function boardOf(result: AgentAccountsResult | undefined): Board {
   if (result === undefined) return {}
   if (result.state === 'ready') return { items: result.accounts.items, asOfT: result.accounts.asOfT }
   return { note: BOARD_NOTES[result.state] }
 }
+
+// The Senior Trader's slots have their own page.
+const notSenior = (id: string) => !isSenior(id)
 
 const show = (value: number | undefined, format: (n: number) => string) => (value === undefined ? MISSING : format(value))
 const sign = (value: number | undefined) => (value === undefined ? undefined : Math.sign(value))
@@ -172,7 +176,9 @@ function Today({ agentId, live, state }: { agentId: string; live?: AgentAccount;
 type CardProps = { agent: AgentConfig; selected: boolean; saving: boolean; onRemove?: () => void; board: Board; today: string }
 
 function AgentCard({ agent, selected, saving, onRemove, board, today }: CardProps) {
-  const days = useRequest(`agent-days|${agent.id}`, () => fetchAgentDays(agent.id), JOURNAL_MS)
+  // The Senior Trader keeps its own journal, so its slots have no sessions here.
+  const journaled = !isSenior(agent.id)
+  const days = useRequest(journaled ? `agent-days|${agent.id}` : undefined, () => fetchAgentDays(agent.id), JOURNAL_MS)
   const latest = days.data?.items[0]
   // Asked for only once the journal lists today, so a day core has not written yet is never a failed request.
   const journal = useRequest(latest?.session === today ? `agent-today|${agent.id}|${today}` : undefined, () => fetchAgentDay(agent.id, today), JOURNAL_MS)
@@ -185,7 +191,7 @@ function AgentCard({ agent, selected, saving, onRemove, board, today }: CardProp
         {latest?.dayPnl !== undefined && (
           <span className={styles.cardPnl} data-sign={Math.sign(latest.dayPnl)}>{formatMoneyChange(latest.dayPnl)}</span>
         )}
-        <span className={styles.cardStatus}>{days.failed ? 'Journal not loaded' : days.data ? agentStatus(latest) : '\u00a0'}</span>
+        {journaled && <span className={styles.cardStatus}>{days.failed ? 'Journal not loaded' : days.data ? agentStatus(latest) : '\u00a0'}</span>}
         <Today agentId={agent.id} live={live} state={liveState(live, journal.data, board.asOfT ?? 0)} />
       </Link>
       {onRemove && (
@@ -197,10 +203,18 @@ function AgentCard({ agent, selected, saving, onRemove, board, today }: CardProp
   )
 }
 
-type AgentsProps = { selected: string; loaded: AgentConfig[]; editable: boolean; board: Board }
+type AgentsProps = {
+  selected: string
+  loaded: AgentConfig[]
+  editable: boolean
+  board: Board
+  /** The agents this page shows; a change still sends the list whole. */
+  shows: (id: string) => boolean
+  title?: string
+}
 
 /** The platform's agents, one card per budget with its live day. Only its owner may change them, and each change sends the list whole, as the engine keeps it. */
-function Agents({ selected, loaded, editable, board }: AgentsProps) {
+export function Agents({ selected, loaded, editable, board, shows, title = 'Agents' }: AgentsProps) {
   const navigate = useNavigate()
   const today = istToday(useIstDay())
   const [saved, setSaved] = useState<AgentConfig[]>()
@@ -236,15 +250,15 @@ function Agents({ selected, loaded, editable, board }: AgentsProps) {
   }
 
   return (
-    <section className={styles.panel} aria-label="Agents">
+    <section className={styles.panel} aria-label={title}>
       <div className={styles.agentsHead}>
-        <h2>Agents</h2>
+        <h2>{title}</h2>
         {editable && <AddAgent agents={agents} saving={saving} onAdd={(agent) => save([...agents, agent])} />}
       </div>
       {problem !== undefined && <p className={`${styles.problem} ${forms.error}`} role="alert">{problem}</p>}
       {board.note !== undefined && <p className={styles.boardNote}>{board.note}</p>}
       <ul className={styles.cards}>
-        {agents.map((a) => (
+        {agents.filter((a) => shows(a.id)).map((a) => (
           <AgentCard
             key={a.id}
             agent={a}
@@ -592,7 +606,7 @@ function MindOutline({ agents }: { agents: number }) {
 /** The page's one number: the agents' day together, after charges, from their accounts as the engine reports them. */
 function DayFigure({ board }: { board: Board }) {
   if (!board.items) return null
-  const t = agentTotals(board.items)
+  const t = agentTotals(board.items.filter((a) => notSenior(a.agentId)))
   if (t.placed === 0) return <HeroFigure value="No orders yet" words={`today from our ${formatQty(t.agents)} agents.`} />
   return (
     <HeroFigure
@@ -637,7 +651,7 @@ function Journal({ agents, editable }: { agents: AgentConfig[]; editable: boolea
         </div>
       ) : (
         <>
-          <Agents selected={agent} loaded={agents} editable={editable} board={board} />
+          <Agents selected={agent} loaded={agents} editable={editable} board={board} shows={notSenior} />
           <LiveDay live={board.items?.find((a) => a.agentId === agent)} owner={editable} />
           <div className={styles.layout}>
             <nav className={styles.sessions} aria-label="Sessions">

@@ -1,0 +1,175 @@
+/* The desk as a live map: quiet edges in the line colour, the aurora for data moving and for the parts that moved it in
+   the last minute, PolarBear's products marked as the AI's work (UI-SPEC 3). Tokens only. */
+
+.frame {
+  position: relative;
+  overflow: hidden;
+}
+
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.links {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  fill: none;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.25;
+}
+
+.edge[data-lit] {
+  stroke: var(--aurora-a);
+  stroke-width: 2;
+}
+
+/* Edges pass behind a column's name, so it stays readable where they cross it on a phone. */
+.head {
+  position: absolute;
+  translate: -50% 0;
+  padding: 0 6px;
+  border-radius: var(--radius-control);
+  background: var(--surface-1);
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.node {
+  position: absolute;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 0 6px;
+  padding: 6px 10px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-state), background-color var(--dur-state), box-shadow var(--dur-panel) var(--ease-out);
+}
+
+.node:hover {
+  background: var(--surface-3);
+}
+
+.node:focus-visible {
+  outline: 2px solid var(--aurora-a);
+  outline-offset: 2px;
+}
+
+/* PolarBear's own products: the AI's work, as everywhere in the app. */
+.node[data-column="2"]::before,
+.node[data-id="trader"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--aurora);
+}
+
+.node[data-id="trader"] {
+  align-content: center;
+  padding: 10px 12px;
+  border-color: var(--accent-line);
+  background: var(--surface-3);
+}
+
+.node[data-active] {
+  border-color: var(--aurora-a);
+  box-shadow: 0 0 0 4px var(--aurora-a-weak), 0 0 22px 2px var(--accent-glow);
+}
+
+.node[aria-pressed="true"] {
+  border-color: var(--aurora-b);
+  box-shadow: 0 0 0 1px var(--aurora-b), 0 0 0 5px var(--aurora-b-weak);
+}
+
+.label {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.node[data-id="trader"] .label {
+  font-size: var(--text-md);
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.count {
+  font-family: var(--font-num);
+  font-size: var(--text-md);
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.node[data-id="trader"] .count {
+  font-size: var(--text-xl);
+  line-height: 30px;
+}
+
+.time {
+  align-self: center;
+  color: var(--text-dim);
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* On a phone the boxes are narrow: two lines of name, the count, and the time only in its label. */
+.frame:not([data-wide]) .node {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 4px 6px;
+}
+
+.frame:not([data-wide]) .label {
+  font-size: 11px;
+  line-height: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.frame:not([data-wide]) .count {
+  font-size: var(--text-sm);
+  line-height: 16px;
+}
+
+.frame:not([data-wide]) .time {
+  display: none;
+}
+
+.frame:not([data-wide]) .node[data-id="trader"] .label {
+  font-size: var(--text-sm);
+  line-height: 16px;
+}
+
+.frame:not([data-wide]) .node[data-id="trader"] .count {
+  font-size: var(--text-md);
+  line-height: 20px;
+}

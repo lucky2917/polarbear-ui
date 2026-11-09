@@ -541,57 +541,6 @@
   stroke: var(--text-dim);
 }
 
-/* Data moving along a link. */
-
-.particles {
-  position: absolute;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-}
-
-.particle,
-.carry {
-  position: absolute;
-  top: 0;
-  left: 0;
-  offset-rotate: 0deg;
-  offset-distance: 0%;
-  opacity: 0;
-}
-
-.particle {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--aurora-a);
-  box-shadow: 0 0 0 4px var(--aurora-a-weak), 0 0 14px 2px var(--aurora-b-weak);
-}
-
-.carry {
-  offset-anchor: left center;
-  translate: 12px 0;
-  padding: 1px 7px;
-  border: 1px solid var(--aurora-a);
-  border-radius: 10px;
-  background: var(--surface-1);
-  color: var(--aurora-a);
-  font-family: var(--font-num);
-  font-size: 11px;
-  line-height: 16px;
-  white-space: nowrap;
-}
-
-.particle[data-tone="failed"] {
-  background: var(--down);
-  box-shadow: 0 0 0 4px var(--down-weak);
-}
-
-.carry[data-tone="failed"] {
-  border-color: var(--down);
-  color: var(--down);
-}
-
 .controls {
   position: absolute;
   top: 8px;

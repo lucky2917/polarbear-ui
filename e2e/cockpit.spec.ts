@@ -228,7 +228,7 @@ test("E-30 the dock's Agents tab shows the agents' thinking live to whoever may 
   await dock.getByRole('tab', { name: 'Agents' }).click()
   await expect(dock.getByRole('region', { name: 'Agent Mind' })).toBeVisible({ timeout: 15_000 })
   await expect(dock.getByRole('region', { name: 'Agent Mind' }).getByRole('button', { name: /^Morning plan: / })).toBeVisible({ timeout: 15_000 })
-  await expect(dock.getByRole('link', { name: 'Open the full view' })).toHaveAttribute('href', '/live-trading?view=mind')
+  await expect(dock.getByRole('link', { name: 'Open the full view' })).toHaveAttribute('href', '/predictions/in-action?view=mind')
   expect(errors).toEqual([])
 
   await page.context().clearCookies()
