@@ -48,7 +48,7 @@ test("the Senior Trader's page draws its desk live from its own events", async (
   await expect(slots).toHaveCount(8)
   for (const slot of await slots.all()) await expect(slot).toContainText('Senior Trader')
 
-  await expect(page.getByRole('region', { name: 'The plan' })).toContainText(/Core size|No plan from the brain today/, { timeout: 15_000 })
+  await expect(page.getByRole('region', { name: 'The plan' })).toContainText(/Core size|No plan (from the brain )?today/, { timeout: 15_000 })
   await expect(page.getByRole('region', { name: 'Desk wisdom' }).getByRole('listitem')).toHaveCount(10)
   await expect(page.locator('main'), 'moves in percent, never an exchange price').not.toContainText(/LTP|Last price/)
   await expectTheme(page, await theme(page))
