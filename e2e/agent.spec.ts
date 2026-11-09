@@ -189,7 +189,7 @@ test('E-26 a free plan sees what Live AI trading holds, counted, with no stock n
   page.on('request', (r) => /\/v0\/agent\/(days|events|accounts)/.test(r.url()) && asked.push(new URL(r.url()).pathname))
   await signIn(page, { guest: true })
   await visit(page, '/predictions/in-action')
-  await expect(page.getByRole('heading', { name: 'Live AI trading', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Predictions in action', level: 1 })).toBeVisible()
   const hero = page.locator('main header').first()
   await expect(hero).toContainText('Paper trading')
   await expect(hero).toContainText('388paper orders placed today by our AI agents. Pro shows each one as it happens, with its reason.')
@@ -210,7 +210,7 @@ test('E-26 a free plan sees what Live AI trading holds, counted, with no stock n
 
 test('E-26 the owner and a Pro plan watch the agents live, the day after charges in the hero', async ({ page }) => {
   await visit(page, '/predictions/in-action')
-  await expect(page.getByRole('heading', { name: 'Live AI trading', exact: true, level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Predictions in action', exact: true, level: 1 })).toBeVisible()
   await expect(cards(page)).toHaveCount(8)
   await expect(page.locator('main header').first()).toContainText(/[▲▼] [+-]₹[\d,]+\.\d{2}today across 8 agents, after ₹[\d,]+\.\d{2} of charges: 102 paper orders, 82 filled\./)
   await expect(page.getByRole('region', { name: 'What Pro shows' })).toHaveCount(0)

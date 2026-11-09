@@ -140,7 +140,7 @@ test('signing out with an already expired session still lands on sign in', async
   await expect(page).toHaveURL('/signin')
 })
 
-const PRIMARY = [['Morning Edge', '/predictions'], ['Live AI trading', '/live-trading'], ['Research Desk', '/research'], ['Trade check', '/trades'], ['Home', '/']]
+const PRIMARY = [['Morning Edge', '/predictions'], ['Senior Trader', '/live-trading'], ['Research Desk', '/research'], ['Trade check', '/trades'], ['Home', '/']]
 const SECONDARY = [['History', '/predictions/history'], ['Track record', '/track-record'], ['Strategy Builder', '/strategies'], ['Cockpit', '/cockpit'], ['Markets', '/markets'], ['Orders', '/orders'], ['Portfolio', '/portfolio']]
 
 test('the nav reaches every page and marks the active one; a phone keeps five and opens the rest from More', async ({ page }) => {

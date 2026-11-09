@@ -3,7 +3,7 @@
 // and a way into every service. Every figure is the engine's.
 
 import { ArrowRight } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
 import { lastsLine, planLine, walletOpen } from '../billing/Wallet.tsx'
 import { Button } from '../components/Button.tsx'
@@ -36,7 +36,7 @@ const SERVICES = [
   { to: '/strategies', name: 'Strategy Builder', line: 'Write a trading rule in plain words and test it on past prices, after charges.' },
   { to: '/trades', name: 'Trade check', line: "Upload your broker's tradebook and see what your habits cost you." },
   { to: '/predictions', name: 'Morning Edge', line: "Each morning's likely leaders and laggards, and how they are doing." },
-  { to: '/live-trading', name: 'Live AI trading', line: 'Our AI agents trade the picks on paper money, every order with its reason.' },
+  { to: '/live-trading', name: 'Senior Trader', line: 'Our AI trader runs its own paper book, and every move carries a ticket with its reason.' },
   { to: '/predictions/history', name: 'History', line: 'Every past session of the Morning Edge after charges, one square a day.' },
   { to: '/track-record', name: 'Track record', line: 'Backtest and live results side by side, never added together.' },
   { to: '/cockpit', name: 'Cockpit', line: 'Paper trading on one screen: watchlist, chart, order ticket and positions.' },
@@ -167,9 +167,9 @@ function Picks({ day, live }: { day: EdgeDay; live?: EdgeLive }) {
 }
 
 /**
- * Today's paper trading by our Morning Edge agents for whoever may watch it live; everyone else sees what Pro holds,
- * from the list of agents alone, so Home never asks for what the plan would refuse (D-63). The Senior Trader's slots
- * trade their own way and are left out.
+ * Today's paper trading for whoever may watch it live; everyone else sees what Pro holds, from the list of agents alone,
+ * so Home never asks for what the plan would refuse (D-63). The Morning Edge agents and the Senior Trader trade
+ * different books, so each has its own day and they are never added together.
  */
 function AgentsToday() {
   const list = useRequest('home-agent-list', fetchAgents)
@@ -187,11 +187,15 @@ function AgentsToday() {
         <>
           <p className={styles.line}>Our {formatQty(list.data.items.filter((a) => !isSenior(a.id)).length)} AI agents trade the Morning Edge picks on paper money every trading day.</p>
           <ProLock what="Watch them trade live" detail="Every order as it happens, with its reason, and the day's profit or loss after charges." />
+          <SeniorDay slots={list.data.items.filter((a) => isSenior(a.id)).length} />
         </>
       ) : board === undefined ? (
         <Skeleton rows={3} />
       ) : board.state === 'ready' ? (
-        <AgentsDay totals={agentTotals(board.accounts.items.filter((a) => !isSenior(a.agentId)))} />
+        <>
+          <AgentsDay totals={agentTotals(board.accounts.items.filter((a) => !isSenior(a.agentId)))} />
+          <SeniorDay slots={board.accounts.items.filter((a) => isSenior(a.agentId)).length} totals={agentTotals(board.accounts.items.filter((a) => isSenior(a.agentId)))} />
+        </>
       ) : (
         <p className={styles.quiet}>{board.state === 'missing' ? 'Live numbers are not available yet.' : 'Could not load the agents. Trying again in 15 s.'}</p>
       )}
@@ -204,7 +208,7 @@ function AgentsDay({ totals }: { totals: ReturnType<typeof agentTotals> }) {
     return (
       <>
         <p className={styles.line}>No paper orders yet today from our {formatQty(totals.agents)} agents.</p>
-        <Link to="/live-trading" className={styles.more}>Open Live AI trading<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
+        <Link to="/predictions/in-action" className={styles.more}>Open Predictions in action<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
       </>
     )
   }
@@ -216,8 +220,30 @@ function AgentsDay({ totals }: { totals: ReturnType<typeof agentTotals> }) {
       <p className={styles.line}>
         Today across {formatQty(totals.agents)} agents, after {formatMoney(totals.charges)} of charges. {formatQty(totals.placed)} paper orders, {formatQty(totals.filled)} filled.
       </p>
-      <Link to="/live-trading" className={styles.more}>Watch them live<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
+      <Link to="/predictions/in-action" className={styles.more}>Watch them live<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
     </>
+  )
+}
+
+/** The Senior Trader's own day, apart from the Morning Edge agents', or for a plan that may not watch it, what it is. */
+function SeniorDay({ slots, totals }: { slots: number; totals?: ReturnType<typeof agentTotals> }) {
+  if (slots === 0) return null
+  let line: ReactNode = `The Senior Trader runs its own paper book on ${formatQty(slots)} slots.`
+  if (totals && totals.placed === 0) line = `No paper orders yet today across its ${formatQty(slots)} slots.`
+  else if (totals) {
+    line = (
+      <>
+        <strong data-sign={Math.sign(totals.dayPnl)}>{arrow(totals.dayPnl)} {formatMoneyChange(totals.dayPnl)}</strong> today across its {formatQty(slots)} slots,
+        after {formatMoney(totals.charges)} of charges.
+      </>
+    )
+  }
+  return (
+    <section aria-label="Senior Trader" className={styles.senior}>
+      <h3>Senior Trader</h3>
+      <p className={styles.line}>{line}</p>
+      <Link to="/live-trading" className={styles.more}>Watch the Senior Trader<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
+    </section>
   )
 }
 

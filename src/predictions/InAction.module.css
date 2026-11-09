@@ -1,0 +1,52 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+
+.title {
+  padding: 16px 16px 0;
+  font-size: var(--text-md);
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.lede {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 760px;
+  padding: 10px 16px 12px;
+  color: var(--text-muted);
+}
+
+.panel .lede {
+  padding-block: 0;
+}
+
+.panel > :not(.title, .lede) {
+  margin-inline: 16px;
+}
+
+.more {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.more:hover {
+  text-decoration-color: currentColor;
+}
+
+.quiet {
+  color: var(--text-muted);
+}

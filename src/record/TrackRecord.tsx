@@ -212,7 +212,7 @@ export function TrackRecord() {
           <Tool
             name="Live AI trading"
             does="Our AI agents trade the Morning Edge picks on paper money every trading day, each order with its reason, and their day after charges shows as it happens, losses included."
-            to={{ href: '/live-trading', label: 'Watch the agents' }}
+            to={{ href: '/predictions/in-action', label: 'Watch the agents' }}
           />
         </div>
       </div>

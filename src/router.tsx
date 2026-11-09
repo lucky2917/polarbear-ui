@@ -1,11 +1,11 @@
 import { createBrowserRouter, Navigate, useLocation } from 'react-router'
-import { Agent } from './agent/Agent.tsx'
 import { Home } from './home/Home.tsx'
 import { Markets } from './markets/Markets.tsx'
 import { Orders } from './orders/Orders.tsx'
 import { Portfolio } from './portfolio/Portfolio.tsx'
 import { AnalysisPage, analysisLoader } from './predictions/Analysis.tsx'
 import { EdgeHistory } from './predictions/History.tsx'
+import { InAction } from './predictions/InAction.tsx'
 import { Predictions, PredictionsError, predictionsLoader } from './predictions/Predictions.tsx'
 import { Pricing } from './pricing/Pricing.tsx'
 import { TrackRecord } from './record/TrackRecord.tsx'
@@ -62,8 +62,7 @@ export const router = createBrowserRouter([
       { path: 'portfolio', Component: Portfolio },
       { path: 'predictions', Component: Predictions, loader: predictionsLoader, ErrorBoundary: PredictionsError },
       { path: 'predictions/history', Component: EdgeHistory },
-      // The Morning Edge agents' journal and Mind; `/live-trading` is the Senior Trader's.
-      { path: 'predictions/in-action', Component: Agent },
+      { path: 'predictions/in-action', Component: InAction },
       { path: 'predictions/:symbol', Component: AnalysisPage, loader: analysisLoader, ErrorBoundary: PredictionsError },
       { path: 'track-record', Component: TrackRecord },
       // The models page became the Track record (design section 11); old links still arrive.
