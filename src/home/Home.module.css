@@ -200,6 +200,29 @@
   white-space: nowrap;
 }
 
+/* The Senior Trader's day sits apart from the agents' figure: a different book, never added to it. */
+.senior {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.senior h3 {
+  font-size: var(--text-md);
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.senior strong[data-sign="1"] {
+  color: var(--up);
+}
+
+.senior strong[data-sign="-1"] {
+  color: var(--down);
+}
+
 .pnl[data-sign="1"] {
   color: var(--up);
 }

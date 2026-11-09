@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 test('a traded day shows the header, every order with its outcome, what was left out and the close', async ({ page }) => {
   const errors = watchConsole(page)
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   await expect(page.getByText('Every agent trades the same Morning Edge long-short picks, sized to its own budget')).toBeVisible()
 
   const sessions = page.getByRole('navigation', { name: 'Sessions' }).getByRole('link')
@@ -62,9 +62,9 @@ test('a skipped day shows why in a calm panel and no orders', async ({ page }) =
     const day = await (await route.fetch()).json()
     await route.fulfill({ json: { ...day, brainNoteSkipped: 'the brain was not reachable (URLError)' } })
   })
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   await page.getByRole('link', { name: /29 Oct 2026/ }).click()
-  await expect(page).toHaveURL('/live-trading?session=2026-10-29')
+  await expect(page).toHaveURL('/predictions/in-action?session=2026-10-29')
 
   const skipped = page.getByRole('region', { name: 'Skipped' })
   await expect(skipped).toContainText('The agent did not trade this session')
@@ -85,7 +85,7 @@ test('a day core could not write cleanly says so and Retry recovers', async ({ p
   await page.route('/v0/agent/days/2026-10-30', (route) =>
     route.fulfill({ status: 503, json: { code: 'core_unavailable', message: "core's file could not be read" } }),
   )
-  await visit(page, '/live-trading?session=2026-10-30')
+  await visit(page, '/predictions/in-action?session=2026-10-30')
   await expect(page.getByRole('alert')).toContainText("This session's journal could not be read.")
   await page.unroute('/v0/agent/days/2026-10-30')
   await page.getByRole('button', { name: 'Retry' }).click()
@@ -99,7 +99,7 @@ const AGENTS_ROUTE = '/v0/agent/agents'
 
 test('E-23 a card for every budget, with the latest P&L when there is one, and each card opens its own journal', async ({ page }) => {
   const errors = watchConsole(page)
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   await expect(cards(page)).toHaveCount(8)
   const main = card(page, 'Morning Edge agent')
   await expect(main).toContainText('₹10,00,000')
@@ -112,12 +112,12 @@ test('E-23 a card for every budget, with the latest P&L when there is one, and e
   const asked = page.waitForRequest((r) => r.url().endsWith('/v0/agent/days?agent=inr-10000'))
   await card(page, 'Agent ₹10,000').getByRole('link').click()
   await asked
-  await expect(page).toHaveURL('/live-trading?agent=inr-10000')
+  await expect(page).toHaveURL('/predictions/in-action?agent=inr-10000')
   await expect(card(page, 'Agent ₹10,000').getByRole('link')).toHaveAttribute('aria-current', 'true')
   await expect(page.getByRole('navigation', { name: 'Sessions' })).toContainText('The agent has not run a session yet.')
 
   await main.getByRole('link').click()
-  await expect(page).toHaveURL('/live-trading')
+  await expect(page).toHaveURL('/predictions/in-action')
   await expect(page.getByRole('navigation', { name: 'Sessions' }).getByRole('link')).toHaveCount(2)
   expect(errors).toEqual([])
 })
@@ -129,17 +129,17 @@ test("E-23 another agent's sessions and days are asked for with its id", async (
   await page.route('/v0/agent/days/2026-10-30?agent=inr-25000', (route) =>
     route.fulfill({ json: { session: '2026-10-30', account: 'Agent ₹25,000', close: { equity: 2_501_234, dayPnl: 1_234, chargesToday: 410 } } }),
   )
-  await visit(page, '/live-trading?agent=inr-25000')
+  await visit(page, '/predictions/in-action?agent=inr-25000')
   await expect(card(page, 'Agent ₹25,000').getByText('+₹12.34')).toHaveAttribute('data-sign', '1')
   const session = page.getByRole('navigation', { name: 'Sessions' }).getByRole('link')
-  await expect(session).toHaveAttribute('href', '/live-trading?agent=inr-25000&session=2026-10-30')
+  await expect(session).toHaveAttribute('href', '/predictions/in-action?agent=inr-25000&session=2026-10-30')
   await expect(page.getByRole('region', { name: 'Session' })).toContainText('Agent ₹25,000')
   await expect(page.getByRole('region', { name: 'Close' })).toContainText('Equity₹25,012.34')
 })
 
 test('E-23 adding an agent checks the budget as typed and sends the whole list', async ({ page }) => {
   const errors = watchConsole(page)
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   await budget(page).fill('2500')
   await expect(budget(page)).toHaveValue('2,500')
   await page.getByRole('button', { name: 'Add an agent' }).click()
@@ -155,7 +155,7 @@ test('E-23 adding an agent checks the budget as typed and sends the whole list',
   const sent = page.waitForRequest((r) => r.method() === 'PUT' && r.url().endsWith(AGENTS_ROUTE))
   await page.getByRole('button', { name: 'Add an agent' }).click()
   const { items } = (await sent).postDataJSON()
-  expect(items).toHaveLength(9)
+  expect(items, "the Senior Trader's slots stay in the list though this page does not show them").toHaveLength(17)
   expect(items.at(-1)).toEqual({ id: 'inr-3500000', name: 'Agent ₹35,00,000', capital: 350_000_000 })
   await expect(cards(page)).toHaveCount(9)
   await expect(card(page, 'Agent ₹35,00,000')).toContainText('₹35,00,000')
@@ -169,7 +169,7 @@ test("E-23 removing an agent sends the list without it, and the engine's refusal
       ? route.fulfill({ status: 400, json: { code: 'bad_request', message: 'an agent capital must be ₹5,000 to ₹1,00,00,000' } })
       : route.fallback(),
   )
-  await visit(page, '/live-trading?agent=inr-15000')
+  await visit(page, '/predictions/in-action?agent=inr-15000')
   await card(page, 'Agent ₹15,000').getByRole('button', { name: 'Remove Agent ₹15,000' }).click()
   await expect(page.getByRole('alert')).toHaveText('an agent capital must be ₹5,000 to ₹1,00,00,000')
   await expect(cards(page)).toHaveCount(8)
@@ -180,7 +180,7 @@ test("E-23 removing an agent sends the list without it, and the engine's refusal
   expect((await sent).postDataJSON().items.map((a: { id: string }) => a.id)).not.toContain('inr-15000')
   await expect(cards(page)).toHaveCount(7)
   await expect(page.getByRole('alert')).toHaveCount(0)
-  await expect(page, 'the removed agent was open, so the main agent opens').toHaveURL('/live-trading')
+  await expect(page, 'the removed agent was open, so the main agent opens').toHaveURL('/predictions/in-action')
 })
 
 test('E-26 a free plan sees what Live AI trading holds, counted, with no stock named, and the way to Pro', async ({ page }) => {
@@ -188,12 +188,11 @@ test('E-26 a free plan sees what Live AI trading holds, counted, with no stock n
   const asked: string[] = []
   page.on('request', (r) => /\/v0\/agent\/(days|events|accounts)/.test(r.url()) && asked.push(new URL(r.url()).pathname))
   await signIn(page, { guest: true })
-  await page.getByRole('link', { name: 'Live AI trading' }).first().click()
-  await expect(page).toHaveURL('/live-trading')
-  await expect(page.getByRole('heading', { name: 'Live AI trading', level: 1 })).toBeVisible()
+  await visit(page, '/predictions/in-action')
+  await expect(page.getByRole('heading', { name: 'Predictions in action', level: 1 })).toBeVisible()
   const hero = page.locator('main header').first()
   await expect(hero).toContainText('Paper trading')
-  await expect(hero).toContainText('102paper orders placed today by our 8 AI agents. Pro shows each one as it happens, with its reason.')
+  await expect(hero, 'the engine counts both strategies together, so no count is shown').not.toContainText(/paper orders placed today/)
   const lock = page.getByRole('region', { name: 'What Pro shows' })
   await expect(lock).toContainText('Watch our agents trade live')
   await expect(lock.getByRole('listitem')).toHaveCount(4)
@@ -202,7 +201,7 @@ test('E-26 a free plan sees what Live AI trading holds, counted, with no stock n
   await expect(page.getByRole('region', { name: 'Agents' })).toHaveCount(0)
   await expect(page.getByRole('navigation', { name: 'Sessions' })).toHaveCount(0)
   await visit(page, '/agent?agent=inr-25000&session=2026-10-30')
-  await expect(page, 'an old link opens the page by its new name').toHaveURL('/live-trading?agent=inr-25000&session=2026-10-30')
+  await expect(page, 'an old link opens the page by its new name').toHaveURL('/predictions/in-action?agent=inr-25000&session=2026-10-30')
   await expect(page.getByRole('region', { name: 'What Pro shows' })).toBeVisible()
   expect([...new Set(asked)], 'only the counts are asked for, never a journal or the thinking').toEqual(['/v0/agent/accounts'])
   // The counts arrive as the engine's 403 plan_required (D-63); the browser logs that response and nothing else is wrong.
@@ -210,18 +209,21 @@ test('E-26 a free plan sees what Live AI trading holds, counted, with no stock n
 })
 
 test('E-26 the owner and a Pro plan watch the agents live, the day after charges in the hero', async ({ page }) => {
-  await visit(page, '/live-trading')
-  await expect(page.getByRole('heading', { name: 'Live AI trading', exact: true, level: 1 })).toBeVisible()
+  await visit(page, '/predictions/in-action')
+  await expect(page.getByRole('heading', { name: 'Predictions in action', exact: true, level: 1 })).toBeVisible()
   await expect(cards(page)).toHaveCount(8)
   await expect(page.locator('main header').first()).toContainText(/[▲▼] [+-]₹[\d,]+\.\d{2}today across 8 agents, after ₹[\d,]+\.\d{2} of charges: 102 paper orders, 82 filled\./)
   await expect(page.getByRole('region', { name: 'What Pro shows' })).toHaveCount(0)
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Live AI trading' })).toHaveAttribute('aria-current', 'page')
   await visit(page, '/agent?view=mind')
-  await expect(page).toHaveURL('/live-trading?view=mind')
+  await expect(page).toHaveURL('/predictions/in-action?view=mind')
+  await visit(page, '/live-trading?agent=inr-25000')
+  await expect(page, "a link to one agent on the old address opens the agents' page").toHaveURL('/predictions/in-action?agent=inr-25000')
+  await visit(page, '/agent')
+  await expect(page).toHaveURL('/live-trading')
 
   await page.context().clearCookies()
   await signIn(page, { query: 'user=guest&plan=pro' })
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   await expect(page.getByText("Watching PolarBear's paper agents live")).toBeVisible()
   await expect(cards(page)).toHaveCount(8)
   await expect(budget(page)).toHaveCount(0)
@@ -233,26 +235,26 @@ test('E-23 an owner refused by the engine anyway sees its message', async ({ pag
       ? route.fulfill({ status: 403, json: { code: 'forbidden', message: 'Only the owner can change the agents.' } })
       : route.fallback(),
   )
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   await card(page, 'Agent ₹50,000').getByRole('button', { name: 'Remove Agent ₹50,000' }).click()
   await expect(page.getByRole('alert')).toHaveText('Only the owner can change the agents.')
   await expect(cards(page)).toHaveCount(8)
 })
 
-test('E-23 twelve agents is the most, and a list that fails to load offers Retry', async ({ page }) => {
-  const twelve = Array.from({ length: 12 }, (_, i) => ({ id: `inr-${(i + 1) * 10_000}`, name: `Agent ${i + 1}`, capital: (i + 1) * 1_000_000 }))
+test("E-23 the engine's 24 agents is the most, and a list that fails to load offers Retry", async ({ page }) => {
+  const full = Array.from({ length: 24 }, (_, i) => ({ id: `inr-${(i + 1) * 10_000}`, name: `Agent ${i + 1}`, capital: (i + 1) * 1_000_000 }))
   await page.route(AGENTS_ROUTE, (route) => route.fulfill({ status: 500, json: { code: 'internal', message: 'x' } }))
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   await expect(page.getByRole('alert')).toContainText('Could not load the agents.')
   await expect(page.getByRole('region', { name: 'What Pro shows' }), 'until the list says who may watch, neither view shows').toHaveCount(0)
   await expect(page.getByRole('navigation', { name: 'Sessions' })).toHaveCount(0)
   await page.unroute(AGENTS_ROUTE)
-  await page.route(AGENTS_ROUTE, (route) => route.fulfill({ json: { items: twelve, editable: true, public: true } }))
+  await page.route(AGENTS_ROUTE, (route) => route.fulfill({ json: { items: full, editable: true, public: true } }))
   await page.getByRole('button', { name: 'Retry' }).click()
-  await expect(cards(page)).toHaveCount(12)
+  await expect(cards(page)).toHaveCount(24)
   await budget(page).fill('7000')
   await page.getByRole('button', { name: 'Add an agent' }).click()
-  await expect(page.getByRole('alert')).toHaveText('You can run at most 12 agents. Remove one to add another.')
+  await expect(page.getByRole('alert')).toHaveText('You can run at most 24 agents. Remove one to add another.')
 })
 
 const ACCOUNTS_ROUTE = '/v0/agent/accounts'
@@ -266,7 +268,7 @@ test("E-30 the owner's board shows every budget's day live, with its state", asy
     const response = await route.fetch()
     await route.fulfill({ response, json: { ...(await response.json()), asOfT: Date.parse('2026-11-02T11:00:00+05:30') } })
   })
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   const main = card(page, 'Morning Edge agent')
   await expect(main).toContainText(/[+-]₹[\d,]+\.\d{2}[+-]?\d+\.\d{2}%/)
   await expect(main).toContainText(/Charges ₹[\d,]+\.\d{2}/)
@@ -285,7 +287,7 @@ test("E-30 the owner's board shows every budget's day live, with its state", asy
 test('E-30 the board refreshes every 15 s and draws each day as a sparkline', async ({ page }) => {
   await page.clock.install()
   const first = page.waitForResponse((r) => r.url().endsWith(ACCOUNTS_ROUTE))
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   await first
   const main = card(page, 'Morning Edge agent')
   await expect(main).toContainText('Filled 17 of 24')
@@ -312,13 +314,13 @@ test("E-30 choosing another card switches the positions and fills to that agent'
       },
     })
   })
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   await expect(firstPosition(page)).toHaveText(['CIPLA', '25', '2,273.00', /[\d,]+\.\d{2}/, /[+-]?₹[\d,]+\.\d{2}/])
   const trades = page.getByRole('region', { name: 'Fills today' }).getByRole('table', { name: 'Trades' })
   await expect(trades.locator('tbody tr').first().getByRole('cell').nth(3)).toHaveText('25')
 
   await card(page, 'Agent ₹25,000').getByRole('link').click()
-  await expect(page).toHaveURL('/live-trading?agent=inr-25000')
+  await expect(page).toHaveURL('/predictions/in-action?agent=inr-25000')
   await expect(card(page, 'Agent ₹25,000').getByRole('link')).toHaveAttribute('aria-current', 'true')
   await expect(positionsTable(page).locator('tbody tr')).toHaveCount(8)
   await expect(firstPosition(page).nth(1)).toHaveText('1')
@@ -338,7 +340,7 @@ test("E-30 an agent stopped by its loss limit says so from its journal, and the 
     const items = body.items.map((a: { agentId: string }) => (a.agentId === 'inr-50000' ? { ...a, openPositions: 0, positions: [] } : a))
     await route.fulfill({ json: { items, asOfT: Date.parse(`${today}T15:20:00+05:30`) } })
   })
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   await expect(card(page, 'Agent ₹15,000')).toContainText('Stopped by its loss limit at 11:42:05')
   await expect(card(page, 'Agent ₹50,000')).toContainText('Squared off at 15:15')
   await expect(card(page, 'Agent ₹10,000')).toContainText('Squaring off at 15:15')
@@ -372,7 +374,7 @@ test("E-30 without the engine's agent accounts the owner's board comes live from
     })
   })
   await page.route(ACCOUNTS_ROUTE, (route) => route.fulfill({ status: 404, json: { code: 'not_found', message: 'no route' } }))
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   const main = card(page, 'Morning Edge agent')
   await expect(main).toContainText('+₹123.45+0.01%')
   await expect(main).toContainText('Open 1')
@@ -387,7 +389,7 @@ test('E-31 when the agents are public, anyone signed in watches the board and jo
   const errors = watchConsole(page)
   await page.goto('/v0/auth/dev?guest=1&public=1')
   await page.getByRole('dialog', { name: 'Before you continue' }).getByRole('button', { name: 'I accept' }).click()
-  await visit(page, '/live-trading')
+  await visit(page, '/predictions/in-action')
   await expect(page.getByText("Watching PolarBear's paper agents live")).toBeVisible()
   await expect(cards(page)).toHaveCount(8)
   await expect(card(page, 'Morning Edge agent')).toContainText('Filled 17 of 24')

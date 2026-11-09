@@ -9,6 +9,7 @@ import {
   agentStatus,
   dayFailure,
   groupDigits,
+  isSenior,
   istClock,
   liveState,
   newAgent,
@@ -69,22 +70,29 @@ test('a budget from ₹5,000 to ₹1 crore adds an agent named and keyed by its 
   expect(newAgent('1,00,00,000', [MAIN])).toEqual({ agent: { id: 'inr-10000000', name: 'Agent ₹1,00,00,000', capital: 1_000_000_000 } })
 })
 
-test('refuses a budget out of range, one an agent already trades, and a thirteenth agent', () => {
+test("refuses a budget out of range, one an agent already trades, and an agent past the engine's 24", () => {
   const range = { error: 'Enter a budget from ₹5,000 to ₹1 crore.' }
   expect(newAgent('', [MAIN])).toEqual(range)
   expect(newAgent('4,999', [MAIN])).toEqual(range)
   expect(newAgent('1,00,00,001', [MAIN])).toEqual(range)
   expect(newAgent('25,000', [MAIN, SMALL])).toEqual({ error: 'An agent already trades ₹25,000.' })
+  const senior = { id: 'st-inr-25000', name: 'Senior Trader ₹25,000', capital: 2_500_000 }
+  expect(newAgent('25,000', [MAIN, senior]), "a Senior Trader slot trades its own way, so its budget is free").toEqual({ agent: { ...SMALL } })
   expect(newAgent('10,00,000', [MAIN])).toEqual({ error: 'An agent already trades ₹10,00,000.' })
-  const twelve = Array.from({ length: 12 }, (_, i) => ({ ...SMALL, id: `inr-${i}` }))
-  expect(newAgent('30,000', twelve)).toEqual({ error: 'You can run at most 12 agents. Remove one to add another.' })
+  const full = Array.from({ length: 24 }, (_, i) => ({ ...SMALL, id: `inr-${i}` }))
+  expect(newAgent('30,000', full)).toEqual({ error: 'You can run at most 24 agents. Remove one to add another.' })
 })
 
-test("links to an agent's journal, keeping the main agent's original addresses", () => {
-  expect(agentHref('main')).toBe('/live-trading')
-  expect(agentHref('main', '2026-10-29')).toBe('/live-trading?session=2026-10-29')
-  expect(agentHref('inr-10000')).toBe('/live-trading?agent=inr-10000')
-  expect(agentHref('inr-10000', '2026-10-30')).toBe('/live-trading?agent=inr-10000&session=2026-10-30')
+test("links to an agent's journal, the main agent without its id, and a Senior Trader slot to its own page", () => {
+  expect(agentHref('main')).toBe('/predictions/in-action')
+  expect(agentHref('main', '2026-10-29')).toBe('/predictions/in-action?session=2026-10-29')
+  expect(agentHref('inr-10000')).toBe('/predictions/in-action?agent=inr-10000')
+  expect(agentHref('inr-10000', '2026-10-30')).toBe('/predictions/in-action?agent=inr-10000&session=2026-10-30')
+  expect(agentHref('st-inr-10000', '2026-10-30')).toBe('/live-trading')
+})
+
+test("tells the Senior Trader's slots by their st- prefix", () => {
+  expect(['st-main', 'st-inr-10000', 'main', 'inr-10000', 'first-st'].map(isSenior)).toEqual([true, true, false, false, false])
 })
 
 test("says how an agent's latest session went, or that it has not run", () => {

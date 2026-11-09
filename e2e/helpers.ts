@@ -17,7 +17,7 @@ export async function visit(page: Page, path: string) {
   await expect(ready).toBeVisible()
 }
 
-export const ROUTES = ['/', '/cockpit', '/markets', '/symbol/RELIANCE', '/orders', '/portfolio', '/predictions', '/predictions/history', '/predictions/RELIANCE', '/strategies', '/research', '/live-trading', '/trades']
+export const ROUTES = ['/', '/cockpit', '/markets', '/symbol/RELIANCE', '/orders', '/portfolio', '/predictions', '/predictions/history', '/predictions/RELIANCE', '/predictions/in-action', '/strategies', '/research', '/live-trading', '/trades']
 
 export const disclaimer = (page: Page) => page.getByRole('dialog', { name: 'Before you continue' })
 

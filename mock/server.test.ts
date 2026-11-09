@@ -395,14 +395,15 @@ describe('mock engine agent journal', () => {
     for (const path of ['/v0/agent/agents', '/v0/agent/accounts', '/v0/agent/days', '/v0/agent/days/2026-10-30']) expect((await fetch(`${base}${path}`)).status, path).toBe(401)
   })
 
-  test("serves every agent's account today to the owner, moving on each request, with one agent not traded yet", async () => {
+  test("serves every agent's account today to the owner, the Senior Trader's slots too, moving on each request, with one agent not traded yet", async () => {
     const first = (await get('/v0/agent/accounts')).body
     const second = (await get('/v0/agent/accounts')).body
     expect(first.asOfT).toEqual(expect.any(Number))
     const main: AgentAccount = first.items[0]
     expect([main.agentId, main.name, main.ordersPlaced, main.ordersFilled, main.openPositions, main.positions.length]).toEqual(['main', 'Morning Edge agent', 24, 17, 17, 17])
     expect(main.equity).toBe(main.capital + main.dayPnl)
-    expect(first.items.at(-1)).toMatchObject({ agentId: 'inr-500000', ordersPlaced: 0, openPositions: 0, dayPnl: 0, chargesToday: 0 })
+    expect(first.items.find((a: AgentAccount) => a.agentId === 'inr-500000')).toMatchObject({ ordersPlaced: 0, openPositions: 0, dayPnl: 0, chargesToday: 0 })
+    expect(first.items.at(-1)).toMatchObject({ agentId: 'st-inr-500000', name: 'Senior Trader ₹5,00,000', ordersPlaced: 47, ordersFilled: 44 })
     expect(second.items[0].dayPnl).not.toBe(main.dayPnl)
   })
 
@@ -420,11 +421,11 @@ describe('mock engine agent journal', () => {
 
     const { cookie } = await signIn('?guest=1')
     const locked = await (await fetch(`${base}/v0/agent/accounts`, { headers: { cookie } })).json()
-    expect(locked).toEqual({ code: 'plan_required', message: 'Live AI trading is part of Pro.', feature: 'liveAgents', agents: 8, ordersToday: 102 })
+    expect(locked).toEqual({ code: 'plan_required', message: 'Live AI trading is part of Pro.', feature: 'liveAgents', agents: 16, ordersToday: 388 })
     expect((await fetch(`${base}/v0/agent/days/30-10-2026`, { headers: { cookie } })).status, 'a bad session is refused first').toBe(400)
   })
 
-  test("serves the engine's default agents, main first, named in Indian digit grouping, editable by the demo owner", async () => {
+  test("serves the engine's default agents, main first and the Senior Trader's slots last, named in Indian digit grouping, editable by the demo owner", async () => {
     const { status, body } = await get('/v0/agent/agents')
     expect(status).toBe(200)
     expect(body.editable).toBe(true)
@@ -437,6 +438,14 @@ describe('mock engine agent journal', () => {
       ['inr-100000', 'Agent ₹1,00,000', 10_000_000],
       ['inr-250000', 'Agent ₹2,50,000', 25_000_000],
       ['inr-500000', 'Agent ₹5,00,000', 50_000_000],
+      ['st-main', 'Senior Trader ₹10 lakh', 100_000_000],
+      ['st-inr-10000', 'Senior Trader ₹10,000', 1_000_000],
+      ['st-inr-15000', 'Senior Trader ₹15,000', 1_500_000],
+      ['st-inr-25000', 'Senior Trader ₹25,000', 2_500_000],
+      ['st-inr-50000', 'Senior Trader ₹50,000', 5_000_000],
+      ['st-inr-100000', 'Senior Trader ₹1,00,000', 10_000_000],
+      ['st-inr-250000', 'Senior Trader ₹2,50,000', 25_000_000],
+      ['st-inr-500000', 'Senior Trader ₹5,00,000', 50_000_000],
     ])
   })
 
@@ -465,7 +474,7 @@ describe('mock engine agent journal', () => {
       [{ ...main, name: '  ' }],
       [{ ...main, capital: 499_999 }],
       [{ ...main, capital: 1_000_000_001 }],
-      Array.from({ length: 13 }, (_, i) => ({ ...main, id: `inr-${i}` })),
+      Array.from({ length: 25 }, (_, i) => ({ ...main, id: `inr-${i}` })),
     ]
     for (const items of refused) expect((await put(items)).body.code, JSON.stringify(items).slice(0, 40)).toBe('bad_request')
   })

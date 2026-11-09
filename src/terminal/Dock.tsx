@@ -109,7 +109,7 @@ export function Dock({ accountId, tab, onTab, tape }: Props) {
           ]}
         />
         {tab === 'orders' && <Link to="/orders" className={styles.link}>All orders</Link>}
-        {tab === 'agents' && <Link to="/live-trading?view=mind" className={styles.link}>Open the full view</Link>}
+        {tab === 'agents' && <Link to="/predictions/in-action?view=mind" className={styles.link}>Open the full view</Link>}
       </div>
       <div className={styles.body}>
         {tab === 'positions' && <PositionsTable accountId={accountId} charges={charges} />}

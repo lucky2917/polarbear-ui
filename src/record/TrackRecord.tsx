@@ -210,9 +210,9 @@ export function TrackRecord() {
           <ResearchDesk />
           <StrategyBuilder />
           <Tool
-            name="Live AI trading"
-            does="Our AI agents trade the Morning Edge picks on paper money every trading day, each order with its reason, and their day after charges shows as it happens, losses included."
-            to={{ href: '/live-trading', label: 'Watch the agents' }}
+            name="Predictions in action"
+            does="Each amount trades the Morning Edge picks on paper money every trading day, each order with its reason, and its day after charges shows as it happens, losses included."
+            to={{ href: '/predictions/in-action', label: 'Watch the agents' }}
           />
         </div>
       </div>

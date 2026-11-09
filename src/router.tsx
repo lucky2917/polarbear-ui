@@ -1,16 +1,17 @@
 import { createBrowserRouter, Navigate, useLocation } from 'react-router'
-import { Agent } from './agent/Agent.tsx'
 import { Home } from './home/Home.tsx'
 import { Markets } from './markets/Markets.tsx'
 import { Orders } from './orders/Orders.tsx'
 import { Portfolio } from './portfolio/Portfolio.tsx'
 import { AnalysisPage, analysisLoader } from './predictions/Analysis.tsx'
 import { EdgeHistory } from './predictions/History.tsx'
+import { InAction } from './predictions/InAction.tsx'
 import { Predictions, PredictionsError, predictionsLoader } from './predictions/Predictions.tsx'
 import { Pricing } from './pricing/Pricing.tsx'
 import { TrackRecord } from './record/TrackRecord.tsx'
 import { YourPolarBear } from './you/YourPolarBear.tsx'
 import { Research } from './research/Research.tsx'
+import { Senior } from './senior/Senior.tsx'
 import { Shell, ShellError, shellLoader } from './shell/Shell.tsx'
 import { SignIn } from './signin/SignIn.tsx'
 import { Strategies } from './strategies/Strategies.tsx'
@@ -18,10 +19,22 @@ import { SymbolPage } from './symbol/SymbolPage.tsx'
 import { Terminal } from './terminal/Terminal.tsx'
 import { TradeCheck } from './trades/TradeCheck.tsx'
 
+// A link to one agent or to the Mind is a link to the Morning Edge agents' page, which moved under Morning Edge.
+const toAgents = (search: string) => {
+  const query = new URLSearchParams(search)
+  return query.has('agent') || query.has('view')
+}
+
 /** The agents' page took a plain name; its old links, with their agent, session and view, still arrive. */
 function ToLiveTrading() {
   const { search } = useLocation()
-  return <Navigate to={`/live-trading${search}`} replace />
+  return <Navigate to={`${toAgents(search) ? '/predictions/in-action' : '/live-trading'}${search}`} replace />
+}
+
+/** The Senior Trader's page, which keeps this address; the agents' old links on it go on to their page. */
+function LiveTrading() {
+  const { search } = useLocation()
+  return toAgents(search) ? <Navigate to={`/predictions/in-action${search}`} replace /> : <Senior />
 }
 
 // The policies are public and read rarely, so they load on their own, signed in or out.
@@ -49,13 +62,14 @@ export const router = createBrowserRouter([
       { path: 'portfolio', Component: Portfolio },
       { path: 'predictions', Component: Predictions, loader: predictionsLoader, ErrorBoundary: PredictionsError },
       { path: 'predictions/history', Component: EdgeHistory },
+      { path: 'predictions/in-action', Component: InAction },
       { path: 'predictions/:symbol', Component: AnalysisPage, loader: analysisLoader, ErrorBoundary: PredictionsError },
       { path: 'track-record', Component: TrackRecord },
       // The models page became the Track record (design section 11); old links still arrive.
       { path: 'models', element: <Navigate to="/track-record" replace /> },
       { path: 'strategies', Component: Strategies },
       { path: 'research', Component: Research },
-      { path: 'live-trading', Component: Agent },
+      { path: 'live-trading', Component: LiveTrading },
       { path: 'agent', Component: ToLiveTrading },
       { path: 'trades', Component: TradeCheck },
       { path: 'pricing', Component: Pricing },

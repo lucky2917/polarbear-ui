@@ -26,12 +26,13 @@ const PAGES = [
   ['Portfolio', '/portfolio'],
   ['Morning Edge', '/predictions'],
   ['Morning Edge history', '/predictions/history'],
+  ['Predictions in action', '/predictions/in-action'],
   ['Track record', '/track-record'],
   ['Your PolarBear', '/you'],
   ['Plans and credits', '/pricing'],
   ['Strategy Builder', '/strategies'],
   ['Research Desk', '/research'],
-  ['Live AI trading', '/live-trading'],
+  ['Senior Trader', '/live-trading'],
   ['Trade check', '/trades'],
 ] as const
 

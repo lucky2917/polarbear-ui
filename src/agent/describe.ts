@@ -7,7 +7,10 @@ import { formatQty, formatSession, formatShare, formatTime } from '../format.ts'
 /** The engine's limits on the agent list, budgets in rupees. */
 export const MIN_BUDGET = 5_000
 export const MAX_BUDGET = 1_00_00_000
-export const MAX_AGENTS = 12
+export const MAX_AGENTS = 24
+
+/** The Senior Trader's budget slots, which the engine lists among the agents with ids starting `st-`. */
+export const isSenior = (id: string) => id.startsWith('st-')
 
 const SIZES = new Map([[1, 'Full'], [0.5, 'Half'], [0, 'Stopped']])
 
@@ -73,18 +76,19 @@ export function newAgent(text: string, agents: AgentConfig[]): { agent: AgentCon
   const rupees = Number(text.replace(/\D/g, ''))
   if (rupees < MIN_BUDGET || rupees > MAX_BUDGET) return { error: 'Enter a budget from ₹5,000 to ₹1 crore.' }
   const agent = { id: `inr-${rupees}`, name: `Agent ${wholeRupees(rupees * 100)}`, capital: rupees * 100 }
-  // A second agent at the same budget would trade exactly like the first.
-  if (agents.some((a) => a.id === agent.id || a.capital === agent.capital)) return { error: `An agent already trades ${wholeRupees(agent.capital)}.` }
+  // A second agent at the same budget would trade exactly like the first; a Senior Trader slot trades its own way.
+  if (agents.some((a) => a.id === agent.id || (!isSenior(a.id) && a.capital === agent.capital))) return { error: `An agent already trades ${wholeRupees(agent.capital)}.` }
   return { agent }
 }
 
-/** The Agent page for one agent and session; the main agent keeps the page's original addresses. */
+/** The Agent page for one agent and session, the main agent without its id; the Senior Trader's slots have their own page. */
 export function agentHref(agent: string, session?: string): string {
+  if (isSenior(agent)) return '/live-trading'
   const params = new URLSearchParams()
   if (agent !== MAIN_AGENT) params.set('agent', agent)
   if (session !== undefined) params.set('session', session)
   const query = params.toString()
-  return query ? `/live-trading?${query}` : '/live-trading'
+  return query ? `/predictions/in-action?${query}` : '/predictions/in-action'
 }
 
 /** An agent's latest session, newest first in its journal, in a few words. */

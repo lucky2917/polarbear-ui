@@ -18,7 +18,7 @@ test("Home shows a Pro member the day: the session's picks, the agents' day afte
   await expect(picks(page).getByRole('link', { name: /^Pro · / })).toHaveCount(0)
 
   await expect(agents(page)).toContainText(/[▲▼] [+-]₹[\d,]+\.\d{2}Today across 8 agents, after ₹[\d,]+\.\d{2} of charges\. 102 paper orders, 82 filled\./)
-  await expect(agents(page).getByRole('link', { name: 'Watch them live' })).toHaveAttribute('href', '/live-trading')
+  await expect(agents(page).getByRole('link', { name: 'Watch them live' })).toHaveAttribute('href', '/predictions/in-action')
 
   await expect(credits(page)).toContainText('1,002 credits')
   await expect(credits(page)).toContainText(/Your credits last until about \d{2} \w{3} \d{4} at your pace\./)

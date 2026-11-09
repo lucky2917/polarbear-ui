@@ -8,24 +8,28 @@ const DAYS = [fixture('agent-2026-10-30.json'), fixture('agent-2026-10-29.json')
 const DAY_ROUTE = 'GET /v0/agent/days/'
 const MAIN = 'main'
 const AGENT_ID = /^[a-z0-9-]{1,32}$/
-const MAX_AGENTS = 12
+const MAX_AGENTS = 24
 const MAX_NAME = 40
 const MIN_CAPITAL = 500_000
 const MAX_CAPITAL = 1_000_000_000
 
 const inr = (rupees: number): AgentConfig => ({ id: `inr-${rupees}`, name: `Agent ₹${rupees.toLocaleString('en-IN')}`, capital: rupees * 100 })
+const senior = (rupees: number): AgentConfig => ({ id: `st-inr-${rupees}`, name: `Senior Trader ₹${rupees.toLocaleString('en-IN')}`, capital: rupees * 100 })
+const BUDGETS = [10_000, 15_000, 25_000, 50_000, 100_000, 250_000, 500_000]
 
-/** What the engine serves before the owner saves a list. */
+/** What the engine serves before the owner saves a list: the Morning Edge agents, then the Senior Trader's slots. */
 export const DEFAULT_AGENTS: AgentConfig[] = [
   { id: MAIN, name: 'Morning Edge agent', capital: 100_000_000 },
-  ...[10_000, 15_000, 25_000, 50_000, 100_000, 250_000, 500_000].map(inr),
+  ...BUDGETS.map(inr),
+  { id: 'st-main', name: 'Senior Trader ₹10 lakh', capital: 100_000_000 },
+  ...BUDGETS.map(senior),
 ]
 
 type Reply = { status: number; body: AgentList | AgentConfigs | AgentAccounts | Page<AgentDaySummary> | AgentDay | ApiErrorBody }
 
-// Orders each default agent placed today and how many filled; the last one has not traded yet.
-const PLACED = [24, 6, 8, 10, 14, 18, 22, 0]
-const REFUSED = [7, 1, 1, 2, 2, 3, 4, 0]
+// Orders each default agent placed today and how many the engine refused; the last Morning Edge agent has not traded yet.
+const PLACED = [24, 6, 8, 10, 14, 18, 22, 0, 47, 19, 23, 29, 35, 41, 45, 47]
+const REFUSED = [7, 1, 1, 2, 2, 3, 4, 0, 3, 2, 2, 3, 3, 3, 3, 3]
 const CHARGES_RATE = 0.0009
 const PICKS = mockEdge(LATEST_SESSION).call!
 let accountsStep = 0

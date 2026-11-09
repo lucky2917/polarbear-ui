@@ -14,6 +14,7 @@ import { useRequest } from '../data/useRequest.ts'
 import { formatBps, formatPercent, formatQty, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
 import { Board } from './Board.tsx'
 import { Funnel } from './funnel/Funnel.tsx'
+import { InActionPanel } from './InAction.tsx'
 import { EDGE_LISTS, headline, istToday, picksCount, showsLive, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
 import styles from './Predictions.module.css'
 
@@ -371,6 +372,7 @@ export function Predictions() {
                 </Link>
               )}
               <Funnel edge={edge} live={liveNow} official={official} />
+              <InActionPanel />
             </>
           )}
         </section>
