@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, useLocation } from 'react-router'
+import { Analytics } from './analytics/Analytics.tsx'
 import { Home } from './home/Home.tsx'
 import { Markets } from './markets/Markets.tsx'
 import { Orders } from './orders/Orders.tsx'
@@ -74,6 +75,7 @@ export const router = createBrowserRouter([
       { path: 'trades', Component: TradeCheck },
       { path: 'pricing', Component: Pricing },
       { path: 'you', Component: YourPolarBear },
+      { path: 'analytics', Component: Analytics },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

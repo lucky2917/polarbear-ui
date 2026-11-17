@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { ApiErrorBody, Disclaimer, DisclaimerAccept, DisclaimerAccepted, Me, PlanRequired } from '../src/data/contract.ts'
+import { adminRoute } from './admin.ts'
 import { agentRoute } from './agent.ts'
 import { createCockpit } from './cockpit.ts'
 import { createEventsReplay } from './events.ts'
@@ -130,6 +131,8 @@ export function createMockServer(): Server {
     if (!signedIn && /^\w+ \/v0\/(billing|me\/(profile|phone|memory|email-prefs))/.test(route)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
     const platformReply = signedIn ? platform.route(route, url, body, sessionId) : undefined
     if (platformReply) return send(res, platformReply.status, platformReply.body)
+    const adminReply = adminRoute(route, sessions.get(sessionId) === DEMO_USER)
+    if (adminReply) return send(res, adminReply.status, adminReply.body)
 
     const streamed = (req.headers.accept ?? '').includes('application/x-ndjson') && Object.hasOwn(SPENDING, route)
     const brain = brains.get(sessionId)

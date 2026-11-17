@@ -974,3 +974,74 @@ export type Memory = {
 
 /** Engine `GET` and `PUT /v0/me/email-prefs`: product news, off until the person turns it on; account emails always come. */
 export type EmailPrefs = { news: boolean }
+
+// The owner's analytics (engine `GET /v0/admin/analytics`), for PB_ADMIN_EMAILS alone; anyone else gets a 404.
+// The counts leave out the team (admins and the agent's owner); the user list keeps them, marked `team`.
+
+/** Today in IST, the last 7 and 30 days, and all time. */
+export type AdminWindow = { today: number; week: number; month: number; total: number }
+
+export type AdminFunnelStep = { step: string; users: number }
+
+export type AdminUser = {
+  id: string
+  name: string
+  email: string
+  joinedT: number
+  lastSignInT?: number
+  /** The newest subscription's plan, such as `pro_monthly`. */
+  plan?: string
+  planStatus?: string
+  planEndsT?: number
+  phoneVerified: boolean
+  team: boolean
+  paperOrders: number
+  paperTrades: number
+  /** Paper equity at the last close less starting capital: after charges. */
+  paperPnl?: number
+  tradeChecks: number
+  creditsUsed: number
+  paidPaise: number
+}
+
+export type AdminPayment = { email: string; item: string; amountPaise: number; createdT: number; paidT?: number }
+
+export type AdminAnalytics = {
+  t: number
+  signups: AdminWindow
+  signIns: AdminWindow
+  paperOrders: AdminWindow
+  tradeChecks: AdminWindow
+  revenuePaise: AdminWindow
+  paying: number
+  funnel: AdminFunnelStep[]
+  users: AdminUser[]
+  payments: AdminPayment[]
+}
+
+export type AdminAccount = { name: string; profile: string; startingCapital: number; equity?: number; createdT: number }
+
+export type AdminOrder = {
+  account: string
+  symbol: string
+  side: string
+  product: string
+  kind: string
+  qty: number
+  filledQty: number
+  avgFillPrice?: number
+  status: string
+  createdT: number
+}
+
+export type AdminUse = { what: string; count: number; credits: number }
+
+export type AdminUserDetail = {
+  user: AdminUser
+  accounts: AdminAccount[]
+  orders: AdminOrder[]
+  uses: AdminUse[]
+  /** When the latest 20 Trade checks ran, newest first. */
+  tradeChecks: number[]
+  payments: AdminPayment[]
+}

@@ -416,7 +416,7 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 Routes: `/signin`, `/` (Home in Classic, the cockpit in Cockpit, or the landing page when signed out, 7.16), `/cockpit`
 (the Terminal), `/markets`, `/symbol/:symbol`, `/orders`, `/portfolio`, `/predictions`, `/predictions/history`,
 `/predictions/:symbol`, `/models` (to `/track-record`), `/track-record`, `/strategies`, `/research`, `/live-trading` (and
-`/agent`, which redirects with its query), `/trades`, `/pricing` (8b), `/you`, and the policies `/terms`, `/privacy`,
+`/agent`, which redirects with its query), `/trades`, `/pricing` (8b), `/you`, `/analytics` (7.21), and the policies `/terms`, `/privacy`,
 `/refunds` and `/contact` (7.20). All routes except `/signin`, the signed-out `/` and the policies require a session,
 and show nothing until onboarding is done (7.17) and the day's disclaimer is accepted (7.15).
 
@@ -1422,6 +1422,15 @@ from NSE and other sources possibly delayed), the plans and credit rules (the on
 reading them from the engine), what is kept and where (ENGINE-SPEC 6.2, 6.6, 6.9 and 6.10: a tradebook file is never
 stored, only its reading), refunds and cancelling, the one contact address `support@polarbearr.app`, and the laws of
 India. They are drafts for the owner's lawyer; they claim no certification or compliance.
+
+### 7.21 Analytics (`/analytics`)
+
+The owner's view, for emails in the engine's `PB_ADMIN_EMAILS`. Anyone else gets the engine's 404 and is sent to `/`,
+so the page never shows it exists; it has no link in the navigation. It reloads every minute and shows: Numbers
+(sign-ups, sign-ins, paper orders, Trade checks and revenue today, in 7 and 30 days and ever, and users paying now),
+the Funnel (signed up, accepted the disclaimer, placed a paper order, used a product, paid), Users (searchable by name
+or email, team accounts marked), and Payments. Choosing a user opens them above the list, kept in `?user=`: paper
+accounts, credits by product, when their Trade checks ran, latest orders and payments. Never what they asked or tested.
 
 ### 7.18 Shell tour
 
