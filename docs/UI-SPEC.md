@@ -416,7 +416,7 @@ No page may scroll horizontally at any width. Wide tables scroll inside their pa
 Routes: `/signin`, `/` (Home in Classic, the cockpit in Cockpit, or the landing page when signed out, 7.16), `/cockpit`
 (the Terminal), `/markets`, `/symbol/:symbol`, `/orders`, `/portfolio`, `/predictions`, `/predictions/history`,
 `/predictions/:symbol`, `/models` (to `/track-record`), `/track-record`, `/strategies`, `/research`, `/live-trading` (and
-`/agent`, which redirects with its query), `/trades`, `/pricing` (8b), `/you`, `/analytics` (7.21), and the policies `/terms`, `/privacy`,
+`/agent`, which redirects with its query), `/trades`, `/pricing` (8b), `/you`, `/analytics` (7.21), `/desk` (7.22), and the policies `/terms`, `/privacy`,
 `/refunds` and `/contact` (7.20). All routes except `/signin`, the signed-out `/` and the policies require a session,
 and show nothing until onboarding is done (7.17) and the day's disclaimer is accepted (7.15).
 
@@ -1431,6 +1431,21 @@ so the page never shows it exists; it has no link in the navigation. It reloads 
 the Funnel (signed up, accepted the disclaimer, placed a paper order, used a product, paid), Users (searchable by name
 or email, team accounts marked), and Payments. Choosing a user opens them above the list, kept in `?user=`: paper
 accounts, credits by product, when their Trade checks ran, latest orders and payments. Never what they asked or tested.
+
+### 7.22 Call desk (`/desk`)
+
+An academy's NIFTY options method, for the engine's `PB_ADMIN_EMAILS` and `PB_DESK_EMAILS`; anyone else gets the 404
+and is sent to `/`. The rail shows Call desk (and Analytics) only to the accounts `GET /v0/admin/access` allows. The
+person picks an expiry and a strike's call or put, then a script: Opening range break (above the 09:15 to 09:30 high),
+Morning high break (above the day's high at 10:30), VWAP reclaim (a 3-minute close back above VWAP after a dip below
+it) or their own entry, stop and call time; the stop percentage and lots apply to all. Core works out the call: the
+3-minute chart with ENTRY, SL and the 10, 16.66, 25, 50, 75 and 100% targets drawn as the academy draws them (touched
+targets solid), the ladder with each target's NIFTY move at the option's delta against the rest of the day's one-sigma
+move, rupees after charges and reward to risk, the review before the trade (risk, volatility, time to expiry, warnings)
+and after the trigger (the fill, each target's time, the stop, and booking everything at each target). It refreshes
+every 20 seconds and can speak the fill, each target and the stop as they happen. "Which script works best" runs every
+script on the last 10 sessions' at-the-money call and put and shows each target's hit rate and average result per
+lot. The desk never places an order.
 
 ### 7.18 Shell tour
 

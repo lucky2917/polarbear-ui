@@ -1045,3 +1045,120 @@ export type AdminUserDetail = {
   tradeChecks: number[]
   payments: AdminPayment[]
 }
+
+/** Which of the owner's pages this session may open (engine `GET /v0/admin/access`). */
+export type AdminAccess = { analytics: boolean; desk: boolean }
+
+// The call desk (engine `POST /v0/desk/*`, for admins and PB_DESK_EMAILS): core's answers passed through. Prices are
+// rupees with paise as decimals and times epoch milliseconds, as core writes them, not the engine's integer paise.
+
+export type DeskOption = { token: string; symbol: string; strike: number; kind: 'CE' | 'PE'; lot: number; ltp: number | null }
+
+export type DeskContracts = { underlying: string; spot: number; at: number; atm: number; expiries: string[]; expiry: string; options: DeskOption[] }
+
+export type DeskScriptId = 'orb' | 'morning' | 'vwap' | 'manual'
+
+export type DeskMoney = { gross: number; charges: number; net: number }
+
+export type DeskTarget = {
+  label: string
+  fraction: number
+  price: number
+  money: DeskMoney
+  rewardToRisk: number | null
+  /** Index points the target needs at the option's delta; null outside market hours. */
+  indexPoints: number | null
+  reach: string | null
+}
+
+export type DeskReview = {
+  risk: DeskMoney
+  stopFraction: number
+  targets: DeskTarget[]
+  impliedVol: number | null
+  delta: number | null
+  sigmaPoints: number | null
+  hoursToExpiry: number
+  notes: string[]
+}
+
+export type DeskExit = { label: string; exit: number; how: 'target' | 'stop' | 'time' | 'open'; money: DeskMoney }
+
+export type DeskOutcome =
+  | { filled: false }
+  | {
+      filled: true
+      filledAt: number
+      fill: number
+      hits: { label: string; at: number }[]
+      stoppedAt: number | null
+      highAfter: number | null
+      lowAfter: number | null
+      bestRun: number | null
+      worstDip: number | null
+      exits: DeskExit[]
+      bestExit: string | null
+    }
+
+/** [time, open, high, low, close, volume] of a 3-minute bar. */
+export type DeskBar = [number, number, number, number, number, number]
+
+export type DeskCall = {
+  contract: { token: string; symbol: string; expiry: string; strike: number; kind: 'CE' | 'PE'; lot: number }
+  session: string
+  live: boolean
+  at: number
+  spot: number | null
+  ltp: number | null
+  bid: number | null
+  ask: number | null
+  script: { id: DeskScriptId; name: string; rule: string }
+  lots: number
+  bars: DeskBar[]
+  plan: { entry: number; stop: number; liveFrom: number; atClose: boolean; why: string } | null
+  waiting?: string
+  levels?: { label: string; fraction: number; price: number }[]
+  review?: DeskReview
+  outcome?: DeskOutcome
+  last?: { price: number | null; at: number | null }
+}
+
+export type DeskCallRequest = {
+  token: string
+  script: DeskScriptId
+  stopPct: number
+  lots: number
+  entry?: number
+  stop?: number
+  calledAt?: string
+}
+
+export type DeskScriptScore = {
+  id: Exclude<DeskScriptId, 'manual'>
+  name: string
+  rule: string
+  tested: number
+  filled: number
+  stopFirstRate: number | null
+  levels: { label: string; hitRate: number | null; averageNet: number | null; totalNet: number | null }[]
+  bestLevel: string | null
+  bestAverageNet: number | null
+}
+
+export type DeskTrade = {
+  script: string
+  session: string
+  symbol: string
+  kind: 'CE' | 'PE'
+  expiry: string
+  filled: boolean
+  entry?: number
+  fill?: number
+  filledAt?: number
+  hits?: string[]
+  stopped?: boolean
+  stoppedFirst?: boolean
+  netPerLot?: Record<string, number>
+}
+
+export type DeskBacktest = { stopPct: number; sessions: number; scripts: DeskScriptScore[]; trades: DeskTrade[]; skipped: { session: string; reason: string }[]; note: string }

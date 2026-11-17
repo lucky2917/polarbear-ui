@@ -131,7 +131,7 @@ export function createMockServer(): Server {
     if (!signedIn && /^\w+ \/v0\/(billing|me\/(profile|phone|memory|email-prefs))/.test(route)) return fail(res, 401, 'unauthenticated', 'Sign in required.')
     const platformReply = signedIn ? platform.route(route, url, body, sessionId) : undefined
     if (platformReply) return send(res, platformReply.status, platformReply.body)
-    const adminReply = adminRoute(route, sessions.get(sessionId) === DEMO_USER)
+    const adminReply = adminRoute(route, sessions.get(sessionId) === DEMO_USER, Date.now(), body)
     if (adminReply) return send(res, adminReply.status, adminReply.body)
 
     const streamed = (req.headers.accept ?? '').includes('application/x-ndjson') && Object.hasOwn(SPENDING, route)

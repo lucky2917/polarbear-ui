@@ -1,7 +1,14 @@
-import type { AdminAnalytics, AdminUser, AdminUserDetail, ApiErrorBody } from '../src/data/contract.ts'
+import { readFileSync } from 'node:fs'
+import type { AdminAccess, AdminAnalytics, AdminUser, AdminUserDetail, ApiErrorBody, DeskBacktest, DeskCall, DeskContracts } from '../src/data/contract.ts'
 
 // The owner's analytics as the engine serves them to PB_ADMIN_EMAILS; the demo user is the mock's admin.
-type Reply = { status: number; body: AdminAnalytics | AdminUserDetail | ApiErrorBody }
+type Reply = { status: number; body: AdminAccess | AdminAnalytics | AdminUserDetail | DeskContracts | DeskCall | DeskBacktest | ApiErrorBody }
+
+// The call desk's answers as core gave them for NIFTY 17 Nov 2026 25400 CE on its expiry day, and its test of the scripts.
+const fixture = <T>(name: string): T => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'))
+const DESK_CONTRACTS = fixture<DeskContracts>('desk-contracts.json')
+const DESK_CALLS = fixture<Record<string, DeskCall>>('desk-calls.json')
+const DESK_BACKTEST = fixture<DeskBacktest>('desk-backtest.json')
 
 const DAY_MS = 86_400_000
 const NOT_FOUND: Reply = { status: 404, body: { code: 'not_found', message: 'no such endpoint' } }
@@ -82,7 +89,9 @@ function detail(user: AdminUser, now: number): AdminUserDetail {
 }
 
 /** The reply for an analytics route, or undefined when the route is not one; a non-admin is told it does not exist. */
-export function adminRoute(route: string, admin: boolean, now = Date.now()): Reply | undefined {
+export function adminRoute(route: string, admin: boolean, now = Date.now(), body?: unknown): Reply | undefined {
+  if (route === 'GET /v0/admin/access') return { status: 200, body: { analytics: admin, desk: admin } }
+  if (route.startsWith('POST /v0/desk/')) return admin ? deskRoute(route, body) : NOT_FOUND
   const prefix = 'GET /v0/admin/analytics'
   if (!route.startsWith(prefix)) return undefined
   if (!admin) return NOT_FOUND
@@ -90,4 +99,18 @@ export function adminRoute(route: string, admin: boolean, now = Date.now()): Rep
   const id = decodeURIComponent(route.slice(`${prefix}/users/`.length))
   const user = users(now).find((u) => u.id === id)
   return user ? { status: 200, body: detail(user, now) } : { status: 404, body: { code: 'not_found', message: 'no such user' } }
+}
+
+function deskRoute(route: string, body: unknown): Reply {
+  const asked = (body ?? {}) as { token?: unknown; script?: unknown; entry?: unknown; stop?: unknown }
+  if (route === 'POST /v0/desk/contracts') return { status: 200, body: DESK_CONTRACTS }
+  if (route === 'POST /v0/desk/backtest') return { status: 200, body: DESK_BACKTEST }
+  if (route === 'POST /v0/desk/analyse') {
+    const call = DESK_CALLS[String(asked.script ?? 'orb')]
+    if (asked.token !== call?.contract.token) return { status: 422, body: { code: 'bad_request', message: 'pick a contract from the list' } }
+    // The fixture is the call with entry 60.55 and stop 49; any other own entry has no fixture.
+    if (asked.script === 'manual' && (asked.entry !== call.plan?.entry || asked.stop !== call.plan?.stop)) return { status: 422, body: { code: 'bad_request', message: 'the mock knows only entry 60.55, stop 49' } }
+    return { status: 200, body: call }
+  }
+  return NOT_FOUND
 }
