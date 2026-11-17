@@ -7,8 +7,16 @@ test('the desk works out a call from a script and from your own entry, reviews i
   await visit(page, '/desk')
   await expect(page.getByRole('heading', { level: 1, name: 'Call desk' })).toBeVisible()
 
+  await expect(page, 'the desk opens on the at-the-money call').toHaveURL(/token=45406/)
   await page.getByRole('button', { name: /NIFTY17NOV2625400CE/ }).click()
   const call = page.getByRole('region', { name: /NIFTY17NOV2625400CE · 2026-11-17/ })
+  await expect(call.getByRole('status')).toContainText('Stopped at 41.25 after 6 targets')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await call.getByRole('button', { name: 'Copy levels' }).click()
+  await expect(page.getByText('Levels copied')).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    'NIFTY17NOV2625400CE: entry above 51.55, SL 41.25. Targets 10% 56.70, 16.66% 60.15, 25% 64.45, 50% 77.30, 75% 90.20, 100% 103.10.',
+  )
   await expect(call).toContainText('ENTRY')
   await expect(call).toContainText('51.55')
   await expect(call.getByRole('row', { name: /^100%/ })).toContainText('hit')

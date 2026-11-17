@@ -4,6 +4,7 @@
 import { dispose, init, registerIndicator, registerOverlay, type Chart as KChart, type KLineData, type OverlayFigure } from 'klinecharts'
 import { useEffect, useRef } from 'react'
 import type { DeskBar } from '../data/contract.ts'
+import { spreadLabels } from '../terminal/chartTools.ts'
 import styles from './Desk.module.css'
 
 export type DeskLine = { label: string; price: number; kind: 'entry' | 'stop' | 'target'; hit?: boolean }
@@ -22,6 +23,8 @@ registerOverlay<LinesData>({
   needDefaultYAxisFigure: false,
   createPointFigures: ({ coordinates, bounding, overlay }): OverlayFigure[] => {
     const { lines, colours, surface, font } = overlay.extendData
+    // Close targets share a few pixels, so their names are spread apart while the lines stay on their prices.
+    const labelAt = spreadLabels(coordinates.map((c) => c.y), 0)
     return lines.flatMap((line, i): OverlayFigure[] => {
       const y = coordinates[i]?.y
       if (y === undefined) return []
@@ -36,7 +39,7 @@ registerOverlay<LinesData>({
         },
         {
           type: 'text',
-          attrs: { x: 8, y: y - 2, text: `${line.label}  ${line.price.toFixed(2)}`, baseline: 'bottom' },
+          attrs: { x: 8, y: labelAt[i], text: `${line.label}  ${line.price.toFixed(2)}`, baseline: 'bottom' },
           styles: { color: colour, size: 11, family: font, backgroundColor: surface, borderRadius: 3, paddingLeft: 4, paddingRight: 4, paddingTop: 1, paddingBottom: 1 },
           ignoreEvent: true,
         },

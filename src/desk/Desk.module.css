@@ -85,6 +85,39 @@
   background: var(--aurora-a-weak);
 }
 
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-2);
+}
+
+.now > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.big {
+  font: 700 28px / 1.1 var(--font-num);
+}
+
+.state {
+  flex: 1;
+  min-width: 220px;
+}
+
 .inputs {
   display: flex;
   flex-wrap: wrap;

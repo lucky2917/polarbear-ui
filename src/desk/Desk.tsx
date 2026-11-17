@@ -18,6 +18,7 @@ import type { DeskBacktest, DeskCall, DeskCallRequest, DeskContracts, DeskOutcom
 import { deskAnalyse, deskBacktest, deskContracts } from '../data/platform.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { MISSING, formatMoney, formatTime } from '../format.ts'
+import { toast } from '../components/Toast.tsx'
 import { alerts, NOTHING_SEEN, seen, speak, type Seen } from './alerts.ts'
 import { DeskChart, type DeskLine } from './DeskChart.tsx'
 import styles from './Desk.module.css'
@@ -33,6 +34,8 @@ const SCRIPTS: { value: DeskScriptId; label: string }[] = [
 ]
 const HOW: Record<string, string> = { target: 'at the target', stop: 'at the stop', time: 'at 15:15', open: 'still open' }
 
+// A scalper reads minutes, not seconds.
+const hhmm = (ms: number) => formatTime(ms).slice(0, 5)
 const rupees = (r: number) => formatMoney(Math.round(r * 100))
 const signed = (r: number) => (r > 0 ? `+${rupees(r)}` : rupees(r))
 const price = (r: number | null | undefined) => (r === null || r === undefined ? MISSING : r.toFixed(2))
@@ -51,8 +54,14 @@ function Section({ title, aside, children }: { title: string; aside?: ReactNode;
   )
 }
 
+function atTheMoney(data: DeskContracts, kind: 'CE' | 'PE') {
+  return data.options.find((o) => o.strike === data.atm && o.kind === kind)
+}
+
 function Contracts({ data, token, onPick, onExpiry }: { data: DeskContracts; token?: string; onPick: (token: string) => void; onExpiry: (e: string) => void }) {
   const strikes = [...new Set(data.options.map((o) => o.strike))]
+  const atmCall = atTheMoney(data, 'CE')
+  const atmPut = atTheMoney(data, 'PE')
   const cell = (strike: number, kind: 'CE' | 'PE') => {
     const o = data.options.find((x) => x.strike === strike && x.kind === kind)
     if (!o) return <td className={table.num}>{MISSING}</td>
@@ -70,6 +79,18 @@ function Contracts({ data, token, onPick, onExpiry }: { data: DeskContracts; tok
         NIFTY {data.spot.toFixed(2)} · at the money {data.atm} · lot {data.options[0]?.lot ?? MISSING}
       </p>
       <Segmented label="Expiry" options={data.expiries.map((e) => ({ value: e, label: e }))} value={data.expiry} onChange={onExpiry} />
+      <div className={styles.quick}>
+        {atmCall && (
+          <Button variant={atmCall.token === token ? 'primary' : 'secondary'} onClick={() => onPick(atmCall.token)}>
+            At-the-money call {price(atmCall.ltp)}
+          </Button>
+        )}
+        {atmPut && (
+          <Button variant={atmPut.token === token ? 'primary' : 'secondary'} onClick={() => onPick(atmPut.token)}>
+            At-the-money put {price(atmPut.ltp)}
+          </Button>
+        )}
+      </div>
       <div className={`${table.wrap} ${styles.strikes}`}>
         <table className={table.table}>
           <thead>
@@ -92,6 +113,65 @@ function Contracts({ data, token, onPick, onExpiry }: { data: DeskContracts; tok
       </div>
     </div>
   )
+}
+
+/** The call's state in one line a trader reads at a glance: where the price is against the entry and what is next. */
+function Now({ call }: { call: DeskCall }) {
+  const plan = call.plan
+  const last = call.ltp ?? call.last?.price ?? null
+  if (!plan || !call.levels || last === null) return null
+  const o = call.outcome
+  const hits = o?.filled ? o.hits.map((h) => h.label) : []
+  const next = call.review?.targets.find((t) => !hits.includes(t.label))
+  const base = o?.filled ? o.fill : plan.entry
+  const move = last / base - 1
+  const state = !o?.filled
+    ? last >= plan.entry
+      ? 'Above the entry: waiting for a fill'
+      : `Waiting: entry above ${price(plan.entry)}, ${share(plan.entry / last - 1)} away`
+    : o.stoppedAt
+      ? `Stopped at ${price(plan.stop)}${hits.length ? ` after ${hits.length} target${hits.length === 1 ? '' : 's'}` : ''}`
+      : `In the trade from ${price(o.fill)}: ${hits.length} of ${call.levels.length} targets hit`
+  return (
+    <div className={styles.now} role="status">
+      <div>
+        <span className={styles.small}>Last</span>
+        <b className={styles.big}>{price(last)}</b>
+        <span className={styles.small} data-sign={sign(move)}>
+          {move > 0 ? '+' : ''}
+          {share(move)} from {o?.filled ? 'the fill' : 'the entry'}
+        </span>
+      </div>
+      <div className={styles.state}>
+        <b>{state}</b>
+        {next && !(o?.filled && o.stoppedAt) && (
+          <span className={styles.small}>
+            Next: {next.label} at {price(next.price)}, {share(next.price / last - 1)} away
+            {next.indexPoints !== null ? `, NIFTY ${next.indexPoints > 0 ? '+' : ''}${next.indexPoints} pts` : ''} · {signed(next.money.net)} a lot
+          </span>
+        )}
+      </div>
+      <Button variant="secondary" onClick={() => void copyLevels(call)}>
+        Copy levels
+      </Button>
+    </div>
+  )
+}
+
+/** The call as one plain message, ready to paste into a team chat. */
+function levelsText(call: DeskCall): string {
+  if (!call.plan || !call.levels) return ''
+  const targets = call.levels.map((l) => `${l.label} ${price(l.price)}`).join(', ')
+  return `${call.contract.symbol}: entry above ${price(call.plan.entry)}, SL ${price(call.plan.stop)}. Targets ${targets}.`
+}
+
+async function copyLevels(call: DeskCall) {
+  try {
+    await navigator.clipboard.writeText(levelsText(call))
+    toast('Levels copied')
+  } catch {
+    toast('Could not copy; select the levels and copy them by hand', 'error')
+  }
 }
 
 function lines(call: DeskCall): DeskLine[] {
@@ -131,7 +211,7 @@ function Ladder({ call }: { call: DeskCall }) {
             <td className={table.num}>{MISSING}</td>
             <td className={table.num}>{MISSING}</td>
             <td className={table.num}>{MISSING}</td>
-            <td>{outcome?.filled ? `filled ${price(outcome.fill)} at ${formatTime(outcome.filledAt)}` : call.plan.atClose ? 'at the bar close' : 'waiting for the break'}</td>
+            <td>{outcome?.filled ? `filled ${price(outcome.fill)} at ${hhmm(outcome.filledAt)}` : call.plan.atClose ? 'at the bar close' : 'waiting for the break'}</td>
           </tr>
           {review.targets.map((t) => {
             const at = hitAt(t.label)
@@ -144,7 +224,7 @@ function Ladder({ call }: { call: DeskCall }) {
                   {signed(t.money.net)}
                 </td>
                 <td className={table.num}>{t.rewardToRisk === null ? MISSING : `${t.rewardToRisk} : 1`}</td>
-                <td>{at ? <Chip tone="up">hit {formatTime(at)}</Chip> : MISSING}</td>
+                <td>{at ? <Chip tone="up">hit {hhmm(at)}</Chip> : MISSING}</td>
               </tr>
             )
           })}
@@ -158,7 +238,7 @@ function Ladder({ call }: { call: DeskCall }) {
               {signed(review.risk.net)}
             </td>
             <td className={table.num}>{MISSING}</td>
-            <td>{outcome?.filled && outcome.stoppedAt ? <Chip tone="down">hit {formatTime(outcome.stoppedAt)}</Chip> : MISSING}</td>
+            <td>{outcome?.filled && outcome.stoppedAt ? <Chip tone="down">hit {hhmm(outcome.stoppedAt)}</Chip> : MISSING}</td>
           </tr>
         </tbody>
       </table>
@@ -202,8 +282,8 @@ function Outcome({ outcome, lots }: { outcome: DeskOutcome | undefined; lots: nu
   return (
     <>
       <p className={styles.line}>
-        Filled {price(outcome.fill)} at {formatTime(outcome.filledAt)}. Best after the fill {share(outcome.bestRun)} ({price(outcome.highAfter)}), worst {share(outcome.worstDip)} (
-        {price(outcome.lowAfter)}){outcome.stoppedAt ? `; stop hit at ${formatTime(outcome.stoppedAt)}` : ''}.
+        Filled {price(outcome.fill)} at {hhmm(outcome.filledAt)}. Best after the fill {share(outcome.bestRun)} ({price(outcome.highAfter)}), worst {share(outcome.worstDip)} (
+        {price(outcome.lowAfter)}){outcome.stoppedAt ? `; stop hit at ${hhmm(outcome.stoppedAt)}` : ''}.
       </p>
       <div className={table.wrap}>
         <table className={table.table}>
@@ -331,6 +411,12 @@ export function Desk() {
   const backtest = useRequest(testing === undefined ? undefined : `${testing}|${stopPct}`, () => deskBacktest(SESSIONS, (stopPct ?? 20) / 100))
   useAlerts(call.data, callKey, voice)
 
+  // The desk opens on the at-the-money call, so there is a call on screen from the first moment.
+  const firstCall = contracts.data && !token ? atTheMoney(contracts.data, 'CE')?.token : undefined
+  useEffect(() => {
+    if (firstCall) setParams((p) => ({ ...Object.fromEntries(p), token: firstCall }), { replace: true })
+  }, [firstCall, setParams])
+
   if (contracts.error instanceof ApiError && contracts.error.status === 404) return <Navigate to="/" replace />
   const set = (changes: Record<string, string>) => setParams({ ...Object.fromEntries(params), ...changes }, { replace: true })
   const data = call.data
@@ -406,6 +492,7 @@ export function Desk() {
                 </span>
               }
             >
+              <Now call={data} />
               <DeskChart symbol={data.contract.symbol} bars={data.bars} lines={lines(data)} />
               {data.plan ? <Ladder call={data} /> : <p className={styles.line}>{data.script.name}: {data.waiting}.</p>}
             </Section>

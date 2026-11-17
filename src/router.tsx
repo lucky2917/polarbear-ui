@@ -1,6 +1,4 @@
 import { createBrowserRouter, Navigate, useLocation } from 'react-router'
-import { Analytics } from './analytics/Analytics.tsx'
-import { Desk } from './desk/Desk.tsx'
 import { Home } from './home/Home.tsx'
 import { Markets } from './markets/Markets.tsx'
 import { Orders } from './orders/Orders.tsx'
@@ -76,8 +74,9 @@ export const router = createBrowserRouter([
       { path: 'trades', Component: TradeCheck },
       { path: 'pricing', Component: Pricing },
       { path: 'you', Component: YourPolarBear },
-      { path: 'analytics', Component: Analytics },
-      { path: 'desk', Component: Desk },
+      // The owner's pages are for a few accounts and the desk draws its own chart, so they load only when opened.
+      { path: 'analytics', lazy: async () => ({ Component: (await import('./analytics/Analytics.tsx')).Analytics }), HydrateFallback: NoFallback },
+      { path: 'desk', lazy: async () => ({ Component: (await import('./desk/Desk.tsx')).Desk }), HydrateFallback: NoFallback },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
