@@ -1,0 +1,1119 @@
+{
+ "stopPct": 0.2,
+ "sessions": 10,
+ "scripts": [
+  {
+   "id": "orb",
+   "name": "Opening range break",
+   "rule": "Buy above the high of the first 15 minutes (09:15 to 09:30).",
+   "tested": 18,
+   "filled": 9,
+   "stopFirstRate": 0.556,
+   "levels": [
+    {
+     "label": "10%",
+     "hitRate": 0.444,
+     "averageNet": -1436.7,
+     "totalNet": -12930.31
+    },
+    {
+     "label": "16.66%",
+     "hitRate": 0.444,
+     "averageNet": -1034.12,
+     "totalNet": -9307.04
+    },
+    {
+     "label": "25%",
+     "hitRate": 0.444,
+     "averageNet": -531.69,
+     "totalNet": -4785.22
+    },
+    {
+     "label": "50%",
+     "hitRate": 0.333,
+     "averageNet": 542.72,
+     "totalNet": 4884.44
+    },
+    {
+     "label": "75%",
+     "hitRate": 0.333,
+     "averageNet": 1581.8,
+     "totalNet": 14236.19
+    },
+    {
+     "label": "100%",
+     "hitRate": 0.222,
+     "averageNet": 1945.1,
+     "totalNet": 17505.9
+    }
+   ],
+   "bestLevel": "100%",
+   "bestAverageNet": 1945.1
+  },
+  {
+   "id": "morning",
+   "name": "Morning high break",
+   "rule": "Buy above the day's high at 10:30, the level the morning could not pass.",
+   "tested": 18,
+   "filled": 6,
+   "stopFirstRate": 0.333,
+   "levels": [
+    {
+     "label": "10%",
+     "hitRate": 0.667,
+     "averageNet": -255.03,
+     "totalNet": -1530.17
+    },
+    {
+     "label": "16.66%",
+     "hitRate": 0.667,
+     "averageNet": 491.04,
+     "totalNet": 2946.23
+    },
+    {
+     "label": "25%",
+     "hitRate": 0.667,
+     "averageNet": 1423.08,
+     "totalNet": 8538.49
+    },
+    {
+     "label": "50%",
+     "hitRate": 0.333,
+     "averageNet": 2903.31,
+     "totalNet": 17419.88
+    },
+    {
+     "label": "75%",
+     "hitRate": 0.0,
+     "averageNet": 2068.05,
+     "totalNet": 12408.27
+    },
+    {
+     "label": "100%",
+     "hitRate": 0.0,
+     "averageNet": 2068.05,
+     "totalNet": 12408.27
+    }
+   ],
+   "bestLevel": "50%",
+   "bestAverageNet": 2903.31
+  },
+  {
+   "id": "vwap",
+   "name": "VWAP reclaim",
+   "rule": "From 09:45, buy when a 3-minute bar closes back above VWAP after trading below it.",
+   "tested": 18,
+   "filled": 15,
+   "stopFirstRate": 0.267,
+   "levels": [
+    {
+     "label": "10%",
+     "hitRate": 0.733,
+     "averageNet": -178.15,
+     "totalNet": -2672.19
+    },
+    {
+     "label": "16.66%",
+     "hitRate": 0.667,
+     "averageNet": -189.39,
+     "totalNet": -2840.83
+    },
+    {
+     "label": "25%",
+     "hitRate": 0.533,
+     "averageNet": -233.72,
+     "totalNet": -3505.83
+    },
+    {
+     "label": "50%",
+     "hitRate": 0.2,
+     "averageNet": -985.84,
+     "totalNet": -14787.63
+    },
+    {
+     "label": "75%",
+     "hitRate": 0.067,
+     "averageNet": -927.24,
+     "totalNet": -13908.56
+    },
+    {
+     "label": "100%",
+     "hitRate": 0.067,
+     "averageNet": -833.82,
+     "totalNet": -12507.26
+    }
+   ],
+   "bestLevel": "10%",
+   "bestAverageNet": -178.15
+  }
+ ],
+ "trades": [
+  {
+   "script": "orb",
+   "session": "2026-11-17",
+   "symbol": "NIFTY17NOV2625300PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 101.6
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-17",
+   "symbol": "NIFTY17NOV2625300PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 101.6
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-17",
+   "symbol": "NIFTY17NOV2625300PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-17",
+   "symbol": "NIFTY17NOV2625300CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 106.45,
+   "fill": 106.45,
+   "filledAt": 1794889440000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%",
+    "50%",
+    "75%",
+    "100%"
+   ],
+   "stopped": true,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 627.31,
+    "16.66%": 1087.92,
+    "25%": 1662.08,
+    "50%": 3390.99,
+    "75%": 5116.68,
+    "100%": 6842.35
+   }
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-17",
+   "symbol": "NIFTY17NOV2625300CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 144.85,
+   "fill": 144.85,
+   "filledAt": 1794894000000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%",
+    "50%"
+   ],
+   "stopped": true,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 871.17,
+    "16.66%": 1497.22,
+    "25%": 2278.97,
+    "50%": 4627.44,
+    "75%": -1947.66,
+    "100%": -1947.66
+   }
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-17",
+   "symbol": "NIFTY17NOV2625300CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 86.4,
+   "fill": 86.4,
+   "filledAt": 1794888840000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%",
+    "50%",
+    "75%",
+    "100%"
+   ],
+   "stopped": true,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 500.63,
+    "16.66%": 873.67,
+    "25%": 1340.78,
+    "50%": 2742.08,
+    "75%": 4143.39,
+    "100%": 5544.69
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-16",
+   "symbol": "NIFTY17NOV2625200CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 191.0,
+   "fill": 191.0,
+   "filledAt": 1794802800000,
+   "hits": [],
+   "stopped": true,
+   "stoppedFirst": true,
+   "netPerLot": {
+    "10%": -2554.87,
+    "16.66%": -2554.87,
+    "25%": -2554.87,
+    "50%": -2554.87,
+    "75%": -2554.87,
+    "100%": -2554.87
+   }
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-16",
+   "symbol": "NIFTY17NOV2625200CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 201.0
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-16",
+   "symbol": "NIFTY17NOV2625200CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 166.55,
+   "fill": 166.55,
+   "filledAt": 1794802440000,
+   "hits": [
+    "10%",
+    "16.66%"
+   ],
+   "stopped": true,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 1007.32,
+    "16.66%": 1727.43,
+    "25%": -2233.21,
+    "50%": -2233.21,
+    "75%": -2233.21,
+    "100%": -2233.21
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-16",
+   "symbol": "NIFTY17NOV2625200PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 124.0
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-16",
+   "symbol": "NIFTY17NOV2625200PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 124.0
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-16",
+   "symbol": "NIFTY17NOV2625200PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 75.0,
+   "fill": 75.0,
+   "filledAt": 1794805320000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%"
+   ],
+   "stopped": true,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 427.8,
+    "16.66%": 752.18,
+    "25%": 1157.65,
+    "50%": -1031.88,
+    "75%": -1031.88,
+    "100%": -1031.88
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-13",
+   "symbol": "NIFTY17NOV2625200CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 185.2,
+   "fill": 185.2,
+   "filledAt": 1794546240000,
+   "hits": [],
+   "stopped": true,
+   "stoppedFirst": true,
+   "netPerLot": {
+    "10%": -2479.36,
+    "16.66%": -2479.36,
+    "25%": -2479.36,
+    "50%": -2479.36,
+    "75%": -2479.36,
+    "100%": -2479.36
+   }
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-13",
+   "symbol": "NIFTY17NOV2625200CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 185.2,
+   "fill": 185.2,
+   "filledAt": 1794546240000,
+   "hits": [],
+   "stopped": true,
+   "stoppedFirst": true,
+   "netPerLot": {
+    "10%": -2479.36,
+    "16.66%": -2479.36,
+    "25%": -2479.36,
+    "50%": -2479.36,
+    "75%": -2479.36,
+    "100%": -2479.36
+   }
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-13",
+   "symbol": "NIFTY17NOV2625200CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 163.45,
+   "fill": 163.45,
+   "filledAt": 1794543240000,
+   "hits": [
+    "10%",
+    "16.66%"
+   ],
+   "stopped": true,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 988.33,
+    "16.66%": 1695.48,
+    "25%": -2193.81,
+    "50%": -2193.81,
+    "75%": -2193.81,
+    "100%": -2193.81
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-13",
+   "symbol": "NIFTY17NOV2625200PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 243.3
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-13",
+   "symbol": "NIFTY17NOV2625200PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 243.3
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-13",
+   "symbol": "NIFTY17NOV2625200PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 169.65,
+   "fill": 169.65,
+   "filledAt": 1794549000000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%"
+   ],
+   "stopped": false,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 1026.29,
+    "16.66%": 1759.38,
+    "25%": 2677.37,
+    "50%": -608.57,
+    "75%": -608.57,
+    "100%": -608.57
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-12",
+   "symbol": "NIFTY17NOV2625200CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 298.85,
+   "fill": 298.85,
+   "filledAt": 1794456360000,
+   "hits": [],
+   "stopped": true,
+   "stoppedFirst": true,
+   "netPerLot": {
+    "10%": -3969.55,
+    "16.66%": -3969.55,
+    "25%": -3969.55,
+    "50%": -3969.55,
+    "75%": -3969.55,
+    "100%": -3969.55
+   }
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-12",
+   "symbol": "NIFTY17NOV2625200CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 322.2
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-12",
+   "symbol": "NIFTY17NOV2625200CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 277.5,
+   "fill": 277.5,
+   "filledAt": 1794461880000,
+   "hits": [],
+   "stopped": true,
+   "stoppedFirst": true,
+   "netPerLot": {
+    "10%": -3690.55,
+    "16.66%": -3690.55,
+    "25%": -3690.55,
+    "50%": -3690.55,
+    "75%": -3690.55,
+    "100%": -3690.55
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-12",
+   "symbol": "NIFTY17NOV2625200PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 251.7
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-12",
+   "symbol": "NIFTY17NOV2625200PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 251.7
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-12",
+   "symbol": "NIFTY17NOV2625200PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 150.05,
+   "fill": 150.05,
+   "filledAt": 1794462240000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%"
+   ],
+   "stopped": false,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 902.8,
+    "16.66%": 1551.55,
+    "25%": 2362.49,
+    "50%": -524.46,
+    "75%": -524.46,
+    "100%": -524.46
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-11",
+   "symbol": "NIFTY17NOV2625350CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 285.0,
+   "fill": 285.0,
+   "filledAt": 1794370440000,
+   "hits": [],
+   "stopped": true,
+   "stoppedFirst": true,
+   "netPerLot": {
+    "10%": -3789.01,
+    "16.66%": -3789.01,
+    "25%": -3789.01,
+    "50%": -3789.01,
+    "75%": -3789.01,
+    "100%": -3789.01
+   }
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-11",
+   "symbol": "NIFTY17NOV2625350CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 287.8
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-11",
+   "symbol": "NIFTY17NOV2625350CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 279.0,
+   "fill": 279.0,
+   "filledAt": 1794370440000,
+   "hits": [],
+   "stopped": true,
+   "stoppedFirst": true,
+   "netPerLot": {
+    "10%": -3710.21,
+    "16.66%": -3710.21,
+    "25%": -3710.21,
+    "50%": -3710.21,
+    "75%": -3710.21,
+    "100%": -3710.21
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-11",
+   "symbol": "NIFTY17NOV2625350PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 260.9,
+   "fill": 260.9,
+   "filledAt": 1794380700000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%"
+   ],
+   "stopped": false,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 1605.82,
+    "16.66%": 2734.65,
+    "25%": 4142.45,
+    "50%": 4457.09,
+    "75%": 4457.09,
+    "100%": 4457.09
+   }
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-11",
+   "symbol": "NIFTY17NOV2625350PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 260.9,
+   "fill": 260.9,
+   "filledAt": 1794380700000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%"
+   ],
+   "stopped": false,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 1605.82,
+    "16.66%": 2734.65,
+    "25%": 4142.45,
+    "50%": 4457.09,
+    "75%": 4457.09,
+    "100%": 4457.09
+   }
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-11",
+   "symbol": "NIFTY17NOV2625350PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 221.85,
+   "fill": 221.85,
+   "filledAt": 1794371340000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%",
+    "50%"
+   ],
+   "stopped": false,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 1358.85,
+    "16.66%": 2315.76,
+    "25%": 3515.95,
+    "50%": 7113.29,
+    "75%": 6996.51,
+    "100%": 6996.51
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-09",
+   "symbol": "NIFTY17NOV2625100PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 396.8,
+   "fill": 396.8,
+   "filledAt": 1794197400000,
+   "hits": [],
+   "stopped": true,
+   "stoppedFirst": true,
+   "netPerLot": {
+    "10%": -5256.18,
+    "16.66%": -5256.18,
+    "25%": -5256.18,
+    "50%": -5256.18,
+    "75%": -5256.18,
+    "100%": -5256.18
+   }
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-09",
+   "symbol": "NIFTY17NOV2625100PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 409.25,
+   "fill": 409.25,
+   "filledAt": 1794201120000,
+   "hits": [],
+   "stopped": true,
+   "stoppedFirst": true,
+   "netPerLot": {
+    "10%": -5420.3,
+    "16.66%": -5420.3,
+    "25%": -5420.3,
+    "50%": -5420.3,
+    "75%": -5420.3,
+    "100%": -5420.3
+   }
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-09",
+   "symbol": "NIFTY17NOV2625100PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 377.2,
+   "fill": 377.2,
+   "filledAt": 1794197820000,
+   "hits": [
+    "10%"
+   ],
+   "stopped": true,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 2340.47,
+    "16.66%": -5000.16,
+    "25%": -5000.16,
+    "50%": -5000.16,
+    "75%": -5000.16,
+    "100%": -5000.16
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-09",
+   "symbol": "NIFTY17NOV2625100CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 273.0
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-09",
+   "symbol": "NIFTY17NOV2625100CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 273.0
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-09",
+   "symbol": "NIFTY17NOV2625100CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 184.9,
+   "fill": 184.9,
+   "filledAt": 1794204120000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%"
+   ],
+   "stopped": true,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 1124.5,
+    "16.66%": 1922.47,
+    "25%": 2921.54,
+    "50%": -2476.08,
+    "75%": -2476.08,
+    "100%": -2476.08
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-06",
+   "symbol": "NIFTY17NOV2624550CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 255.25,
+   "fill": 255.25,
+   "filledAt": 1793937780000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%",
+    "50%",
+    "75%",
+    "100%"
+   ],
+   "stopped": false,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 1571.03,
+    "16.66%": 2673.9,
+    "25%": 4052.5,
+    "50%": 8194.8,
+    "75%": 12333.82,
+    "100%": 16472.86
+   }
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-06",
+   "symbol": "NIFTY17NOV2624550CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 364.25,
+   "fill": 364.25,
+   "filledAt": 1793948160000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%",
+    "50%"
+   ],
+   "stopped": false,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 2261.37,
+    "16.66%": 3834.6,
+    "25%": 5803.56,
+    "50%": 11713.68,
+    "75%": 13277.17,
+    "100%": 13277.17
+   }
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-06",
+   "symbol": "NIFTY17NOV2624550CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": false
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-06",
+   "symbol": "NIFTY17NOV2624550PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 373.0
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-06",
+   "symbol": "NIFTY17NOV2624550PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 373.0
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-06",
+   "symbol": "NIFTY17NOV2624550PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-05",
+   "symbol": "NIFTY17NOV2624400CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 214.95,
+   "fill": 214.95,
+   "filledAt": 1793851680000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%",
+    "50%",
+    "75%"
+   ],
+   "stopped": false,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 1314.5,
+    "16.66%": 2245.46,
+    "25%": 3406.72,
+    "50%": 6890.53,
+    "75%": 10377.57,
+    "100%": 7782.57
+   }
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-05",
+   "symbol": "NIFTY17NOV2624400CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 265.1,
+   "fill": 265.1,
+   "filledAt": 1793863800000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%"
+   ],
+   "stopped": false,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 1631.13,
+    "16.66%": 2779.42,
+    "25%": 4213.17,
+    "50%": 4521.33,
+    "75%": 4521.33,
+    "100%": 4521.33
+   }
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-05",
+   "symbol": "NIFTY17NOV2624400CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 228.25,
+   "fill": 228.25,
+   "filledAt": 1793852040000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%",
+    "50%"
+   ],
+   "stopped": false,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 1400.02,
+    "16.66%": 2386.13,
+    "25%": 3618.75,
+    "50%": 7323.13,
+    "75%": 6917.67,
+    "100%": 6917.67
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-05",
+   "symbol": "NIFTY17NOV2624400PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 297.2
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-05",
+   "symbol": "NIFTY17NOV2624400PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 297.2
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-05",
+   "symbol": "NIFTY17NOV2624400PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 244.5,
+   "fill": 244.5,
+   "filledAt": 1793855640000,
+   "hits": [],
+   "stopped": true,
+   "stoppedFirst": true,
+   "netPerLot": {
+    "10%": -3257.29,
+    "16.66%": -3257.29,
+    "25%": -3257.29,
+    "50%": -3257.29,
+    "75%": -3257.29,
+    "100%": -3257.29
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-04",
+   "symbol": "NIFTY17NOV2623750CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 383.75
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-04",
+   "symbol": "NIFTY17NOV2623750CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 383.75
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-04",
+   "symbol": "NIFTY17NOV2623750CE",
+   "kind": "CE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 330.95,
+   "fill": 330.95,
+   "filledAt": 1793769600000,
+   "hits": [],
+   "stopped": true,
+   "stoppedFirst": true,
+   "netPerLot": {
+    "10%": -4392.93,
+    "16.66%": -4392.93,
+    "25%": -4392.93,
+    "50%": -4392.93,
+    "75%": -4392.93,
+    "100%": -4392.93
+   }
+  },
+  {
+   "script": "orb",
+   "session": "2026-11-04",
+   "symbol": "NIFTY17NOV2623750PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 310.95
+  },
+  {
+   "script": "morning",
+   "session": "2026-11-04",
+   "symbol": "NIFTY17NOV2623750PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": false,
+   "entry": 310.95
+  },
+  {
+   "script": "vwap",
+   "session": "2026-11-04",
+   "symbol": "NIFTY17NOV2623750PE",
+   "kind": "PE",
+   "expiry": "2026-11-17",
+   "filled": true,
+   "entry": 213.2,
+   "fill": 213.2,
+   "filledAt": 1793767620000,
+   "hits": [
+    "10%",
+    "16.66%",
+    "25%"
+   ],
+   "stopped": true,
+   "stoppedFirst": false,
+   "netPerLot": {
+    "10%": 1301.78,
+    "16.66%": 2226.26,
+    "25%": 3377.8,
+    "50%": -2846.98,
+    "75%": -2846.98,
+    "100%": -2846.98
+   }
+  }
+ ],
+ "skipped": [
+  {
+   "session": "2026-11-10",
+   "reason": "no listed contract or index bars"
+  }
+ ],
+ "note": "At-the-money call and put of the nearest expiry still listed on each day, one trade a script a contract. Angel One keeps no bars for expired contracts, so older days use a later expiry than the academy's."
+}

@@ -1,0 +1,287 @@
+{
+ "underlying": "NIFTY",
+ "spot": 25387.4,
+ "at": 1794919897803,
+ "atm": 25400,
+ "expiries": [
+  "2026-11-17",
+  "2026-11-23",
+  "2026-12-01",
+  "2026-12-08"
+ ],
+ "expiry": "2026-11-17",
+ "options": [
+  {
+   "token": "45386",
+   "symbol": "NIFTY17NOV2625000CE",
+   "strike": 25000.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 387.8
+  },
+  {
+   "token": "45387",
+   "symbol": "NIFTY17NOV2625000PE",
+   "strike": 25000.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45388",
+   "symbol": "NIFTY17NOV2625050CE",
+   "strike": 25050.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 336.55
+  },
+  {
+   "token": "45389",
+   "symbol": "NIFTY17NOV2625050PE",
+   "strike": 25050.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45390",
+   "symbol": "NIFTY17NOV2625100CE",
+   "strike": 25100.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 286.65
+  },
+  {
+   "token": "45391",
+   "symbol": "NIFTY17NOV2625100PE",
+   "strike": 25100.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 0.1
+  },
+  {
+   "token": "45392",
+   "symbol": "NIFTY17NOV2625150CE",
+   "strike": 25150.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 236.8
+  },
+  {
+   "token": "45393",
+   "symbol": "NIFTY17NOV2625150PE",
+   "strike": 25150.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45394",
+   "symbol": "NIFTY17NOV2625200CE",
+   "strike": 25200.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 187.0
+  },
+  {
+   "token": "45395",
+   "symbol": "NIFTY17NOV2625200PE",
+   "strike": 25200.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45396",
+   "symbol": "NIFTY17NOV2625250CE",
+   "strike": 25250.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 137.15
+  },
+  {
+   "token": "45401",
+   "symbol": "NIFTY17NOV2625250PE",
+   "strike": 25250.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45402",
+   "symbol": "NIFTY17NOV2625300CE",
+   "strike": 25300.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 87.2
+  },
+  {
+   "token": "45403",
+   "symbol": "NIFTY17NOV2625300PE",
+   "strike": 25300.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45404",
+   "symbol": "NIFTY17NOV2625350CE",
+   "strike": 25350.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 37.3
+  },
+  {
+   "token": "45405",
+   "symbol": "NIFTY17NOV2625350PE",
+   "strike": 25350.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45406",
+   "symbol": "NIFTY17NOV2625400CE",
+   "strike": 25400.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45407",
+   "symbol": "NIFTY17NOV2625400PE",
+   "strike": 25400.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 12.55
+  },
+  {
+   "token": "45408",
+   "symbol": "NIFTY17NOV2625450CE",
+   "strike": 25450.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45409",
+   "symbol": "NIFTY17NOV2625450PE",
+   "strike": 25450.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 62.45
+  },
+  {
+   "token": "45410",
+   "symbol": "NIFTY17NOV2625500CE",
+   "strike": 25500.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45411",
+   "symbol": "NIFTY17NOV2625500PE",
+   "strike": 25500.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 112.35
+  },
+  {
+   "token": "45412",
+   "symbol": "NIFTY17NOV2625550CE",
+   "strike": 25550.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45413",
+   "symbol": "NIFTY17NOV2625550PE",
+   "strike": 25550.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 162.2
+  },
+  {
+   "token": "45414",
+   "symbol": "NIFTY17NOV2625600CE",
+   "strike": 25600.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45415",
+   "symbol": "NIFTY17NOV2625600PE",
+   "strike": 25600.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 212.05
+  },
+  {
+   "token": "45416",
+   "symbol": "NIFTY17NOV2625650CE",
+   "strike": 25650.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45421",
+   "symbol": "NIFTY17NOV2625650PE",
+   "strike": 25650.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 261.95
+  },
+  {
+   "token": "45422",
+   "symbol": "NIFTY17NOV2625700CE",
+   "strike": 25700.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45423",
+   "symbol": "NIFTY17NOV2625700PE",
+   "strike": 25700.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 311.8
+  },
+  {
+   "token": "45424",
+   "symbol": "NIFTY17NOV2625750CE",
+   "strike": 25750.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45425",
+   "symbol": "NIFTY17NOV2625750PE",
+   "strike": 25750.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 362.05
+  },
+  {
+   "token": "45426",
+   "symbol": "NIFTY17NOV2625800CE",
+   "strike": 25800.0,
+   "kind": "CE",
+   "lot": 65,
+   "ltp": 0.05
+  },
+  {
+   "token": "45427",
+   "symbol": "NIFTY17NOV2625800PE",
+   "strike": 25800.0,
+   "kind": "PE",
+   "lot": 65,
+   "ltp": 411.85
+  }
+ ]
+}

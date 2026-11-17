@@ -1,7 +1,7 @@
 // Plans and credits, the onboarding profile and the public charges calculator (UI-SPEC revision J).
 
 import { ApiError, request } from './api.ts'
-import type { Billing, ChargesQuote, EmailPrefs, Feature, MeProfile, Memory, PhoneCodeSent, PhoneVerified, PublicPlans } from './contract.ts'
+import type { AdminAccess, AdminAnalytics, AdminUserDetail, Billing, ChargesQuote, EmailPrefs, Feature, MeProfile, Memory, PhoneCodeSent, PhoneVerified, PublicPlans, DeskBacktest, DeskCall, DeskCallRequest, DeskContracts } from './contract.ts'
 import { useValue } from './live.ts'
 import { ValueStore } from './store.ts'
 
@@ -55,4 +55,12 @@ export const fetchMemory = () => request<Memory>('GET', '/v0/me/memory')
 export const clearHistory = () => request<void>('DELETE', '/v0/me/memory')
 
 export const fetchEmailPrefs = () => request<EmailPrefs>('GET', '/v0/me/email-prefs')
+
+export const fetchAccess = () => request<AdminAccess>('GET', '/v0/admin/access')
+export const fetchAnalytics = () => request<AdminAnalytics>('GET', '/v0/admin/analytics')
+export const fetchAnalyticsUser = (id: string) => request<AdminUserDetail>('GET', `/v0/admin/analytics/users/${encodeURIComponent(id)}`)
 export const saveEmailPrefs = (body: EmailPrefs) => request<EmailPrefs>('PUT', '/v0/me/email-prefs', body)
+
+export const deskContracts = (expiry?: string) => request<DeskContracts>('POST', '/v0/desk/contracts', expiry ? { expiry } : {})
+export const deskAnalyse = (call: DeskCallRequest) => request<DeskCall>('POST', '/v0/desk/analyse', call)
+export const deskBacktest = (sessions: number, stopPct: number) => request<DeskBacktest>('POST', '/v0/desk/backtest', { sessions, stopPct })

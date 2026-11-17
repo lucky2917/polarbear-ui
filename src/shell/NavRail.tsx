@@ -4,6 +4,7 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   ChartCandlestick,
+  ChartLine,
   Ellipsis,
   FileSearch,
   FlaskConical,
@@ -11,6 +12,7 @@ import {
   LayoutGrid,
   ListOrdered,
   Microscope,
+  Target,
   Telescope,
   type LucideIcon,
 } from 'lucide-react'
@@ -19,6 +21,8 @@ import { NavLink, useLocation } from 'react-router'
 import { Modal } from '../components/Modal.tsx'
 import { Tooltip } from '../components/Tooltip.tsx'
 import { useValue } from '../data/live.ts'
+import { fetchAccess } from '../data/platform.ts'
+import { useRequest } from '../data/useRequest.ts'
 import { mode, type Mode } from './mode.ts'
 import { ModeSwitch } from './ModeSwitch.tsx'
 import styles from './NavRail.module.css'
@@ -38,6 +42,8 @@ const TRADE_CHECK: Item = { to: '/trades', label: 'Trade check', short: 'Trades'
 const MARKETS: Item = { to: '/markets', label: 'Markets', Icon: LayoutGrid }
 const ORDERS: Item = { to: '/orders', label: 'Orders', Icon: ListOrdered }
 const PORTFOLIO: Item = { to: '/portfolio', label: 'Portfolio', Icon: BriefcaseBusiness }
+const DESK: Item = { to: '/desk', label: 'Call desk', short: 'Desk', Icon: Target }
+const ANALYTICS: Item = { to: '/analytics', label: 'Analytics', Icon: ChartLine }
 
 /**
  * Every page in both modes, in groups: Classic leads with today's AI and its tools, Cockpit with paper trading. The
@@ -85,7 +91,11 @@ export function NavRail() {
   const { nav, marker } = useMarker(current)
   const [more, setMore] = useState(false)
   const { pathname } = useLocation()
-  const { groups, tabs } = RAIL[current]
+  const access = useRequest('access', fetchAccess).data
+  // The owner's pages, for the accounts the engine lets in; nobody else sees their links.
+  const owned = [access?.desk && DESK, access?.analytics && ANALYTICS].filter((item): item is Item => Boolean(item))
+  const groups = owned.length ? [...RAIL[current].groups, owned] : RAIL[current].groups
+  const { tabs } = RAIL[current]
   const rest = groups.flat().filter((item) => !tabs.includes(item))
   return (
     <nav ref={nav} aria-label="Main" className={styles.nav} data-mode={current}>

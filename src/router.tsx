@@ -74,6 +74,9 @@ export const router = createBrowserRouter([
       { path: 'trades', Component: TradeCheck },
       { path: 'pricing', Component: Pricing },
       { path: 'you', Component: YourPolarBear },
+      // The owner's pages are for a few accounts and the desk draws its own chart, so they load only when opened.
+      { path: 'analytics', lazy: async () => ({ Component: (await import('./analytics/Analytics.tsx')).Analytics }), HydrateFallback: NoFallback },
+      { path: 'desk', lazy: async () => ({ Component: (await import('./desk/Desk.tsx')).Desk }), HydrateFallback: NoFallback },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
