@@ -135,9 +135,14 @@ export async function expectTokens(page: Page, theme: 0 | 1) {
 /**
  * Every colour on the page that no token gives. The allowed colours are picked by the trading day's accent and resolved
  * in the same task as the page is read, so a session message landing in between cannot set the two apart.
+ * A colour caught halfway through a transition belongs to neither theme, and a live page (the Senior Trader's map) can
+ * start one at any moment, so the page is read in the same task that saw none running.
  */
 async function foreignColors(page: Page, allowedByTone: Record<string, string[]>): Promise<string[]> {
-  return page.evaluate((allowedByTone) => {
+  return page.evaluate(async (allowedByTone) => {
+    const transitions = () => document.getAnimations().filter((a) => a instanceof CSSTransition)
+    // allSettled: a transition replaced by a newer one rejects its finished promise.
+    for (let running = transitions(); running.length; running = transitions()) await Promise.allSettled(running.map((a) => a.finished))
     const probe = document.createElement('i')
     document.body.append(probe)
     const allowed = allowedByTone[document.documentElement.dataset.session ?? 'session'].map((color) => {
@@ -174,8 +179,6 @@ async function foreignColors(page: Page, allowedByTone: Record<string, string[]>
 export async function expectTheme(page: Page, theme: 0 | 1) {
   // Signed in, the accent changes once the engine's session phase arrives (D-98), and its colours transition then.
   if (await page.getByRole('navigation', { name: 'Main' }).count()) await page.waitForFunction(() => document.documentElement.dataset.session !== undefined)
-  // A colour caught halfway through a hover or state transition belongs to neither theme.
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)))
   await expectTokens(page, theme)
   const steady = Object.values(TOKENS).map((pair) => pair[theme])
   const allowedByTone = Object.fromEntries(Object.keys(ACCENTS).map((tone) => [tone, [...steady, ...Object.values(accentTokens(tone, theme)), SHADOW[theme]]]))
