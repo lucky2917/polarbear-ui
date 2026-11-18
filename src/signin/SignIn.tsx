@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { AuroraField } from '../components/AuroraField.tsx'
 import { LinkButton } from '../components/Button.tsx'
 import { Polar } from '../components/Polar.tsx'
+import { usePageMeta } from '../seo.ts'
 import googleMark from './google-g.svg'
 import styles from './SignIn.module.css'
 
@@ -14,6 +15,7 @@ const ERRORS = new Map([
 export function SignIn() {
   const [params] = useSearchParams()
   const error = params.get('error')
+  usePageMeta({ title: 'Sign in | PolarBear', description: 'Sign in to PolarBear, paper trading for NSE.', noindex: true })
 
   return (
     <div className={styles.page}>

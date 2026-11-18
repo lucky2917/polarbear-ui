@@ -417,7 +417,8 @@ Routes: `/signin`, `/` (Home in Classic, the cockpit in Cockpit, or the landing 
 (the Terminal), `/markets`, `/symbol/:symbol`, `/orders`, `/portfolio`, `/predictions`, `/predictions/history`,
 `/predictions/:symbol`, `/models` (to `/track-record`), `/track-record`, `/strategies`, `/research`, `/live-trading` (and
 `/agent`, which redirects with its query), `/trades`, `/pricing` (8b), `/you`, `/analytics` (7.21), `/desk` (7.22), and the policies `/terms`, `/privacy`,
-`/refunds` and `/contact` (7.20). All routes except `/signin`, the signed-out `/` and the policies require a session,
+`/refunds` and `/contact` (7.20), and the guides `/brokerage-calculator`, `/paper-trading`, `/tradebook-analyzer` and
+`/backtesting` (7.23). All routes except `/signin`, the signed-out `/`, the policies and the guides require a session,
 and show nothing until onboarding is done (7.17) and the day's disclaimer is accepted (7.15).
 
 ### 7.1 Sign in (`/signin`)
@@ -1447,6 +1448,22 @@ every 20 seconds and can speak the fill, each target and the stop as they happen
 script on the last 10 sessions' at-the-money call and put and shows each target's hit rate and average result per
 lot. The desk never places an order.
 
+### 7.23 Guides and search (`/brokerage-calculator`, `/paper-trading`, `/tradebook-analyzer`, `/backtesting`)
+
+Public pages for search, one intent each, built like the policies (7.20): public, outside the shell, loaded on their own,
+in the same frame, with the four guide links in place of the policy links. Each opens on its title and lede, then a
+start button to `/signin` with "No real orders. No card needed."; the brokerage calculator page holds the landing's
+calculator (7.16) instead, priced by `GET /v0/public/charges`. The text is the product's facts only: the six charge lines
+by name and side, never a rate; Trade check's brokers and its first check free; the backtest's refusal of the future and
+the playbook's test; paper orders cost no credits. The footer of the landing, the policies and the guides carries the
+guide links under `Tools and guides`.
+
+Each public page sets its own title, summary and canonical `https://polarbearr.app` address once rendered, and leaving
+it restores `index.html`'s (`src/seo.ts`); sign-in is `noindex`. The landing's title leads with learning to trade so it never competes with `/paper-trading` for the same search. `index.html` carries the site-wide link preview
+(`og.png`, 1200 by 630) and the Organization, WebSite and WebApplication data, since previews read only that file.
+`public/robots.txt` keeps crawlers out of the session-only routes and the API except `/v0/public/`, and
+`public/sitemap.xml` lists the landing, the guides and the policies; a new public page joins both.
+
 ### 7.18 Shell tour
 
 Once, right after onboarding, the shell shows a three-stop tour: the search box (palette), the credits
@@ -1999,6 +2016,7 @@ its full design now.
 | D-117 | Markets, Orders and Portfolio open on the hero with one number, NIFTY 50 today, open orders, the account's P&L, and keep their dense working area in one panel | The Classic frame on every page, without taking density from those who trade from them in either mode |
 | D-118 | The agent layer's Senior Trader page is in scope from 9 Nov 2026, at the owner's request. `/live-trading` becomes the Senior Trader's page: a live map of its desk (sources, desks, PolarBear's products, the trader, the gate and engine, the evidence) drawn from its own events, `GET /v0/agent/events?stream=senior`, then its plan, tickets, product receipts, slots and desk wisdom. The Morning Edge agents' journal and Mind move to `/predictions/in-action`; the rest of Appendix A stays out of scope | The owner wants the new agent's work shown by action, not words. The page carries "PolarBear's AI, paper trading. Not investment advice.", shows no exchange price and puts moves in percent (Senior Trader design 4.12) |
 | D-119 | Predictions in action is in scope from 9 Nov 2026, at the owner's request: the Morning Edge page shows a panel, after the picks, with each Morning Edge agent's day as its card, and `/predictions/in-action` holds their journal and Mind. The nav's Live AI trading item becomes `Senior Trader` (icon unchanged), the command palette finds both pages, and Home shows the Morning Edge agents' day and the Senior Trader's day on separate lines | The two trade different books: the agents trade the morning's picks at the open and close them at the end of the day, the Senior Trader runs its own book, so their figures are never added together |
+| D-120 | Search gets four public guides, each on one intent with real content, and every public page names its own title, summary and canonical address from the client | The app is a single page, so the landing alone could rank for little; Google renders the client's head, and serving pages prerendered would need the engine to serve `/path` from a folder without its trailing-slash redirect |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

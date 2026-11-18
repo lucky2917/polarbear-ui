@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react'
 import { Link, ScrollRestoration } from 'react-router'
 import { Polar } from '../components/Polar.tsx'
+import { usePageMeta } from '../seo.ts'
 import { Operator, PolicyLinks, SiteFooter } from './SiteFooter.tsx'
 import styles from './Legal.module.css'
 
@@ -13,16 +14,30 @@ const UPDATED = 'Last updated 8 November 2026'
 
 const Mail = () => <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a>
 
-type Section = { id: string; title: string; body: ReactNode }
+export type Section = { id: string; title: string; body: ReactNode }
 
-type PageProps = { title: string; lede: ReactNode; updated?: string; sections: Section[]; children?: ReactNode }
+type PageProps = {
+  title: string
+  lede: string
+  /** The page's address, its canonical link. */
+  path: string
+  /** The title search results show, when it should say more than the heading. */
+  searchTitle?: string
+  /** The summary search results show, when it should say more than the lede. */
+  description?: string
+  nav?: ReactNode
+  updated?: string
+  sections: Section[]
+  children?: ReactNode
+}
 
-function PolicyPage({ title, lede, updated, sections, children }: PageProps) {
+export function PolicyPage({ title, lede, path, searchTitle, description, nav, updated, sections, children }: PageProps) {
+  usePageMeta({ title: searchTitle ?? `${title} | PolarBear`, description: description ?? lede, path })
   return (
     <div className={styles.page}>
       <header className={styles.nav}>
         <Link to="/" className={styles.wordmark} aria-label="PolarBear home">PolarBear</Link>
-        <PolicyLinks label="Policies" className={styles.links} />
+        {nav ?? <PolicyLinks label="Policies" className={styles.links} />}
       </header>
       <main>
         <section className={styles.head} aria-labelledby="policy-title">
@@ -278,21 +293,22 @@ const REFUNDS: Section[] = [
 ]
 
 export function Terms() {
-  return <PolicyPage title="Terms of use" updated={UPDATED} lede="The agreement between you and PolarBear when you use polarbearr.app, in plain English. Please read it before you sign in." sections={TERMS} />
+  return <PolicyPage title="Terms of use" path="/terms" updated={UPDATED} lede="The agreement between you and PolarBear when you use polarbearr.app, in plain English. Please read it before you sign in." sections={TERMS} />
 }
 
 export function Privacy() {
-  return <PolicyPage title="Privacy policy" updated={UPDATED} lede="What PolarBear keeps about you, why, who else sees it, and how you can clear it or have it deleted." sections={PRIVACY} />
+  return <PolicyPage title="Privacy policy" path="/privacy" updated={UPDATED} lede="What PolarBear keeps about you, why, who else sees it, and how you can clear it or have it deleted." sections={PRIVACY} />
 }
 
 export function Refunds() {
-  return <PolicyPage title="Refunds and cancellation" lede="How to cancel Pro, and when your money comes back." sections={REFUNDS} />
+  return <PolicyPage title="Refunds and cancellation" path="/refunds" lede="How to cancel Pro, and when your money comes back." sections={REFUNDS} />
 }
 
 export function Contact() {
   return (
     <PolicyPage
       title="Contact us"
+      path="/contact"
       lede="One address for everything: your account, a payment or refund, your data, or deleting your account."
       sections={[
         {
