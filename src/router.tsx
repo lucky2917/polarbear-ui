@@ -39,6 +39,7 @@ function LiveTrading() {
 
 // The policies are public and read rarely, so they load on their own, signed in or out.
 const legal = () => import('./legal/Legal.tsx')
+const guides = () => import('./guides/Guides.tsx')
 const NoFallback = () => null
 
 export const router = createBrowserRouter([
@@ -47,6 +48,10 @@ export const router = createBrowserRouter([
   { path: '/privacy', lazy: async () => ({ Component: (await legal()).Privacy }), HydrateFallback: NoFallback },
   { path: '/refunds', lazy: async () => ({ Component: (await legal()).Refunds }), HydrateFallback: NoFallback },
   { path: '/contact', lazy: async () => ({ Component: (await legal()).Contact }), HydrateFallback: NoFallback },
+  { path: '/brokerage-calculator', lazy: async () => ({ Component: (await guides()).BrokerageCalculator }), HydrateFallback: NoFallback },
+  { path: '/paper-trading', lazy: async () => ({ Component: (await guides()).PaperTrading }), HydrateFallback: NoFallback },
+  { path: '/tradebook-analyzer', lazy: async () => ({ Component: (await guides()).TradebookAnalyzer }), HydrateFallback: NoFallback },
+  { path: '/backtesting', lazy: async () => ({ Component: (await guides()).Backtesting }), HydrateFallback: NoFallback },
   {
     path: '/',
     Component: Shell,

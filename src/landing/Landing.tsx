@@ -12,6 +12,7 @@ import { Polar, type PolarState } from '../components/Polar.tsx'
 import { Reveal } from '../components/Reveal.tsx'
 import { fetchCharges, fetchPublicPlans } from '../data/platform.ts'
 import { SiteFooter } from '../legal/SiteFooter.tsx'
+import { usePageMeta } from '../seo.ts'
 import type { PublicPlans } from '../data/contract.ts'
 import { useRequest, type RequestState } from '../data/useRequest.ts'
 import { formatMoney, formatMoneyChange, formatQty, formatRupees } from '../format.ts'
@@ -203,6 +204,7 @@ function Questions() {
 
 export default function Landing() {
   const plans = useRequest('public-plans', fetchPublicPlans)
+  usePageMeta({ path: '/' })
   return (
     <div className={styles.page}>
       <Nav />

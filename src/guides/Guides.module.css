@@ -1,0 +1,19 @@
+.links {
+  composes: links from '../legal/Legal.module.css';
+}
+
+.tool {
+  max-width: 560px;
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.fine {
+  color: var(--text-dim);
+  font-size: var(--text-sm);
+}

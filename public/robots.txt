@@ -1,0 +1,26 @@
+# The app's pages need a session and only send a crawler to sign-in. The public API stays open because the landing and
+# the brokerage calculator draw from it.
+User-agent: *
+Allow: /v0/public/
+Disallow: /v0/
+Disallow: /metrics
+Disallow: /healthz
+Disallow: /cockpit
+Disallow: /markets
+Disallow: /symbol/
+Disallow: /orders
+Disallow: /portfolio
+Disallow: /predictions
+Disallow: /track-record
+Disallow: /models
+Disallow: /strategies
+Disallow: /research
+Disallow: /live-trading
+Disallow: /agent
+Disallow: /trades
+Disallow: /pricing
+Disallow: /you
+Disallow: /analytics
+Disallow: /desk
+
+Sitemap: https://polarbearr.app/sitemap.xml

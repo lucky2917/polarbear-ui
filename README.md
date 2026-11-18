@@ -52,7 +52,9 @@ claims the free credits with a code first. The Research Desk, the strategy draft
 their real steps into the live log too. The balance opens a wallet with the plan, every credit change and the packs;
 each button shows what it costs, a short balance or a Pro feature opens a calm plan sheet, and `/pricing` lays out
 the plans (8b, 8c). Once the engine opens payments, plans and packs are bought through Razorpay Checkout, whose script
-loads only when a buy button is pressed (8d). `/you` shows what PolarBear remembers about you (7.19). Polar, the AI's face, is
+loads only when a buy button is pressed (8d). `/you` shows what PolarBear remembers about you (7.19). Four public guides, `/brokerage-calculator`,
+`/paper-trading`, `/tradebook-analyzer` and `/backtesting`, are written for search, and every public page sets its own
+title and canonical address; `public/robots.txt` and `public/sitemap.xml` list what crawlers may read (7.23). Polar, the AI's face, is
 an SVG component in `src/components/Polar.tsx`.
 Revision O of the spec grows the app from the landing's look: one palette whose accent follows the market clock, the
 cockpit's chart showing the agent's orders with their reasons, Ask our AI under the chart, a live tape, Morning Edge
