@@ -1,7 +1,7 @@
 // Plans and credits, the onboarding profile and the public charges calculator (UI-SPEC revision J).
 
 import { ApiError, request } from './api.ts'
-import type { AdminAccess, AdminAnalytics, AdminUserDetail, Billing, ChargesQuote, EmailPrefs, Feature, MeProfile, Memory, PhoneCodeSent, PhoneVerified, PublicPlans, DeskBacktest, DeskCall, DeskCallRequest, DeskContracts } from './contract.ts'
+import type { AdminAccess, AdminAnalytics, AdminCreditsRequest, AdminPlanRequest, AdminUserDetail, Billing, ChargesQuote, EmailPrefs, Feature, MeProfile, Memory, PhoneCodeSent, PhoneVerified, PublicPlans, DeskBacktest, DeskCall, DeskCallRequest, DeskContracts } from './contract.ts'
 import { useValue } from './live.ts'
 import { ValueStore } from './store.ts'
 
@@ -59,6 +59,10 @@ export const fetchEmailPrefs = () => request<EmailPrefs>('GET', '/v0/me/email-pr
 export const fetchAccess = () => request<AdminAccess>('GET', '/v0/admin/access')
 export const fetchAnalytics = () => request<AdminAnalytics>('GET', '/v0/admin/analytics')
 export const fetchAnalyticsUser = (id: string) => request<AdminUserDetail>('GET', `/v0/admin/analytics/users/${encodeURIComponent(id)}`)
+export const setUserPlan = (id: string, body: AdminPlanRequest) =>
+  request<AdminUserDetail>('POST', `/v0/admin/users/${encodeURIComponent(id)}/plan`, body)
+export const addUserCredits = (id: string, body: AdminCreditsRequest) =>
+  request<AdminUserDetail>('POST', `/v0/admin/users/${encodeURIComponent(id)}/credits`, body)
 export const saveEmailPrefs = (body: EmailPrefs) => request<EmailPrefs>('PUT', '/v0/me/email-prefs', body)
 
 export const deskContracts = (expiry?: string) => request<DeskContracts>('POST', '/v0/desk/contracts', expiry ? { expiry } : {})

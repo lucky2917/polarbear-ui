@@ -1,6 +1,6 @@
-// The owner's analytics: the counts, the funnel, every user with what each has done, and the payments. The
-// engine answers PB_ADMIN_EMAILS alone and tells anyone else there is no such endpoint, so for them this page
-// goes home and never shows it exists.
+// The owner's analytics: the counts, the funnel, every user with what each has done, and the payments, and a
+// user's plan and credits to give. The engine answers PB_ADMIN_EMAILS alone and tells anyone else there is no
+// such endpoint, so for them this page goes home and never shows it exists.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
@@ -8,12 +8,14 @@ import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Hero } from '../components/Hero.tsx'
+import { NumberInput } from '../components/NumberInput.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
+import { toast } from '../components/Toast.tsx'
 import { ApiError } from '../data/api.ts'
 import type { AdminAnalytics, AdminPayment, AdminUser, AdminUserDetail, AdminWindow } from '../data/contract.ts'
 import { istDayStart } from '../data/live.ts'
-import { fetchAnalytics, fetchAnalyticsUser } from '../data/platform.ts'
+import { addUserCredits, fetchAnalytics, fetchAnalyticsUser, setUserPlan } from '../data/platform.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { MISSING, formatDate, formatMoneyChange, formatQty, formatRupees, formatStamp } from '../format.ts'
 import styles from './Analytics.module.css'
@@ -87,7 +89,7 @@ function Funnel({ data }: { data: AdminAnalytics }) {
 
 function planWords(u: AdminUser): string {
   if (!u.plan) return 'Free'
-  const plan = u.plan.replace('_', ' ')
+  const plan = `${u.plan.replace('_', ' ')}${u.planGift ? ', gift' : ''}`
   return u.planStatus === 'active' ? plan : `${plan} (${u.planStatus})`
 }
 
@@ -119,6 +121,7 @@ function Users({ users, today, selected, onSelect }: UsersProps) {
               <th>Joined</th>
               <th>Last sign-in</th>
               <th>Plan</th>
+              <th className={table.num}>Credits</th>
               <th className={table.num}>Orders</th>
               <th className={table.num}>Trades</th>
               <th className={table.num}>Paper P&amp;L</th>
@@ -140,6 +143,7 @@ function Users({ users, today, selected, onSelect }: UsersProps) {
                 <td>{formatDate(u.joinedT)}</td>
                 <td>{u.lastSignInT === undefined ? MISSING : formatStamp(u.lastSignInT, today)}</td>
                 <td>{u.plan ? <Chip tone="aurora">{planWords(u)}</Chip> : planWords(u)}</td>
+                <td className={table.num}>{formatQty(u.balance)}</td>
                 <td className={table.num}>{formatQty(u.paperOrders)}</td>
                 <td className={table.num}>{formatQty(u.paperTrades)}</td>
                 <td className={table.num} data-sign={sign(u.paperPnl)}>
@@ -233,7 +237,67 @@ function Orders({ detail, today }: { detail: AdminUserDetail; today: number }) {
   )
 }
 
-function Detail({ detail, today }: { detail: AdminUserDetail; today: number }) {
+const GIFT_DAYS = 30
+const GIFT_CREDITS = 100
+
+/** The admin's hand on one user: Pro free for some days, the end of such a gift, and credits that never end. */
+function Manage({ user, onChanged }: { user: AdminUser; onChanged: (next: AdminUserDetail) => void }) {
+  const [days, setDays] = useState<number | undefined>(GIFT_DAYS)
+  const [credits, setCredits] = useState<number | undefined>(GIFT_CREDITS)
+  const [busy, setBusy] = useState(false)
+  async function act(run: () => Promise<AdminUserDetail>, done: string) {
+    setBusy(true)
+    try {
+      onChanged(await run())
+      toast(done)
+    } catch (error) {
+      toast(error instanceof ApiError ? error.message : 'That did not go through; try again.', 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const giftOn = user.planGift && user.planStatus === 'active'
+  return (
+    <Part title="Manage">
+      <p className={styles.line}>
+        {planWords(user)}
+        {user.planEndsT === undefined ? '' : `, ends ${formatDate(user.planEndsT)}`} · {formatQty(user.balance)} credits
+      </p>
+      <form
+        className={styles.manage}
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (days) void act(() => setUserPlan(user.id, { plan: 'pro_monthly', days }), `${user.name} has Pro for ${days} days.`)
+        }}
+      >
+        <NumberInput label="Days of Pro" value={days} onChange={setDays} step={1} min={1} />
+        <Button variant="primary" type="submit" disabled={busy || !days}>
+          Give Pro
+        </Button>
+        {giftOn && (
+          <Button variant="secondary" disabled={busy} onClick={() => void act(() => setUserPlan(user.id, { plan: 'free' }), `${user.name}'s gift of Pro has ended.`)}>
+            End the gift
+          </Button>
+        )}
+      </form>
+      <form
+        className={styles.manage}
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (credits) void act(() => addUserCredits(user.id, { credits }), `${formatQty(credits)} credits added for ${user.name}.`)
+        }}
+      >
+        <NumberInput label="Credits" value={credits} onChange={setCredits} step={50} min={1} />
+        <Button variant="primary" type="submit" disabled={busy || !credits}>
+          Add credits
+        </Button>
+      </form>
+      <p className={styles.small}>Pro given here is not a payment and never renews; it brings one month&apos;s credits, which end with it. Credits added never end.</p>
+    </Part>
+  )
+}
+
+function Detail({ detail, today, onChanged }: { detail: AdminUserDetail; today: number; onChanged: (next: AdminUserDetail) => void }) {
   const { user } = detail
   return (
     <div className={styles.detail}>
@@ -242,6 +306,7 @@ function Detail({ detail, today }: { detail: AdminUserDetail; today: number }) {
         {user.phoneVerified ? ' · phone verified' : ' · phone not verified'}
         {user.planEndsT === undefined ? '' : ` · plan ends ${formatDate(user.planEndsT)}`}
       </p>
+      <Manage user={user} onChanged={onChanged} />
       <div className={styles.parts}>
         <Part title="Paper accounts">
           {detail.accounts.map((a) => (
@@ -280,13 +345,17 @@ function Detail({ detail, today }: { detail: AdminUserDetail; today: number }) {
   )
 }
 
-function Person({ id, today, onClose }: { id: string; today: number; onClose: () => void }) {
+type PersonProps = { id: string; today: number; onClose: () => void; onChanged: (user: AdminUser) => void }
+
+function Person({ id, today, onClose, onChanged }: PersonProps) {
   const detail = useRequest(id, () => fetchAnalyticsUser(id))
+  const [changed, setChanged] = useState<AdminUserDetail>()
+  const shown = changed ?? detail.data
   const top = useRef<HTMLDivElement>(null)
   useEffect(() => {
     top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }, [id])
-  const title = detail.data ? `${detail.data.user.name} · ${detail.data.user.email}` : 'User'
+  const title = shown ? `${shown.user.name} · ${shown.user.email}` : 'User'
   const close = (
     <Button variant="ghost" onClick={onClose}>
       Close
@@ -295,10 +364,17 @@ function Person({ id, today, onClose }: { id: string; today: number; onClose: ()
   return (
     <div ref={top} className={styles.anchor}>
       <Section title={title} aside={close}>
-        {detail.failed ? (
+        {shown ? (
+          <Detail
+            detail={shown}
+            today={today}
+            onChanged={(next) => {
+              setChanged(next)
+              onChanged(next.user)
+            }}
+          />
+        ) : detail.failed ? (
           <ErrorState message="Could not load this user." onRetry={detail.retry} />
-        ) : detail.data ? (
-          <Detail detail={detail.data} today={today} />
         ) : (
           <Skeleton rows={6} />
         )}
@@ -309,19 +385,22 @@ function Person({ id, today, onClose }: { id: string; today: number; onClose: ()
 
 export function Analytics() {
   const overview = useRequest('analytics', fetchAnalytics, REFRESH_MS)
+  // A user changed here shows as changed in the list until the next minute's figures, which already have it.
+  const [changed, setChanged] = useState<Record<string, AdminUser & { at: number }>>({})
   const [params, setParams] = useSearchParams()
   const selected = params.get('user') ?? undefined
   if (overview.error instanceof ApiError && overview.error.status === 404) return <Navigate to="/" replace />
   const data = overview.data
   const today = data ? istDayStart(data.t) : 0
   const select = (id: string | undefined) => setParams(id ? { user: id } : {}, { replace: true })
+  const users = data ? data.users.map((u) => (changed[u.id] && changed[u.id].at > data.t ? changed[u.id] : u)) : []
   return (
     <div className={styles.page}>
       <Hero
         label="Analytics"
         kicker={<Chip tone="aurora">Admin</Chip>}
         title="Analytics"
-        lede="Every PolarBear user, what each has done, and the money. Team accounts are listed but left out of the counts."
+        lede="Every PolarBear user, what each has done, and the money; open a user to give Pro or credits. Team accounts are listed but left out of the counts."
       >
         {data && <p className={styles.small}>Updated {formatStamp(data.t, today)}, every minute.</p>}
       </Hero>
@@ -338,9 +417,17 @@ export function Analytics() {
             <Section title="Funnel">
               <Funnel data={data} />
             </Section>
-            {selected && <Person id={selected} today={today} onClose={() => select(undefined)} />}
+            {selected && (
+              <Person
+                key={selected}
+                id={selected}
+                today={today}
+                onClose={() => select(undefined)}
+                onChanged={(user) => setChanged((all) => ({ ...all, [user.id]: { ...user, at: Date.now() } }))}
+              />
+            )}
             <Section title={`Users (${formatQty(data.users.length)})`}>
-              <Users users={data.users} today={today} selected={selected} onSelect={select} />
+              <Users users={users} today={today} selected={selected} onSelect={select} />
             </Section>
             <Section title="Payments">
               <Payments payments={data.payments} />

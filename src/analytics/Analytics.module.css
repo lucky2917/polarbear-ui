@@ -177,6 +177,17 @@
   min-width: 0;
 }
 
+.manage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.manage > :first-child {
+  width: 180px;
+}
+
 @media (max-width: 640px) {
   .work {
     margin: 0 12px;

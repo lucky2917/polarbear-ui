@@ -861,7 +861,7 @@ export type CreditCosts = {
 /** What comes back on use and how much a day may use. */
 export type UsageRules = { bonusEvery: number; bonusCredits: number; bonusDays: number; dailyCap: number }
 
-export type CreditReason = 'signup' | 'monthly' | 'spend' | 'refund' | 'purchase' | 'subscription' | 'bonus' | 'expire'
+export type CreditReason = 'signup' | 'monthly' | 'spend' | 'refund' | 'purchase' | 'subscription' | 'bonus' | 'expire' | 'gift'
 
 export type CreditItem = { t: number; delta: number; reason: CreditReason; detail: string }
 
@@ -993,6 +993,10 @@ export type AdminUser = {
   plan?: string
   planStatus?: string
   planEndsT?: number
+  /** The newest subscription is one an admin gave, which the admin page can end. */
+  planGift: boolean
+  /** The credits held now. */
+  balance: number
   phoneVerified: boolean
   team: boolean
   paperOrders: number
@@ -1048,6 +1052,12 @@ export type AdminUserDetail = {
 
 /** Which of the owner's pages this session may open (engine `GET /v0/admin/access`). */
 export type AdminAccess = { analytics: boolean; desk: boolean }
+
+/** `POST /v0/admin/users/{id}/plan`: a paid plan free for `days`, or `free` to end the plans admins gave. */
+export type AdminPlanRequest = { plan: PlanId; days?: number }
+
+/** `POST /v0/admin/users/{id}/credits`: credits that never end. */
+export type AdminCreditsRequest = { credits: number }
 
 // The call desk (engine `POST /v0/desk/*`, for admins and PB_DESK_EMAILS): core's answers passed through. Prices are
 // rupees with paise as decimals and times epoch milliseconds, as core writes them, not the engine's integer paise.

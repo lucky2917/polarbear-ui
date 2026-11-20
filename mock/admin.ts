@@ -12,6 +12,11 @@ const DESK_BACKTEST = fixture<DeskBacktest>('desk-backtest.json')
 
 const DAY_MS = 86_400_000
 const NOT_FOUND: Reply = { status: 404, body: { code: 'not_found', message: 'no such endpoint' } }
+const NO_USER: Reply = { status: 404, body: { code: 'not_found', message: 'no such user' } }
+const PRO_CREDITS = 1_000
+
+// What the admin gave in this mock run; the users are otherwise rebuilt from the clock on every request.
+const changed = new Map<string, Partial<AdminUser>>()
 
 function users(now: number): AdminUser[] {
   const person = (id: string, name: string, email: string, daysAgo: number, more: Partial<AdminUser> = {}): AdminUser => ({
@@ -20,6 +25,8 @@ function users(now: number): AdminUser[] {
     email,
     joinedT: now - daysAgo * DAY_MS,
     lastSignInT: now - Math.max(daysAgo - 1, 0) * DAY_MS - 3_600_000,
+    planGift: false,
+    balance: 30,
     phoneVerified: false,
     team: false,
     paperOrders: 0,
@@ -28,6 +35,7 @@ function users(now: number): AdminUser[] {
     creditsUsed: 0,
     paidPaise: 0,
     ...more,
+    ...changed.get(id),
   })
   return [
     person('u-priya', 'Priya Raman', 'priya.raman@example.in', 0, { paperOrders: 6, paperTrades: 4, paperPnl: -18_250, tradeChecks: 1 }),
@@ -41,10 +49,11 @@ function users(now: number): AdminUser[] {
       paperPnl: 412_500,
       tradeChecks: 4,
       creditsUsed: 220,
+      balance: 780,
       paidPaise: 89_900,
     }),
     person('u-kavya', 'Kavya Iyer', 'kavya.iyer@example.in', 9, { phoneVerified: true, paperOrders: 2, paperTrades: 1, creditsUsed: 15 }),
-    person('demo', 'Demo User', 'demo@polarbear.local', 40, { team: true, paperOrders: 312, paperTrades: 290, paperPnl: 1_250_000, creditsUsed: 900 }),
+    person('demo', 'Demo User', 'demo@polarbear.local', 40, { team: true, paperOrders: 312, paperTrades: 290, paperPnl: 1_250_000, creditsUsed: 900, balance: 1_000 }),
   ]
 }
 
@@ -92,13 +101,37 @@ function detail(user: AdminUser, now: number): AdminUserDetail {
 export function adminRoute(route: string, admin: boolean, now = Date.now(), body?: unknown): Reply | undefined {
   if (route === 'GET /v0/admin/access') return { status: 200, body: { analytics: admin, desk: admin } }
   if (route.startsWith('POST /v0/desk/')) return admin ? deskRoute(route, body) : NOT_FOUND
+  const manage = /^POST \/v0\/admin\/users\/([^/]+)\/(plan|credits)$/.exec(route)
+  if (manage) return admin ? manageRoute(decodeURIComponent(manage[1]), manage[2], body, now) : NOT_FOUND
   const prefix = 'GET /v0/admin/analytics'
   if (!route.startsWith(prefix)) return undefined
   if (!admin) return NOT_FOUND
   if (route === prefix) return { status: 200, body: analytics(now) }
   const id = decodeURIComponent(route.slice(`${prefix}/users/`.length))
   const user = users(now).find((u) => u.id === id)
-  return user ? { status: 200, body: detail(user, now) } : { status: 404, body: { code: 'not_found', message: 'no such user' } }
+  return user ? { status: 200, body: detail(user, now) } : NO_USER
+}
+
+/** The engine's gift of a plan or credits, kept for the rest of the mock run. */
+function manageRoute(id: string, what: string, body: unknown, now: number): Reply {
+  const user = users(now).find((u) => u.id === id)
+  if (!user) return NO_USER
+  const asked = (body ?? {}) as { plan?: unknown; days?: unknown; credits?: unknown }
+  const bad = (message: string): Reply => ({ status: 400, body: { code: 'bad_request', message } })
+  const give = (more: Partial<AdminUser>) => changed.set(id, { ...changed.get(id), ...more })
+  if (what === 'credits') {
+    const credits = Number(asked.credits)
+    if (!Number.isInteger(credits) || credits < 1 || credits > 10_000) return bad('Give 1 to 10,000 credits at a time.')
+    give({ balance: user.balance + credits })
+  } else if (asked.plan === 'free') {
+    if (user.planGift && user.planStatus === 'active') give({ planStatus: 'cancelled', planEndsT: now, balance: Math.max(user.balance - PRO_CREDITS, 0) })
+  } else {
+    const days = Number(asked.days)
+    if (asked.plan !== 'pro_monthly' || !Number.isInteger(days) || days < 1 || days > 366) return bad('Give the plan for 1 to 366 days.')
+    give({ plan: 'pro_monthly', planStatus: 'active', planGift: true, planEndsT: now + days * DAY_MS, balance: user.balance + PRO_CREDITS })
+  }
+  const next = users(now).find((u) => u.id === id)
+  return next ? { status: 200, body: detail(next, now) } : NO_USER
 }
 
 function deskRoute(route: string, body: unknown): Reply {

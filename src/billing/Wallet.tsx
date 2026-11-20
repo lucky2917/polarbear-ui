@@ -32,6 +32,7 @@ const REASONS: Record<CreditItem['reason'], string> = {
   subscription: 'Pro credits',
   bonus: 'Bonus credits',
   expire: 'Credits ended',
+  gift: 'From PolarBear',
 }
 
 const credits = (n: number) => formatQty(Math.round(n))
