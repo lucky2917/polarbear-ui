@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   ListOrdered,
   Microscope,
+  PlugZap,
   Target,
   Telescope,
   type LucideIcon,
@@ -44,6 +45,7 @@ const ORDERS: Item = { to: '/orders', label: 'Orders', Icon: ListOrdered }
 const PORTFOLIO: Item = { to: '/portfolio', label: 'Portfolio', Icon: BriefcaseBusiness }
 const DESK: Item = { to: '/desk', label: 'Call desk', short: 'Desk', Icon: Target }
 const ANALYTICS: Item = { to: '/analytics', label: 'Analytics', Icon: ChartLine }
+const FYERS: Item = { to: '/fyers', label: 'Fyers live', short: 'Fyers', Icon: PlugZap }
 
 /**
  * Every page in both modes, in groups: Classic leads with today's AI and its tools, Cockpit with paper trading. The
@@ -93,7 +95,7 @@ export function NavRail() {
   const { pathname } = useLocation()
   const access = useRequest('access', fetchAccess).data
   // The owner's pages, for the accounts the engine lets in; nobody else sees their links.
-  const owned = [access?.desk && DESK, access?.analytics && ANALYTICS].filter((item): item is Item => Boolean(item))
+  const owned = [access?.desk && DESK, access?.analytics && ANALYTICS, access?.analytics && FYERS].filter((item): item is Item => Boolean(item))
   const groups = owned.length ? [...RAIL[current].groups, owned] : RAIL[current].groups
   const { tabs } = RAIL[current]
   const rest = groups.flat().filter((item) => !tabs.includes(item))

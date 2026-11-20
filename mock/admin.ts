@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
-import type { AdminAccess, AdminAnalytics, AdminUser, AdminUserDetail, ApiErrorBody, DeskBacktest, DeskCall, DeskContracts } from '../src/data/contract.ts'
+import type { AdminAccess, AdminAnalytics, AdminUser, AdminUserDetail, ApiErrorBody, DeskBacktest, DeskCall, DeskContracts, LiveStatus, LiveStop, LiveTestOrder } from '../src/data/contract.ts'
 
 // The owner's analytics as the engine serves them to PB_ADMIN_EMAILS; the demo user is the mock's admin.
-type Reply = { status: number; body: AdminAccess | AdminAnalytics | AdminUserDetail | DeskContracts | DeskCall | DeskBacktest | ApiErrorBody }
+type Reply = { status: number; body: AdminAccess | AdminAnalytics | AdminUserDetail | DeskContracts | DeskCall | DeskBacktest | LiveStatus | LiveTestOrder | LiveStop | { url: string } | ApiErrorBody }
 
 // The call desk's answers as core gave them for NIFTY 17 Nov 2026 25400 CE on its expiry day, and its test of the scripts.
 const fixture = <T>(name: string): T => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'))
@@ -101,6 +101,7 @@ function detail(user: AdminUser, now: number): AdminUserDetail {
 export function adminRoute(route: string, admin: boolean, now = Date.now(), body?: unknown): Reply | undefined {
   if (route === 'GET /v0/admin/access') return { status: 200, body: { analytics: admin, desk: admin } }
   if (route.startsWith('POST /v0/desk/')) return admin ? deskRoute(route, body) : NOT_FOUND
+  if (route.startsWith('GET /v0/admin/live') || route.startsWith('POST /v0/admin/live/')) return admin ? liveRoute(route, now) : NOT_FOUND
   const manage = /^POST \/v0\/admin\/users\/([^/]+)\/(plan|credits)$/.exec(route)
   if (manage) return admin ? manageRoute(decodeURIComponent(manage[1]), manage[2], body, now) : NOT_FOUND
   const prefix = 'GET /v0/admin/analytics'
@@ -144,6 +145,73 @@ function deskRoute(route: string, body: unknown): Reply {
     // The fixture is the call with entry 60.55 and stop 49; any other own entry has no fixture.
     if (asked.script === 'manual' && (asked.entry !== call.plan?.entry || asked.stop !== call.plan?.stop)) return { status: 422, body: { code: 'bad_request', message: 'the mock knows only entry 60.55, stop 49' } }
     return { status: 200, body: call }
+  }
+  return NOT_FOUND
+}
+
+// The owner's Fyers account as core reports it, in shadow mode on a Rs 10,450 balance copying the Rs 10,000 agent. The
+// real Connect opens Fyers' login page; here it comes straight back as connected.
+const fyersLive = { connected: false, stopped: false }
+
+function liveStatus(now: number): LiveStatus {
+  const day = new Date(now + 5.5 * 3_600_000).toISOString().slice(0, 10)
+  const orders = [
+    { symbol: 'NSE:SBIN-EQ', side: 'buy' as const, qty: 6, limit: 812.4, tag: `PBME${day.slice(2).replaceAll('-', '')}001`, ok: true, id: 'F1' },
+    { symbol: 'NSE:ITC-EQ', side: 'sell' as const, qty: 12, limit: 401.05, tag: `PBME${day.slice(2).replaceAll('-', '')}002`, ok: true, id: 'F2' },
+  ]
+  return {
+    day,
+    mode: 'shadow',
+    lossStop: 0.03,
+    configured: true,
+    connected: fyersLive.connected,
+    connectedUntil: fyersLive.connected ? `${day}T06:30:00` : null,
+    stopRequested: fyersLive.stopped,
+    journal: [
+      { t: `${day}T09:03:01`, kind: 'opened', mode: 'shadow' },
+      { t: `${day}T09:06:40`, kind: 'chose', mode: 'shadow', name: 'Agent ₹10,000' },
+    ],
+    today: {
+      day, mode: 'shadow', reason: null, balance: 10_450.5, tier: 'inr-10000', tier_name: 'Agent ₹10,000', tier_capital: 10_000, scale: 0.909,
+      orders, skipped: [], swept: true, stopped: fyersLive.stopped ? 'Stopped from the admin page.' : null, pnl: -42.5, squared_off: false,
+      updated: `${day}T10:00:00`,
+    }, // prettier-ignore
+    fyers: fyersLive.connected
+      ? {
+          balance: 10_450.5,
+          positions: [{ symbol: 'NSE:SBIN-EQ', netQty: 6, netAvg: 810.1, ltp: 805.2, pl: -29.4 }],
+          overall: { pl_total: -42.5, count_open: 1 },
+          orders: [
+            { id: 'F1', symbol: 'NSE:SBIN-EQ', side: 1, qty: 6, filledQty: 6, limitPrice: 812.4, tradedPrice: 810.1, status: 2 },
+            { id: 'F2', symbol: 'NSE:ITC-EQ', side: -1, qty: 12, filledQty: 0, limitPrice: 401.05, tradedPrice: 0, status: 1, message: 'Cancelled after the auction' },
+          ],
+        }
+      : null,
+    ...(fyersLive.connected ? {} : { fyersError: 'Fyers is not connected today.' }),
+  }
+}
+
+function liveRoute(route: string, now: number): Reply {
+  if (route === 'GET /v0/admin/live') return { status: 200, body: liveStatus(now) }
+  if (route === 'POST /v0/admin/live/connect') {
+    fyersLive.connected = true
+    return { status: 200, body: { url: '/fyers?connected=1' } }
+  }
+  if (route === 'POST /v0/admin/live/test-order') {
+    if (!fyersLive.connected) return { status: 422, body: { code: 'conflict', message: 'Fyers is not connected today.' } }
+    return {
+      status: 200,
+      body: {
+        order: { symbol: 'NSE:SBIN-EQ', qty: 1, limitPrice: 771.6 },
+        lastPrice: 812.2,
+        placed: { s: 'ok', code: 1101, message: 'Order submitted successfully', id: 'T1' },
+        cancelled: { s: 'ok', code: 1103, message: 'Successfully cancelled order' },
+      },
+    }
+  }
+  if (route === 'POST /v0/admin/live/stop') {
+    fyersLive.stopped = true
+    return { status: 200, body: { stopped: true } }
   }
   return NOT_FOUND
 }

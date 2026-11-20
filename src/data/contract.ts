@@ -1053,6 +1053,79 @@ export type AdminUserDetail = {
 /** Which of the owner's pages this session may open (engine `GET /v0/admin/access`). */
 export type AdminAccess = { analytics: boolean; desk: boolean }
 
+/** One order the live day sent to Fyers (or, in shadow, worked out): core's journal, rupees as Fyers takes them. */
+export type LiveOrder = {
+  symbol: string
+  side: 'buy' | 'sell'
+  qty: number
+  limit: number
+  tag: string
+  ok?: boolean
+  id?: string | null
+  code?: number | null
+  message?: string | null
+  unsure?: boolean
+  shadow?: boolean
+}
+
+/** The live day as core keeps it; null fields are what the day has not reached. */
+export type LiveDay = {
+  day: string
+  mode: string
+  reason: string | null
+  balance: number | null
+  tier: string | null
+  tier_name: string | null
+  tier_capital: number | null
+  scale: number | null
+  orders: LiveOrder[]
+  skipped: { symbol: string; why: string }[]
+  swept: boolean
+  stopped: string | null
+  pnl: number | null
+  squared_off: boolean
+  updated: string
+}
+
+/** Fyers' own position and order rows, as its API v3 gives them. */
+export type FyersPosition = { symbol: string; netQty: number; netAvg: number; ltp: number; pl: number }
+export type FyersOrder = {
+  id: string
+  symbol: string
+  side: number
+  qty: number
+  filledQty: number
+  limitPrice: number
+  tradedPrice: number
+  status: number
+  message?: string
+  orderTag?: string
+}
+
+/** `GET /v0/admin/live`: the owner's live trading on their Fyers account, as core reports it. */
+export type LiveStatus = {
+  day: string
+  mode: 'off' | 'shadow' | 'live'
+  lossStop: number
+  configured: boolean
+  connected: boolean
+  connectedUntil: string | null
+  stopRequested: boolean
+  journal: ({ t: string; kind: string } & Record<string, unknown>)[]
+  today: LiveDay | null
+  fyers: { balance: number; positions: FyersPosition[]; overall: { pl_total?: number; count_open?: number }; orders: FyersOrder[] } | null
+  fyersError?: string
+}
+
+export type LiveTestOrder = {
+  order: { symbol: string; qty: number; limitPrice: number }
+  lastPrice: number
+  placed: { s: string; code?: number; message?: string; id?: string }
+  cancelled: { s: string; code?: number; message?: string } | null
+}
+
+export type LiveStop = { stopped: boolean; why?: string }
+
 /** `POST /v0/admin/users/{id}/plan`: a paid plan free for `days`, or `free` to end the plans admins gave. */
 export type AdminPlanRequest = { plan: PlanId; days?: number }
 
