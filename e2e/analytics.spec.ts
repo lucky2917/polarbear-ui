@@ -32,6 +32,35 @@ test('the admin sees the counts, the funnel, every user and the payments, and op
   expect(errors).toEqual([])
 })
 
+test('the admin gives Pro for some days, ends the gift, and adds credits', async ({ page }) => {
+  const errors = watchConsole(page)
+  await signIn(page)
+  await visit(page, '/analytics?user=u-kavya')
+  const manage = page.getByRole('region', { name: /Kavya Iyer/ }).getByRole('region', { name: 'Manage' })
+  const held = async () => Number((await manage.getByText(/\d credits$/).textContent())?.match(/([\d,]+) credits$/)?.[1].replaceAll(',', ''))
+  await expect(manage.getByText(/\d credits$/)).toBeVisible()
+  const before = await held()
+
+  await manage.getByRole('textbox', { name: 'Days of Pro' }).fill('45')
+  await manage.getByRole('button', { name: 'Give Pro' }).click()
+  await expect(page.getByText('Kavya Iyer has Pro for 45 days.')).toBeVisible()
+  await expect(manage).toContainText('pro monthly, gift')
+  expect(await held()).toBe(before + 1_000)
+  const row = page.getByRole('region', { name: /^Users/ }).getByRole('row', { name: /Kavya Iyer/ })
+  await expect(row).toContainText('pro monthly, gift')
+
+  await manage.getByRole('button', { name: 'End the gift' }).click()
+  await expect(manage).toContainText('pro monthly, gift (cancelled)')
+  await expect(manage.getByRole('button', { name: 'End the gift' })).toHaveCount(0)
+  expect(await held()).toBe(before)
+
+  await manage.getByRole('textbox', { name: 'Credits' }).fill('250')
+  await manage.getByRole('button', { name: 'Add credits' }).click()
+  await expect(page.getByText('250 credits added for Kavya Iyer.')).toBeVisible()
+  await expect.poll(held).toBe(before + 250)
+  expect(errors).toEqual([])
+})
+
 test('anyone who is not an admin is sent home and never sees the page', async ({ page }) => {
   await signIn(page, { guest: true })
   await page.goto('/analytics')
