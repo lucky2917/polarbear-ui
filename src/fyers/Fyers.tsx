@@ -247,7 +247,7 @@ function Actions({ data, onDone }: { data: LiveStatus; onDone: () => void }) {
       )}
       <Modal open={asking === 'test'} title="Send a test order" onClose={() => setAsking(undefined)}>
         <p className={styles.line}>
-          This sends a real order from the server to your Fyers account: buy 1 SBIN at a limit 5% under its last price, then cancel it at once. It
+          This sends a real order from the server to your Fyers account: buy 1 SBIN at a limit 2% under its last price, then cancel it at once. It
           shows the link works and should not fill.
         </p>
         <div className={styles.actions}>
