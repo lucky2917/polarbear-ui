@@ -77,7 +77,7 @@ function Today({ data }: { data: LiveStatus }) {
       <Stat label="Mode" small={MODES[data.mode].words}>
         <Chip tone={data.mode === 'live' ? 'aurora' : 'muted'}>{MODES[data.mode].chip}</Chip>
       </Stat>
-      <Stat label="Fyers" small={data.connected && data.connectedUntil ? `until ${clock(data.connectedUntil)} tomorrow` : 'connect each trading day before 09:04'}>
+      <Stat label="Fyers" small={data.connected && data.connectedUntil ? `until ${clock(data.connectedUntil)}` : 'connect each trading day before 09:00'}>
         {!data.configured ? 'Not set up' : data.connected ? 'Connected' : 'Not connected'}
       </Stat>
       <Stat label="Balance" small="Fyers Available Balance">
