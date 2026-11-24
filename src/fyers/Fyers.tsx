@@ -1,5 +1,5 @@
-// The owner's live trading on their own Fyers account: the day's login, what the copied Morning Edge agent sent,
-// Fyers' own positions and orders, a test order and a stop. The engine answers PB_ADMIN_EMAILS alone and tells
+// The owner's live trading on their own Fyers and Zerodha accounts: each broker's daily login, what the copied
+// Morning Edge agent sent, the broker's own positions and orders, a test order, and one stop for both. The engine answers PB_ADMIN_EMAILS alone and tells
 // anyone else there is no such endpoint, so for them this page goes home and never shows it exists.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -13,33 +13,37 @@ import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
 import { toast } from '../components/Toast.tsx'
 import { ApiError } from '../data/api.ts'
-import type { FyersOrder, LiveStatus, LiveTestOrder } from '../data/contract.ts'
-import { connectFyers, fetchLive, sendLiveTestOrder, stopLive } from '../data/platform.ts'
+import type { FyersOrder, LiveBroker, LiveBrokerId, LiveStatus, LiveTestOrder } from '../data/contract.ts'
+import { connectBroker, fetchLive, sendLiveTestOrder, stopLive } from '../data/platform.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { MISSING, formatMoneyChange, formatQty, formatRupees } from '../format.ts'
 import styles from './Fyers.module.css'
 
 const REFRESH_MS = 15_000
-// Fyers' order statuses (API v3 appendix).
+// Fyers' order statuses (API v3 appendix); core maps Zerodha's onto the same codes.
 const STATUS: Record<number, string> = { 1: 'Cancelled', 2: 'Filled', 4: 'In transit', 5: 'Rejected', 6: 'Pending', 7: 'Expired' }
 const MODES: Record<LiveStatus['mode'], { chip: string; words: string }> = {
   off: { chip: 'Off', words: 'Nothing is sent or worked out. PB_LIVE_MODE on the server turns it on.' },
-  shadow: { chip: 'Shadow', words: 'Every order is worked out and logged each morning; nothing is sent to Fyers.' },
-  live: { chip: 'Live', words: "Each trading morning the Morning Edge agent's orders go to your Fyers account." },
+  shadow: { chip: 'Shadow', words: 'Every order is worked out and logged each morning; nothing is sent to a broker.' },
+  live: { chip: 'Live', words: "Each trading morning the Morning Edge agent's orders go to your broker accounts." },
+}
+const BROKERS: Record<LiveBrokerId, { name: string; balance: string; settings: string }> = {
+  fyers: { name: 'Fyers', balance: 'Fyers Available Balance', settings: 'FYERS_LIVE_' },
+  zerodha: { name: 'Zerodha', balance: 'Zerodha equity margin', settings: 'ZERODHA_LIVE_' },
 }
 
-// The login page is Fyers' own; any other address from the server is refused rather than followed. The mock
-// engine answers with a page of this site.
+// The login page is Fyers' or Kite's own; any other address from the server is refused rather than followed. The
+// mock engine answers with a page of this site.
 export function loginTarget(url: string, site: string = window.location.origin): string | undefined {
   const target = new URL(url, site)
-  const fyers = target.protocol === 'https:' && /(^|\.)fyers\.in$/.test(target.hostname)
-  return fyers || target.origin === site ? target.toString() : undefined
+  const broker = target.protocol === 'https:' && (/(^|\.)fyers\.in$/.test(target.hostname) || target.hostname === 'kite.zerodha.com')
+  return broker || target.origin === site ? target.toString() : undefined
 }
 
 function goToLogin({ url }: { url: string }) {
   const target = loginTarget(url)
   if (target) window.location.assign(target)
-  else toast('The server sent a login link that is not Fyers’. Nothing was opened.', 'error')
+  else toast('The server sent a login link that is not the broker’s. Nothing was opened.', 'error')
 }
 
 const rupees = (r: number) => formatRupees(Math.round(r * 100))
@@ -69,19 +73,21 @@ function Stat({ label, children, small }: { label: string; children: ReactNode; 
   )
 }
 
-function Today({ data }: { data: LiveStatus }) {
-  const today = data.today
-  const pnl = data.fyers?.overall.pl_total
+type Part = { data: LiveStatus; view: LiveBroker; broker: LiveBrokerId }
+
+function Today({ data, view, broker }: Part) {
+  const today = view.today
+  const pnl = view.fyers?.overall.pl_total
   return (
     <div className={styles.stats}>
       <Stat label="Mode" small={MODES[data.mode].words}>
         <Chip tone={data.mode === 'live' ? 'aurora' : 'muted'}>{MODES[data.mode].chip}</Chip>
       </Stat>
-      <Stat label="Fyers" small={data.connected && data.connectedUntil ? `until ${clock(data.connectedUntil)}` : 'connect each trading day before 09:00'}>
-        {!data.configured ? 'Not set up' : data.connected ? 'Connected' : 'Not connected'}
+      <Stat label={BROKERS[broker].name} small={view.connected && view.connectedUntil ? `until ${clock(view.connectedUntil)}` : 'connect each trading day before 09:00'}>
+        {!view.configured ? 'Not set up' : view.connected ? 'Connected' : 'Not connected'}
       </Stat>
-      <Stat label="Balance" small="Fyers Available Balance">
-        {data.fyers ? rupees(data.fyers.balance) : MISSING}
+      <Stat label="Balance" small={BROKERS[broker].balance}>
+        {view.fyers ? rupees(view.fyers.balance) : MISSING}
       </Stat>
       <Stat label="Copying" small={today?.scale ? `quantities × ${today.scale.toFixed(3)}` : 'chosen each morning by the balance'}>
         {today?.tier_name ?? MISSING}
@@ -93,12 +99,12 @@ function Today({ data }: { data: LiveStatus }) {
   )
 }
 
-function Notes({ data }: { data: LiveStatus }) {
+function Notes({ data, view, broker }: Part) {
   const notes = [
-    !data.configured && 'The FYERS_LIVE_ settings are not on the server yet, so live trading cannot start.',
-    data.fyersError && data.configured && data.fyersError,
-    data.today?.reason && data.mode !== 'off' && `Today: ${data.today.reason}`,
-    data.today?.stopped && `Stopped: ${data.today.stopped}`,
+    !view.configured && `The ${BROKERS[broker].settings} settings are not on the server yet, so live trading cannot start.`,
+    view.fyersError && view.configured && view.fyersError,
+    view.today?.reason && data.mode !== 'off' && `Today: ${view.today.reason}`,
+    view.today?.stopped && `Stopped: ${view.today.stopped}`,
     data.stopRequested && 'Live trading was stopped from this page for the rest of today.',
   ].filter((n): n is string => Boolean(n))
   if (notes.length === 0) return null
@@ -111,10 +117,10 @@ function Notes({ data }: { data: LiveStatus }) {
   )
 }
 
-function Orders({ data }: { data: LiveStatus }) {
-  const sent = data.today?.orders ?? []
+function Orders({ view, broker }: Part) {
+  const sent = view.today?.orders ?? []
   if (sent.length === 0) return <p className={styles.empty}>No live orders today.</p>
-  const book = new Map<string, FyersOrder>((data.fyers?.orders ?? []).map((o) => [o.id, o]))
+  const book = new Map<string, FyersOrder>((view.fyers?.orders ?? []).map((o) => [o.id, o]))
   return (
     <div className={table.wrap}>
       <table className={table.table}>
@@ -127,7 +133,7 @@ function Orders({ data }: { data: LiveStatus }) {
             <th>Status</th>
             <th className={table.num}>Filled</th>
             <th className={table.num}>Avg price</th>
-            <th>Fyers says</th>
+            <th>{BROKERS[broker].name} says</th>
           </tr>
         </thead>
         <tbody>
@@ -153,9 +159,10 @@ function Orders({ data }: { data: LiveStatus }) {
   )
 }
 
-function Positions({ data }: { data: LiveStatus }) {
-  const held = data.fyers?.positions ?? []
-  if (held.length === 0) return <p className={styles.empty}>{data.fyers ? 'No positions at Fyers today.' : 'Fyers is not connected.'}</p>
+function Positions({ view, broker }: Part) {
+  const name = BROKERS[broker].name
+  const held = view.fyers?.positions ?? []
+  if (held.length === 0) return <p className={styles.empty}>{view.fyers ? `No positions at ${name} today.` : `${name} is not connected.`}</p>
   return (
     <div className={table.wrap}>
       <table className={table.table}>
@@ -192,11 +199,11 @@ function said(line: Record<string, unknown>): string {
   return answer?.message ?? ''
 }
 
-function Log({ data }: { data: LiveStatus }) {
-  if (data.journal.length === 0) return <p className={styles.empty}>Nothing logged today.</p>
+function Log({ view }: Part) {
+  if (view.journal.length === 0) return <p className={styles.empty}>Nothing logged today.</p>
   return (
     <ol className={styles.log}>
-      {[...data.journal].reverse().map((line, i) => (
+      {[...view.journal].reverse().map((line, i) => (
         <li key={`${line.t}-${i}`}>
           <span className={styles.small}>{clock(line.t)}</span> <strong>{line.kind}</strong> {said(line)}
         </li>
@@ -207,7 +214,8 @@ function Log({ data }: { data: LiveStatus }) {
 
 type Asking = 'test' | 'stop' | undefined
 
-function Actions({ data, onDone }: { data: LiveStatus; onDone: () => void }) {
+function Actions({ data, view, broker, onDone }: Part & { onDone: () => void }) {
+  const name = BROKERS[broker].name
   const [asking, setAsking] = useState<Asking>()
   const [busy, setBusy] = useState(false)
   const [tested, setTested] = useState<LiveTestOrder>()
@@ -227,31 +235,33 @@ function Actions({ data, onDone }: { data: LiveStatus; onDone: () => void }) {
   return (
     <>
       <div className={styles.actions}>
-        {data.configured && (
-          <Button variant={data.connected ? 'secondary' : 'primary'} disabled={busy} onClick={() => void run(connectFyers, goToLogin)}>
-            {data.connected ? 'Connect Fyers again' : 'Connect Fyers'}
+        {view.configured && (
+          <Button variant={view.connected ? 'secondary' : 'primary'} disabled={busy} onClick={() => void run(() => connectBroker(broker), goToLogin)}>
+            {view.connected ? `Connect ${name} again` : `Connect ${name}`}
           </Button>
         )}
-        <Button variant="secondary" disabled={busy || !data.connected} onClick={() => setAsking('test')}>
+        <Button variant="secondary" disabled={busy || !view.connected} onClick={() => setAsking('test')}>
           Send test order
         </Button>
-        <Button variant="danger" disabled={busy || data.stopRequested} onClick={() => setAsking('stop')}>
-          Stop live trading today
-        </Button>
+        {broker === 'fyers' && (
+          <Button variant="danger" disabled={busy || data.stopRequested} onClick={() => setAsking('stop')}>
+            Stop live trading today
+          </Button>
+        )}
       </div>
       {tested && (
         <p className={styles.line} role="status">
-          Test order: Fyers said “{tested.placed.message ?? tested.placed.s}”{tested.placed.id ? `, order ${tested.placed.id}` : ''}
+          Test order: {name} said “{tested.placed.message ?? tested.placed.s}”{tested.placed.id ? `, order ${tested.placed.id}` : ''}
           {tested.cancelled ? `; cancel: “${tested.cancelled.message ?? tested.cancelled.s}”` : ''}.
         </p>
       )}
       <Modal open={asking === 'test'} title="Send a test order" onClose={() => setAsking(undefined)}>
         <p className={styles.line}>
-          This sends a real order from the server to your Fyers account: buy 1 SBIN at a limit 2% under its last price, then cancel it at once. It
+          This sends a real order from the server to your {name} account: buy 1 SBIN at a limit 2% under its last price, then cancel it at once. It
           shows the link works and should not fill.
         </p>
         <div className={styles.actions}>
-          <Button variant="primary" disabled={busy} onClick={() => void run(sendLiveTestOrder, setTested)}>
+          <Button variant="primary" disabled={busy} onClick={() => void run(() => sendLiveTestOrder(broker), setTested)}>
             Send it
           </Button>
           <Button variant="ghost" onClick={() => setAsking(undefined)}>
@@ -260,7 +270,9 @@ function Actions({ data, onDone }: { data: LiveStatus; onDone: () => void }) {
         </div>
       </Modal>
       <Modal open={asking === 'stop'} title="Stop live trading today" onClose={() => setAsking(undefined)}>
-        <p className={styles.line}>Nothing more goes to Fyers today and every open Fyers position is closed now. Paper trading is not touched.</p>
+        <p className={styles.line}>
+          Nothing more goes to Fyers or Zerodha today and every open position at both is closed now. Paper trading is not touched.
+        </p>
         <div className={styles.actions}>
           <Button variant="danger" disabled={busy} onClick={() => void run(stopLive, () => toast('Live trading is stopped for today.'), true)}>
             Stop now
@@ -284,8 +296,8 @@ export function Fyers() {
   useEffect(() => {
     if ((!connected && !failed) || told.current) return
     told.current = true
-    if (connected) toast('Fyers is connected for today.')
-    if (failed) toast(`Fyers login did not work: ${failed}`, 'error')
+    if (connected) toast(connected === 'zerodha' ? 'Zerodha is connected for today.' : 'Fyers is connected for today.')
+    if (failed) toast(`The broker login did not work: ${failed}`, 'error')
     setParams({}, { replace: true })
   }, [connected, failed, setParams])
   if (live.error instanceof ApiError && live.error.status === 404) return <Navigate to="/" replace />
@@ -296,7 +308,7 @@ export function Fyers() {
         label="Fyers live"
         kicker={<Chip tone="aurora">Admin</Chip>}
         title="Fyers live trading"
-        lede="Your own Fyers account copying the Morning Edge agent with real money. Paper accounts are never touched."
+        lede="Your own Fyers and Zerodha accounts copying the Morning Edge agent with real money. Paper accounts are never touched."
       />
       <div className={styles.work}>
         {live.failed ? (
@@ -306,19 +318,37 @@ export function Fyers() {
         ) : (
           <>
             <Section title="Today">
-              <Today data={data} />
-              <Notes data={data} />
-              <Actions data={data} onDone={live.retry} />
+              <Today data={data} view={data} broker="fyers" />
+              <Notes data={data} view={data} broker="fyers" />
+              <Actions data={data} view={data} broker="fyers" onDone={live.retry} />
             </Section>
             <Section title="Orders sent today">
-              <Orders data={data} />
+              <Orders data={data} view={data} broker="fyers" />
             </Section>
             <Section title="Positions at Fyers">
-              <Positions data={data} />
+              <Positions data={data} view={data} broker="fyers" />
             </Section>
             <Section title="Log">
-              <Log data={data} />
+              <Log data={data} view={data} broker="fyers" />
             </Section>
+            {data.zerodha && (
+              <>
+                <Section title="Zerodha today">
+                  <Today data={data} view={data.zerodha} broker="zerodha" />
+                  <Notes data={data} view={data.zerodha} broker="zerodha" />
+                  <Actions data={data} view={data.zerodha} broker="zerodha" onDone={live.retry} />
+                </Section>
+                <Section title="Orders sent to Zerodha">
+                  <Orders data={data} view={data.zerodha} broker="zerodha" />
+                </Section>
+                <Section title="Positions at Zerodha">
+                  <Positions data={data} view={data.zerodha} broker="zerodha" />
+                </Section>
+                <Section title="Zerodha journal">
+                  <Log data={data} view={data.zerodha} broker="zerodha" />
+                </Section>
+              </>
+            )}
           </>
         )}
       </div>

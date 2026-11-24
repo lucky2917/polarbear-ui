@@ -98,10 +98,10 @@ function detail(user: AdminUser, now: number): AdminUserDetail {
 }
 
 /** The reply for an analytics route, or undefined when the route is not one; a non-admin is told it does not exist. */
-export function adminRoute(route: string, admin: boolean, now = Date.now(), body?: unknown): Reply | undefined {
+export function adminRoute(route: string, admin: boolean, now = Date.now(), body?: unknown, query?: URLSearchParams): Reply | undefined {
   if (route === 'GET /v0/admin/access') return { status: 200, body: { analytics: admin, desk: admin } }
   if (route.startsWith('POST /v0/desk/')) return admin ? deskRoute(route, body) : NOT_FOUND
-  if (route.startsWith('GET /v0/admin/live') || route.startsWith('POST /v0/admin/live/')) return admin ? liveRoute(route, now) : NOT_FOUND
+  if (route.startsWith('GET /v0/admin/live') || route.startsWith('POST /v0/admin/live/')) return admin ? liveRoute(route, now, query?.get('broker') === 'zerodha') : NOT_FOUND
   const manage = /^POST \/v0\/admin\/users\/([^/]+)\/(plan|credits)$/.exec(route)
   if (manage) return admin ? manageRoute(decodeURIComponent(manage[1]), manage[2], body, now) : NOT_FOUND
   const prefix = 'GET /v0/admin/analytics'
@@ -151,7 +151,7 @@ function deskRoute(route: string, body: unknown): Reply {
 
 // The owner's Fyers account as core reports it, in shadow mode on a Rs 10,450 balance copying the Rs 10,000 agent. The
 // real Connect opens Fyers' login page; here it comes straight back as connected.
-const fyersLive = { connected: false, stopped: false }
+const fyersLive = { connected: false, stopped: false, zerodha: false }
 
 function liveStatus(now: number): LiveStatus {
   const day = new Date(now + 5.5 * 3_600_000).toISOString().slice(0, 10)
@@ -188,11 +188,24 @@ function liveStatus(now: number): LiveStatus {
         }
       : null,
     ...(fyersLive.connected ? {} : { fyersError: 'Fyers is not connected today.' }),
+    zerodha: {
+      configured: true,
+      connected: fyersLive.zerodha,
+      connectedUntil: fyersLive.zerodha ? `${day}T06:00:00` : null,
+      journal: [],
+      today: null,
+      fyers: fyersLive.zerodha ? { balance: 13_200, positions: [], overall: { pl_total: 0, count_open: 0 }, orders: [] } : null,
+      ...(fyersLive.zerodha ? {} : { fyersError: 'Zerodha is not connected today.' }),
+    },
   }
 }
 
-function liveRoute(route: string, now: number): Reply {
+function liveRoute(route: string, now: number, zerodha: boolean): Reply {
   if (route === 'GET /v0/admin/live') return { status: 200, body: liveStatus(now) }
+  if (route === 'POST /v0/admin/live/connect' && zerodha) {
+    fyersLive.zerodha = true
+    return { status: 200, body: { url: '/fyers?connected=zerodha' } }
+  }
   if (route === 'POST /v0/admin/live/connect') {
     fyersLive.connected = true
     return { status: 200, body: { url: '/fyers?connected=1' } }

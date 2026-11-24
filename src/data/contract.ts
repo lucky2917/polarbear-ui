@@ -1102,19 +1102,26 @@ export type FyersOrder = {
   orderTag?: string
 }
 
-/** `GET /v0/admin/live`: the owner's live trading on their Fyers account, as core reports it. */
-export type LiveStatus = {
-  day: string
-  mode: 'off' | 'shadow' | 'live'
-  lossStop: number
+export type LiveBrokerId = 'fyers' | 'zerodha'
+
+/** One broker's live day as core reports it. Zerodha's account comes in Fyers' row shapes, under the same `fyers` key. */
+export type LiveBroker = {
   configured: boolean
   connected: boolean
   connectedUntil: string | null
-  stopRequested: boolean
   journal: ({ t: string; kind: string } & Record<string, unknown>)[]
   today: LiveDay | null
   fyers: { balance: number; positions: FyersPosition[]; overall: { pl_total?: number; count_open?: number }; orders: FyersOrder[] } | null
   fyersError?: string
+}
+
+/** `GET /v0/admin/live`: the owner's live trading, Fyers at the top level and Zerodha (once core reports it) beside it. */
+export type LiveStatus = LiveBroker & {
+  day: string
+  mode: 'off' | 'shadow' | 'live'
+  lossStop: number
+  stopRequested: boolean
+  zerodha?: LiveBroker
 }
 
 export type LiveTestOrder = {
