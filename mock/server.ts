@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { ApiErrorBody, Disclaimer, DisclaimerAccept, DisclaimerAccepted, Me, PlanRequired } from '../src/data/contract.ts'
-import { adminRoute } from './admin.ts'
+import { adminRoute, sharedLoginMatches } from './admin.ts'
 import { agentRoute } from './agent.ts'
 import { createCockpit } from './cockpit.ts'
 import { createEventsReplay } from './events.ts'
@@ -65,6 +65,7 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
   for await (const chunk of req) chunks.push(chunk as Buffer)
   const text = Buffer.concat(chunks).toString('utf8')
   if (!text) return undefined
+  if (req.headers['content-type']?.startsWith('application/x-www-form-urlencoded')) return Object.fromEntries(new URLSearchParams(text))
   try {
     return JSON.parse(text)
   } catch {
@@ -238,6 +239,10 @@ export function createMockServer(): Server {
         ])
         return redirect(res, '/')
       }
+
+      // The shared login signs in as the demo user, who owns the platform and set it.
+      case 'POST /v0/auth/password':
+        return redirect(res, sharedLoginMatches(body) ? '/v0/auth/dev' : '/signin?error=wrong_login')
 
       case 'GET /v0/me': {
         const user = sessions.get(sessionId)

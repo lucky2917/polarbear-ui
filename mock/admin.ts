@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
-import type { AdminAccess, AdminAnalytics, AdminUser, AdminUserDetail, ApiErrorBody, DeskBacktest, DeskCall, DeskContracts, LiveStatus, LiveStop, LiveTestOrder } from '../src/data/contract.ts'
+import type { AdminAccess, AdminAnalytics, AdminUser, AdminUserDetail, ApiErrorBody, DeskBacktest, DeskCall, DeskContracts, LiveStatus, LiveStop, LiveTestOrder, SharedLogin } from '../src/data/contract.ts'
 
 // The owner's analytics as the engine serves them to PB_ADMIN_EMAILS; the demo user is the mock's admin.
-type Reply = { status: number; body: AdminAccess | AdminAnalytics | AdminUserDetail | DeskContracts | DeskCall | DeskBacktest | LiveStatus | LiveTestOrder | LiveStop | { url: string } | ApiErrorBody }
+type Reply = { status: number; body?: AdminAccess | AdminAnalytics | AdminUserDetail | DeskContracts | DeskCall | DeskBacktest | LiveStatus | LiveTestOrder | LiveStop | SharedLogin | { url: string } | ApiErrorBody }
 
 // The call desk's answers as core gave them for NIFTY 17 Nov 2026 25400 CE on its expiry day, and its test of the scripts.
 const fixture = <T>(name: string): T => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'))
@@ -98,8 +98,33 @@ function detail(user: AdminUser, now: number): AdminUserDetail {
 }
 
 /** The reply for an analytics route, or undefined when the route is not one; a non-admin is told it does not exist. */
+/** The demo owner's shared login, kept for the rest of the mock run as the engine keeps it. */
+let sharedLogin: { id: string; password: string } | null = null
+
+export function sharedLoginMatches(form: unknown): boolean {
+  const sent = (form ?? {}) as { id?: unknown; password?: unknown }
+  return sharedLogin !== null && String(sent.id).trim().toLowerCase() === sharedLogin.id && sent.password === sharedLogin.password
+}
+
+function sharedLoginRoute(route: string, body: unknown): Reply {
+  if (route === 'DELETE /v0/admin/shared-login') {
+    sharedLogin = null
+    return { status: 204 }
+  }
+  if (route === 'PUT /v0/admin/shared-login') {
+    const sent = (body ?? {}) as { id?: unknown; password?: unknown }
+    const id = String(sent.id ?? '').trim().toLowerCase()
+    const password = String(sent.password ?? '')
+    if (!/^[a-z0-9._-]{3,32}$/.test(id)) return { status: 400, body: { code: 'bad_request', message: 'the ID is 3 to 32 letters, digits, dots, dashes or underscores' } }
+    if (password.length < 12 || password.length > 128) return { status: 400, body: { code: 'bad_request', message: 'the password is 12 to 128 characters' } }
+    sharedLogin = { id, password }
+  }
+  return { status: 200, body: { id: sharedLogin?.id ?? null } satisfies SharedLogin }
+}
+
 export function adminRoute(route: string, admin: boolean, now = Date.now(), body?: unknown, query?: URLSearchParams): Reply | undefined {
   if (route === 'GET /v0/admin/access') return { status: 200, body: { analytics: admin, desk: admin } }
+  if (/^(GET|PUT|DELETE) \/v0\/admin\/shared-login$/.test(route)) return admin ? sharedLoginRoute(route, body) : NOT_FOUND
   if (route.startsWith('POST /v0/desk/')) return admin ? deskRoute(route, body) : NOT_FOUND
   if (route.startsWith('GET /v0/admin/live') || route.startsWith('POST /v0/admin/live/')) return admin ? liveRoute(route, now, query?.get('broker') === 'zerodha') : NOT_FOUND
   const manage = /^POST \/v0\/admin\/users\/([^/]+)\/(plan|credits)$/.exec(route)

@@ -428,6 +428,9 @@ Full-screen `--bg` with the aurora field (7.16) behind, its contours still. Cent
 - Polar, `idle` (`unsure` beside a sign-in error), 72 px; the wordmark at 20 px, a link back to the landing page;
 - line "Paper trading for NSE." in `--text-muted`;
 - `Continue with Google` button (primary style, Google "G" mark);
+- "or with a shared ID", then a form with `ID` and `Password` fields and a secondary `Sign in with ID` button: a plain
+  form post to `/v0/auth/password`, which the engine answers like the Google callback (engine 6.2), so browsers offer to
+  save the password;
 - under it, 11 px dim: "PolarBear is a paper trading platform. No real orders are placed.".
 
 Sign-in is Google OAuth run entirely by the engine: the button navigates to
@@ -439,8 +442,9 @@ creates the user and their first paper account. In development and tests only, t
 mock adds a `Continue as demo user` button that signs in without Google, `Continue as a new user`,
 who has not been through onboarding (7.17), and `Look around as a guest` (`/v0/auth/dev?guest=1`), which signs
 in a new guest user each time when the engine runs with `PB_DEV_GUESTS=1`. `error=session_ended` shows "Your
-session ended. Sign in again.", and `error=too_many_signups` (the engine's limit on new free accounts a day from one
-network) shows "Too many new accounts from this network today. Try again tomorrow."
+session ended. Sign in again.", `error=too_many_signups` (the engine's limit on new free accounts a day from one
+network) shows "Too many new accounts from this network today. Try again tomorrow.", `error=wrong_login` shows "That
+ID and password do not match." and `error=too_many_tries` shows "Too many wrong passwords. Try again in 15 minutes."
 
 ### 7.2 Terminal (`/`)
 
@@ -1402,6 +1406,14 @@ wallet's `History`, every change to the balance with refunds and bonuses; then w
 back with a plain line when the engine refuses, and the line that account emails (the welcome, receipts, and notices
 about the plan and credits) always come.
 
+For an admin (`/v0/admin/access` `analytics`) alone, `Shared login` comes last (engine 6.2): the ID and password the
+owner's family signs in with instead of Google, with the owner's full access. It reads `GET /v0/admin/shared-login`
+(`{ id }`), says "Off." or that signing in with the ID is on, and holds an `ID` field (the current ID filled in) and a
+`New password` field; `Turn on` (or `Change password`) sends `PUT` with `{ id, password }`, and `Turn off` sends
+`DELETE`. Each success toasts that every other device was signed out and empties the password; a refusal shows the
+engine's reason under the fields. A note gives the rules (ID 3 to 32 letters, digits, dots, dashes or underscores;
+password at least 12 characters) and says saving or turning it off signs out every other device.
+
 What PolarBear remembers about the person, in full and newest first (`GET /v0/me/memory`, contract section 10): their
 style (the onboarding answers in the words they chose), up to 30 watchlist symbols, `Rules you tested` (the last 5
 backtested rules in plain words), `Recent questions` (each question's topic, the question itself on hover) and
@@ -1854,6 +1866,7 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-33 | The Mind view grows the tree as the mock replays its lines, ends with every agent sealed and tells the session in numbers; a node opens its real data by click or Enter and Escape returns to it; one agent shows its orders as leaves with rank, chance and status; the agent's panel focuses it; no lines says when the agents start; a failed first read offers Retry and a failed poll keeps the tree with its time; reduced motion runs no animation and the tree uses only tokens; a public guest watches it too |
 | E-38 | From Predictions and the Track record, `See every past day` opens the history: backtest and live in their own blocks with the charges line and core's method; the newest year first with its backtest and live figures apart, and a year without live days shows no live block; another year's days as tiles; a losing day opens at its top and shows its kind, model, net, the report in order, both lists, the gap check's drops and the market, with no Buy or Sell; `Back to 2025` returns to the year; a live day shows when it was published and no model id; a year or a day without history says so |
 | E-34 | The funnel shows the ranked count, the gap check's drops with their gaps, 25 tiles a list and the live score; a refresh moves the net, the counts, the time and each tile's colour; `waiting` shows its reason and a scored session its official score; a free plan sees 5 tiles a list and a count of the rest |
+| E-40 | Your PolarBear's `Shared login` (admins only) turns on with an ID and password and says so; signing out and in with that ID (any case) lands signed in; a wrong password shows "That ID and password do not match."; `Turn off` says "Off."; a guest has no such box. Runs in one project, as the mock keeps one shared login |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
 E-4, E-5, E-7, E-12 and E-15 on a dedicated `E2E` paper account reset before each test,

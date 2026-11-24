@@ -1053,6 +1053,12 @@ export type AdminUserDetail = {
 /** Which of the owner's pages this session may open (engine `GET /v0/admin/access`). */
 export type AdminAccess = { analytics: boolean; desk: boolean }
 
+/** `GET` and `PUT /v0/admin/shared-login`: the admin's shared login ID, null when they have none. */
+export type SharedLogin = { id: string | null }
+
+/** `PUT /v0/admin/shared-login`: an ID of 3 to 32 of a-z, 0-9, `.`, `_`, `-` and a password of 12 to 128 characters. */
+export type SharedLoginRequest = { id: string; password: string }
+
 /** One order the live day sent to Fyers (or, in shadow, worked out): core's journal, rupees as Fyers takes them. */
 export type LiveOrder = {
   symbol: string
