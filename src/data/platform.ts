@@ -69,7 +69,7 @@ export const addUserCredits = (id: string, body: AdminCreditsRequest) =>
 export const fetchLive = () => request<LiveStatus>('GET', '/v0/admin/live')
 export const connectBroker = (broker: LiveBrokerId) => request<{ url: string }>('POST', `/v0/admin/live/connect?broker=${broker}`, {})
 export const sendLiveTestOrder = (broker: LiveBrokerId) => request<LiveTestOrder>('POST', `/v0/admin/live/test-order?broker=${broker}`, {})
-export const stopLive = () => request<LiveStop>('POST', '/v0/admin/live/stop', {})
+export const stopLive = (broker: LiveBrokerId) => request<LiveStop>('POST', `/v0/admin/live/stop?broker=${broker}`, {})
 export const saveEmailPrefs = (body: EmailPrefs) => request<EmailPrefs>('PUT', '/v0/me/email-prefs', body)
 
 export const deskContracts = (expiry?: string) => request<DeskContracts>('POST', '/v0/desk/contracts', expiry ? { expiry } : {})

@@ -1,5 +1,5 @@
 // The owner's live trading on their own Fyers and Zerodha accounts: each broker's daily login, what the copied
-// Morning Edge agent sent, the broker's own positions and orders, a test order, and one stop for both. The engine answers PB_ADMIN_EMAILS alone and tells
+// Morning Edge agent sent, the broker's own positions and orders, a test order, and a stop for each. The engine answers PB_ADMIN_EMAILS alone and tells
 // anyone else there is no such endpoint, so for them this page goes home and never shows it exists.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -105,7 +105,7 @@ function Notes({ data, view, broker }: Part) {
     view.fyersError && view.configured && view.fyersError,
     view.today?.reason && data.mode !== 'off' && `Today: ${view.today.reason}`,
     view.today?.stopped && `Stopped: ${view.today.stopped}`,
-    data.stopRequested && 'Live trading was stopped from this page for the rest of today.',
+    view.stopRequested && `Live trading on ${BROKERS[broker].name} was stopped from this page for the rest of today.`,
   ].filter((n): n is string => Boolean(n))
   if (notes.length === 0) return null
   return (
@@ -214,7 +214,7 @@ function Log({ view }: Part) {
 
 type Asking = 'test' | 'stop' | undefined
 
-function Actions({ data, view, broker, onDone }: Part & { onDone: () => void }) {
+function Actions({ view, broker, onDone }: Part & { onDone: () => void }) {
   const name = BROKERS[broker].name
   const [asking, setAsking] = useState<Asking>()
   const [busy, setBusy] = useState(false)
@@ -243,11 +243,9 @@ function Actions({ data, view, broker, onDone }: Part & { onDone: () => void }) 
         <Button variant="secondary" disabled={busy || !view.connected} onClick={() => setAsking('test')}>
           Send test order
         </Button>
-        {broker === 'fyers' && (
-          <Button variant="danger" disabled={busy || data.stopRequested} onClick={() => setAsking('stop')}>
-            Stop live trading today
-          </Button>
-        )}
+        <Button variant="danger" disabled={busy || view.stopRequested} onClick={() => setAsking('stop')}>
+          Stop {name} today
+        </Button>
       </div>
       {tested && (
         <p className={styles.line} role="status">
@@ -269,12 +267,13 @@ function Actions({ data, view, broker, onDone }: Part & { onDone: () => void }) 
           </Button>
         </div>
       </Modal>
-      <Modal open={asking === 'stop'} title="Stop live trading today" onClose={() => setAsking(undefined)}>
+      <Modal open={asking === 'stop'} title={`Stop ${name} today`} onClose={() => setAsking(undefined)}>
         <p className={styles.line}>
-          Nothing more goes to Fyers or Zerodha today and every open position at both is closed now. Paper trading is not touched.
+          Nothing more goes to {name} today and every open position there is closed now. The other broker keeps trading, and paper trading is
+          not touched.
         </p>
         <div className={styles.actions}>
-          <Button variant="danger" disabled={busy} onClick={() => void run(stopLive, () => toast('Live trading is stopped for today.'), true)}>
+          <Button variant="danger" disabled={busy} onClick={() => void run(() => stopLive(broker), () => toast(`Live trading on ${name} is stopped for today.`), true)}>
             Stop now
           </Button>
           <Button variant="ghost" onClick={() => setAsking(undefined)}>

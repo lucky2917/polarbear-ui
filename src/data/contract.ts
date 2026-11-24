@@ -1115,6 +1115,8 @@ export type LiveBroker = {
   configured: boolean
   connected: boolean
   connectedUntil: string | null
+  /** Stopped from the admin page for the rest of today; each broker stops on its own. */
+  stopRequested: boolean
   journal: ({ t: string; kind: string } & Record<string, unknown>)[]
   today: LiveDay | null
   fyers: { balance: number; positions: FyersPosition[]; overall: { pl_total?: number; count_open?: number }; orders: FyersOrder[] } | null
@@ -1126,7 +1128,6 @@ export type LiveStatus = LiveBroker & {
   day: string
   mode: 'off' | 'shadow' | 'live'
   lossStop: number
-  stopRequested: boolean
   zerodha?: LiveBroker
 }
 
@@ -1137,7 +1138,7 @@ export type LiveTestOrder = {
   cancelled: { s: string; code?: number; message?: string } | null
 }
 
-export type LiveStop = { stopped: boolean; why?: string }
+export type LiveStop = { stopped: boolean; broker: LiveBrokerId; why?: string }
 
 /** `POST /v0/admin/users/{id}/plan`: a paid plan free for `days`, or `free` to end the plans admins gave. */
 export type AdminPlanRequest = { plan: PlanId; days?: number }
