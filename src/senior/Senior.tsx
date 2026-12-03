@@ -19,6 +19,7 @@ import { useRequest } from '../data/useRequest.ts'
 import { formatQty, formatShare, formatTime, MISSING } from '../format.ts'
 import { istToday } from '../predictions/describe.ts'
 import { ArchitectureMap } from './ArchitectureMap.tsx'
+import { LegendAgents } from './LegendAgents.tsx'
 import { NODES, seniorState, type NodeId, type ReceiptView, type SeniorState, type TicketView } from './model.ts'
 import { useSenior, type SeniorFeed } from './useSenior.ts'
 import styles from './Senior.module.css'
@@ -316,6 +317,7 @@ function Live({ session, agents }: { session: string; agents: AgentConfig[] }) {
     <div className={styles.page}>
       <SeniorHero chip={feed.loaded && !feed.failed && <DayChip state={feed.state} live={feed.live} />} />
       <div className={styles.work}>
+        <LegendAgents />
         <Desk state={feed.state} loaded={feed.loaded && !feed.failed} live={feed.live} selected={selected} onSelect={setSelected}>
           {feed.failed && <ErrorState message="Could not load the Senior Trader's events." onRetry={feed.retry} />}
           {!feed.failed && feed.error !== undefined && <p className={styles.behind} role="status">Not updated; trying again every 3 s.</p>}
