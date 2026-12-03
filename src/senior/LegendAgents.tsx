@@ -8,6 +8,7 @@ import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
 import { useRequest } from '../data/useRequest.ts'
 import { arrow, formatMoney, formatMoneyChange, formatTime, MISSING } from '../format.ts'
+import { webLink } from '../research/describe.ts'
 import { describeLine, fetchBoard, STALE_MS, type AgentView, type Board, type NewsItem } from './legend.ts'
 import styles from './LegendAgents.module.css'
 
@@ -18,7 +19,10 @@ const NEWS_MAX = 12
 const rupees = (r: number | undefined) => (r === undefined ? MISSING : formatMoney(Math.round(r * 100)))
 const change = (r: number | undefined) => (r === undefined ? MISSING : formatMoneyChange(Math.round(r * 100)))
 const sign = (n: number | undefined) => (n === undefined || n === 0 ? undefined : n > 0 ? '1' : '-1')
-const clock = (iso: string | null | undefined) => (iso ? formatTime(Date.parse(iso)) : MISSING)
+const clock = (iso: string | null | undefined) => {
+  const t = iso ? Date.parse(iso) : NaN
+  return Number.isFinite(t) ? formatTime(t) : MISSING
+}
 const book = (id: string) => id.replaceAll('_', ' ')
 
 function Figure({ label, children, signed }: { label: string; children: ReactNode; signed?: number }) {
@@ -150,7 +154,7 @@ function News({ items, read }: { items: NewsItem[]; read?: number }) {
             <li key={`${n.link}-${i}`}>
               <time>{clock(n.at)}</time>
               <span>
-                <a href={n.link} target="_blank" rel="noopener noreferrer">{n.title}</a>
+                {webLink(n.link) ? <a href={webLink(n.link)?.href} target="_blank" rel="noopener noreferrer">{n.title}</a> : n.title}
                 <span className={styles.source}>
                   {` ${n.source} · ${n.category}${n.names.length ? ` · ${n.names.slice(0, 4).join(', ')}` : ''} · size ${n.size}${n.direction ? ` ${arrow(n.direction)}` : ''}${n.confirmed ? ' · confirmed' : ''}`}
                 </span>

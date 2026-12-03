@@ -71,14 +71,17 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 export function parseBoard(raw: unknown): Board | undefined {
   if (!isObject(raw) || typeof raw.at !== 'string' || !Array.isArray(raw.agents) || !isObject(raw.flow)) return undefined
   if (!raw.agents.every((a) => isObject(a) && typeof a.id === 'string' && typeof a.title === 'string' && Array.isArray(a.evidence))) return undefined
-  return { ...(raw as unknown as Board), news: Array.isArray(raw.news) ? (raw.news as NewsItem[]) : [] }
+  // news comes from outside feeds: an item without a title and link as text is dropped, not shown
+  const news = Array.isArray(raw.news) ? raw.news.filter((n): n is NewsItem => isObject(n) && typeof n.title === 'string' && typeof n.link === 'string') : []
+  return { ...(raw as unknown as Board), news }
 }
 
 /** null while no paper run has written the board: the app answers a missing file with its own page, not JSON. */
 export async function fetchBoard(): Promise<Board | null> {
   const answer = await fetch(BOARD_URL, { cache: 'no-store' })
-  if (answer.status === 404 || !(answer.headers.get('content-type') ?? '').includes('json')) return null
+  if (answer.status === 404) return null
   if (!answer.ok) throw new Error(`board: HTTP ${answer.status}`)
+  if ((answer.headers.get('content-type') ?? '').split(';')[0].trim() !== 'application/json') return null
   const board = parseBoard(await answer.json())
   if (!board) throw new Error('board: not a board')
   return board
