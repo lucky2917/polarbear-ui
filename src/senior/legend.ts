@@ -71,8 +71,10 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 export function parseBoard(raw: unknown): Board | undefined {
   if (!isObject(raw) || typeof raw.at !== 'string' || !Array.isArray(raw.agents) || !isObject(raw.flow)) return undefined
   if (!raw.agents.every((a) => isObject(a) && typeof a.id === 'string' && typeof a.title === 'string' && Array.isArray(a.evidence))) return undefined
-  // news comes from outside feeds: an item without a title and link as text is dropped, not shown
-  const news = Array.isArray(raw.news) ? raw.news.filter((n): n is NewsItem => isObject(n) && typeof n.title === 'string' && typeof n.link === 'string') : []
+  // news comes from outside feeds: an item without a title, link and names list is dropped, not shown
+  const news = Array.isArray(raw.news)
+    ? raw.news.filter((n): n is NewsItem => isObject(n) && typeof n.title === 'string' && typeof n.link === 'string' && Array.isArray(n.names))
+    : []
   return { ...(raw as unknown as Board), news }
 }
 
