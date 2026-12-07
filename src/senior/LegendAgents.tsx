@@ -125,13 +125,18 @@ function Agent({ agent }: { agent: AgentView }) {
   )
 }
 
-type PulseState = { heart: Heartbeat | null | undefined; late: boolean; failed: boolean; retry: () => void }
+// boardLive: the paper run's board is fresh, so a missing pulse is a fault, not a run that has not started
+type PulseState = { heart: Heartbeat | null | undefined; late: boolean; failed: boolean; retry: () => void; boardLive: boolean }
 
 function PulseLine({ pulse }: { pulse: PulseState }) {
   const { heart } = pulse
   if (pulse.failed) return <ErrorState message="Could not load Layer 2's pulse." onRetry={pulse.retry} />
   if (heart === undefined) return <Skeleton rows={1} />
-  if (heart === null) return <p className={styles.empty}>No pulse yet: Layer 2 writes one every second while the paper run is on.</p>
+  if (heart === null) {
+    return pulse.boardLive
+      ? <p className={styles.staleList}>No pulse: the paper run is on, but Layer 2 writes none. Its feed is not being watched.</p>
+      : <p className={styles.empty}>No pulse yet: Layer 2 writes one every second while the paper run is on.</p>
+  }
   if (pulse.late) return <p className={styles.staleList}>{`No pulse since ${clock(heart.at)}: Layer 2 has stopped, or this page cannot reach it.`}</p>
   const open = heart.alerts.length
   return (
@@ -304,7 +309,7 @@ export function LegendAgents() {
   const data = board.data
   const late = answer.data?.late ?? false
   const beat = useRequest('legend-heart', loadHeart, HEART_MS)
-  const pulse = { heart: beat.data === undefined ? undefined : (beat.data?.heart ?? null), late: beat.data?.late ?? false, failed: beat.failed, retry: beat.retry }
+  const pulse = { heart: beat.data === undefined ? undefined : (beat.data?.heart ?? null), late: beat.data?.late ?? false, failed: beat.failed, retry: beat.retry, boardLive: !late }
   return (
     <section className={styles.panel} aria-label="Legend agents">
       <header className={styles.head}>
