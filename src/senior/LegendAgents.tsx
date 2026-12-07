@@ -10,6 +10,7 @@ import table from '../components/Table.module.css'
 import { useRequest } from '../data/useRequest.ts'
 import { arrow, formatMoney, formatMoneyChange, formatTime, MISSING } from '../format.ts'
 import { webLink } from '../research/describe.ts'
+import { Inside } from './Inside.tsx'
 import { describeLine, describeReading, describeTone, fetchBoard, fetchHeart, percent, STALE_MS, type AgentView, type Board, type Heartbeat, type NewsItem } from './legend.ts'
 import styles from './LegendAgents.module.css'
 
@@ -242,6 +243,14 @@ function Heart({ board, pulse }: { board: Board; pulse: PulseState }) {
       </dl>
       {stale.length > 0 && (
         <p className={styles.staleList}>Stale: {stale.map((s) => `${s.source}${s.detail ? ` (${s.detail})` : ''}`).join(', ')}</p>
+      )}
+      {heart && !pulse.late && (
+        <>
+          <h3 className={styles.sub}>Layer 2 inside: from the exchange to the agents</h3>
+          {heart.inside
+            ? <Inside view={heart.inside} agents={board.agents} />
+            : <p className={styles.empty}>This paper run does not send the inside view.</p>}
+        </>
       )}
       <h3 className={styles.sub}>The market it sees</h3>
       <dl className={styles.figures}>
