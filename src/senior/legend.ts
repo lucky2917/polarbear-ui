@@ -4,12 +4,30 @@
 import { MISSING } from '../format.ts'
 
 export const BOARD_URL = '/layer3/live.json'
+export const HEART_URL = '/layer3/heart.json'
 export const STALE_MS = 3 * 60_000
 
 export type Source = { source: string; last: string | null; stale: boolean; detail: string }
 export type Card = { id: string; legend: string; kind: string; rule: string; book: string; page: number }
 export type PathView = { name: string; markets: string[]; status: Record<string, string>; cards: Card[] }
-export type MarketView = { contract: string | null; last: number | null; stale: string[] }
+// What a path reads of one market at this moment; donchian20 and range15 are [high, low].
+export type Reading = {
+  n: number | null
+  nr7: boolean | null
+  inside: boolean | null
+  donchian20: number[] | null
+  gap: number | null
+  vwap: number | null
+  vwap_n: number | null
+  range15: number[] | null
+  relative_volume: number | null
+  iv30: number | null
+  iv_rank: number | null
+  news: string | null
+  next_event: string | null
+  banned: boolean
+}
+export type MarketView = { contract: string | null; last: number | null; stale: string[]; read?: Reading }
 export type Holding = { symbol: string; lots: number; units: number; price: number; last: number; pnl: number }
 export type JournalLine = {
   at: string
@@ -52,6 +70,34 @@ export type NewsItem = {
   direction: number
   size: number
   confirmed: boolean
+  published?: string | null
+  tone?: [number, number] | null
+}
+// passed is null while a check has nothing to judge yet, such as the feed's timing before any market opens
+export type Check = { name: string; passed: boolean | null; detail: string }
+// One open market over the last ten seconds: seconds from the exchange's time to us (median, 99 in 100, longest; each
+// read as the upper edge of a 10% bucket), 99 in 100 seconds in our queue, seconds since its last frame, and the
+// medians of the last minute, null for a second with no frame.
+export type MarketPulse = {
+  frames_s: number
+  p50_s: number | null
+  p99_s: number | null
+  max_s: number
+  queue_p99_s: number | null
+  silent_s: number
+  history: (number | null)[]
+}
+// Layer 2's pulse, written every second: busy is the loop thread's share of the second on a CPU (a busy loop starves
+// the feed thread); alerts are [since, text] and open now; log is every alert opened today.
+export type Heartbeat = {
+  at: string
+  markets: Record<string, MarketPulse>
+  stall_s: number
+  busy: number | null
+  bad: Record<string, number>
+  alerts: [string, string][]
+  log: string[]
+  checks: Check[]
 }
 export type Board = {
   at: string
@@ -59,7 +105,16 @@ export type Board = {
   flow: {
     sources: Source[]
     instruments_last_minute: number
-    market: { vix: number | null; nifty_change: number | null; advances: number; declines: number } | null
+    market: {
+      vix: number | null
+      vix_change?: number | null
+      nifty_change: number | null
+      advances: number
+      declines: number
+      nifty_atm_iv?: number | null
+    } | null
+    checks?: Check[]
+    world?: Record<string, [number, number]>
   }
   news: NewsItem[]
   news_read?: number
@@ -78,16 +133,25 @@ export function parseBoard(raw: unknown): Board | undefined {
   return { ...(raw as unknown as Board), news }
 }
 
-/** null while no paper run has written the board: the app answers a missing file with its own page, not JSON. */
-export async function fetchBoard(): Promise<Board | null> {
-  const answer = await fetch(BOARD_URL, { cache: 'no-store' })
-  if (answer.status === 404) return null
-  if (!answer.ok) throw new Error(`board: HTTP ${answer.status}`)
-  if ((answer.headers.get('content-type') ?? '').split(';')[0].trim() !== 'application/json') return null
-  const board = parseBoard(await answer.json())
-  if (!board) throw new Error('board: not a board')
-  return board
+export function parseHeart(raw: unknown): Heartbeat | undefined {
+  if (!isObject(raw) || typeof raw.at !== 'string' || !isObject(raw.markets) || typeof raw.stall_s !== 'number') return undefined
+  if (!Array.isArray(raw.alerts) || !Array.isArray(raw.log) || !Array.isArray(raw.checks) || !isObject(raw.bad)) return undefined
+  return raw as unknown as Heartbeat
 }
+
+/** null while no paper run has written the file: the app answers a missing file with its own page, not JSON. */
+async function fetchRun<T>(url: string, parse: (raw: unknown) => T | undefined): Promise<T | null> {
+  const answer = await fetch(url, { cache: 'no-store' })
+  if (answer.status === 404) return null
+  if (!answer.ok) throw new Error(`${url}: HTTP ${answer.status}`)
+  if ((answer.headers.get('content-type') ?? '').split(';')[0].trim() !== 'application/json') return null
+  const parsed = parse(await answer.json())
+  if (!parsed) throw new Error(`${url}: not the expected shape`)
+  return parsed
+}
+
+export const fetchBoard = () => fetchRun(BOARD_URL, parseBoard)
+export const fetchHeart = () => fetchRun(HEART_URL, parseHeart)
 
 /** The journal line in a few words: what was done, or why nothing was. */
 export function describeLine(line: JournalLine): string {
@@ -98,3 +162,30 @@ export function describeLine(line: JournalLine): string {
   if (line.kind === 'refused') return `refused ${line.symbol ?? ''}: ${(line.reasons ?? []).join('; ')}`
   return `${line.kind}: ${line.text ?? ''}`
 }
+
+export const percent = (v: number | null | undefined) => (v == null ? MISSING : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`)
+const fixed = (v: number | null | undefined, digits = 2) => (v == null ? MISSING : v.toFixed(digits))
+const span = (pair: number[] | null) => (pair ? `${fixed(pair[1])}-${fixed(pair[0])}` : undefined)
+const yesNo = (v: boolean | null) => (v == null ? MISSING : v ? 'yes' : 'no')
+
+/** The values a path decides on for one market, in one line. */
+export function describeReading(r: Reading): string {
+  return [
+    `N ${fixed(r.n)}`,
+    `NR7 ${yesNo(r.nr7)}`,
+    `inside day ${yesNo(r.inside)}`,
+    r.donchian20 && `20-day range ${span(r.donchian20)}`,
+    r.gap != null && `gap ${percent(r.gap)}`,
+    r.vwap != null && `VWAP ${fixed(r.vwap)}${r.vwap_n != null ? ` (${r.vwap_n > 0 ? '+' : ''}${r.vwap_n.toFixed(2)} N)` : ''}`,
+    r.range15 && `first 15 min ${span(r.range15)}`,
+    r.relative_volume != null && `volume ${r.relative_volume.toFixed(1)}x usual`,
+    r.iv30 != null && `IV30 ${(r.iv30 * 100).toFixed(1)}%${r.iv_rank != null ? ` (rank ${r.iv_rank.toFixed(0)})` : ''}`,
+    `news ${r.news ?? MISSING}`,
+    r.next_event && `next event: ${r.next_event}`,
+    r.banned && 'in the F&O ban',
+  ].filter(Boolean).join(' · ')
+}
+
+/** FinBERT's read of an item read in full, or nothing before that read. */
+export const describeTone = (tone: [number, number] | null | undefined) =>
+  tone ? `tone ${tone[0].toFixed(2)} positive, ${tone[1].toFixed(2)} negative` : ''

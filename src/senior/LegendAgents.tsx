@@ -1,18 +1,21 @@
-// The legend agents on paper: three accounts that trade only rules a test on unseen years passed, each with what it
-// is waiting for, what it did and the evidence behind it, then the data that feeds them and the news it picked up.
+// The legend agents on paper: first the heart (Layer 2's incoming data, its own timing and checks, the market it
+// sees), then three accounts with what each reads and is waiting for, what it did and the evidence, then the news.
 
 import type { ReactNode } from 'react'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
+import { Sparkline } from '../components/Sparkline.tsx'
 import table from '../components/Table.module.css'
 import { useRequest } from '../data/useRequest.ts'
 import { arrow, formatMoney, formatMoneyChange, formatTime, MISSING } from '../format.ts'
 import { webLink } from '../research/describe.ts'
-import { describeLine, fetchBoard, STALE_MS, type AgentView, type Board, type NewsItem } from './legend.ts'
+import { describeLine, describeReading, describeTone, fetchBoard, fetchHeart, percent, STALE_MS, type AgentView, type Board, type Heartbeat, type NewsItem } from './legend.ts'
 import styles from './LegendAgents.module.css'
 
 const REFRESH_MS = 15_000
+const HEART_MS = 2_000
+const HEART_LATE_MS = 10_000
 const JOURNAL_MAX = 12
 const NEWS_MAX = 12
 
@@ -24,6 +27,7 @@ const clock = (iso: string | null | undefined) => {
   return Number.isFinite(t) ? formatTime(t) : MISSING
 }
 const book = (id: string) => id.replaceAll('_', ' ')
+const seconds = (s: number | null | undefined) => (s == null ? MISSING : `${s.toFixed(s < 0.1 ? 3 : 2)} s`)
 
 function Figure({ label, children, signed }: { label: string; children: ReactNode; signed?: number }) {
   return (
@@ -64,6 +68,7 @@ function Agent({ agent }: { agent: AgentView }) {
                     <span className={styles.inputs} data-stale={m && m.stale.length > 0 ? '' : undefined}>
                       {m ? `${m.contract ?? MISSING} at ${m.last ?? MISSING} · ${m.stale.length ? m.stale.join('; ') : 'inputs fresh'}` : MISSING}
                     </span>
+                    {m?.read && <span className={styles.inputs}>{`Reads: ${describeReading(m.read)}`}</span>}
                   </li>
                 )
               }),
@@ -120,25 +125,140 @@ function Agent({ agent }: { agent: AgentView }) {
   )
 }
 
-function Flow({ board }: { board: Board }) {
+type PulseState = { heart: Heartbeat | null | undefined; late: boolean; failed: boolean; retry: () => void }
+
+function PulseLine({ pulse }: { pulse: PulseState }) {
+  const { heart } = pulse
+  if (pulse.failed) return <ErrorState message="Could not load Layer 2's pulse." onRetry={pulse.retry} />
+  if (heart === undefined) return <Skeleton rows={1} />
+  if (heart === null) return <p className={styles.empty}>No pulse yet: Layer 2 writes one every second while the paper run is on.</p>
+  if (pulse.late) return <p className={styles.staleList}>{`No pulse since ${clock(heart.at)}: Layer 2 has stopped, or this page cannot reach it.`}</p>
+  const open = heart.alerts.length
+  return (
+    <p className={styles.empty}>
+      <Chip tone={open ? 'down' : 'aurora'}>{`Pulse ${clock(heart.at)}`}</Chip>
+      {` Every frame is timed as it arrives and judged every second. Loop busy ${heart.busy == null ? MISSING : `${Math.round(heart.busy * 100)}%`} · loop wait ${seconds(heart.stall_s)} · ${open ? `${open} alert${open > 1 ? 's' : ''} open` : 'no alert open'}.`}
+    </p>
+  )
+}
+
+function Heart({ board, pulse }: { board: Board; pulse: PulseState }) {
   const { flow } = board
-  const feed = flow.sources.find((s) => s.source === 'feed')
-  const stale = flow.sources.filter((s) => s.stale)
+  const { heart } = pulse
+  const sources = flow.sources.filter((s) => s.source !== 'feed')
+  const stale = sources.filter((s) => s.stale)
+  const checks = heart?.checks.length ? heart.checks : (flow.checks ?? [])
+  const markets = Object.entries(heart?.markets ?? {})
+  const m = flow.market
   return (
     <div className={styles.flow}>
-      <h3 className={styles.sub}>Data flow</h3>
+      <h3 className={styles.sub}>The heart: incoming data</h3>
+      <PulseLine pulse={pulse} />
+      {heart && !pulse.late && heart.alerts.length > 0 && (
+        <ul className={styles.checks} aria-label="Open alerts">
+          {heart.alerts.map(([since, text]) => (
+            <li key={text}>
+              <Chip tone="down">ALERT</Chip>
+              <span>
+                {text}
+                <span className={styles.source}>{` · since ${since}`}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {heart && !pulse.late && (markets.length === 0 ? <p className={styles.empty}>No market is open.</p> : (
+        <div className={table.wrap}>
+          <table className={table.table}>
+            <caption className={styles.caption}>Each open market over the last 10 seconds. Delays are upper bounds, within 10%.</caption>
+            <thead>
+              <tr>
+                <th>Market</th>
+                <th className={table.num}>Frames a second</th>
+                <th className={table.num}>Exchange to us, median</th>
+                <th className={table.num}>99 in 100 within</th>
+                <th className={table.num}>Longest</th>
+                <th className={table.num}>Wait in our queue, 99 in 100</th>
+                <th className={table.num}>Last frame</th>
+                <th>Median, last minute</th>
+              </tr>
+            </thead>
+            <tbody>
+              {markets.map(([name, p]) => {
+                const line = p.history.filter((v): v is number => v !== null)
+                return (
+                  <tr key={name}>
+                    <td>{name}</td>
+                    <td className={table.num}>{p.frames_s}</td>
+                    <td className={table.num}>{seconds(p.p50_s)}</td>
+                    <td className={table.num}>{seconds(p.p99_s)}</td>
+                    <td className={table.num}>{seconds(p.max_s)}</td>
+                    <td className={table.num}>{seconds(p.queue_p99_s)}</td>
+                    <td className={table.num}>{`${p.silent_s.toFixed(1)} s ago`}</td>
+                    <td className={styles.delay}>
+                      <Sparkline values={line} width={72} height={18} label={line.length > 1 ? `median delay over the last minute, from ${seconds(line[0])} to ${seconds(line.at(-1))}` : undefined} />
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      {checks.length > 0 && (
+        <>
+          <p className={styles.empty}>{`The day's checks, updated every 10 seconds. Today: ${checks.filter((c) => c.passed === true).length} of ${checks.length} pass.`}</p>
+          <ul className={styles.checks}>
+            {checks.map((c) => (
+              <li key={c.name}>
+                <Chip tone={c.passed === null ? 'muted' : c.passed ? 'up' : 'down'}>{c.passed === null ? 'WAIT' : c.passed ? 'PASS' : 'FAIL'}</Chip>
+                <span>
+                  {c.name}
+                  <span className={styles.source}>{` · ${c.detail}`}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {heart && heart.log.length > 0 && (
+        <details className={styles.rules}>
+          <summary>{`Alerts opened today (${heart.log.length})`}</summary>
+          <ul>
+            {heart.log.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       <dl className={styles.figures}>
-        <Figure label="Market feed">{feed ? `${feed.stale ? 'stale' : 'live'} · ${feed.detail || MISSING}` : MISSING}</Figure>
         <Figure label="Markets with a bar last minute">{flow.instruments_last_minute}</Figure>
-        <Figure label="India VIX">{flow.market?.vix ?? MISSING}</Figure>
-        <Figure label="NIFTY" signed={flow.market?.nifty_change ?? undefined}>
-          {flow.market?.nifty_change == null ? MISSING : `${flow.market.nifty_change.toFixed(2)}%`}
-        </Figure>
-        <Figure label="News sources">{`${flow.sources.length - stale.length} of ${flow.sources.length} fresh`}</Figure>
+        <Figure label="News sources">{`${sources.length - stale.length} of ${sources.length} answering`}</Figure>
       </dl>
       {stale.length > 0 && (
         <p className={styles.staleList}>Stale: {stale.map((s) => `${s.source}${s.detail ? ` (${s.detail})` : ''}`).join(', ')}</p>
       )}
+      <h3 className={styles.sub}>The market it sees</h3>
+      <dl className={styles.figures}>
+        <Figure label="India VIX">{m?.vix == null ? MISSING : `${m.vix}${m.vix_change == null ? '' : ` (${percent(m.vix_change)})`}`}</Figure>
+        <Figure label="NIFTY" signed={m?.nifty_change ?? undefined}>{percent(m?.nifty_change)}</Figure>
+        <Figure label="Advances / declines">{m ? `${m.advances} / ${m.declines}` : MISSING}</Figure>
+        <Figure label="NIFTY ATM IV, front expiry">{m?.nifty_atm_iv == null ? MISSING : `${(m.nifty_atm_iv * 100).toFixed(1)}%`}</Figure>
+        {Object.entries(flow.world ?? {}).map(([name, [last, move]]) => (
+          <Figure key={name} label={name} signed={move}>{`${last} (${percent(move)})`}</Figure>
+        ))}
+      </dl>
+      <details className={styles.rules}>
+        <summary>Every source</summary>
+        <ul>
+          {flow.sources.map((s) => (
+            <li key={s.source}>
+              <span>{s.source}</span>
+              <span className={styles.source}>{`${s.stale ? 'stale' : 'fresh'} · last input ${clock(s.last)}${s.detail ? ` · ${s.detail}` : ''}`}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
     </div>
   )
 }
@@ -156,7 +276,7 @@ function News({ items, read }: { items: NewsItem[]; read?: number }) {
               <span>
                 {webLink(n.link) ? <a href={webLink(n.link)?.href} target="_blank" rel="noopener noreferrer">{n.title}</a> : n.title}
                 <span className={styles.source}>
-                  {` ${n.source} · ${n.category}${n.names.length ? ` · ${n.names.slice(0, 4).join(', ')}` : ''} · size ${n.size}${n.direction ? ` ${arrow(n.direction)}` : ''}${n.confirmed ? ' · confirmed' : ''}`}
+                  {` ${n.source}${n.published ? ` · published ${clock(n.published)}` : ''} · ${n.category}${n.names.length ? ` · ${n.names.slice(0, 4).join(', ')}` : ''} · size ${n.size}${n.direction ? ` ${arrow(n.direction)}` : ''}${n.confirmed ? ' · confirmed' : ''}${n.tone ? ` · ${describeTone(n.tone)}` : ''}`}
                 </span>
               </span>
             </li>
@@ -173,11 +293,18 @@ async function load() {
   return board && { board, late: Date.now() - Date.parse(board.at) > STALE_MS }
 }
 
+async function loadHeart() {
+  const heart = await fetchHeart()
+  return heart && { heart, late: Date.now() - Date.parse(heart.at) > HEART_LATE_MS }
+}
+
 export function LegendAgents() {
   const answer = useRequest('legend-board', load, REFRESH_MS)
   const board = { ...answer, data: answer.data === undefined ? undefined : (answer.data?.board ?? null) }
   const data = board.data
   const late = answer.data?.late ?? false
+  const beat = useRequest('legend-heart', loadHeart, HEART_MS)
+  const pulse = { heart: beat.data === undefined ? undefined : (beat.data?.heart ?? null), late: beat.data?.late ?? false, failed: beat.failed, retry: beat.retry }
   return (
     <section className={styles.panel} aria-label="Legend agents">
       <header className={styles.head}>
@@ -193,10 +320,10 @@ export function LegendAgents() {
       {data === null && <p className={styles.empty}>The paper run starts at 08:20 on market days.</p>}
       {data && (
         <>
+          <Heart board={data} pulse={pulse} />
           <div className={styles.agents}>
             {data.agents.map((a) => <Agent key={a.id} agent={a} />)}
           </div>
-          <Flow board={data} />
           <News items={data.news} read={data.news_read} />
         </>
       )}

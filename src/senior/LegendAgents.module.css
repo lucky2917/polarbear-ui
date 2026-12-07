@@ -162,6 +162,30 @@
   border-top: 1px solid var(--line);
 }
 
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.checks li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.caption {
+  padding-bottom: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: left;
+}
+
 .staleList {
   color: var(--warn);
   font-size: 12px;
@@ -174,4 +198,9 @@
 
 [data-sign="-1"] {
   color: var(--down);
+}
+
+/* a rising delay is bad, so the house up/down colours would read the wrong way round */
+.delay svg[data-sign] {
+  stroke: var(--text-dim);
 }
