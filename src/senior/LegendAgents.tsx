@@ -1,5 +1,5 @@
-// The legend agents on paper: first the heart (Layer 2's incoming data, its own timing and checks, the market it
-// sees), then three accounts with what each reads and is waiting for, what it did and the evidence, then the news.
+// The rule-based agents on paper: three accounts with what each reads and is waiting for, what it did and the evidence,
+// then the health of the data they trade on (Layer 2's own timing and checks) and the news.
 
 import type { ReactNode } from 'react'
 import { Chip } from '../components/Chip.tsx'
@@ -56,7 +56,7 @@ function Agent({ agent }: { agent: AgentView }) {
             <Figure label="Equity">{rupees(agent.equity)}</Figure>
             <Figure label="Today" signed={agent.today}>{change(agent.today)}</Figure>
             <Figure label="Charges">{rupees(agent.charges)}</Figure>
-            <Figure label="Fills">{agent.fills ?? MISSING}</Figure>
+            <Figure label="Executed trades">{agent.fills ?? MISSING}</Figure>
           </dl>
           <ul className={styles.status}>
             {paths.flatMap((p) =>
@@ -131,18 +131,18 @@ type PulseState = { heart: Heartbeat | null | undefined; late: boolean; failed: 
 
 function PulseLine({ pulse }: { pulse: PulseState }) {
   const { heart } = pulse
-  if (pulse.failed) return <ErrorState message="Could not load Layer 2's pulse." onRetry={pulse.retry} />
+  if (pulse.failed) return <ErrorState message="Could not load the data engine's heartbeat." onRetry={pulse.retry} />
   if (heart === undefined) return <Skeleton rows={1} />
   if (heart === null) {
     return pulse.boardLive
-      ? <p className={styles.staleList}>No pulse: the paper run is on, but Layer 2 writes none. Its feed is not being watched.</p>
-      : <p className={styles.empty}>No pulse yet: Layer 2 writes one every second while the paper run is on.</p>
+      ? <p className={styles.staleList}>No heartbeat: paper trading is on, but the data engine sends none. Its feed is not being watched.</p>
+      : <p className={styles.empty}>No heartbeat yet: the data engine sends one every second while paper trading is on.</p>
   }
-  if (pulse.late) return <p className={styles.staleList}>{`No pulse since ${clock(heart.at)}: Layer 2 has stopped, or this page cannot reach it.`}</p>
+  if (pulse.late) return <p className={styles.staleList}>{`No heartbeat since ${clock(heart.at)}: the data engine has stopped, or this page cannot reach it.`}</p>
   const open = heart.alerts.length
   return (
     <p className={styles.empty}>
-      <Chip tone={open ? 'down' : 'aurora'}>{`Pulse ${clock(heart.at)}`}</Chip>
+      <Chip tone={open ? 'down' : 'aurora'}>{`Heartbeat ${clock(heart.at)}`}</Chip>
       {` Every frame is timed as it arrives and judged every second. Loop busy ${heart.busy == null ? MISSING : `${Math.round(heart.busy * 100)}%`} · loop wait ${seconds(heart.stall_s)} · ${open ? `${open} alert${open > 1 ? 's' : ''} open` : 'no alert open'}.`}
     </p>
   )
@@ -158,7 +158,7 @@ function Heart({ board, pulse }: { board: Board; pulse: PulseState }) {
   const m = flow.market
   return (
     <div className={styles.flow}>
-      <h3 className={styles.sub}>The heart: incoming data</h3>
+      <h3 className={styles.sub}>Market data health</h3>
       <PulseLine pulse={pulse} />
       {heart && !pulse.late && heart.alerts.length > 0 && (
         <ul className={styles.checks} aria-label="Open alerts">
@@ -246,13 +246,13 @@ function Heart({ board, pulse }: { board: Board; pulse: PulseState }) {
       )}
       {heart && !pulse.late && (
         <>
-          <h3 className={styles.sub}>Layer 2 inside: from the exchange to the agents</h3>
+          <h3 className={styles.sub}>From the exchange to the agents</h3>
           {heart.inside
             ? <Inside view={heart.inside} agents={board.agents} />
-            : <p className={styles.empty}>This paper run does not send the inside view.</p>}
+            : <p className={styles.empty}>This run does not send the detailed view.</p>}
         </>
       )}
-      <h3 className={styles.sub}>The market it sees</h3>
+      <h3 className={styles.sub}>The market now</h3>
       <dl className={styles.figures}>
         <Figure label="India VIX">{m?.vix == null ? MISSING : `${m.vix}${m.vix_change == null ? '' : ` (${percent(m.vix_change)})`}`}</Figure>
         <Figure label="NIFTY" signed={m?.nifty_change ?? undefined}>{percent(m?.nifty_change)}</Figure>
@@ -280,7 +280,7 @@ function Heart({ board, pulse }: { board: Board; pulse: PulseState }) {
 function News({ items, read }: { items: NewsItem[]; read?: number }) {
   return (
     <div className={styles.flow}>
-      <h3 className={styles.sub}>News that names a market</h3>
+      <h3 className={styles.sub}>Market news it reads</h3>
       <p className={styles.empty}>{`${read ?? MISSING} items read since the run started; shown are those linked to a tradable market, or major.`}</p>
       {items.length === 0 ? <p className={styles.empty}>None yet.</p> : (
         <ol className={styles.journal}>
@@ -320,24 +320,24 @@ export function LegendAgents() {
   const beat = useRequest('legend-heart', loadHeart, HEART_MS)
   const pulse = { heart: beat.data === undefined ? undefined : (beat.data?.heart ?? null), late: beat.data?.late ?? false, failed: beat.failed, retry: beat.retry, boardLive: !late }
   return (
-    <section className={styles.panel} aria-label="Legend agents">
+    <section className={styles.panel} aria-label="Rule-based agents">
       <header className={styles.head}>
-        <h2>Legend agents</h2>
+        <h2>Rule-based agents</h2>
         <Chip tone="warn">Paper trading</Chip>
         {data && (late ? <Chip tone="muted">{`Not updated since ${clock(data.at)}`}</Chip> : <Chip tone="aurora">{`Live · ${clock(data.at)}`}</Chip>)}
       </header>
       <p className={styles.plan}>
-        Three paper accounts. Each trades only rules from the legends' books that passed a test on years the rules were not chosen on, with charges and slippage; with none, it sits out and shows why.
+        Three paper accounts that trade published rules from famous traders' books. A rule trades only after it passed a test, with charges and slippage, on years it was not chosen on. Without one, the account sits out and shows why.
       </p>
-      {board.failed && <ErrorState message="Could not load the legend agents." onRetry={board.retry} />}
+      {board.failed && <ErrorState message="Could not load the rule-based agents." onRetry={board.retry} />}
       {!board.failed && data === undefined && <Skeleton rows={3} />}
-      {data === null && <p className={styles.empty}>The paper run starts at 08:20 on market days.</p>}
+      {data === null && <p className={styles.empty}>Paper trading starts at 08:20 on market days.</p>}
       {data && (
         <>
-          <Heart board={data} pulse={pulse} />
           <div className={styles.agents}>
             {data.agents.map((a) => <Agent key={a.id} agent={a} />)}
           </div>
+          <Heart board={data} pulse={pulse} />
           <News items={data.news} read={data.news_read} />
         </>
       )}

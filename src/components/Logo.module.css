@@ -1,0 +1,102 @@
+.logo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--text);
+}
+
+.word {
+  font: 650 1em/1.2 var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.mark {
+  flex: none;
+  fill: none;
+  overflow: visible;
+  color: var(--text);
+}
+
+.chart,
+.gap {
+  fill: none;
+  stroke: var(--aurora-a);
+  stroke-width: 34;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gap {
+  stroke: #000;
+  stroke-width: 60;
+}
+
+.mark[data-small] .chart {
+  stroke-width: 50;
+}
+
+.mark[data-small] .gap {
+  stroke-width: 90;
+}
+
+/* The chart climbs through the bear and its arrow lands; at rest it climbs again now and then, as a price does. */
+.line {
+  stroke-dasharray: 1;
+  animation: climb 9s var(--ease-in-out) infinite;
+}
+
+.head {
+  transform-box: fill-box;
+  transform-origin: 100% 0;
+  animation: land 9s var(--ease-out) infinite;
+}
+
+.logo:hover .line,
+.mark[data-state="thinking"] .line {
+  animation: climb-fast 1.6s var(--ease-in-out) infinite;
+}
+
+.logo:hover .head,
+.mark[data-state="thinking"] .head {
+  animation: land-fast 1.6s var(--ease-out) infinite;
+}
+
+.mark[data-state="waiting"] .chart {
+  animation: wait 2.8s ease-in-out infinite;
+}
+
+.mark[data-state="unsure"] .chart {
+  stroke: var(--text-dim);
+}
+
+.mark[data-state="error"] .chart {
+  stroke: var(--down);
+}
+
+@keyframes climb {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  13%, 100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes land {
+  0%, 11% { opacity: 0; transform: scale(0.2); }
+  15%, 100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes climb-fast {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  4% { opacity: 1; }
+  55%, 100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes land-fast {
+  0%, 48% { opacity: 0; transform: scale(0.2); }
+  64%, 100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes wait {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}

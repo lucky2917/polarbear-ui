@@ -29,22 +29,22 @@ export const STEPS: Step[] = [
     field: 'firstWant',
     question: 'What do you want to see first?',
     choices: [
-      { value: 'trade_check', label: 'Trade check', line: 'What my trades really made after charges' },
+      { value: 'trade_check', label: 'Trade review', line: 'What my trades really made after charges' },
       { value: 'strategy', label: 'Strategy Builder', line: 'Test a trading idea on ten years of NSE' },
       { value: 'research', label: 'Research Desk', line: 'Ask about a stock and get checked figures' },
-      { value: 'predictions', label: 'Predictions', line: "Today's likely leaders and laggards" },
+      { value: 'predictions', label: 'Predictions', line: "Today's expected outperformers and underperformers" },
     ],
   },
 ]
 
 const SCREENS: Record<FirstWant, { path: string; name: string }> = {
-  trade_check: { path: '/trades', name: 'Trade check' },
+  trade_check: { path: '/trades', name: 'Trade review' },
   strategy: { path: '/strategies', name: 'Strategy Builder' },
   research: { path: '/research', name: 'Research Desk' },
   predictions: { path: '/predictions', name: 'Predictions' },
 }
 
-/** UI-SPEC D-44: the screen the person asked for first; skipped, Trade check, which is free and quick. */
+/** UI-SPEC D-44: the screen the person asked for first; skipped, Trade review, which is free and quick. */
 export function firstScreen(firstWant: FirstWant | null): { path: string; name: string } {
   return SCREENS[firstWant ?? 'trade_check']
 }

@@ -1,5 +1,5 @@
 // A run of periods on one zero line, oldest first: each a column with its result in words, a bar sized against the
-// largest result, its name and one line of detail. Trade check's months and a backtest's years use it. The text carries
+// largest result, its name and one line of detail. Trade review's months and a backtest's years use it. The text carries
 // every figure; the bars are only their picture.
 
 import type { CSSProperties } from 'react'

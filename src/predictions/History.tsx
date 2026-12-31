@@ -13,10 +13,11 @@ import { Skeleton } from '../components/Skeleton.tsx'
 import type { EdgeHistoryDay, EdgeHistoryExtreme, EdgeHistoryIndex, EdgeHistoryKind, EdgeHistoryPick, EdgeHistorySummary, EdgeHistoryYear } from '../data/contract.ts'
 import { fetchEdgeHistory, fetchEdgeHistoryYear, type HistoryResult } from '../data/models.ts'
 import { useRequest, type RequestState } from '../data/useRequest.ts'
-import { arrow, formatBps, formatPercent, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
+import { arrow, formatBps, formatCost, formatPercent, formatQty, formatSession, formatShare, MISSING, plainReport, sessionWeekday } from '../format.ts'
 import { EDGE_LISTS, HISTORY_KINDS, lockedDayLine, sectorName, TOO_FEW_SESSIONS } from './describe.ts'
 import { Heatmap } from './Heatmap.tsx'
 import { bands } from './heatmap.ts'
+import { useYears, type YearAnswer } from './years.ts'
 import { DroppedList, MockNote, SHADOW_NOTE, show, signOf, Unreadable } from './Predictions.tsx'
 import analysis from './Analysis.module.css'
 import shared from './Predictions.module.css'
@@ -32,7 +33,6 @@ const yearHref = (year: string) => `${HISTORY}?year=${encodeURIComponent(year)}`
 const dayHref = (session: string) => `${HISTORY}?session=${session}`
 /** `22 Oct 2026, 09:06:20` from the engine's IST `YYYY-MM-DDTHH:MM:SS`. */
 const istStamp = (stamp: string) => `${formatSession(stamp.slice(0, 10))}, ${stamp.slice(11)}`
-const costText = (costBps: number) => `${costBps.toFixed(2)} bps`
 
 function KindChip({ kind }: { kind: EdgeHistoryKind }) {
   return <Chip tone={HISTORY_KINDS[kind].tone}>{HISTORY_KINDS[kind].label}</Chip>
@@ -62,7 +62,7 @@ function Stats({ summary }: { summary: EdgeHistorySummary }) {
   return (
     <dl className={shared.scoreFacts}>
       <div><dt>Sessions</dt><dd>{formatQty(summary.sessions)}</dd></div>
-      <div><dt>t</dt><dd>{show(summary.t, (t) => t.toFixed(2))}</dd></div>
+      <div><dt>t-statistic</dt><dd>{show(summary.t, (t) => t.toFixed(2))}</dd></div>
       <div><dt>Winning days</dt><dd>{show(summary.winningDays, (w) => formatShare(w, 0))}</dd></div>
       <div><dt>Best day</dt><dd><Extreme day={summary.best} /></dd></div>
       <div><dt>Worst day</dt><dd><Extreme day={summary.worst} /></dd></div>
@@ -95,7 +95,7 @@ export function Record({ index }: { index: EdgeHistoryIndex }) {
         <Block kind="live" line={`The lists as published before 09:15 each morning, from ${from}.`} summary={index.live} />
       </div>
       <p className={styles.charges}>
-        Every result is after {costText(index.costBps)} of charges a trade. Updated {istStamp(index.updatedAt)} IST.
+        Every result is after {formatCost(index.costBps)} of charges a trade. Updated {istStamp(index.updatedAt)} IST.
       </p>
     </>
   )
@@ -106,7 +106,7 @@ export function Method({ index }: { index: EdgeHistoryIndex }) {
     <section aria-label="How these days were made" className={`${styles.section} ${styles.method}`}>
       <h3 className={styles.blockTitle}>How these days were made</h3>
       <ul>
-        {index.method.map((line, i) => <li key={i}>{line}</li>)}
+        {index.method.map((line, i) => <li key={i}>{plainReport(line)}</li>)}
       </ul>
     </section>
   )
@@ -125,7 +125,7 @@ function YearDays({ history }: { history: EdgeHistoryYear }) {
       <Suspense fallback={<div className={shared.chart} />}>
         <RecordChart sessions={history.days} />
       </Suspense>
-      <p className={styles.line}>Each day's result after charges, added up through the year, in bps. Backtest and live days are never added together.</p>
+      <p className={styles.line}>Each day's result after charges, added up through the year. Backtest and live days are never added together.</p>
     </>
   )
 }
@@ -198,13 +198,13 @@ function Day({ day, costBps, mock }: { day: EdgeHistoryDay; costBps: number; moc
   return (
     <article aria-label={`${sessionWeekday(day.session)} ${formatSession(day.session)}`} className={styles.day}>
       <Hero
-        label="Morning Edge history"
+        label="Daily results"
         kicker={
           <>
             <Link to={yearHref(day.session.slice(0, 4))} className={analysis.back}>
               <ArrowLeft {...ICON} />Back to {day.session.slice(0, 4)}
             </Link>
-            <Chip tone="warn">Shadow</Chip>
+            <Chip tone="warn">Signals only</Chip>
             <KindChip kind={day.kind} />
           </>
         }
@@ -222,13 +222,13 @@ function Day({ day, costBps, mock }: { day: EdgeHistoryDay; costBps: number; moc
         {mock && <MockNote />}
         <dl className={shared.facts}>
           <div><dt>Before charges</dt><dd data-sign={Math.sign(day.grossBps)}>{formatBps(day.grossBps)}</dd></div>
-          <div><dt>Charges</dt><dd>{costText(costBps)}</dd></div>
+          <div><dt>Charges</dt><dd>{formatCost(costBps)}</dd></div>
           <div><dt>{EDGE_LISTS.buy.title}</dt><dd data-sign={Math.sign(day.buySideBps)}>{formatBps(day.buySideBps)}</dd></div>
           <div><dt>{EDGE_LISTS.sell.title}</dt><dd data-sign={Math.sign(day.sellSideBps)}>{formatBps(day.sellSideBps)}</dd></div>
         </dl>
         <p className={styles.line}>
-          A list scores when its stocks did as named: the leaders above the average of the {formatQty(day.market.stocks)} ranked
-          stocks, the laggards below it. The day before charges is the mean of the two.
+          A list scores when its stocks did as named: the outperformers above the average of the {formatQty(day.market.stocks)} ranked
+          stocks, the underperformers below it. The day before charges is the mean of the two.
         </p>
       </Hero>
       <section aria-label="Report" className={styles.section}>
@@ -237,7 +237,7 @@ function Day({ day, costBps, mock }: { day: EdgeHistoryDay; costBps: number; moc
           <ProLock what="What went right and wrong that day" detail="Pro shows the day's report in plain words." />
         ) : (
           <ol className={styles.report}>
-            {day.report.map((line, i) => <li key={i}>{line}</li>)}
+            {day.report.map((line, i) => <li key={i}>{plainReport(line)}</li>)}
           </ol>
         )}
       </section>
@@ -254,52 +254,6 @@ function Day({ day, costBps, mock }: { day: EdgeHistoryDay; costBps: number; moc
       <Market market={day.market} />
     </article>
   )
-}
-
-type YearAnswer = { year: number; result?: HistoryResult<EdgeHistoryYear>; failed?: boolean }
-type YearAnswers = { key?: string; list: YearAnswer[] }
-
-/** A year's answer replaces any earlier one for it, so asking again never shows a year twice. */
-const answered = (a: YearAnswers, key: string, answer: YearAnswer): YearAnswers => ({
-  key,
-  list: [...(a.key === key ? a.list.filter((y) => y.year !== answer.year) : []), answer],
-})
-
-// Each year's file is large, so one read serves the visit until the record itself is updated; a failure is not kept.
-const yearFiles = new Map<string, Promise<HistoryResult<EdgeHistoryYear>>>()
-
-function yearFile(updatedAt: string, year: number): Promise<HistoryResult<EdgeHistoryYear>> {
-  const key = `${updatedAt}|${year}`
-  const found = yearFiles.get(key)
-  if (found) return found
-  const file = fetchEdgeHistoryYear(String(year))
-  yearFiles.set(key, file)
-  file.catch(() => yearFiles.delete(key))
-  return file
-}
-
-/**
- * Every year's days for the heatmap, asked for together and shown as each one arrives, newest first, so the record
- * fills in year by year rather than all at once after the slowest.
- */
-function useYears(updatedAt: string | undefined, years: number[] | undefined, attempt: number): YearAnswer[] {
-  const key = updatedAt && years ? `${updatedAt}|${years.join(',')}` : undefined
-  const [answers, setAnswers] = useState<YearAnswers>({ list: [] })
-  useEffect(() => {
-    if (!key) return
-    let alive = true
-    const [stamp, list] = key.split('|')
-    for (const year of list.split(',').map(Number)) {
-      yearFile(stamp, year).then(
-        (result) => alive && setAnswers((a) => answered(a, key, { year, result })),
-        () => alive && setAnswers((a) => answered(a, key, { year, failed: true })),
-      )
-    }
-    return () => {
-      alive = false
-    }
-  }, [key, attempt])
-  return answers.key === key ? answers.list : []
 }
 
 function EverySession({ index, years, onRetry }: { index: EdgeHistoryIndex; years: YearAnswer[]; onRetry: () => void }) {
@@ -357,23 +311,23 @@ export function EdgeHistory() {
     <div ref={top} className={shared.page}>
       {session && !opened && (
         <Hero
-          label="Morning Edge history"
+          label="Daily results"
           kicker={
             <Link to={year ? yearHref(year) : '/predictions'} className={analysis.back}>
               <ArrowLeft {...ICON} />{year ? `Back to ${year}` : 'All predictions'}
             </Link>
           }
-          title="Morning Edge history"
+          title="Daily results"
           lede={SHADOW_NOTE}
         />
       )}
       {!session && (
         <Hero
-          label="Morning Edge history"
+          label="Daily results"
           kicker={
             <>
               <Link to="/predictions" className={analysis.back}><ArrowLeft {...ICON} />All predictions</Link>
-              <Chip tone="warn">Shadow</Chip>
+              <Chip tone="warn">Signals only</Chip>
             </>
           }
           title={first === undefined ? 'Every session, after charges.' : `Every session since ${first}, after charges.`}

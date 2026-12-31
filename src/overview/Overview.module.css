@@ -1,0 +1,563 @@
+.overview {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.loading {
+  padding: 32px;
+}
+
+.behind {
+  margin: 0 32px 16px;
+  color: var(--warn);
+}
+
+/* The account's money, on the page itself: nothing above it, nothing around it. */
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 24px 40px;
+  padding: 28px 32px 28px;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: var(--text-md);
+}
+
+.big {
+  font: 620 clamp(40px, 4.3vw, 72px) / 0.98 var(--font-display);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.big small {
+  color: var(--text-muted);
+  font-size: 0.48em;
+  letter-spacing: -0.03em;
+}
+
+.big[data-sign="1"] span {
+  color: var(--up);
+}
+
+.big[data-sign="-1"] span {
+  color: var(--down);
+}
+
+.kind {
+  padding: 1px 6px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 45%, transparent);
+  color: var(--warn);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 16px;
+}
+
+.kind[data-real] {
+  background: var(--text);
+  box-shadow: none;
+  color: var(--bg);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  padding-bottom: 4px;
+}
+
+.fact dt {
+  color: var(--text-muted);
+}
+
+.fact dd:nth-child(2) {
+  margin-top: 4px;
+  font-size: 22px;
+  font-weight: 560;
+  line-height: 28px;
+}
+
+.gauge {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.gauge i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--text);
+  transition: width var(--dur-count) var(--ease-out);
+}
+
+.gauge[data-low] i {
+  background: var(--down);
+}
+
+.brokers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.broker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-1);
+}
+
+.broker strong,
+.broker small {
+  display: block;
+}
+
+.broker strong {
+  font-weight: 600;
+}
+
+.broker small {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.broker > :last-child {
+  margin-left: 10px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+
+.dot[data-on] {
+  background: var(--up);
+}
+
+.connect {
+  padding: 6px 14px;
+  border-radius: var(--radius-control);
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.connect[data-quiet] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--text);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr) 320px;
+  align-items: start;
+}
+
+.left {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+  padding: 4px 16px 24px 20px;
+}
+
+.accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-height: 560px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.accounts ul,
+.feed ol,
+.news ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.title {
+  padding: 0 12px 6px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-state) var(--ease-out);
+}
+
+.account:hover {
+  background: var(--surface-1);
+}
+
+.account[aria-pressed="true"] {
+  background: var(--surface-3);
+}
+
+.accountName {
+  overflow: hidden;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account .kind {
+  justify-self: end;
+}
+
+.accountState {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountPnl {
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+.accountPnl[data-sign="1"] {
+  color: var(--up);
+}
+
+.accountPnl[data-sign="-1"] {
+  color: var(--down);
+}
+
+.feed li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding: 7px 12px;
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+
+.feed time {
+  grid-row: span 2;
+  color: var(--text-dim);
+}
+
+.feed a {
+  font-weight: 560;
+}
+
+.feed a:hover {
+  color: var(--aurora-a);
+}
+
+.feed span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.feed > p {
+  padding: 0 12px;
+}
+
+.quiet {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The one raised surface: the market and what the account holds in it. */
+.centre {
+  min-width: 0;
+  padding: 20px 24px 12px;
+  border-radius: 18px;
+  background: var(--surface-1);
+}
+
+.trades {
+  margin-top: 16px;
+}
+
+.tradesHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.export {
+  margin-left: auto;
+}
+
+.rows th {
+  background: var(--surface-1);
+}
+
+.rows td,
+.rows th {
+  padding: 0 10px;
+}
+
+.rows td:first-child,
+.rows th:first-child {
+  padding-left: 0;
+}
+
+.rows td:last-child,
+.rows th:last-child {
+  padding-right: 0;
+}
+
+.rows tbody tr:hover {
+  background: none;
+}
+
+.rows td {
+  height: 36px;
+}
+
+.rows tr[aria-selected="true"] .pick {
+  color: var(--aurora-a);
+}
+
+.pick {
+  font-weight: 580;
+  cursor: pointer;
+}
+
+.pick:hover {
+  color: var(--aurora-a);
+}
+
+.status {
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+
+.none {
+  padding: 24px 0;
+  color: var(--text-muted);
+}
+
+/* The AI's column: its line of ice, its mark, then plain words. */
+.insight {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 16px 28px 28px 32px;
+}
+
+.insight::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: 28px;
+  left: 14px;
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(transparent, var(--aurora-a) 12%, var(--aurora-a) 55%, transparent);
+  opacity: 0.7;
+  animation: breathe 5s ease-in-out infinite;
+}
+
+.say {
+  margin-top: 18px;
+  font: 600 20px/26px var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.sayLine {
+  margin-top: 8px;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+.why {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.why > div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.why dt {
+  color: var(--text-muted);
+}
+
+.why small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.note,
+.news {
+  width: 100%;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.note h3,
+.news h3 {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.note p {
+  color: var(--text-muted);
+}
+
+.news li {
+  padding: 5px 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+
+.news li span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  color: var(--aurora-a);
+  font-weight: 560;
+}
+
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.85; }
+}
+
+/* Two brokers stack beside the money until there is room for them in a row. */
+@media (min-width: 1280px) and (max-width: 1759px) {
+  .headline {
+    flex-wrap: nowrap;
+  }
+
+  .brokers {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .broker {
+    padding-block: 7px;
+  }
+
+  .broker > :last-child {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 1439px) {
+  .grid {
+    grid-template-columns: 232px minmax(0, 1fr) 288px;
+  }
+}
+
+@media (max-width: 1279px) {
+  .grid {
+    grid-template-columns: 232px minmax(0, 1fr);
+  }
+
+  .insight {
+    grid-column: 1 / -1;
+  }
+
+  .brokers {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .headline {
+    gap: 16px 24px;
+    padding: 20px 16px;
+  }
+
+  .caption {
+    flex-wrap: wrap;
+  }
+
+  .facts {
+    gap: 12px 24px;
+  }
+
+  .brokers {
+    width: 100%;
+  }
+
+  .broker {
+    flex: 1 1 100%;
+  }
+
+  .broker > :last-child {
+    margin-left: auto;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .centre {
+    order: -1;
+    padding: 16px;
+  }
+
+  .insight {
+    order: -1;
+  }
+
+  .left {
+    padding: 20px 4px;
+  }
+}

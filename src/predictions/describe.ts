@@ -3,8 +3,8 @@ import { formatQty, formatTime, sessionWeekday } from '../format.ts'
 
 /** The Morning Edge's two lists by their side on the wire. They are AI predictions, not calls, so they are never labelled buy and sell. */
 export const EDGE_LISTS = {
-  buy: { title: 'Likely leaders', one: 'likely leader', tab: 'Leaders', subtitle: 'may do better than the market today', owner: "leaders'" },
-  sell: { title: 'Likely laggards', one: 'likely laggard', tab: 'Laggards', subtitle: 'may do worse than the market today', owner: "laggards'" },
+  buy: { title: 'Outperformers', one: 'outperformer', tab: 'Outperform', subtitle: 'expected to beat the market today', owner: "outperformers'" },
+  sell: { title: 'Underperformers', one: 'underperformer', tab: 'Underperform', subtitle: 'expected to trail the market today', owner: "underperformers'" },
 } as const
 
 /** A history day's kind: backtest days were rebuilt later, live days are the lists as they were published. */
@@ -25,9 +25,9 @@ export function statusLine(day: EdgeDay): string {
   const made = day.call ? formatTime(day.call.madeT) : ''
   switch (day.status) {
     case 'preview':
-      return `${made} lists; final at 09:06:15 after the gap check`
+      return `${made} lists; final at 09:06:15 after the opening gap check`
     case 'final':
-      return `Final at ${made} after the gap check`
+      return `Final at ${made} after the opening gap check`
     case 'final_unchecked':
       return day.call?.gapCheckNote ?? `Made at ${made}, before the gap check existed`
     case 'none':
@@ -86,10 +86,10 @@ export function lockedLine(side: keyof typeof EDGE_LISTS, locked: number): strin
 export function headline(edge: EdgeDay, official: SessionScore | undefined, live: EdgeLive | undefined, today: string): { figure?: number; words: string } {
   const day = edge.session === today ? 'today' : `on ${sessionWeekday(edge.session)}`
   if (!edge.call) return { words: edge.status === 'none' ? 'No lists this session.' : 'Nothing to show for this session.' }
-  if (official) return { figure: official.netBps, words: `a trade ${day}, after 10.63 bps of charges` }
+  if (official) return { figure: official.netBps, words: `a trade ${day}, after 0.106% of charges` }
   if (live?.netBps !== undefined) {
     const when = edge.session === today ? 'so far today' : `on ${sessionWeekday(edge.session)}, unofficial from live prices`
-    return { figure: live.netBps, words: `a trade ${when}, after 10.63 bps of charges` }
+    return { figure: live.netBps, words: `a trade ${when}, after 0.106% of charges` }
   }
   return { words: edge.session === today ? "Today's picks are in." : `The picks for ${sessionWeekday(edge.session)}.` }
 }
@@ -98,7 +98,7 @@ export function headline(edge: EdgeDay, official: SessionScore | undefined, live
 export function picksCount(call: EdgeCall): { total: number; words: string } {
   const leaders = call.buy.length + (call.lockedBuy ?? 0)
   const laggards = call.sell.length + (call.lockedSell ?? 0)
-  return { total: leaders + laggards, words: `picks from ${formatQty(call.stocks)} stocks: ${formatQty(leaders)} likely leaders and ${formatQty(laggards)} likely laggards.` }
+  return { total: leaders + laggards, words: `picks from ${formatQty(call.stocks)} stocks: ${formatQty(leaders)} outperformers and ${formatQty(laggards)} underperformers.` }
 }
 
 /** What a free plan's locked picks on a past day hold, said exactly. */

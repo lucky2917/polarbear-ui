@@ -155,7 +155,7 @@
 
 .recordHead h2,
 .railHead h2 {
-  font: 800 28px/32px var(--font-display);
+  font: 640 18px / 25px var(--font-display);
 }
 
 .num[data-sign="1"],

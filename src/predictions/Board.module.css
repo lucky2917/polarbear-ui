@@ -31,7 +31,7 @@
 }
 
 .count {
-  font: 800 32px/1 var(--font-display);
+  font: 640 20px / 1.08 var(--font-display);
 }
 
 .side[data-list="buy"] .count {
@@ -107,7 +107,7 @@
   align-self: start;
   min-width: 24px;
   color: var(--text-dim);
-  font: 700 22px/22px var(--font-display);
+  font: 640 15px / 20px var(--font-display);
   text-align: right;
 }
 

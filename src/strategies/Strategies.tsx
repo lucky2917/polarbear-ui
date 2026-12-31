@@ -325,7 +325,7 @@ function Playbook({ busy, onOpen }: { busy: boolean; onOpen: (setup: StrategySet
         <div className={styles.tile}><dt>Found</dt><dd>{formatQty(discovered)}</dd></div>
         <div className={styles.tile}><dt>Survive</dt><dd>{formatQty(survivors)}</dd></div>
       </dl>
-      <p className={styles.caption}>Net is bps a trade after every charge. Max fall is the account's largest drop from a peak, 2016 to 2026.</p>
+      <p className={styles.caption}>Net is the average result of a trade after every charge. Max fall is the account's largest drop from a peak, 2016 to 2026.</p>
       <div className={table.wrap}>
         <table className={table.table} aria-label="Setups">
           <thead>
@@ -451,7 +451,7 @@ export function Strategies() {
         return
       }
       const failed = describeFailure(error, action === 'draft' ? BRAIN_TEXT : undefined)
-      // A refused idea or rule tilts Polar's head; anything else is a failure, said plainly.
+      // A refused idea or rule shows as unsure; anything else is a failure, said plainly.
       if (streamed) setLive({ action: streamed, log, outcome: 'reason' in failed ? 'unsure' : 'error' })
       if (!('reason' in failed)) setFailure({ action, message: failed.retry })
       else if (action === 'draft') setRefusal({ idea, reason: failed.reason })

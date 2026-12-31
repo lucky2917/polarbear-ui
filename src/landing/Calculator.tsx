@@ -1,6 +1,6 @@
 // UI-SPEC 7.16: the hero's proof. The engine prices the round trip with its own charges model; the UI holds no rate.
 
-import { useEffect, useEffectEvent, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { CountUp } from '../components/CountUp.tsx'
 import { NumberInput } from '../components/NumberInput.tsx'
 import { Segmented } from '../components/Segmented.tsx'
@@ -18,14 +18,7 @@ export const OPENING: ChargesQuery = { buy: 500 * RUPEE, sell: 502 * RUPEE, qty:
 
 export const breakevenText = (pct: number) => `${pct.toFixed(2)}%`
 
-type Props = {
-  /** The person changed a field. */
-  onEditing: () => void
-  /** A new answer from the engine is on screen. */
-  onAnswer: () => void
-}
-
-export function Calculator({ onEditing, onAnswer }: Props) {
+export function Calculator() {
   const [buy, setBuy] = useState<number | undefined>(OPENING.buy)
   const [sell, setSell] = useState<number | undefined>(OPENING.sell)
   const [qty, setQty] = useState<number | undefined>(OPENING.qty)
@@ -34,7 +27,6 @@ export function Calculator({ onEditing, onAnswer }: Props) {
   const [problem, setProblem] = useState<string>()
   const [asked, setAsked] = useState(false)
 
-  const answered = useEffectEvent(onAnswer)
   const query = buy && sell && qty ? { buy, sell, qty, product } : undefined
   const key = query && JSON.stringify(query)
 
@@ -47,7 +39,6 @@ export function Calculator({ onEditing, onAnswer }: Props) {
           if (!wanted) return
           setQuote(answer)
           setProblem(undefined)
-          answered()
         },
         (error: unknown) => {
           if (!wanted) return
@@ -66,7 +57,6 @@ export function Calculator({ onEditing, onAnswer }: Props) {
     return (value: T) => {
       set(value)
       setAsked(true)
-      onEditing()
     }
   }
 

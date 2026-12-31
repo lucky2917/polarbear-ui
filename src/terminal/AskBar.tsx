@@ -3,7 +3,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { Button } from '../components/Button.tsx'
-import { Polar } from '../components/Polar.tsx'
+import { Mark } from '../components/Logo.tsx'
 import styles from './AskBar.module.css'
 
 const MAX_QUESTION = 1000
@@ -22,8 +22,8 @@ export function AskBar({ symbol, drawerOpen, onAsk }: Props) {
 
   return (
     <form className={styles.bar} aria-label="Ask our AI" onSubmit={submit}>
-      {/* Polar shows once on screen: here, until the drawer's log takes over. */}
-      {!drawerOpen && <Polar state={typed ? 'listening' : 'idle'} size={30} className={styles.polar} />}
+      {/* The mark shows once on screen: here, until the drawer's log takes over. */}
+      {!drawerOpen && <Mark state={typed ? 'listening' : 'idle'} size={30} className={styles.mark} />}
       <input
         className={styles.input}
         value={text}

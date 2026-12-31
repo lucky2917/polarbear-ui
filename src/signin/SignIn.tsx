@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router'
 import { AuroraField } from '../components/AuroraField.tsx'
 import { Button, LinkButton } from '../components/Button.tsx'
-import { Polar } from '../components/Polar.tsx'
+import { Mark } from '../components/Logo.tsx'
 import { usePageMeta } from '../seo.ts'
 import googleMark from './google-g.svg'
 import styles from './SignIn.module.css'
@@ -24,7 +24,7 @@ export function SignIn() {
       <AuroraField className={styles.field} />
       <div className={styles.column}>
         <header className={styles.header}>
-          <Polar state={error ? 'unsure' : 'idle'} size={72} />
+          <Mark state={error ? 'unsure' : 'idle'} size={132} />
           <h1 className={styles.wordmark}>
             <Link to="/">PolarBear</Link>
           </h1>

@@ -4,11 +4,11 @@ import { AGENTS_LOCKED } from './agent.ts'
 import { isSession } from './models.ts'
 
 // A real replay of Friday 30 Oct 2026 through core's agents (8 agents, 231 lines; the orders were refused only because it
-// ran at night), and the Senior Trader's day on Wednesday 11 Nov 2026, made by hand to the event contract until core's
+// ran at night), and the AI Trader's day on Wednesday 11 Nov 2026, made by hand to the event contract until core's
 // rehearsal replaces it. The mock serves each for its own session and for today, a few more lines at a time from each
 // sign-in's first read, so the tree and the map grow live in development and tests.
 const AGENT_LINE_MS = 60
-// The Senior Trader writes thousands of lines a day, so its whole day replays in about this long, however long it is.
+// The AI Trader writes thousands of lines a day, so its whole day replays in about this long, however long it is.
 const SENIOR_REPLAY_MS = 5_000
 const PAGE_MAX = 2_000
 const CURSOR = /^\d{1,12}$/
@@ -39,7 +39,7 @@ const istToday = (now: number) => new Date(now + 19_800_000).toISOString().slice
 
 /**
  * `GET /v0/agent/events` as the engine serves it: whole lines after a byte-offset cursor, at most 2,000 a page, and a
- * session with no file is `{ items: [], next: "0" }`. `stream=senior` reads the Senior Trader's lines, and any stream
+ * session with no file is `{ items: [], next: "0" }`. `stream=senior` reads the AI Trader's lines, and any stream
  * but `agent` and `senior` is refused. Only those who may watch the agents live read them (D-63).
  */
 export function createEventsReplay(now: () => number = Date.now) {

@@ -158,7 +158,7 @@ export function AnalysisPage() {
         kicker={
           <>
             <Link to="/predictions" className={styles.back}><ArrowLeft {...ICON} />All predictions</Link>
-            <Chip tone="warn">Shadow</Chip>
+            <Chip tone="warn">Signals only</Chip>
           </>
         }
         title={symbol}

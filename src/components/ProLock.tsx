@@ -3,7 +3,7 @@
 // change to credits or locks in the engine reaches every lock through these two inputs. Use it in place of the
 // locked part itself, never as a banner:
 //
-//   <ProLock what="20 more likely leaders today, with their chances" detail="Pro shows every pick on both lists." />
+//   <ProLock what="20 more outperformers today, with their chances" detail="Pro shows every pick on both lists." />
 //   <ProLock what="Watch our agents trade live" holds={['Every order as it happens, with its reason', ...]} />
 //
 // No countdowns or scarcity; the counts are the engine's and the button goes to the plans.

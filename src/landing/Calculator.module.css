@@ -94,7 +94,7 @@
 
 .total,
 .net {
-  font: 800 48px/1 var(--font-display);
+  font: 640 31px / 1.08 var(--font-display);
   letter-spacing: -0.01em;
 }
 

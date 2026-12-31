@@ -12,11 +12,11 @@ import { useRequest } from '../data/useRequest.ts'
 import styles from './InAction.module.css'
 
 const BOARD_MS = 15_000
-const TITLE = 'Predictions in action'
+const TITLE = 'AI agents'
 const LEDE =
   "Each amount trades this morning's picks on paper: the buys and the short sales are placed at the open and closed at the end of the day, and every figure is after charges."
 
-// The Senior Trader's slots trade their own book on their own page.
+// The AI Trader's slots trade their own book on their own page.
 const morningEdge = (id: string) => !isSenior(id)
 
 /** `/predictions/in-action`: the Morning Edge agents' journal and Mind. */

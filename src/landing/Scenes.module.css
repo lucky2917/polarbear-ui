@@ -69,7 +69,7 @@
 }
 
 .title {
-  font: 700 clamp(32px, 3.6vw, 48px) / 0.98 var(--font-display);
+  font: 640 clamp(20px, 2.3vw, 31px) / 1.08 var(--font-display);
   letter-spacing: -0.005em;
 }
 

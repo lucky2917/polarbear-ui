@@ -30,7 +30,7 @@
 }
 
 .heading {
-  font: 700 var(--text-xl) / 1.1 var(--font-display);
+  font: 640 var(--text-lg) / 1.1 var(--font-display);
 }
 
 /* The wallet's own ledger, headed like the panels beside it. */
@@ -41,7 +41,7 @@
 
 .ledger h3 {
   color: var(--text);
-  font: 700 var(--text-xl) / 1.1 var(--font-display);
+  font: 640 var(--text-lg) / 1.1 var(--font-display);
 }
 
 .title {
@@ -194,11 +194,6 @@
 @media (max-width: 767px) {
   .page {
     gap: 16px;
-  }
-
-  /* On a phone the bear would take a row of its own under the lede. */
-  .polar {
-    display: none;
   }
 
   .work {

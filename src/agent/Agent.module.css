@@ -13,7 +13,9 @@
 
 .views {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
 }
 
 .layout {
@@ -462,7 +464,7 @@
 
 .leverage strong {
   color: var(--text);
-  font: 800 28px/1 var(--font-display);
+  font: 640 18px / 1.08 var(--font-display);
 }
 
 .liveDay {

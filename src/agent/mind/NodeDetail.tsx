@@ -52,7 +52,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function ShortScreen({ data }: { data: Record<string, unknown> }) {
   const barred = data.barred !== null && typeof data.barred === 'object' && !Array.isArray(data.barred) ? Object.entries(data.barred as Record<string, unknown>) : undefined
   if (barred === undefined) return null
-  if (barred.length === 0) return <p className={styles.quiet}>NSE's band and surveillance lists cleared every likely laggard to be shorted.</p>
+  if (barred.length === 0) return <p className={styles.quiet}>NSE's band and surveillance lists cleared every underperformer to be shorted.</p>
   return (
     <Section title="Shorts left out">
       <ul className={styles.rows}>{barred.map(([symbol, why]) => <li key={symbol}><span>{symbol}</span><span>{String(why)}</span></li>)}</ul>

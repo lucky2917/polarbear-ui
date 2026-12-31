@@ -1,6 +1,15 @@
+/* Archivo (SIL OFL, licence beside the files): plain equal-width digits and the rupee sign, which money needs. Two
+   widths of one family: normal to read, expanded for headings and the page's one number. */
 @font-face {
-  font-family: 'Geist';
-  src: url('../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2') format('woff2');
+  font-family: 'Archivo';
+  src: url('../assets/fonts/archivo.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Archivo Expanded';
+  src: url('../assets/fonts/archivo-expanded.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
@@ -12,7 +21,7 @@
 html {
   background: var(--bg);
   color: var(--text);
-  font: 400 13px/20px var(--font-sans);
+  font: 400 14px/20px var(--font-sans);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }

@@ -87,7 +87,7 @@ export function createMockServer(): Server {
   const brains = new Map<string, Brain>()
   // Questions paused for credits, kept by their resume id like core keeps them for 24 hours.
   const paused = new Map<string, { session: string; action: 'ask' | 'draft'; route: string; rest: Script; spent: number }>()
-  // The engine runs one paid answer per person at a time, a question, draft, backtest or Trade check, resumes included (D-57).
+  // The engine runs one paid answer per person at a time, a question, draft, backtest or Trade review, resumes included (D-57).
   const thinking = new Set<string>()
   const PAID_ROUTES = new Set([...Object.keys(SPENDING), 'POST /v0/ask/resume', 'POST /v0/strategies/draft/resume'])
   const oneAtATime = (session: string, run: Promise<void>) => {

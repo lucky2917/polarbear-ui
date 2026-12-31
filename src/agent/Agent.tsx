@@ -2,7 +2,7 @@
 // on its own paper account, and journals every session. The page shows each day as the engine serves it
 // and computes nothing (D-24).
 
-import { X } from 'lucide-react'
+import { Download, X } from 'lucide-react'
 import { Fragment, useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../components/Button.tsx'
@@ -26,6 +26,7 @@ import {
   type AgentAccountsResult,
 } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
+import { ExportDialog } from '../export/ExportDialog.tsx'
 import { formatMoney, formatMoneyChange, formatPercent, formatPrice, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
 import { sparkPoints } from '../portfolio/curve.ts'
 import { istToday, sectorName } from '../predictions/describe.ts'
@@ -35,6 +36,7 @@ import { Loaded } from '../trading/Paged.tsx'
 import { TradesTable } from '../trading/TradesTable.tsx'
 import {
   addSample,
+  agentName,
   agentAccountsFrom,
   agentHref,
   agentStatus,
@@ -175,7 +177,7 @@ function Today({ agentId, live, state }: { agentId: string; live?: AgentAccount;
 type CardProps = { agent: AgentConfig; selected: boolean; saving: boolean; onRemove?: () => void; board: Board; today: string }
 
 function AgentCard({ agent, selected, saving, onRemove, board, today }: CardProps) {
-  // The Senior Trader keeps its own journal, so its slots have no sessions here.
+  // The AI Trader keeps its own journal, so its slots have no sessions here.
   const journaled = !isSenior(agent.id)
   const days = useRequest(journaled ? `agent-days|${agent.id}` : undefined, () => fetchAgentDays(agent.id), JOURNAL_MS)
   const latest = days.data?.items[0]
@@ -185,7 +187,7 @@ function AgentCard({ agent, selected, saving, onRemove, board, today }: CardProp
   return (
     <li className={styles.card} data-removable={onRemove !== undefined || undefined}>
       <Link to={agentHref(agent.id)} className={styles.cardLink} aria-current={selected ? 'true' : undefined}>
-        <span className={styles.cardName}>{agent.name}</span>
+        <span className={styles.cardName}>{agentName(agent.name)}</span>
         <span className={styles.cardCapital}>{wholeRupees(agent.capital)}</span>
         {latest?.dayPnl !== undefined && (
           <span className={styles.cardPnl} data-sign={Math.sign(latest.dayPnl)}>{formatMoneyChange(latest.dayPnl)}</span>
@@ -194,7 +196,7 @@ function AgentCard({ agent, selected, saving, onRemove, board, today }: CardProp
         <Today agentId={agent.id} live={live} state={liveState(live, journal.data, board.asOfT ?? 0)} />
       </Link>
       {onRemove && (
-        <Button variant="ghost" size={28} className={styles.remove} aria-label={`Remove ${agent.name}`} disabled={saving} onClick={onRemove}>
+        <Button variant="ghost" size={28} className={styles.remove} aria-label={`Remove ${agentName(agent.name)}`} disabled={saving} onClick={onRemove}>
           <X size={14} aria-hidden="true" />
         </Button>
       )}
@@ -323,15 +325,15 @@ function Fills({ accountId }: { accountId: string }) {
   const day = useIstDay()
   const fills = useRequest(`agent-fills|${accountId}|${day}`, () => fetchTrades({ account: accountId, from: day }), BOARD_MS)
   return (
-    <Panel title="Fills today">
-      <Loaded request={fills} failed="Could not load the fills.">
+    <Panel title="Executed trades today">
+      <Loaded request={fills} failed="Could not load the executed trades.">
         {({ items, next }) =>
           items.length === 0 ? (
-            <p className={table.empty}>No fills yet today.</p>
+            <p className={table.empty}>No executed trades yet today.</p>
           ) : (
             <>
               <TradesTable trades={items} today={day} />
-              {next !== null && <p className={`${styles.caption} ${styles.more}`}>The newest {items.length} fills.</p>}
+              {next !== null && <p className={`${styles.caption} ${styles.more}`}>The newest {items.length} executed trades.</p>}
             </>
           )
         }
@@ -382,12 +384,12 @@ function OrdersTable({ orders }: { orders: AgentOrder[] }) {
             <th>Symbol</th>
             <th>Side</th>
             <th className={table.num}>Qty</th>
-            <th className={table.num}>Sized at</th>
+            <th className={table.num}>Reference price</th>
             <th>Sector</th>
-            <th className={table.num}><abbr title="The Morning Edge's calibrated chance to beat the 500 today">Chance</abbr></th>
+            <th className={table.num}><abbr title="The Morning Edge's calibrated chance to beat the 500 today">Probability</abbr></th>
             <th className={table.num}><abbr title="Share of its side's money">Weight</abbr></th>
             <th>Status</th>
-            <th className={table.num}>Net</th>
+            <th className={table.num}>Net P&amp;L</th>
             <th className={table.num}>Charges</th>
           </tr>
         </thead>
@@ -434,18 +436,18 @@ function Day({ day: d }: { day: AgentDay }) {
           <h2>
             <span className={styles.weekday}>{sessionWeekday(d.session)}</span> {formatSession(d.session)}
           </h2>
-          <span className={styles.account}>{d.account}</span>
+          <span className={styles.account}>{agentName(d.account)}</span>
         </div>
         <dl className={styles.facts}>
           <Fact label="Equity" value={show(d.equity, formatMoney)} />
           <Fact label="Capital used" value={show(d.capital, formatMoney)} />
           <Fact label="Size" value={show(d.size, sizeLabel)} />
         </dl>
-        <p className={styles.line}>Gap check: {d.gapCheck ?? MISSING}</p>
+        <p className={styles.line}>Opening gap check: {d.gapCheck ?? MISSING}</p>
         {d.late !== undefined && <p className={styles.line}>Late: {d.late}</p>}
       </section>
       {d.brainNote !== undefined && (
-        <Panel title="The brain's note">
+        <Panel title="AI note">
           <div className={styles.note}>
             <p>{d.brainNote}</p>
             <p className={styles.caption}>Advisory only: the note cannot change the agent's plan.</p>
@@ -466,7 +468,7 @@ function Day({ day: d }: { day: AgentDay }) {
         </Panel>
       )}
       {leftOut.length > 0 && (
-        <Panel title="Left out">
+        <Panel title="Not traded">
           <ul className={styles.leftOut}>
             {leftOut.map(([symbol, reason]) => (
               <li key={symbol}>
@@ -478,7 +480,7 @@ function Day({ day: d }: { day: AgentDay }) {
         </Panel>
       )}
       {d.lossStop && (
-        <Panel title="Loss stop">
+        <Panel title="Daily loss limit">
           <dl className={styles.facts}>
             <Fact label="At" value={istClock(d.lossStop.at)} />
             <Fact label="Day P&L then" value={formatMoneyChange(d.lossStop.dayPnl)} valueSign={Math.sign(d.lossStop.dayPnl)} />
@@ -524,7 +526,7 @@ const LEDE =
   'Every agent trades the same Morning Edge long-short picks, sized to its own budget, on its own paper account under fixed risk rules, and every trade carries its reason.'
 
 /**
- * UI-SPEC 7.13, now Predictions in action (D-119): the agents' paper trading today for whoever may watch it live (the
+ * UI-SPEC 7.13, now AI agents (D-119): the agents' paper trading today for whoever may watch it live (the
  * owner, Pro's `liveAgents`), and for everyone else what Pro holds, counted, with no stock named (D-63). `shows` picks
  * the agents on the page.
  */
@@ -547,7 +549,7 @@ function Whole({ children }: { children: ReactNode }) {
 const kicker = (
   <>
     <Chip tone="warn">Paper trading</Chip>
-    <span>Our AI agents, on paper money</span>
+    <span>AI agents on paper money</span>
   </>
 )
 
@@ -558,9 +560,9 @@ function Teaser() {
   return (
     <div className={styles.page}>
       <Hero
-        label="Predictions in action"
+        label="AI agents"
         kicker={kicker}
-        title="Predictions in action"
+        title="AI agents"
         lede={LEDE}
       />
       <section aria-label="What Pro shows" className={styles.teaser}>
@@ -620,12 +622,13 @@ function Journal({ agents, editable, shows }: { agents: AgentConfig[]; editable:
   const days = useRequest(`agent-days|${agent}`, () => fetchAgentDays(agent), JOURNAL_MS)
   const session = params.get('session') ?? days.data?.items[0]?.session
   const polled = useRequest('agent-accounts', fetchAgentAccounts, BOARD_MS)
+  const [exporting, setExporting] = useState(false)
   const page = (board: Board) => (
     <div className={styles.page}>
       <Hero
-        label="Predictions in action"
+        label="AI agents"
         kicker={<>{kicker}{!editable && <span>Watching PolarBear's paper agents live</span>}</>}
-        title="Predictions in action"
+        title="AI agents"
         figure={<DayFigure board={board} shows={shows} />}
         lede={LEDE}
         aside={
@@ -639,8 +642,15 @@ function Journal({ agents, editable, shows }: { agents: AgentConfig[]; editable:
         }
       />
       <div className={styles.views}>
+        <Button variant="secondary" onClick={() => setExporting(true)}><Download size={16} strokeWidth={1.5} aria-hidden="true" />Download trades</Button>
         <ViewSwitch />
       </div>
+      <ExportDialog
+        open={exporting}
+        onClose={() => setExporting(false)}
+        initial={agent}
+        sources={agents.filter((a) => shows(a.id)).map((a) => ({ id: a.id, name: agentName(a.name), journal: !isSenior(a.id), accountId: editable ? board.items?.find((b) => b.agentId === a.id)?.accountId : undefined }))}
+      />
       {mindOpen(params) ? (
         <div className={styles.panel}>
           <MindView />

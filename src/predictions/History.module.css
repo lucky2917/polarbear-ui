@@ -14,7 +14,7 @@
 
 /* Backtest and live get the same panel and the same figure, so neither reads as the headline (D-97). */
 .block {
-  --hero-figure: 56px;
+  --hero-figure: 36px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -140,6 +140,6 @@
   }
 
   .block {
-    --hero-figure: 44px;
+    --hero-figure: 30px;
   }
 }

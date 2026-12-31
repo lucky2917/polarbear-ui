@@ -70,7 +70,7 @@ function analytics(now: number): AdminAnalytics {
       { step: 'Signed up', users: 3 },
       { step: 'Accepted the disclaimer', users: 3 },
       { step: 'Placed a paper order', users: 3 },
-      { step: 'Used Trade check, Research or Strategy', users: 3 },
+      { step: 'Used Trade review, Research or Strategy', users: 3 },
       { step: 'Paid', users: 1 },
     ],
     users: users(now),

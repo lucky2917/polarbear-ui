@@ -1,4 +1,4 @@
-// The dawn board (D-102): the Morning Edge's likely leaders and laggards as cards, revealed in the call's order when the
+// The dawn board (D-102): the Morning Edge's expected outperformers and underperformers as cards, revealed in the call's order when the
 // page opens. Every card names its stock in full, its chance and its share of the money; on today's session, its move
 // since the open once the live score sends it. A free plan's locked rows read as one card that says what they hold.
 

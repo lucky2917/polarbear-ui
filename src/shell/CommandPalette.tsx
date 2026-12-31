@@ -19,21 +19,21 @@ const SEARCH_DEBOUNCE_MS = 100
 type Item = { id: string; section: 'Symbols' | 'Pages' | 'Actions'; label: string; run: () => void; symbol?: SymbolInfo }
 
 const PAGES = [
-  ['Home', '/'],
-  ['Cockpit', '/cockpit'],
+  ['Overview', '/'],
+  ['Terminal', '/cockpit'],
   ['Markets', '/markets'],
   ['Orders', '/orders'],
   ['Portfolio', '/portfolio'],
   ['Morning Edge', '/predictions'],
-  ['Morning Edge history', '/predictions/history'],
-  ['Predictions in action', '/predictions/in-action'],
+  ['Daily results', '/predictions/history'],
+  ['AI agents', '/predictions/in-action'],
   ['Track record', '/track-record'],
   ['Your PolarBear', '/you'],
   ['Plans and credits', '/pricing'],
   ['Strategy Builder', '/strategies'],
   ['Research Desk', '/research'],
-  ['Senior Trader', '/live-trading'],
-  ['Trade check', '/trades'],
+  ['AI Trader', '/live-trading'],
+  ['Trade review', '/trades'],
 ] as const
 
 function SymbolRow({ info }: { info: SymbolInfo }) {

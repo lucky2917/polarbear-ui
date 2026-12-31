@@ -14,17 +14,17 @@ import table from '../components/Table.module.css'
 import { toast } from '../components/Toast.tsx'
 import { ApiError } from '../data/api.ts'
 import type { FyersOrder, LiveBroker, LiveBrokerId, LiveStatus, LiveTestOrder } from '../data/contract.ts'
-import { connectBroker, fetchLive, sendLiveTestOrder, stopLive } from '../data/platform.ts'
+import { connectBroker, fetchLive, sendLiveTestOrder } from '../data/platform.ts'
 import { useRequest } from '../data/useRequest.ts'
+import { ORDER_STATUS, plainSymbol } from '../overview/books.ts'
 import { MISSING, formatMoneyChange, formatQty, formatRupees } from '../format.ts'
+import { StopBroker } from './StopBroker.tsx'
 import styles from './Fyers.module.css'
 
 const REFRESH_MS = 15_000
-// Fyers' order statuses (API v3 appendix); core maps Zerodha's onto the same codes.
-const STATUS: Record<number, string> = { 1: 'Cancelled', 2: 'Filled', 4: 'In transit', 5: 'Rejected', 6: 'Pending', 7: 'Expired' }
 const MODES: Record<LiveStatus['mode'], { chip: string; words: string }> = {
   off: { chip: 'Off', words: 'Nothing is sent or worked out. PB_LIVE_MODE on the server turns it on.' },
-  shadow: { chip: 'Shadow', words: 'Every order is worked out and logged each morning; nothing is sent to a broker.' },
+  shadow: { chip: 'Dry run', words: 'Every order is worked out and logged each morning; nothing is sent to a broker.' },
   live: { chip: 'Live', words: "Each trading morning the Morning Edge agent's orders go to your broker accounts." },
 }
 const BROKERS: Record<LiveBrokerId, { name: string; balance: string; settings: string }> = {
@@ -139,10 +139,10 @@ function Orders({ view, broker }: Part) {
         <tbody>
           {sent.map((o) => {
             const at = o.id ? book.get(o.id) : undefined
-            const status = o.shadow ? 'Shadow' : at ? (STATUS[at.status] ?? String(at.status)) : o.unsure ? 'Unconfirmed' : o.ok ? 'Sent' : 'Refused'
+            const status = o.shadow ? 'Dry run' : at ? (ORDER_STATUS[at.status] ?? String(at.status)) : o.unsure ? 'Unconfirmed' : o.ok ? 'Sent' : 'Refused'
             return (
               <tr key={o.tag}>
-                <td>{o.symbol.replace(/^NSE:|-EQ$/g, '')}</td>
+                <td>{plainSymbol(o.symbol)}</td>
                 <td>{o.side === 'buy' ? 'Buy' : 'Sell short'}</td>
                 <td className={table.num}>{formatQty(o.qty)}</td>
                 <td className={table.num}>{rupees(o.limit)}</td>
@@ -178,7 +178,7 @@ function Positions({ view, broker }: Part) {
         <tbody>
           {held.map((p) => (
             <tr key={p.symbol}>
-              <td>{p.symbol.replace(/^NSE:|-EQ$/g, '')}</td>
+              <td>{plainSymbol(p.symbol)}</td>
               <td className={table.num}>{formatQty(p.netQty)}</td>
               <td className={table.num}>{rupees(p.netAvg)}</td>
               <td className={table.num}>{rupees(p.ltp)}</td>
@@ -212,15 +212,13 @@ function Log({ view }: Part) {
   )
 }
 
-type Asking = 'test' | 'stop' | undefined
-
 function Actions({ view, broker, onDone }: Part & { onDone: () => void }) {
   const name = BROKERS[broker].name
-  const [asking, setAsking] = useState<Asking>()
+  const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [tested, setTested] = useState<LiveTestOrder>()
-  // Only the stop reloads the day at once; a reload drops what is on screen, so the test order's answer stays put.
-  async function run<T>(work: () => Promise<T>, done: (answer: T) => void, reload = false) {
+  // No reload after these: it drops what is on screen, and the test order's answer must stay put.
+  async function run<T>(work: () => Promise<T>, done: (answer: T) => void) {
     setBusy(true)
     try {
       done(await work())
@@ -228,8 +226,7 @@ function Actions({ view, broker, onDone }: Part & { onDone: () => void }) {
       toast(error instanceof ApiError ? error.message : 'That did not go through; try again.', 'error')
     } finally {
       setBusy(false)
-      setAsking(undefined)
-      if (reload) onDone()
+      setAsking(false)
     }
   }
   return (
@@ -240,12 +237,10 @@ function Actions({ view, broker, onDone }: Part & { onDone: () => void }) {
             {view.connected ? `Connect ${name} again` : `Connect ${name}`}
           </Button>
         )}
-        <Button variant="secondary" disabled={busy || !view.connected} onClick={() => setAsking('test')}>
+        <Button variant="secondary" disabled={busy || !view.connected} onClick={() => setAsking(true)}>
           Send test order
         </Button>
-        <Button variant="danger" disabled={busy || view.stopRequested} onClick={() => setAsking('stop')}>
-          Stop {name} today
-        </Button>
+        <StopBroker broker={broker} name={name} disabled={busy || view.stopRequested} onDone={onDone} />
       </div>
       {tested && (
         <p className={styles.line} role="status">
@@ -253,7 +248,7 @@ function Actions({ view, broker, onDone }: Part & { onDone: () => void }) {
           {tested.cancelled ? `; cancel: “${tested.cancelled.message ?? tested.cancelled.s}”` : ''}.
         </p>
       )}
-      <Modal open={asking === 'test'} title="Send a test order" onClose={() => setAsking(undefined)}>
+      <Modal open={asking} title="Send a test order" onClose={() => setAsking(false)}>
         <p className={styles.line}>
           This sends a real order from the server to your {name} account: buy 1 SBIN at a limit 2% under its last price, then cancel it at once. It
           shows the link works and should not fill.
@@ -262,22 +257,8 @@ function Actions({ view, broker, onDone }: Part & { onDone: () => void }) {
           <Button variant="primary" disabled={busy} onClick={() => void run(() => sendLiveTestOrder(broker), setTested)}>
             Send it
           </Button>
-          <Button variant="ghost" onClick={() => setAsking(undefined)}>
+          <Button variant="ghost" onClick={() => setAsking(false)}>
             Cancel
-          </Button>
-        </div>
-      </Modal>
-      <Modal open={asking === 'stop'} title={`Stop ${name} today`} onClose={() => setAsking(undefined)}>
-        <p className={styles.line}>
-          Nothing more goes to {name} today and every open position there is closed now. The other broker keeps trading, and paper trading is
-          not touched.
-        </p>
-        <div className={styles.actions}>
-          <Button variant="danger" disabled={busy} onClick={() => void run(() => stopLive(broker), () => toast(`Live trading on ${name} is stopped for today.`), true)}>
-            Stop now
-          </Button>
-          <Button variant="ghost" onClick={() => setAsking(undefined)}>
-            Keep trading
           </Button>
         </div>
       </Modal>
@@ -304,9 +285,9 @@ export function Fyers() {
   return (
     <div className={styles.page}>
       <Hero
-        label="Fyers live"
+        label="Live accounts"
         kicker={<Chip tone="aurora">Admin</Chip>}
-        title="Fyers live trading"
+        title="Live accounts"
         lede="Your own Fyers and Zerodha accounts copying the Morning Edge agent with real money. Paper accounts are never touched."
       />
       <div className={styles.work}>

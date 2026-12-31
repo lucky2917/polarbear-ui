@@ -728,7 +728,7 @@ export type AgentAccount = {
 
 export type AgentAccounts = { items: AgentAccount[]; asOfT: number }
 
-// Trade check (engine `POST /v0/trades/analyse`): core reads a broker's tradebook CSV in memory, matches its
+// Trade review (engine `POST /v0/trades/analyse`): core reads a broker's tradebook CSV in memory, matches its
 // fills into round trips, stocks, futures and options, and prices each at the engine's Indian charges. Nothing is
 // stored. Money is paise.
 
@@ -842,7 +842,7 @@ export type CostRange = { min: number; max: number }
 
 /**
  * Credits each action costs the caller now (contract sections 9 and 10): questions and drafts are paid by effort and
- * show a range; backtests and Trade checks are fixed on every plan. Members never see these (D-69); whether the caller
+ * show a range; backtests and Trade reviews are fixed on every plan. Members never see these (D-69); whether the caller
  * may think deeply is in `features`.
  */
 export type CreditCosts = {
@@ -852,7 +852,7 @@ export type CreditCosts = {
   draftThinking: CostRange
   backtest: number
   tradeCheck: number
-  /** The first Trade check ever is free for everyone (the hook). */
+  /** The first Trade review ever is free for everyone (the hook). */
   firstTradeCheckFree: boolean
   /** Whether the next Research Desk question thinks deeply on any plan, each account's one taste of it. */
   firstQuestionDeep: boolean
@@ -954,7 +954,7 @@ export type ChargesQuote = {
 /** One question the person asked lately, as PolarBear remembers it (contract section 10). */
 export type MemoryQuestion = { t: number; question: string; topic: string }
 
-/** A Trade check as remembered: never the file, only its span and result. Money is paise; `winRate` 0 to 1. */
+/** A Trade review as remembered: never the file, only its span and result. Money is paise; `winRate` 0 to 1. */
 export type MemoryTradeCheck = { t: number; broker: string | null; from: string; to: string; roundTrips: number; netPnl: number; winRate: number }
 
 /**
@@ -1045,7 +1045,7 @@ export type AdminUserDetail = {
   accounts: AdminAccount[]
   orders: AdminOrder[]
   uses: AdminUse[]
-  /** When the latest 20 Trade checks ran, newest first. */
+  /** When the latest 20 Trade reviews ran, newest first. */
   tradeChecks: number[]
   payments: AdminPayment[]
 }

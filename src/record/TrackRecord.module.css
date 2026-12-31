@@ -25,7 +25,7 @@
 }
 
 .sectionTitle {
-  font: 800 var(--text-2xl) / 1 var(--font-display);
+  font: 640 var(--text-xl) / 1.08 var(--font-display);
 }
 
 .line {
@@ -73,7 +73,7 @@
 }
 
 .entryTitle {
-  font: 700 var(--text-xl) / 1.05 var(--font-display);
+  font: 640 var(--text-lg) / 1.08 var(--font-display);
 }
 
 .years {
@@ -124,7 +124,7 @@
 }
 
 .yearName {
-  font: 800 28px / 1 var(--font-display);
+  font: 640 18px / 1.08 var(--font-display);
 }
 
 .kind {
@@ -179,7 +179,7 @@
 }
 
 .toolName {
-  font: 700 var(--text-xl) / 1.05 var(--font-display);
+  font: 640 var(--text-lg) / 1.08 var(--font-display);
 }
 
 .toolRecord {

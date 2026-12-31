@@ -71,9 +71,9 @@ export function markWhy(mark: Mark, order: AgentOrder | undefined, day: AgentDay
   if (!order) return undefined
   const leader = order.side === 'buy'
   return (
-    `${leader ? 'Bought' : 'Sold short'} as likely ${leader ? 'leader' : 'laggard'} ${order.rank} in ${shortSession(mark.session)}'s Morning Edge: ` +
+    `${leader ? 'Bought' : 'Sold short'} as expected ${leader ? 'outperformer' : 'underperformer'} ${order.rank} in ${shortSession(mark.session)}'s Morning Edge: ` +
     `a ${formatShare(order.chance)} chance to beat the 500 most traded stocks that day, with ${formatShare(order.weight)} of the ` +
-    `${leader ? "leaders'" : "laggards'"} money.`
+    `${leader ? "outperformers'" : "underperformers'"} money.`
   )
 }
 

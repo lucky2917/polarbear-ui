@@ -30,13 +30,13 @@
 }
 
 .heading {
-  font: 700 var(--text-xl) / 1.1 var(--font-display);
+  font: 640 var(--text-lg) / 1.1 var(--font-display);
 }
 
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 12px;
+  gap: 20px 0;
 }
 
 .stat {
@@ -44,10 +44,8 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--surface-2);
+  padding: 0 20px;
+  border-left: 1px solid var(--line);
 }
 
 .label {

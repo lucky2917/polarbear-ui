@@ -4,11 +4,11 @@ import { useValue } from '../data/live.ts'
 import { chooseMode, mode, MODE_HOME, type Mode } from './mode.ts'
 
 const MODES = [
-  { value: 'classic', label: 'Classic' },
-  { value: 'cockpit', label: 'Cockpit' },
+  { value: 'classic', label: 'Dashboard' },
+  { value: 'cockpit', label: 'Terminal' },
 ] as const
 
-/** Classic or Cockpit; choosing one opens where it starts, then `onChosen` runs, as when a sheet closes. */
+/** Classic or Terminal; choosing one opens where it starts, then `onChosen` runs, as when a sheet closes. */
 export function ModeSwitch({ onChosen }: { onChosen?: () => void }) {
   const current = useValue(mode)
   const navigate = useNavigate()

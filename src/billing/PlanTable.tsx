@@ -13,10 +13,10 @@ export const CLOSED_REASON = 'We are choosing a payment provider. Until then, ev
 /** What each Pro feature gives, in one honest line. The deep-thinking line claims nothing until it is measured. */
 export const FEATURE_LINES: Record<Feature, string> = {
   deepThinking: 'Deep thinking: thinks deeper on harder questions',
-  fullPredictions: 'Every likely leader and laggard, not just the top 5, with the live score',
+  fullPredictions: 'Every expected outperformer and underperformer, not just the top 5, with the live score',
   liveAlerts: 'Alerts the moment they happen, not 30 minutes later',
   liveAgents: 'Live AI trading: our agents trade on paper, every order with its reason',
-  fullTradeCheck: 'Every Trade check finding, F&O habits and your month by month',
+  fullTradeCheck: 'Every Trade review finding, F&O habits and your month by month',
 }
 
 /** Rupees a credit, so Pro and the packs can be compared on the same footing. */
@@ -52,7 +52,7 @@ export function PlanTable({ plans, packs, freeAction, paymentsOpen, current, onB
             <p className={styles.price}>{formatRupees(free.pricePaise)}</p>
             <p className={styles.grant}>{free.signupCredits !== null && `${formatQty(free.signupCredits)} credits, once, to try`}</p>
             <ul className={styles.features}>
-              <li>The top 5 likely leaders and laggards each morning</li>
+              <li>The top 5 expected outperformers and underperformers each morning</li>
               <li>Markets, charts and paper trading</li>
               <li>{formatQty(free.limits.watchlists)} watchlist of {formatQty(free.limits.symbolsPerList)} symbols</li>
             </ul>

@@ -19,7 +19,6 @@
 .bar {
   padding: 0 4px;
   border-bottom: 1px solid var(--line);
-  background: var(--surface-2);
 }
 
 .filters {
@@ -39,6 +38,10 @@
 .symbol::placeholder {
   color: var(--text-dim);
   text-transform: none;
+}
+
+.export {
+  margin-left: auto;
 }
 
 .select {

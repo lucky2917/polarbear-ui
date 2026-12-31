@@ -125,7 +125,7 @@ export function Inside({ view, agents }: { view: InsideView; agents: AgentView[]
   const trading = agents.filter((a) => a.trading)
   return (
     <div className={styles.inside}>
-      <ol className={styles.stages} aria-label="Layer 2 stages">
+      <ol className={styles.stages} aria-label="Data engine stages">
         <Stage step={1} title="In" note="What arrives: the exchange feed and the news sources.">
           <Row label="Market">instruments · frames</Row>
           {markets.map((m) => (
@@ -143,7 +143,7 @@ export function Inside({ view, agents }: { view: InsideView; agents: AgentView[]
           <Row label="No trade this session">{count(clean?.not_traded)}</Row>
           <Row label="Late for their minute">{count(clean?.late)}</Row>
         </Stage>
-        <Stage step={3} title="Build" note="What Layer 2 makes from it: bars, chains, measures, the news read.">
+        <Stage step={3} title="Build" note="What the data engine makes from it: bars, chains, measures, the news read.">
           {Object.entries(build?.bars ?? {}).map(([s, n]) => (
             <Row key={s} label={`${BAR_NAMES[s] ?? `${s} s`} bars`}>{count(n)}</Row>
           ))}

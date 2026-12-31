@@ -34,13 +34,8 @@
 }
 
 .wordmark {
-  /* Letter-spacing trails the last letter; matching left padding keeps the word centered. */
-  padding-left: 0.32em;
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 600;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
+  font: 650 24px/32px var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 .tagline {

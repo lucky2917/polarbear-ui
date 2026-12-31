@@ -8,7 +8,6 @@
 
 /* The panel's hero: the trading day's glow sits behind the price (D-98). */
 .header {
-  composes: glow from '../components/Hero.module.css';
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
@@ -52,7 +51,7 @@
 }
 
 .hero {
-  font: 700 44px/40px var(--font-display);
+  font: 640 28px / 31px var(--font-display);
   letter-spacing: 0.005em;
 }
 

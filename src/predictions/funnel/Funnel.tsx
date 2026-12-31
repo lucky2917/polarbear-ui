@@ -116,9 +116,9 @@ function Official({ official }: { official: SessionScore }) {
       <p className={styles.net} data-sign={Math.sign(official.netBps)}>
         <CountUp value={official.netBps} format={formatBps} />
       </p>
-      <p className={styles.netCaption}>net per trade after 10.63 bps</p>
+      <p className={styles.netCaption}>net per trade after 0.106% of charges</p>
       <p className={styles.counts}>
-        Leaders beat the 500 {formatShare(official.buysBeat, 0)}, laggards lagged it {formatShare(official.sellsLagged, 0)}
+        Outperformers above the market {formatShare(official.buysBeat, 0)}, underperformers below it {formatShare(official.sellsLagged, 0)}
       </p>
       <p className={styles.asOf}>From NSE's official open and close.</p>
     </div>
@@ -137,9 +137,9 @@ function Score({ funnel, official }: { funnel: NonNullable<ReturnType<typeof bui
     )
   }
   const bars = [
-    { label: 'Leaders', value: s.leadersMove },
+    { label: 'Outperform', value: s.leadersMove },
     { label: 'The 500', value: s.average },
-    { label: 'Laggards', value: s.laggardsMove },
+    { label: 'Underperform', value: s.laggardsMove },
   ]
   const scale = Math.max(0.005, ...bars.map((b) => Math.abs(b.value)))
   const count = (share: number | undefined, n: number) => (share === undefined ? MISSING : formatQty(Math.round(share * n)))
@@ -149,7 +149,7 @@ function Score({ funnel, official }: { funnel: NonNullable<ReturnType<typeof bui
       <p className={styles.net} data-sign={Math.sign(s.netBps)}>
         <CountUp value={s.netBps} format={formatBps} />
       </p>
-      <p className={styles.netCaption}>net per trade after 10.63 bps</p>
+      <p className={styles.netCaption}>net per trade after 0.106% of charges</p>
       <ul className={styles.bars} aria-label="Moves since the open">
         {bars.map((b) => (
           <li key={b.label}>
@@ -160,8 +160,8 @@ function Score({ funnel, official }: { funnel: NonNullable<ReturnType<typeof bui
         ))}
       </ul>
       <p className={styles.counts}>
-        {count(s.leadersBeating, funnel.leaders.length)} of {formatQty(funnel.leaders.length)} leaders beating, {count(s.laggardsLagging, funnel.laggards.length)} of{' '}
-        {formatQty(funnel.laggards.length)} laggards lagging
+        {count(s.leadersBeating, funnel.leaders.length)} of {formatQty(funnel.leaders.length)} outperformers ahead, {count(s.laggardsLagging, funnel.laggards.length)} of{' '}
+        {formatQty(funnel.laggards.length)} underperformers behind
       </p>
       <p className={styles.asOf}>as of {formatTime(s.asOfT)}</p>
     </div>

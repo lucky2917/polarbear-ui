@@ -9,7 +9,7 @@ export const MAX_NAME = 120
 export const TOO_LARGE = 'This file is over 2 MB. Export a shorter date range and try again.'
 export const UNREADABLE = 'The browser could not read this file. Pick it again.'
 
-export const TRADE_CHECK_TEXT = new Map([['core_unavailable', 'Trade check is not available right now.']])
+export const TRADE_CHECK_TEXT = new Map([['core_unavailable', 'Trade review is not available right now.']])
 
 /** The columns any broker's export needs, with a buy and the sell that closes it. */
 export const TEMPLATE = [

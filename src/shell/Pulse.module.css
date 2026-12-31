@@ -1,26 +1,16 @@
-/* The session band: its top edge and left wash carry the trading day's accent (D-98); everything else stays steady. */
 .pulse {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
   height: 44px;
   padding: 0 16px 0 12px;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(90deg, var(--accent-wash), transparent 38%), var(--bg);
+  background: var(--bg);
   overflow-x: auto;
   scrollbar-width: none;
   white-space: nowrap;
-}
-
-.pulse::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  background: linear-gradient(90deg, var(--aurora-a), var(--aurora-b) 28%, transparent 72%);
-  pointer-events: none;
 }
 
 .indices {
@@ -74,7 +64,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding-left: 16px;
+  padding-left: 12px;
   border-left: 1px solid var(--line);
   font-family: var(--font-num);
   font-size: 12px;
@@ -115,9 +105,8 @@
   gap: 8px;
   height: 28px;
   padding: 0 12px 0 10px;
-  border: 1px solid var(--accent-line);
   border-radius: var(--radius-control);
-  background: var(--aurora-a-weak);
+  background: var(--surface-2);
   color: var(--text);
   font-size: 13px;
   font-weight: 500;
@@ -132,7 +121,11 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--aurora-a);
+  background: var(--text-dim);
+}
+
+.clock[data-phase="open"] .dot {
+  background: var(--up);
 }
 
 /* Breathes while the market is open: the one ambient motion in the band. */
@@ -142,7 +135,7 @@
 
 @keyframes breathe {
   50% {
-    box-shadow: 0 0 0 4px var(--aurora-a-weak);
+    box-shadow: 0 0 0 4px var(--up-weak);
   }
 }
 

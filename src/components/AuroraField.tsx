@@ -122,7 +122,7 @@ function start(canvas: HTMLCanvasElement, interactive: boolean): (() => void) | 
     gl!.uniform3fv(u.a, rgb(style.getPropertyValue('--aurora-a')))
     gl!.uniform3fv(u.b, rgb(style.getPropertyValue('--aurora-b')))
     gl!.uniform3fv(u.line, rgb(style.getPropertyValue('--line-strong')))
-    gl!.uniform2f(u.alphas, light ? 0.3 : 0.55, light ? 0.75 : 0.6)
+    gl!.uniform2f(u.alphas, light ? 0.1 : 0.16, light ? 0.5 : 0.42)
   }
 
   function draw(ms: number) {

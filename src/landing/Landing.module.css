@@ -28,14 +28,6 @@
   backdrop-filter: blur(12px);
 }
 
-.wordmark {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-}
-
 .links {
   display: flex;
   gap: 24px;
@@ -89,7 +81,7 @@
 }
 
 .headline {
-  font: 800 clamp(56px, 7.6vw, 112px) / 0.92 var(--font-display);
+  font: 640 clamp(36px, 4.9vw, 72px) / 1.08 var(--font-display);
   letter-spacing: -0.01em;
   text-wrap: balance;
   animation: arrive var(--dur-acquire) var(--ease-out) both;
@@ -120,14 +112,6 @@
 .proof {
   position: relative;
   animation: arrive var(--dur-acquire) var(--ease-out) 360ms both;
-}
-
-/* Polar perches on the calculator's top edge, shoulders on the border, watching the numbers. */
-.polar {
-  position: absolute;
-  top: -103px;
-  right: 24px;
-  z-index: 1;
 }
 
 /* Instruments */
@@ -238,11 +222,11 @@
 }
 
 .numberLead {
-  font: 700 clamp(28px, 3.4vw, 44px) / 1.05 var(--font-display);
+  font: 640 clamp(18px, 2.2vw, 28px) / 1.08 var(--font-display);
 }
 
 .readout {
-  font: 800 clamp(120px, 18vw, 232px) / 0.85 var(--font-display);
+  font: 640 clamp(77px, 11.5vw, 148px) / 1.08 var(--font-display);
   letter-spacing: -0.02em;
 }
 
@@ -275,7 +259,7 @@
 
 .sectionTitle {
   max-width: 18ch;
-  font: 700 clamp(40px, 5vw, 64px) / 0.95 var(--font-display);
+  font: 640 clamp(26px, 3.2vw, 41px) / 1.08 var(--font-display);
   letter-spacing: -0.005em;
 }
 

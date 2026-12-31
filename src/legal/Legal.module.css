@@ -20,10 +20,6 @@
   border-bottom: 1px solid var(--line);
 }
 
-.wordmark {
-  composes: wordmark from './SiteFooter.module.css';
-}
-
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -48,7 +44,6 @@
 }
 
 .head {
-  composes: glow contour from '../components/Hero.module.css';
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -56,7 +51,7 @@
 }
 
 .title {
-  font: 800 clamp(52px, 7vw, 96px) / 0.92 var(--font-display);
+  font: 640 clamp(33px, 4.5vw, 61px) / 1.08 var(--font-display);
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
@@ -83,7 +78,7 @@
 }
 
 .email {
-  font: 800 clamp(30px, 5vw, 64px) / 1 var(--font-display);
+  font: 640 clamp(19px, 3.2vw, 41px) / 1.08 var(--font-display);
   overflow-wrap: anywhere;
   text-decoration: underline;
   text-decoration-color: var(--accent-line);
@@ -132,7 +127,7 @@
   color: var(--text);
 }
 
-/* The text column: one measure of about 65 characters, headings in the display face, body in Geist. */
+/* The text column: one measure of about 65 characters, headings in the display face, body in the text width. */
 .text {
   display: flex;
   flex-direction: column;
@@ -150,7 +145,7 @@
 }
 
 .text h2 {
-  font: 700 30px / 1.05 var(--font-display);
+  font: 640 19px / 1.08 var(--font-display);
   letter-spacing: -0.005em;
 }
 

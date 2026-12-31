@@ -31,7 +31,7 @@ function ToLiveTrading() {
   return <Navigate to={`${toAgents(search) ? '/predictions/in-action' : '/live-trading'}${search}`} replace />
 }
 
-/** The Senior Trader's page, which keeps this address; the agents' old links on it go on to their page. */
+/** The AI Trader's page, which keeps this address; the agents' old links on it go on to their page. */
 function LiveTrading() {
   const { search } = useLocation()
   return toAgents(search) ? <Navigate to={`/predictions/in-action${search}`} replace /> : <Senior />

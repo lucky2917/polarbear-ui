@@ -5,7 +5,7 @@ import { useState, type FormEvent, type MouseEvent, type ReactNode } from 'react
 import { AuroraField } from '../components/AuroraField.tsx'
 import { Button } from '../components/Button.tsx'
 import { NewsChoice } from '../components/NewsChoice.tsx'
-import { Polar } from '../components/Polar.tsx'
+import { Mark } from '../components/Logo.tsx'
 import { useValue } from '../data/live.ts'
 import { billing, saveProfile } from '../data/platform.ts'
 import type { MeProfile } from '../data/contract.ts'
@@ -43,7 +43,7 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
   if ('claim' in phase) {
     return (
       <Station>
-        <Polar state="listening" size={112} />
+        <Mark state="listening" size={96} />
         <ClaimCredits credits={wallet?.plans.find((p) => p.id === 'free')?.signupCredits ?? undefined} onDone={() => setPhase({ done: true })} />
       </Station>
     )
@@ -56,7 +56,7 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
     const costs = wallet?.costs
     return (
       <Station>
-        <Polar state={'done' in phase ? 'found' : 'failed' in phase ? 'unsure' : 'thinking'} size={112} />
+        <Mark state={'done' in phase ? 'found' : 'failed' in phase ? 'unsure' : 'thinking'} size={96} />
         {'failed' in phase ? (
           <>
             <h1 className={styles.question}>Could not save your answers.</h1>
@@ -73,8 +73,8 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
             </h1>
             {costs && (
               <p className={styles.line}>
-                Questions, strategy drafts, backtests and Trade checks use credits
-                {costs.firstTradeCheckFree ? ', and your first Trade check is free' : ''}. Your balance is always on screen.
+                Questions, strategy drafts, backtests and Trade reviews use credits
+                {costs.firstTradeCheckFree ? ', and your first Trade review is free' : ''}. Your balance is always on screen.
               </p>
             )}
             <NewsChoice news={false}>Send me product news and new features</NewsChoice>
@@ -111,7 +111,7 @@ export function Onboarding({ onDone }: { onDone: (path: string) => void }) {
 
   return (
     <Station>
-      <Polar state="listening" size={112} />
+      <Mark state="listening" size={96} />
       <form className={styles.form} onSubmit={submit} aria-labelledby="onboarding-question">
         <p className={styles.count}>Step {index + 1} of {STEPS.length}</p>
         <h1 id="onboarding-question" className={styles.question}>{step.question}</h1>

@@ -98,7 +98,7 @@ function EdgeHero({ edge, today, official, live, mock, score }: HeroProps) {
       label="Morning Edge"
       kicker={
         <>
-          <Chip tone="warn">Shadow</Chip>
+          <Chip tone="warn">Signals only</Chip>
           <span className={styles.session}>{sessionWeekday(edge.session)} {formatSession(edge.session)}</span>
           <Chip tone={chip.tone}>{chip.label}</Chip>
           <SessionStepper session={edge.session} today={today} />
@@ -133,8 +133,8 @@ function OfficialScore({ official }: { official: SessionScore }) {
     <section aria-label="Score" className={styles.score}>
       <div className={styles.scoreHead}><h3>Score</h3><Chip tone="aurora">Official</Chip></div>
       <dl className={styles.scoreFacts}>
-        <div><dt>Leaders beat the 500</dt><dd>{formatShare(official.buysBeat, 0)}</dd></div>
-        <div><dt>Laggards lagged the 500</dt><dd>{formatShare(official.sellsLagged, 0)}</dd></div>
+        <div><dt>Outperformers above the market</dt><dd>{formatShare(official.buysBeat, 0)}</dd></div>
+        <div><dt>Underperformers below the market</dt><dd>{formatShare(official.sellsLagged, 0)}</dd></div>
         <div><dt>Model said</dt><dd>{formatShare(official.said)}</dd></div>
       </dl>
       <p className={styles.caption}>From NSE's official open and close.</p>
@@ -155,11 +155,11 @@ function LiveFigures({ live }: { live: EdgeLive | undefined }) {
   return (
     <>
       <dl className={styles.scoreFacts}>
-        <div><dt>Leaders' move</dt><dd data-sign={signOf(live?.leadersMove)}>{show(live?.leadersMove, movePercent)}</dd></div>
-        <div><dt>Laggards' move</dt><dd data-sign={signOf(live?.laggardsMove)}>{show(live?.laggardsMove, movePercent)}</dd></div>
+        <div><dt>Outperformers' move</dt><dd data-sign={signOf(live?.leadersMove)}>{show(live?.leadersMove, movePercent)}</dd></div>
+        <div><dt>Underperformers' move</dt><dd data-sign={signOf(live?.laggardsMove)}>{show(live?.laggardsMove, movePercent)}</dd></div>
         <div><dt>The 500's average</dt><dd data-sign={signOf(live?.average)}>{show(live?.average, movePercent)}</dd></div>
-        <div><dt>Leaders beating</dt><dd>{show(live?.leadersBeating, (p) => formatShare(p, 0))}</dd></div>
-        <div><dt>Laggards lagging</dt><dd>{show(live?.laggardsLagging, (p) => formatShare(p, 0))}</dd></div>
+        <div><dt>Outperformers ahead</dt><dd>{show(live?.leadersBeating, (p) => formatShare(p, 0))}</dd></div>
+        <div><dt>Underperformers behind</dt><dd>{show(live?.laggardsLagging, (p) => formatShare(p, 0))}</dd></div>
       </dl>
     </>
   )
@@ -278,8 +278,8 @@ function Record({ record }: { record: TrackRecord | null }) {
         <div><dt>Average net per trade</dt><dd>{e.netBpsPerTrade === undefined ? MISSING : formatBps(e.netBpsPerTrade)}</dd></div>
         <div><dt>t</dt><dd>{e.t === undefined ? MISSING : e.t.toFixed(2)}</dd></div>
         <div><dt>Winning sessions</dt><dd>{share(e.winningSessions)}</dd></div>
-        <div><dt>Leaders beat</dt><dd>{share(e.buysBeat)}</dd></div>
-        <div><dt>Laggards lagged</dt><dd>{share(e.sellsLagged)}</dd></div>
+        <div><dt>Outperformers ahead</dt><dd>{share(e.buysBeat)}</dd></div>
+        <div><dt>Underperformers behind</dt><dd>{share(e.sellsLagged)}</dd></div>
         <div><dt>Model said</dt><dd>{e.said === undefined ? MISSING : formatShare(e.said)}</dd></div>
       </dl>
       {e.sessions < TOO_FEW_SESSIONS && <p className={styles.caption}>Too few sessions to judge yet.</p>}
@@ -295,8 +295,8 @@ function Record({ record }: { record: TrackRecord | null }) {
                 <tr>
                   <th scope="col">Session</th>
                   <th scope="col" className={styles.num}>Net per trade</th>
-                  <th scope="col" className={styles.num}>Leaders beat</th>
-                  <th scope="col" className={styles.num}>Laggards lagged</th>
+                  <th scope="col" className={styles.num}>Outperformers ahead</th>
+                  <th scope="col" className={styles.num}>Underperformers behind</th>
                   <th scope="col" className={styles.num}>Model said</th>
                 </tr>
               </thead>
@@ -345,7 +345,7 @@ export function Predictions() {
   return (
     <div className={styles.page}>
       {edge === null ? (
-        <Hero label="Morning Edge" kicker={<Chip tone="warn">Shadow</Chip>} title="Morning Edge" lede={SHADOW_NOTE}>
+        <Hero label="Morning Edge" kicker={<Chip tone="warn">Signals only</Chip>} title="Morning Edge" lede={SHADOW_NOTE}>
           {mock && <MockNote />}
         </Hero>
       ) : (

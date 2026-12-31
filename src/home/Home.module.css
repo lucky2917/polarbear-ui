@@ -105,7 +105,7 @@
 .rank {
   grid-area: rank;
   color: var(--text-dim);
-  font: 700 22px/1 var(--font-display);
+  font: 640 15px / 1.08 var(--font-display);
   text-align: right;
 }
 
@@ -195,44 +195,8 @@
   font-weight: 600;
 }
 
-.pnl {
-  font: 800 36px/0.95 var(--font-display);
-  white-space: nowrap;
-}
-
-/* The Senior Trader's day sits apart from the agents' figure: a different book, never added to it. */
-.senior {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-
-.senior h3 {
-  font-size: var(--text-md);
-  line-height: 20px;
-  font-weight: 600;
-}
-
-.senior strong[data-sign="1"] {
-  color: var(--up);
-}
-
-.senior strong[data-sign="-1"] {
-  color: var(--down);
-}
-
-.pnl[data-sign="1"] {
-  color: var(--up);
-}
-
-.pnl[data-sign="-1"] {
-  color: var(--down);
-}
-
 .balance {
-  font: 800 36px/0.95 var(--font-display);
+  font: 640 23px / 1.08 var(--font-display);
 }
 
 .balance span {
@@ -256,7 +220,7 @@
 }
 
 .servicesTitle {
-  font: 800 var(--text-2xl) / 1 var(--font-display);
+  font: 640 var(--text-xl) / 1.08 var(--font-display);
 }
 
 .serviceList {
@@ -333,4 +297,33 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
+}
+
+.waiting {
+  padding: 32px;
+}
+
+.picksHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.picksHead h2 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.picksHead p {
+  color: var(--text-muted);
+}
+
+.picksHead strong[data-sign="1"] {
+  color: var(--up);
+}
+
+.picksHead strong[data-sign="-1"] {
+  color: var(--down);
 }

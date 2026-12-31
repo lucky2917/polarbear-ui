@@ -12,7 +12,6 @@ import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Hero, HeroFigure } from '../components/Hero.tsx'
 import { NewsChoice } from '../components/NewsChoice.tsx'
-import { Polar } from '../components/Polar.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { toast } from '../components/Toast.tsx'
 import { ApiError } from '../data/api.ts'
@@ -60,7 +59,7 @@ function Fact({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** One remembered Trade check in a line: who, the span, the round trips and what they made after charges. */
+/** One remembered Trade review in a line: who, the span, the round trips and what they made after charges. */
 function checkLine(c: MemoryTradeCheck): string {
   const parts = [c.broker, `${formatSession(c.from)} to ${formatSession(c.to)}`, `${formatQty(c.roundTrips)} round trips`, `${formatMoneyChange(c.netPnl)} net`, `${formatShare(c.winRate)} won`]
   return parts.filter((part) => part !== null).join(' · ')
@@ -106,7 +105,7 @@ function Remembered({ memory, onCleared }: { memory: Memory; onCleared: () => vo
             </ul>
           )}
         </Fact>
-        <Fact title="Trade checks">
+        <Fact title="Trade reviews">
           {memory.tradeChecks.length === 0 ? <p className={styles.note}>No checks yet. A file is never kept, only its span and result.</p> : (
             <ul className={styles.list}>{memory.tradeChecks.map((c) => <li key={c.t}><span className={styles.when}>{formatDate(c.t)}</span>{checkLine(c)}</li>)}</ul>
           )}
@@ -267,7 +266,6 @@ export function YourPolarBear() {
         title="Your PolarBear"
         figure={wallet && <HeroFigure value={formatQty(wallet.balance)} words={`credits left. ${planLine(wallet)}.`} />}
         lede="Your credits and plan, what PolarBear remembers about how you trade, and the emails you get."
-        aside={<span className={styles.polar}><Polar state="idle" size={96} /></span>}
       />
       <div className={styles.work}>
         {wallet ? (
@@ -284,7 +282,7 @@ export function YourPolarBear() {
         )}
         <section className={styles.section} aria-label="What PolarBear remembers">
           <h2 className={styles.heading}>What PolarBear remembers</h2>
-          <p className={styles.line}>Polar knows your style, your watchlist and your strategies.</p>
+          <p className={styles.line}>PolarBear knows your style, your watchlist and your strategies.</p>
           <p className={styles.note}>
             Answers use these facts to fit you, and every figure is still checked against NSE data. Your name, phone, balances and holdings
             are never part of it.

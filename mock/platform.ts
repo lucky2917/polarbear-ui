@@ -17,7 +17,7 @@ const PLANS: Plan[] = [
   { id: 'free', name: 'Free', pricePaise: 0, interval: null, monthlyCredits: 0, signupCredits: SIGNUP_CREDITS, available: true, features: [], limits: FREE_LIMITS },
   { id: 'pro_monthly', name: 'Pro', pricePaise: 89_900, interval: 'month', monthlyCredits: MONTHLY_PRO, signupCredits: null, available: false, features: PRO_FEATURES, limits: PRO_LIMITS },
 ]
-const SPEND_DETAIL = { ask: 'Research Desk question', draft: 'Strategy draft', backtest: 'Backtest', tradeCheck: 'Trade check' } as const
+const SPEND_DETAIL = { ask: 'Research Desk question', draft: 'Strategy draft', backtest: 'Backtest', tradeCheck: 'Trade review' } as const
 const PACKS: CreditPack[] = [
   { id: 'credits_60', name: '60 credits', pricePaise: 9_900, credits: 60 },
   { id: 'credits_250', name: '250 credits', pricePaise: 29_900, credits: 250 },
@@ -215,7 +215,7 @@ export function createPlatform() {
     })
   }
 
-  /** A fixed-price action's cost now: the first Trade check ever is free. Questions and drafts are paid by effort. */
+  /** A fixed-price action's cost now: the first Trade review ever is free. Questions and drafts are paid by effort. */
   function fixedCost(account: Account, action: 'backtest' | 'tradeCheck'): number {
     if (action === 'tradeCheck' && !account.checkedTrades) return 0
     return COSTS[action]
