@@ -1,180 +1,103 @@
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-height: 100%;
-  padding-bottom: 48px;
+.index {
+  color: inherit;
+  cursor: pointer;
 }
 
-.hint {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 16px;
+.index:hover {
+  color: var(--aurora-a);
 }
 
-/* The dense working area under the hero: panels butt against each other with hairlines (UI-SPEC 3). */
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 400px;
-  margin: 0 24px;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-  overflow: hidden;
-}
-
-.main,
-.side {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.side {
-  border-left: 1px solid var(--line);
-}
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-1);
-}
-
-.panelHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  min-height: 48px;
-  padding: 8px 16px;
-}
-
-.panelTitle {
-  font-size: 15px;
-  line-height: 22px;
+.title {
+  font-size: var(--text-md);
   font-weight: 600;
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--line);
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 12px;
-  background: var(--surface-1);
-}
-
-.card:hover {
-  background: var(--surface-3);
-}
-
-.cardName {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.cardValue {
-  font: 500 20px/28px var(--font-num);
-}
-
-.cardValue[data-delayed="true"] {
-  color: var(--text-dim);
-}
-
-.cardChange {
-  overflow: hidden;
-  font: 12px/16px var(--font-num);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cardChange[data-sign="1"] {
-  color: var(--up);
-}
-
-.cardChange[data-sign="-1"] {
-  color: var(--down);
-}
-
-.line,
-.noLine {
-  height: 40px;
-  margin-top: 8px;
-}
-
-.line {
-  width: 100%;
-}
-
-.line polyline {
-  fill: none;
-  stroke: var(--text-dim);
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
-}
-
-.line[data-sign="1"] polyline {
-  stroke: var(--up);
-}
-
-.line[data-sign="-1"] polyline {
-  stroke: var(--down);
-}
-
-.noLine {
-  display: flex;
-  align-items: center;
-  color: var(--text-dim);
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.heatmap {
-  height: 560px;
 }
 
 .crumbs {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
-  color: var(--text);
-  font-size: 12px;
-  line-height: 16px;
 }
 
-.crumb {
+.crumbs button {
   color: var(--text-muted);
   cursor: pointer;
 }
 
-.crumb:hover {
+.crumbs button:hover {
   color: var(--text);
+}
+
+.crumbs h2 {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The canvas takes its size from this box, never the other way round, or it could not shrink again. */
+.map {
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+  margin: 0 12px 12px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.heatmap {
+  position: absolute;
+  inset: 0;
+}
+
+.empty {
+  padding: 20px 16px;
+  color: var(--text-muted);
+}
+
+.open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding-right: 8px;
+  color: var(--aurora-a);
+  font-size: var(--text-sm);
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.open:hover {
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.list {
+  min-height: 180px;
+  padding-top: 4px;
 }
 
 .breadth {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px;
+  gap: 16px;
+  padding: 14px 4px;
 }
 
 .breadthBar {
   display: flex;
-  gap: 1px;
-  height: 8px;
-  overflow: hidden;
+  gap: 2px;
+  height: 4px;
+  margin-top: 7px;
   border-radius: 2px;
+  overflow: hidden;
+}
+
+.breadth .breadthBar {
+  height: 10px;
+  margin-top: 0;
+  border-radius: 5px;
 }
 
 .breadthBar span {
@@ -194,65 +117,38 @@
 }
 
 .counts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
 }
 
 .counts dt {
-  color: var(--text-dim);
-  font-size: 11px;
-  line-height: 16px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
 }
 
 .counts dd {
-  font-family: var(--font-num);
+  font-size: 18px;
+  font-weight: 560;
 }
 
-.counts dd[data-kind="up"] {
+.counts dd[data-sign="1"] {
   color: var(--up);
 }
 
-.counts dd[data-kind="down"] {
+.counts dd[data-sign="-1"] {
   color: var(--down);
 }
 
-.symbol {
-  font-weight: 500;
-}
-
-.symbol:hover {
-  text-decoration: underline;
-}
-
-@media (max-width: 1279px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .side {
-    border-left: 0;
-  }
-
-  .heatmap {
-    height: 420px;
-  }
-}
-
 @media (max-width: 767px) {
-  .page {
-    gap: 16px;
+  .head {
+    flex-wrap: wrap;
   }
 
-  .layout {
-    margin: 0 12px;
-  }
-
-  .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .heatmap {
-    height: 360px;
+  .open {
+    order: -1;
+    min-height: 36px;
+    margin-right: auto;
+    margin-left: 8px;
   }
 }

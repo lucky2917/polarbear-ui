@@ -1,105 +1,63 @@
-// UI-SPEC 7.3 Markets: the NIFTY 50's day in the hero, then index cards, the sector heatmap, breadth and the
-// top lists, all from `GET /v0/markets` every 15 s. Index values follow the live `indices` topic the Shell holds.
+// UI-SPEC 7.3 Markets: the NIFTY 50's day and the breadth in the head, the sector map on the left, and on the right the
+// chart of the chosen symbol over the day's top lists, all from `GET /v0/markets` every 15 s. Index values follow the
+// live `indices` topic the Shell holds.
 
-import { ChevronRight } from 'lucide-react'
-import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { ArrowRight, ChevronRight } from 'lucide-react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import { ErrorState } from '../components/ErrorState.tsx'
-import { Hero, HeroFigure } from '../components/Hero.tsx'
+import { Figure, Hero, HeroFigure } from '../components/Hero.tsx'
+import screen from '../components/Screen.module.css'
+import { Segmented } from '../components/Segmented.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
-import type { Bar, Breadth, Markets as MarketsData, Mover, Quote } from '../data/contract.ts'
-import { quotes, useQuote, useQuotesOf } from '../data/live.ts'
-import { useRequest } from '../data/useRequest.ts'
+import { Tabs } from '../components/Tabs.tsx'
+import type { Breadth, Markets as MarketsData, Mover } from '../data/contract.ts'
+import { quotes, useQuotesOf } from '../data/live.ts'
 import { fetchMarkets } from '../data/trading.ts'
-import { arrow, formatChange, formatMoneyCompact, formatPercent, formatPrice, formatQty, MISSING } from '../format.ts'
+import { useRequest } from '../data/useRequest.ts'
+import { arrow, formatMoneyCompact, formatPercent, formatPrice, formatQty, MISSING } from '../format.ts'
+import { PriceChart } from '../overview/PriceChart.tsx'
 import { changePct, INDICES } from '../shell/Indicators.tsx'
-import { fetchIntraday, linePoints, type HeatTile } from './markets.ts'
+import type { HeatTile } from './markets.ts'
 import styles from './Markets.module.css'
 
 const Heatmap = lazy(() => import('./Heatmap.tsx'))
 
 const REFRESH_MS = 15_000
-// 5-minute bars change slowly; the card's value and change are live anyway.
-const LINE_REFRESH_MS = 60_000
-const TOP_ROWS = 10
-const LINE_BOX = { width: 100, height: 40 }
+const ROWS = `${table.table} ${screen.table}`
+const HEADLINE = INDICES[0]
 
-const loadIntraday = () => fetchIntraday(INDICES)
+const VIEWS = [{ value: 'map', label: 'Map' }, { value: 'list', label: 'List' }] as const
+const LISTS = [
+  { value: 'gainers', label: 'Gainers', empty: 'No gainers yet.' },
+  { value: 'losers', label: 'Losers', empty: 'No losers yet.' },
+  { value: 'mostActive', label: 'Most active', empty: 'No trades yet.' },
+  { value: 'breadth', label: 'Breadth', empty: 'No breadth figures yet.' },
+] as const
+type List = (typeof LISTS)[number]['value']
 
-type PanelProps = {
-  title: string
-  aside?: ReactNode
-  failed: boolean
-  onRetry: () => void
-  empty?: string | false
-  /** Left out while the data is loading. */
-  children?: ReactNode
-}
+const moved = (b: Breadth) => b.advances + b.declines + b.unchanged
+const change = (pct: number) => `${arrow(pct)} ${formatPercent(pct)}`
 
-function Panel({ title, aside, failed, onRetry, empty, children }: PanelProps) {
+function BreadthBar({ breadth: b }: { breadth: Breadth }) {
   return (
-    <section className={styles.panel} aria-label={title}>
-      <div className={styles.panelHead}>
-        <h2 className={styles.panelTitle}>{title}</h2>
-        {aside}
-      </div>
-      {failed ? (
-        <ErrorState message={`Could not load ${title.toLowerCase()}.`} onRetry={onRetry} />
-      ) : children === undefined ? (
-        <Skeleton />
-      ) : empty ? (
-        <p className={table.empty}>{empty}</p>
-      ) : (
-        children
-      )}
-    </section>
-  )
-}
-
-function IndexCard({ symbol, q, bars }: { symbol: string; q: Quote | undefined; bars: Bar[] }) {
-  const pct = q && changePct(q.ltp, q.prevClose)
-  const sign = pct === undefined ? 0 : Math.sign(pct)
-  return (
-    <Link to={`/symbol/${encodeURIComponent(symbol)}`} className={styles.card}>
-      <span className={styles.cardName}>{symbol}</span>
-      <span className={styles.cardValue} data-delayed={q?.delayed ?? false}>{q ? formatPrice(q.ltp) : MISSING}</span>
-      <span className={styles.cardChange} data-sign={sign}>
-        {q && pct !== undefined ? `${arrow(pct)} ${formatChange(q.ltp - q.prevClose)} (${formatPercent(pct)})` : MISSING}
-      </span>
-      {bars.length > 0 ? (
-        <svg className={styles.line} data-sign={sign} viewBox={`0 0 ${LINE_BOX.width} ${LINE_BOX.height}`} preserveAspectRatio="none" aria-hidden="true">
-          <polyline points={linePoints(bars.map((b) => b.c), LINE_BOX.width, LINE_BOX.height)} />
-        </svg>
-      ) : (
-        <span className={styles.noLine}>No intraday prices yet.</span>
-      )}
-    </Link>
-  )
-}
-
-function IndexCards({ snapshot, lines }: { snapshot: Quote[]; lines: Record<string, Bar[]> }) {
-  useQuotesOf(INDICES)
-  const shown = INDICES.map((symbol) => ({ symbol, q: quotes.get(symbol) ?? snapshot.find((i) => i.symbol === symbol) }))
-  if (shown.every(({ q }) => !q)) return <p className={table.empty}>No index prices yet.</p>
-  return (
-    <div className={styles.cards}>
-      {shown.map(({ symbol, q }) => <IndexCard key={symbol} symbol={symbol} q={q} bars={lines[symbol] ?? []} />)}
+    <div className={styles.breadthBar} aria-hidden="true">
+      <span data-kind="up" style={{ flexGrow: b.advances }} />
+      <span data-kind="flat" style={{ flexGrow: b.unchanged }} />
+      <span data-kind="down" style={{ flexGrow: b.declines }} />
     </div>
   )
 }
 
-function BreadthView({ breadth: b }: { breadth: Breadth }) {
+function BreadthView({ breadth: b, universe }: { breadth: Breadth; universe: number }) {
   return (
     <div className={styles.breadth}>
-      <div className={styles.breadthBar} aria-hidden="true">
-        <span data-kind="up" style={{ flexGrow: b.advances }} />
-        <span data-kind="flat" style={{ flexGrow: b.unchanged }} />
-        <span data-kind="down" style={{ flexGrow: b.declines }} />
-      </div>
+      <p>{formatQty(b.advances)} rising, {formatQty(b.declines)} falling and {formatQty(b.unchanged)} unchanged across the {formatQty(universe)} symbols streaming now.</p>
+      <BreadthBar breadth={b} />
       <dl className={styles.counts}>
-        <div><dt>Advances</dt><dd data-kind="up">{formatQty(b.advances)}</dd></div>
-        <div><dt>Declines</dt><dd data-kind="down">{formatQty(b.declines)}</dd></div>
+        <div><dt>Advances</dt><dd data-sign="1">{formatQty(b.advances)}</dd></div>
+        <div><dt>Declines</dt><dd data-sign="-1">{formatQty(b.declines)}</dd></div>
         <div><dt>Unchanged</dt><dd>{formatQty(b.unchanged)}</dd></div>
         <div><dt>52-week highs</dt><dd>{formatQty(b.week52Highs)}</dd></div>
         <div><dt>52-week lows</dt><dd>{formatQty(b.week52Lows)}</dd></div>
@@ -108,62 +66,107 @@ function BreadthView({ breadth: b }: { breadth: Breadth }) {
   )
 }
 
-function MoverTable({ label, rows }: { label: string; rows: Mover[] }) {
+type RowsProps = { label: string; rows: Mover[]; chosen: string; onPick: (symbol: string) => void }
+
+function MoverTable({ label, rows, chosen, onPick }: RowsProps) {
   return (
-    <div className={table.wrap}>
-      <table className={table.table} aria-label={label}>
-        <thead>
-          <tr>
-            <th>Symbol</th>
-            <th className={table.num}>LTP</th>
-            <th className={table.num}>Change %</th>
-            <th className={table.num}>Value</th>
+    <table className={ROWS} aria-label={label}>
+      <thead>
+        <tr>
+          <th scope="col">Symbol</th>
+          <th scope="col" className={table.num}>Price</th>
+          <th scope="col" className={table.num}>Change</th>
+          <th scope="col" className={table.num} data-hide="phone">Traded</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((m) => (
+          <tr key={m.symbol} aria-selected={m.symbol === chosen} onClick={() => onPick(m.symbol)}>
+            <td><button type="button" className={screen.pick}>{m.symbol}</button></td>
+            <td className={table.num}>{formatPrice(m.ltp)}</td>
+            <td className={table.num} data-sign={Math.sign(m.changePct)}>{change(m.changePct)}</td>
+            <td className={table.num} data-hide="phone">{formatMoneyCompact(m.value)}</td>
           </tr>
-        </thead>
-        <tbody>
-          {rows.slice(0, TOP_ROWS).map((m) => (
-            <tr key={m.symbol}>
-              <td><Link to={`/symbol/${encodeURIComponent(m.symbol)}`} className={styles.symbol}>{m.symbol}</Link></td>
-              <td className={table.num}>{formatPrice(m.ltp)}</td>
-              <td className={table.num} data-sign={Math.sign(m.changePct)}>{`${arrow(m.changePct)} ${formatPercent(m.changePct)}`}</td>
-              <td className={table.num}>{formatMoneyCompact(m.value)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
-const HEADLINE = INDICES[0]
+function SectorTable({ sectors, onPick }: { sectors: MarketsData['sectors']; onPick: (sector: string) => void }) {
+  return (
+    <table className={ROWS} aria-label="Sectors">
+      <thead>
+        <tr>
+          <th scope="col">Sector</th>
+          <th scope="col" className={table.num} data-hide="phone">Stocks</th>
+          <th scope="col" className={table.num}>Change</th>
+          <th scope="col" className={table.num}>Traded</th>
+        </tr>
+      </thead>
+      <tbody>
+        {[...sectors].sort((a, b) => b.changePct - a.changePct).map((s) => (
+          <tr key={s.sector} onClick={() => onPick(s.sector)}>
+            <td><button type="button" className={screen.pick}>{s.sector}</button></td>
+            <td className={table.num} data-hide="phone">{formatQty(s.stocks.length)}</td>
+            <td className={table.num} data-sign={Math.sign(s.changePct)}>{change(s.changePct)}</td>
+            <td className={table.num}>{formatMoneyCompact(s.value)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
 
-/** The page's one number: how the NIFTY 50 stands today, live, with the breadth under it. */
-function MarketsHero({ data }: { data: MarketsData | undefined }) {
-  const q = useQuote(HEADLINE) ?? data?.indices.find((i) => i.symbol === HEADLINE)
-  const pct = q && changePct(q.ltp, q.prevClose)
+/** The NIFTY 50's day as the page's number, then the other indices, each of which opens its chart, and the breadth. */
+function MarketsHero({ data, onPick }: { data: MarketsData | undefined; onPick: (symbol: string) => void }) {
+  useQuotesOf(INDICES)
+  const read = (symbol: string) => {
+    const q = quotes.get(symbol) ?? data?.indices.find((i) => i.symbol === symbol)
+    return { q, pct: q && changePct(q.ltp, q.prevClose) }
+  }
+  const { q, pct } = read(HEADLINE)
   const b = data?.breadth
   return (
     <Hero
       label="Markets"
       title="Markets"
-      figure={q && pct !== undefined && <HeroFigure value={formatPercent(pct)} sign={Math.sign(pct)} words={`${HEADLINE} today, at ${formatPrice(q.ltp)}`} />}
-      lede={
-        data && b && b.advances + b.declines + b.unchanged > 0
-          ? `${formatQty(b.advances)} rising, ${formatQty(b.declines)} falling and ${formatQty(b.unchanged)} unchanged across the ${formatQty(data.universe)} symbols streaming now.`
-          : 'Indices, sectors and the day\'s biggest moves on NSE.'
+      figure={
+        <HeroFigure
+          value={pct === undefined ? MISSING : formatPercent(pct)}
+          sign={pct === undefined ? undefined : Math.sign(pct)}
+          words={<button type="button" className={styles.index} onClick={() => onPick(HEADLINE)}>{q ? `${HEADLINE} at ${formatPrice(q.ltp)}` : HEADLINE}</button>}
+        />
       }
+      figures={
+        <>
+          {INDICES.slice(1).map((symbol) => {
+            const { q: index, pct: move } = read(symbol)
+            return (
+              <Figure key={symbol} label={symbol} note={<button type="button" className={styles.index} onClick={() => onPick(symbol)}>{index ? formatPrice(index.ltp) : 'no price yet'}</button>} tone={move === undefined ? undefined : Math.sign(move)}>
+                {move === undefined ? MISSING : formatPercent(move)}
+              </Figure>
+            )
+          })}
+          <Figure label="Rising and falling" note={b && moved(b) > 0 ? <BreadthBar breadth={b} /> : 'no figures yet'}>
+            {b && moved(b) > 0 ? `${formatQty(b.advances)} / ${formatQty(b.declines)}` : MISSING}
+          </Figure>
+        </>
+      }
+      lede="The day on NSE: where the money went by sector, and the biggest moves. Choose any symbol to see its chart."
     />
   )
 }
 
 export function Markets() {
   const markets = useRequest('markets', fetchMarkets, REFRESH_MS)
-  const intraday = useRequest('intraday', loadIntraday, LINE_REFRESH_MS)
-  const navigate = useNavigate()
+  const [symbol, setSymbol] = useState(HEADLINE)
   const [zoomed, setZoomed] = useState<string>()
-  const data = markets.data
-  const failed = markets.failed
+  const [view, setView] = useState<(typeof VIEWS)[number]['value']>('map')
+  const [list, setList] = useState<List>('gainers')
+  const { data, failed } = markets
   const sector = data?.sectors.find((s) => s.sector === zoomed)
+  const inSector = sector !== undefined
 
   const tiles = useMemo<HeatTile[]>(
     () =>
@@ -172,72 +175,75 @@ export function Markets() {
         : (data?.sectors ?? []).map((s) => ({ name: s.sector, value: s.value, changePct: s.changePct })),
     [data, sector],
   )
-  const onPick = useCallback(
-    (name: string) => (sector ? navigate(`/symbol/${encodeURIComponent(name)}`) : setZoomed(name)),
-    [sector, navigate],
-  )
+  const onTile = useCallback((name: string) => (inSector ? setSymbol(name) : setZoomed(name)), [inSector])
 
-  const movers = (title: string, rows: Mover[] | undefined, empty: string) => (
-    <Panel title={title} failed={failed} onRetry={markets.retry} empty={rows?.length === 0 && empty}>
-      {rows && <MoverTable label={title} rows={rows} />}
-    </Panel>
-  )
-
+  const shown = LISTS.find((l) => l.value === list)!
+  const empty = data && (list === 'breadth' ? moved(data.breadth) === 0 : data[list].length === 0)
   return (
-    <div className={styles.page}>
-      <MarketsHero data={data} />
-      <div className={styles.layout}>
-        <div className={styles.main}>
-          <Panel
-            title="Indices"
-            failed={failed || intraday.failed}
-            onRetry={() => {
-              if (failed) markets.retry()
-              if (intraday.failed) intraday.retry()
-            }}
-          >
-            {data && intraday.data && <IndexCards snapshot={data.indices} lines={intraday.data} />}
-          </Panel>
-          <Panel
-            title="Sectors"
-            failed={failed}
-            onRetry={markets.retry}
-            empty={tiles.length === 0 && (sector ? 'No stocks for this sector yet.' : 'No sector figures yet.')}
-            aside={
-              sector ? (
-                <nav aria-label="Heatmap level" className={styles.crumbs}>
-                  <button type="button" className={styles.crumb} onClick={() => setZoomed(undefined)}>All sectors</button>
-                  <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
-                  <span>{sector.sector}</span>
-                </nav>
+    <div className={screen.screen}>
+      <MarketsHero data={data} onPick={setSymbol} />
+      <div className={screen.columns} data-detail="">
+        <section className={screen.panel} aria-label="Sectors">
+          <div className={screen.tools}>
+            {sector ? (
+              <nav aria-label="Heatmap level" className={styles.crumbs}>
+                <button type="button" onClick={() => setZoomed(undefined)}>All sectors</button>
+                <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
+                <h2>{sector.sector}</h2>
+              </nav>
+            ) : (
+              <h2 className={styles.title}>Sectors</h2>
+            )}
+            <span className={screen.count}>{sector ? `${formatQty(sector.stocks.length)} stocks` : 'Size is money traded'}</span>
+            <Segmented label="Sectors as" options={VIEWS} value={view} onChange={setView} />
+          </div>
+          {failed ? (
+            <ErrorState message="Could not load the sectors." onRetry={markets.retry} />
+          ) : !data ? (
+            <Skeleton rows={8} />
+          ) : tiles.length === 0 ? (
+            <p className={styles.empty}>{sector ? 'No stocks for this sector yet.' : 'No sector figures yet.'}</p>
+          ) : view === 'list' ? (
+            <div className={screen.body}>
+              {sector ? (
+                <MoverTable label={`${sector.sector} stocks`} rows={[...sector.stocks].sort((a, b) => b.changePct - a.changePct)} chosen={symbol} onPick={setSymbol} />
               ) : (
-                data && <span className={styles.hint}>Pick a sector to see its stocks.</span>
-              )
-            }
-          >
-            {data && (
-              <Suspense fallback={<div className={styles.heatmap} />}>
+                <SectorTable sectors={data.sectors} onPick={setZoomed} />
+              )}
+            </div>
+          ) : (
+            <div className={styles.map}>
+              <Suspense>
                 <Heatmap
                   tiles={tiles}
                   label={sector ? `${sector.sector} stocks by traded value, coloured by change` : 'Sectors by traded value, coloured by change'}
-                  onPick={onPick}
+                  onPick={onTile}
                 />
               </Suspense>
-            )}
-          </Panel>
-        </div>
-        <div className={styles.side}>
-          <Panel
-            title="Breadth"
-            failed={failed}
-            onRetry={markets.retry}
-            empty={data && data.breadth.advances + data.breadth.declines + data.breadth.unchanged === 0 && 'No breadth figures yet.'}
-          >
-            {data && <BreadthView breadth={data.breadth} />}
-          </Panel>
-          {movers('Top gainers', data?.gainers, 'No gainers yet.')}
-          {movers('Top losers', data?.losers, 'No losers yet.')}
-          {movers('Most active by value', data?.mostActive, 'No trades yet.')}
+            </div>
+          )}
+        </section>
+        <div className={screen.detail}>
+          <PriceChart symbol={symbol} />
+          <section className={screen.panel} aria-label="Top lists">
+            <div className={`${screen.panelHead} ${styles.head}`}>
+              <Tabs label="Top lists" tabs={LISTS} value={list} onChange={setList} />
+              <Link to={`/symbol/${encodeURIComponent(symbol)}`} className={styles.open}>Open {symbol}<ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" /></Link>
+            </div>
+            <div key={list} className={`${screen.body} ${styles.list}`} tabIndex={0}>
+              {failed ? (
+                <ErrorState message={`Could not load ${shown.label.toLowerCase()}.`} onRetry={markets.retry} />
+              ) : !data ? (
+                <Skeleton />
+              ) : empty ? (
+                <p className={screen.none}>{shown.empty}</p>
+              ) : list === 'breadth' ? (
+                <BreadthView breadth={data.breadth} universe={data.universe} />
+              ) : (
+                <MoverTable label={shown.label} rows={data[list]} chosen={symbol} onPick={setSymbol} />
+              )}
+            </div>
+          </section>
         </div>
       </div>
     </div>
