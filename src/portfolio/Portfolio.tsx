@@ -1,30 +1,30 @@
-// UI-SPEC 7.6 Portfolio: the selected account's result in the hero, every paper account side by side, then its metrics,
-// equity curve against NIFTY 50, sector allocation, and its holdings, positions, funds, risk
-// limits and trade history. Accounts, positions and holdings are live from the stream.
+// UI-SPEC 7.6 Portfolio: the selected account's result in the head, what it holds on the left, and at its side its equity
+// curve against NIFTY 50 over its sectors, risk limits, funds and the other paper accounts. Accounts, positions and
+// holdings are live from the stream.
 
 import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
-import { Hero, HeroFigure } from '../components/Hero.tsx'
+import { Figure, Hero, HeroFigure } from '../components/Hero.tsx'
 import { Modal } from '../components/Modal.tsx'
+import screen from '../components/Screen.module.css'
 import { Segmented } from '../components/Segmented.tsx'
 import table from '../components/Table.module.css'
 import { Tabs } from '../components/Tabs.tsx'
 import { toast } from '../components/Toast.tsx'
 import { selectAccount, useSelectedAccount } from '../data/accounts.ts'
 import { ApiError } from '../data/api.ts'
-import type { Account, LimitState, LimitUsage, PortfolioRange, SectorWeight } from '../data/contract.ts'
+import type { Account, LimitState, LimitUsage, Portfolio as PortfolioData, PortfolioRange, SectorWeight } from '../data/contract.ts'
 import { accounts, holdings, istDayStart, positions, useAll, useDerived, useNow, useTopics } from '../data/live.ts'
 import { fetchPortfolio, fetchTrades, resetAccount } from '../data/trading.ts'
-import { useRequest } from '../data/useRequest.ts'
+import { useRequest, type RequestState } from '../data/useRequest.ts'
 import { formatLimit, formatMoney, formatMoneyChange, formatMoneyCompact, formatPercent, formatQty, formatShare, MISSING } from '../format.ts'
+import side from '../overview/SidePanel.module.css'
+import { Fills } from '../trading/Fills.tsx'
 import forms from '../trading/forms.module.css'
-import { HoldingsTable } from '../trading/HoldingsTable.tsx'
-import { openable } from '../trading/OrdersTable.tsx'
 import { Loaded, Paged } from '../trading/Paged.tsx'
-import { PositionsTable } from '../trading/PositionsTable.tsx'
-import { TradesTable } from '../trading/TradesTable.tsx'
 import { sparkPoints } from './curve.ts'
+import { HoldingRows, PositionRows } from './Lists.tsx'
 import styles from './Portfolio.module.css'
 
 const EquityChart = lazy(() => import('./EquityChart.tsx'))
@@ -37,15 +37,8 @@ const RANGES = [
   { value: 'all', label: 'All' },
 ] as const
 
-type Tab = 'holdings' | 'positions' | 'funds' | 'limits' | 'history'
-
-const TABS = [
-  { value: 'holdings', label: 'Holdings' },
-  { value: 'positions', label: 'Positions' },
-  { value: 'funds', label: 'Funds' },
-  { value: 'limits', label: 'Risk limits' },
-  { value: 'history', label: 'Trade history' },
-] as const
+type List = 'positions' | 'holdings' | 'history'
+type Detail = 'allocation' | 'limits' | 'funds' | 'accounts'
 
 const LIMIT_CHIP: Record<LimitState, { tone: 'muted' | 'warn' | 'down'; label: string }> = {
   ok: { tone: 'muted', label: 'OK' },
@@ -53,6 +46,7 @@ const LIMIT_CHIP: Record<LimitState, { tone: 'muted' | 'warn' | 'down'; label: s
   blocked: { tone: 'down', label: 'Blocked' },
 }
 
+const ROWS = `${table.table} ${screen.table}`
 const SPARK = { width: 60, height: 20 }
 
 /** Percents the engine sends as 0 to 100, shown without a sign. */
@@ -81,67 +75,36 @@ function Sparkline({ accountId }: { accountId: string }) {
 function AccountsTable({ selected }: { selected: string }) {
   const list = useAll(accounts)
   return (
-    <div className={table.wrap}>
-      <table className={`${table.table} ${styles.accounts}`} aria-label="Accounts">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Profile</th>
-            <th className={table.num}>Starting capital</th>
-            <th className={table.num}>Equity</th>
-            <th className={table.num}>Total P&amp;L</th>
-            <th className={table.num}>Max drawdown</th>
-            <th className={table.num}>Trades</th>
-            <th className={table.num}>Win rate</th>
-            <th>1M</th>
+    <table className={`${ROWS} ${screen.two}`} aria-label="Accounts">
+      <thead>
+        <tr>
+          <th scope="col">Account</th>
+          <th scope="col" className={table.num}>Equity</th>
+          <th scope="col" className={table.num}>Total P&amp;L</th>
+          <th scope="col" className={table.num} data-hide="phone">Win rate</th>
+          <th scope="col" data-hide="small">Month</th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((a) => (
+          <tr key={a.id} aria-selected={a.id === selected} onClick={() => selectAccount(a.id)}>
+            <td><button type="button" className={screen.pick}>{a.name}</button><small className={styles.profile}>{a.profile}</small></td>
+            <td className={table.num}>{formatMoney(a.equity)}<small>from {formatMoneyCompact(a.startingCapital)}</small></td>
+            <td className={table.num}>
+              <span data-sign={Math.sign(a.totalPnl)}>{a.startingCapital > 0 ? formatPercent((a.totalPnl / a.startingCapital) * 100) : MISSING}</span>
+              <small>{percentOf(a.maxDrawdownPct)} drawdown</small>
+            </td>
+            <td className={table.num} data-hide="phone">{a.winRatePct === undefined ? MISSING : percentOf(a.winRatePct)}<small>{formatQty(a.tradesTotal)} trades</small></td>
+            <td data-hide="small"><Sparkline accountId={a.id} /></td>
           </tr>
-        </thead>
-        <tbody>
-          {list.map((a) => {
-            const totalPct = a.startingCapital > 0 ? (a.totalPnl / a.startingCapital) * 100 : undefined
-            return (
-              <tr key={a.id} aria-current={a.id === selected || undefined} {...openable(() => selectAccount(a.id))}>
-                <td>{a.name}</td>
-                <td className={styles.profile}>{a.profile}</td>
-                <td className={table.num}>{formatMoneyCompact(a.startingCapital)}</td>
-                <td className={table.num}>{formatMoney(a.equity)}</td>
-                <td className={table.num} data-sign={Math.sign(a.totalPnl)}>{totalPct === undefined ? MISSING : formatPercent(totalPct)}</td>
-                <td className={table.num}>{percentOf(a.maxDrawdownPct)}</td>
-                <td className={table.num}>{formatQty(a.tradesTotal)}</td>
-                <td className={table.num}>{a.winRatePct === undefined ? MISSING : percentOf(a.winRatePct)}</td>
-                <td><Sparkline accountId={a.id} /></td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function Tiles({ account: a }: { account: Account }) {
-  const tiles = [
-    { label: 'Equity', value: formatMoney(a.equity) },
-    { label: 'Cash', value: formatMoney(a.cash) },
-    { label: 'Day P&L', value: formatMoneyChange(a.dayPnl), sign: Math.sign(a.dayPnl) },
-    { label: 'Total P&L', value: formatMoneyChange(a.totalPnl), sign: Math.sign(a.totalPnl) },
-    { label: 'Exposure', value: percentOf(a.exposurePct) },
-    { label: 'Max drawdown', value: percentOf(a.maxDrawdownPct) },
-  ]
-  return (
-    <dl className={styles.tiles} aria-label="Account metrics">
-      {tiles.map((t) => (
-        <div key={t.label} className={styles.tile}>
-          <dt>{t.label}</dt>
-          <dd data-sign={t.sign}>{t.value}</dd>
-        </div>
-      ))}
-    </dl>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
 function Allocation({ weights }: { weights: SectorWeight[] }) {
-  if (weights.length === 0) return <p className={table.empty}>Nothing held, so nothing to allocate.</p>
+  if (weights.length === 0) return <p className={screen.none}>Nothing held, so nothing to allocate.</p>
   return (
     <ul className={styles.bars}>
       {[...weights].sort((a, b) => b.pct - a.pct).map((w) => (
@@ -158,43 +121,23 @@ function Allocation({ weights }: { weights: SectorWeight[] }) {
 }
 
 function Limits({ limits }: { limits: LimitUsage[] }) {
-  if (limits.length === 0) return <p className={table.empty}>This account's profile sets no limits.</p>
+  if (limits.length === 0) return <p className={screen.none}>This account's profile sets no limits.</p>
   return (
-    <div className={table.wrap}>
-      <table className={table.table} aria-label="Risk limits">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th className={table.num}>Limit</th>
-            <th className={table.num}>Current</th>
-            <th>Usage</th>
-            <th>State</th>
-          </tr>
-        </thead>
-        <tbody>
-          {limits.map((l) => {
-            const used = l.limit > 0 ? (l.value / l.limit) * 100 : 0
-            const chip = LIMIT_CHIP[l.state]
-            return (
-              <tr key={l.id}>
-                <td>{l.name}</td>
-                <td className={table.num}>{formatLimit(l.limit, l.unit)}</td>
-                <td className={table.num}>{formatLimit(l.value, l.unit)}</td>
-                <td>
-                  <span className={styles.usage}>
-                    <span className={styles.track} data-state={l.state}>
-                      <span className={styles.fill} style={{ width: `${Math.min(100, used)}%` }} />
-                    </span>
-                    <span className={styles.barValue}>{percentOf(used)}</span>
-                  </span>
-                </td>
-                <td><Chip tone={chip.tone}>{chip.label}</Chip></td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+    <ul className={styles.bars} aria-label="Risk limits">
+      {limits.map((l) => {
+        const used = l.limit > 0 ? (l.value / l.limit) * 100 : 0
+        const chip = LIMIT_CHIP[l.state]
+        return (
+          <li key={l.id}>
+            <span className={styles.barName}>{l.name} {l.state !== 'ok' && <Chip tone={chip.tone}>{chip.label}</Chip>}</span>
+            <span className={styles.barValue}>{formatLimit(l.value, l.unit)} <small>of {formatLimit(l.limit, l.unit)}</small></span>
+            <span className={styles.track} data-state={l.state}>
+              <span className={styles.fill} style={{ width: `${Math.min(100, used)}%` }} />
+            </span>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -238,7 +181,7 @@ function Funds({ account: a, onReset }: { account: Account; onReset: () => void 
   const [resetting, setResetting] = useState(false)
   return (
     <div className={styles.funds}>
-      <dl className={styles.fundList}>
+      <dl className={side.facts}>
         <div><dt>Starting capital</dt><dd>{formatMoney(a.startingCapital)}</dd></div>
         <div><dt>Cash</dt><dd>{formatMoney(a.cash)}</dd></div>
         <div><dt>Used margin</dt><dd>{formatMoney(a.usedMargin)}</dd></div>
@@ -272,105 +215,123 @@ function TradeHistory({ accountId }: { accountId: string }) {
       empty="No trades yet. Fills from the order ticket show up here."
       failed="Could not load the trade history."
     >
-      {(items) => <TradesTable trades={items} today={today} pnl />}
+      {(items) => <Fills trades={items} today={today} />}
     </Paged>
+  )
+}
+
+function Curve({ account, range, onRange, portfolio }: { account: Account; range: PortfolioRange; onRange: (range: PortfolioRange) => void; portfolio: RequestState<PortfolioData> }) {
+  return (
+    <section className={screen.panel} aria-label="Equity curve">
+      <div className={styles.curveHead}>
+        <h2>Equity curve</h2>
+        <span className={styles.legend} data-series="equity">{account.name}</span>
+        <span className={styles.legend} data-series="nifty">NIFTY 50</span>
+        <span className={styles.range}><Segmented label="Range" options={RANGES} value={range} onChange={onRange} /></span>
+      </div>
+      <div className={styles.curve}>
+        <Loaded request={portfolio} failed="Could not load the equity curve.">
+          {(p) =>
+            p.equity.length === 0 ? (
+              <p className={styles.quiet}>No equity history yet. The curve starts after the account's first session.</p>
+            ) : (
+              <Suspense>
+                <EquityChart equity={p.equity} nifty={p.nifty} />
+              </Suspense>
+            )
+          }
+        </Loaded>
+      </div>
+    </section>
   )
 }
 
 function Body({ account }: { account: Account }) {
   const [range, setRange] = useState<PortfolioRange>('1m')
-  const [tab, setTab] = useState<Tab>('holdings')
   const portfolio = useRequest(`${account.id}|${range}`, () => fetchPortfolio(account.id, range))
+  const held = useDerived(holdings, (l) => l.filter((h) => h.accountId === account.id).length)
+  const open = useDerived(positions, (l) => l.filter((p) => p.accountId === account.id && p.qty !== 0).length)
+  const several = useDerived(accounts, (l) => l.length)
+  // The list opens on what the account has: today's positions, or what it holds overnight.
+  const [picked, setPicked] = useState<List>()
+  const list = picked ?? (open === 0 && held > 0 ? 'holdings' : 'positions')
+  const [detail, setDetail] = useState<Detail>('allocation')
   // Live prices for what the account holds, so P&L and weights move with the market.
-  const ofAccount = (list: { accountId: string; symbol: string }[]) => list.filter((x) => x.accountId === account.id).map((x) => x.symbol).join(',')
-  const held = `${useDerived(positions, ofAccount)},${useDerived(holdings, ofAccount)}`
-  useTopics([...new Set(held.split(',').filter(Boolean))].sort().map((s) => `quote:${s}`))
+  const ofAccount = (l: { accountId: string; symbol: string }[]) => l.filter((x) => x.accountId === account.id).map((x) => x.symbol).join(',')
+  const symbols = `${useDerived(positions, ofAccount)},${useDerived(holdings, ofAccount)}`
+  useTopics([...new Set(symbols.split(',').filter(Boolean))].sort().map((s) => `quote:${s}`))
 
   return (
-    <>
-      <section className={styles.panel} aria-label="Accounts">
-        <div className={styles.panelHead}>
-          <h2 className={styles.panelTitle}>Accounts</h2>
+    <div className={screen.columns} data-detail="">
+      <section className={screen.panel} aria-label="What it holds">
+        <div className={screen.panelHead}>
+          <Tabs
+            label="What it holds"
+            value={list}
+            onChange={setPicked}
+            tabs={[
+              { value: 'positions', label: 'Positions', count: open || undefined },
+              { value: 'holdings', label: 'Holdings', count: held || undefined },
+              { value: 'history', label: 'Trade history' },
+            ]}
+          />
         </div>
-        <AccountsTable selected={account.id} />
+        <div key={list} className={`${screen.body} ${styles.list}`} tabIndex={0}>
+          {list === 'positions' && <PositionRows accountId={account.id} />}
+          {list === 'holdings' && <HoldingRows accountId={account.id} equity={account.equity} />}
+          {list === 'history' && <TradeHistory accountId={account.id} />}
+        </div>
       </section>
-      <Tiles account={account} />
-      <div className={styles.curveRow}>
-        <section className={styles.panel} aria-label="Equity curve">
-          <div className={styles.panelHead}>
-            <h2 className={styles.panelTitle}>Equity curve</h2>
-            <span className={styles.legend} data-series="equity">Equity</span>
-            <span className={styles.legend} data-series="nifty">NIFTY 50, rebased</span>
-            <div className={styles.range}>
-              <Segmented label="Range" options={RANGES} value={range} onChange={setRange} />
-            </div>
+      <div className={screen.detail}>
+        <Curve account={account} range={range} onRange={setRange} portfolio={portfolio} />
+        <section className={screen.panel} aria-label="Account details">
+          <div className={screen.panelHead}>
+            <Tabs
+              label="Account details"
+              value={detail}
+              onChange={setDetail}
+              tabs={[
+                { value: 'allocation', label: 'Sectors' },
+                { value: 'limits', label: 'Risk limits' },
+                { value: 'funds', label: 'Funds' },
+                { value: 'accounts', label: 'Accounts', count: several },
+              ]}
+            />
           </div>
-          <div className={styles.curve}>
-            <Loaded request={portfolio} failed="Could not load the equity curve.">
-              {(p) =>
-                p.equity.length === 0 ? (
-                  <p className={table.empty}>No equity history yet.</p>
-                ) : (
-                  <Suspense fallback={<div className={styles.chart} />}>
-                    <EquityChart equity={p.equity} nifty={p.nifty} />
-                  </Suspense>
-                )
-              }
-            </Loaded>
+          <div key={detail} className={`${screen.body} ${styles.detail}`} tabIndex={0}>
+            {detail === 'allocation' && <Loaded request={portfolio} failed="Could not load the allocation.">{(p) => <Allocation weights={p.allocation} />}</Loaded>}
+            {detail === 'limits' && <Loaded request={portfolio} failed="Could not load the risk limits.">{(p) => <Limits limits={p.limits} />}</Loaded>}
+            {detail === 'funds' && <Funds account={account} onReset={portfolio.retry} />}
+            {detail === 'accounts' && <AccountsTable selected={account.id} />}
           </div>
-        </section>
-        <section className={styles.panel} aria-label="Allocation by sector">
-          <div className={styles.panelHead}>
-            <h2 className={styles.panelTitle}>Allocation by sector</h2>
-          </div>
-          <Loaded request={portfolio} failed="Could not load the allocation.">
-            {(p) => <Allocation weights={p.allocation} />}
-          </Loaded>
         </section>
       </div>
-      <section className={styles.panel} aria-label="Account details">
-        <div className={styles.tabs}>
-          <Tabs label="Account details" tabs={TABS} value={tab} onChange={setTab} />
-        </div>
-        {tab === 'holdings' && <HoldingsTable accountId={account.id} equity={account.equity} />}
-        {tab === 'positions' && <PositionsTable accountId={account.id} />}
-        {tab === 'funds' && <Funds account={account} onReset={portfolio.retry} />}
-        {tab === 'limits' && (
-          <Loaded request={portfolio} failed="Could not load the risk limits.">
-            {(p) => <Limits limits={p.limits} />}
-          </Loaded>
-        )}
-        {tab === 'history' && <TradeHistory accountId={account.id} />}
-      </section>
-    </>
+    </div>
   )
 }
 
 export function Portfolio() {
-  const account = useSelectedAccount()
+  const a = useSelectedAccount()
   return (
-    <div className={styles.page}>
+    <div className={screen.screen}>
       <Hero
         label="Portfolio"
         title="Portfolio"
-        figure={
-          account && (
-            <HeroFigure
-              value={formatMoneyChange(account.totalPnl)}
-              sign={Math.sign(account.totalPnl)}
-              words={`on ${account.name} since it started with ${formatMoneyCompact(account.startingCapital)} of paper money.`}
-            />
+        figure={a && <HeroFigure value={formatMoneyChange(a.totalPnl)} sign={Math.sign(a.totalPnl)} words={`on ${a.name}, from ${formatMoneyCompact(a.startingCapital)} of paper money`} />}
+        figures={
+          a && (
+            <>
+              <Figure label="Equity" note={`${formatMoneyCompact(a.cash)} in cash`}>{formatMoney(a.equity)}</Figure>
+              <Figure label="Today" note={`${formatMoney(a.chargesToday)} charges`} tone={Math.sign(a.dayPnl)}>{formatMoneyChange(a.dayPnl)}</Figure>
+              <Figure label="Exposure" note="of the equity">{percentOf(a.exposurePct)}</Figure>
+              <Figure label="Max drawdown" note="from its peak">{percentOf(a.maxDrawdownPct)}</Figure>
+              <Figure label="Win rate" note={`${formatQty(a.tradesTotal)} ${a.tradesTotal === 1 ? 'trade' : 'trades'}`}>{a.winRatePct === undefined ? MISSING : percentOf(a.winRatePct)}</Figure>
+            </>
           )
         }
-        lede="Every paper account side by side, then the chosen one's equity, holdings, positions, funds and risk limits."
+        lede="What the account holds now, how its equity moved against the NIFTY 50, and how close it is to its risk limits."
       />
-      <div className={styles.work}>
-        {account ? (
-          <Body account={account} />
-        ) : (
-          <p className={`${table.empty} ${styles.panel}`}>No paper account yet. Open one from the account menu in the top bar.</p>
-        )}
-      </div>
+      {a ? <Body account={a} /> : <p className={screen.none}>No paper account yet. Open one from the account menu in the top bar.</p>}
     </div>
   )
 }
