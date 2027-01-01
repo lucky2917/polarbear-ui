@@ -348,6 +348,7 @@
   }
 
   .figures {
+    align-self: stretch;
     order: 3;
     flex: 1 1 100%;
     justify-content: stretch;

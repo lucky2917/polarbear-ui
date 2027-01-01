@@ -1,0 +1,141 @@
+.session {
+  flex: none;
+  padding: 14px 16px;
+}
+
+.session header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.session h2 {
+  font: 600 18px/24px var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.session header span {
+  color: var(--text-muted);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin: 12px 0;
+  border-radius: 10px;
+  background: var(--line);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+
+.facts > div {
+  padding: 8px 12px;
+  background: var(--surface-1);
+}
+
+.facts dt {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.facts dd {
+  font-size: var(--text-md);
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.line,
+.caption {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Calm on purpose: a skipped or stopped day is the agent's risk rules working. */
+.skipped,
+.stopped {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.skipped p:first-child {
+  font-weight: 600;
+}
+
+.stopped b {
+  font-weight: 580;
+}
+
+.body {
+  padding-top: 10px;
+}
+
+/* The session above takes its own height, so the list gives way before the page grows. */
+.trades > div {
+  min-height: 0;
+}
+
+.symbol {
+  font-weight: 560;
+}
+
+.plain tbody tr {
+  cursor: default;
+}
+
+.plain abbr {
+  text-decoration: none;
+}
+
+/* Core's error text is long; it wraps under its order instead of widening the table. */
+.errorRow td {
+  height: auto;
+  padding: 2px 0 8px;
+  color: var(--down);
+  font-size: var(--text-xs);
+  line-height: 17px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.left {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.left li {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.left li > :last-child {
+  color: var(--text-muted);
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 68ch;
+}
+
+@container (max-width: 780px) {
+  .plain [data-hide="wide"] {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}

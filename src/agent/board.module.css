@@ -1,0 +1,21 @@
+.spark {
+  display: block;
+  width: 100%;
+  height: 24px;
+  color: var(--text-dim);
+  fill: none;
+}
+
+.spark[data-sign="1"] {
+  color: var(--up);
+}
+
+.spark[data-sign="-1"] {
+  color: var(--down);
+}
+
+.spark polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}

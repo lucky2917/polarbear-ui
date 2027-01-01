@@ -4,7 +4,8 @@
 
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
-import { Agents, boardOf } from '../agent/Agent.tsx'
+import { AgentCards } from '../agent/AgentCards.tsx'
+import { boardOf } from '../agent/board.tsx'
 import { isSenior, wholeRupees } from '../agent/describe.ts'
 import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
@@ -317,7 +318,7 @@ function Live({ session, agents }: { session: string; agents: AgentConfig[] }) {
     <div className={styles.page}>
       <SeniorHero chip={feed.loaded && !feed.failed && <DayChip state={feed.state} live={feed.live} />} />
       <div className={styles.work}>
-        <Agents title="Portfolios" selected="" loaded={agents} editable={false} board={board} shows={isSenior} />
+        <AgentCards title="Portfolios" agents={agents.filter((a) => isSenior(a.id))} board={board} />
         <Desk state={feed.state} loaded={feed.loaded && !feed.failed} live={feed.live} selected={selected} onSelect={setSelected}>
           {feed.failed && <ErrorState message="Could not load the AI Trader's events." onRetry={feed.retry} />}
           {!feed.failed && feed.error !== undefined && <p className={styles.behind} role="status">Not updated; trying again every 3 s.</p>}
