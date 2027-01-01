@@ -1,25 +1,30 @@
-// The Morning Edge's record laid out like a fund's fact sheet (D-124): live or backtest, never both in one figure; the
-// growth curve over its drawdown; every month in a table; and how the days are spread.
+// The Morning Edge's record laid out like a fund's fact sheet (D-124) on one screen (D-131): live or backtest, never both in
+// one figure. The growth curve and every month on the left; the days, their spread, the method and the other tools in tabs.
 
-import { ArrowRight, Download } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../components/Button.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
+import screen from '../components/Screen.module.css'
 import { Segmented } from '../components/Segmented.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
+import { Tabs } from '../components/Tabs.tsx'
 import type { EdgeHistoryIndex, EdgeHistoryKind } from '../data/contract.ts'
 import { saveCsv } from '../export/csv.ts'
-import { formatCost, formatPercent, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
+import { formatCost, formatPercent, formatQty, formatSession, formatShare, MISSING } from '../format.ts'
+import { Method } from '../predictions/History.tsx'
 import { useYears } from '../predictions/years.ts'
 import { Curve } from './Curve.tsx'
+import { Days } from './Days.tsx'
 import { dailyCsv, picksCsv } from './results.ts'
-import { curveOf, ENOUGH_FOR_RATIO, figuresOf, lastMonths, monthsOf, resultsOf, SPANS, spreadOf, type DayResult, type Span } from './stats.ts'
+import { curveOf, ENOUGH_FOR_RATIO, figuresOf, lastMonths, monthsOf, resultsOf, SPANS, spreadOf, type DayResult, type Figures, type Span } from './stats.ts'
 import styles from './Performance.module.css'
 
 const KINDS = [{ value: 'live', label: 'Live' }, { value: 'backtest', label: 'Backtest' }] as const
+const WHAT =
+  'Before the open, the Morning Edge ranks the 500 most traded stocks by their chance to beat the market today and names the expected outperformers and underperformers.'
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const RECENT = 8
 // A month this strong, either way, takes the full tint.
 const FULL_TINT = 10
 const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
@@ -27,32 +32,44 @@ const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const dayHref = (session: string) => `/predictions/history?session=${session}`
 const sign = (n: number) => Math.sign(n)
 
-function Figure({ label, children, note, tone }: { label: string; children: ReactNode; note?: ReactNode; tone?: number }) {
+function Figure({ label, children, note, tone }: { label: string; children: ReactNode; note: string; tone?: number }) {
+  return <div className={screen.figure}><dt>{label}</dt><dd><span data-sign={tone}>{children}</span></dd><dd className={screen.note}>{note}</dd></div>
+}
+
+function KeyFigures({ figures: f }: { figures: Figures }) {
+  const averages = f.averageWin !== undefined && f.averageLoss !== undefined ? `${formatPercent(f.averageWin)} won, ${formatPercent(f.averageLoss)} lost` : 'a session'
   return (
-    <div className={styles.figure}>
-      <dt>{label}</dt>
-      <dd data-sign={tone}>{children}</dd>
-      {note && <dd className={styles.figureNote}>{note}</dd>}
-    </div>
+    <dl className={screen.figures}>
+      <Figure label="Average day" tone={sign(f.average)} note={averages}>{formatPercent(f.average)}</Figure>
+      <Figure label="Win rate" note={`${formatQty(Math.round(f.winRate * f.sessions))} winning days`}>{formatShare(f.winRate)}</Figure>
+      <Figure label="Maximum drawdown" tone={sign(f.maxDrop)} note="from the highest point">{formatPercent(f.maxDrop)}</Figure>
+      <Figure label="Sharpe ratio" note={f.sharpe === undefined ? `needs ${ENOUGH_FOR_RATIO} sessions` : 'yearly'}>{f.sharpe === undefined ? MISSING : f.sharpe.toFixed(2)}</Figure>
+    </dl>
   )
 }
 
 function Months({ days }: { days: DayResult[] }) {
+  const rows = monthsOf(days)
+  // A month no year has would only push the ones it has off a phone's screen.
+  const held = MONTHS.map((name, i) => ({ name, i })).filter(({ i }) => rows.some((r) => r.months[i] !== undefined))
   return (
     <div className={styles.monthsWrap}>
-      <table className={styles.months} aria-label="Monthly returns">
+      <table className={styles.months} aria-label="Monthly returns" style={{ ['--months' as string]: held.length }}>
         <thead>
-          <tr><th scope="col">Year</th>{MONTHS.map((m) => <th key={m} scope="col">{m}</th>)}<th scope="col">Year total</th></tr>
+          <tr><th scope="col">Year</th>{held.map(({ name }) => <th key={name} scope="col">{name}</th>)}<th scope="col">Total</th></tr>
         </thead>
         <tbody>
-          {monthsOf(days).map((row) => (
+          {rows.map((row) => (
             <tr key={row.year}>
               <th scope="row"><Link to={`/predictions/history?year=${row.year}`}>{row.year}</Link></th>
-              {row.months.map((m, i) => (
-                <td key={MONTHS[i]} data-sign={m === undefined ? undefined : sign(m)} style={m === undefined ? undefined : { ['--tint' as string]: `${Math.min(1, Math.abs(m) / FULL_TINT) * 34 + 6}%` }}>
-                  {m === undefined ? '' : m.toFixed(1)}
-                </td>
-              ))}
+              {held.map(({ name, i }) => {
+                const m = row.months[i]
+                return (
+                  <td key={name} data-sign={m === undefined ? undefined : sign(m)} style={m === undefined ? undefined : { ['--tint' as string]: `${Math.min(1, Math.abs(m) / FULL_TINT) * 34 + 6}%` }}>
+                    {m === undefined ? '' : m.toFixed(1)}
+                  </td>
+                )
+              })}
               <td className={styles.total} data-sign={sign(row.total)}>{formatPercent(row.total, 1)}</td>
             </tr>
           ))}
@@ -83,7 +100,19 @@ function Spread({ days }: { days: DayResult[] }) {
   )
 }
 
-export function Performance({ index }: { index: EdgeHistoryIndex }) {
+function Extremes({ figures }: { figures: Figures }) {
+  return (
+    <p className={styles.extremes}>
+      <span>Best day <Link to={dayHref(figures.best.session)}>{formatSession(figures.best.session)}</Link> <b data-sign={sign(figures.best.net)}>{formatPercent(figures.best.net)}</b></span>
+      <span>Worst day <Link to={dayHref(figures.worst.session)}>{formatSession(figures.worst.session)}</Link> <b data-sign={sign(figures.worst.net)}>{formatPercent(figures.worst.net)}</b></span>
+    </p>
+  )
+}
+
+type Tab = 'days' | 'spread' | 'method' | 'tools'
+const TABS = [{ value: 'days', label: 'Days' }, { value: 'spread', label: 'Spread' }, { value: 'method', label: 'Method' }, { value: 'tools', label: 'Other tools' }] as const
+
+export function Performance({ index, tools }: { index: EdgeHistoryIndex; tools: ReactNode }) {
   const [attempt, setAttempt] = useState(0)
   const answers = useYears(index.updatedAt, index.years.map((y) => y.year).sort((a, b) => b - a), attempt)
   const [kind, setKind] = useState<EdgeHistoryKind>(index.live.sessions > 0 ? 'live' : 'backtest')
@@ -99,79 +128,93 @@ export function Performance({ index }: { index: EdgeHistoryIndex }) {
   const figures = figuresOf(days)
   const chosen = new Set(days.map((d) => d.session))
 
+  const [tab, setTab] = useState<Tab>('days')
+
   function save(what: 'daily' | 'picks') {
     const rows = every.filter((d) => d.kind === kind && chosen.has(d.session)).sort((a, b) => a.session.localeCompare(b.session))
     saveCsv(`polarbear_morning-edge_${kind}_${what === 'daily' ? 'daily-results' : 'picks'}_${days[0].session}_to_${days.at(-1)!.session}.csv`, what === 'daily' ? dailyCsv(rows) : picksCsv(rows))
   }
 
+  const waiting =
+    failed.length > 0 ? (
+      <ErrorState message={`Could not load ${failed.map((y) => y.year).join(', ')}, so no figures are shown.`} onRetry={() => setAttempt((n) => n + 1)} />
+    ) : !complete ? (
+      <Skeleton rows={10} />
+    ) : !figures ? (
+      <p className={styles.quiet}>No {kind} days yet.</p>
+    ) : undefined
+
   return (
-    <section aria-label="Performance" className={styles.performance}>
-      <div className={styles.bar}>
-        <Segmented label="Record" options={KINDS} value={kind} onChange={setKind} />
-        <Segmented label="Period" options={SPANS} value={span} onChange={setSpan} />
-        <div className={styles.downloads}>
-          <Button variant="secondary" disabled={!complete || !figures} onClick={() => save('daily')}><Download {...ICON} />Daily results</Button>
-          <Button variant="secondary" disabled={!complete || !figures} onClick={() => save('picks')}><Download {...ICON} />All picks</Button>
+    <div className={screen.screen}>
+      <header className={screen.headline} aria-label="Track record">
+        <div className={screen.money}>
+          <RecordTitle><Segmented label="Record" options={KINDS} value={kind} onChange={setKind} /></RecordTitle>
+          {complete && figures && (
+            <>
+              <p className={screen.big} data-sign={sign(figures.total)} data-move><span>{formatPercent(figures.total)}</span></p>
+              <p className={screen.when}>over {formatQty(figures.sessions)} sessions, after charges</p>
+            </>
+          )}
         </div>
-      </div>
+        {complete && figures && <KeyFigures figures={figures} />}
+        <div className={screen.controls}>
+          <Segmented label="Period" options={SPANS} value={span} onChange={setSpan} />
+          <div className={screen.buttons}>
+            <Button variant="secondary" disabled={!complete || !figures} onClick={() => save('daily')}><Download {...ICON} />Daily results</Button>
+            <Button variant="secondary" disabled={!complete || !figures} onClick={() => save('picks')}><Download {...ICON} />All picks</Button>
+          </div>
+        </div>
+      </header>
       <p className={styles.explain}>
         {kind === 'live'
-          ? `Live: the lists as published before 09:15 each morning, since ${formatSession(index.liveFrom)}.`
-          : `Backtest: rebuilt later for the days before ${formatSession(index.liveFrom)}. It was not traded.`}{' '}
-        Every result is after {formatCost(index.costBps)} of charges a trade. Days are added up, not compounded, and no leverage is included.
+          ? `The Morning Edge's lists as published before 09:15 each morning, since ${formatSession(index.liveFrom)}.`
+          : `The Morning Edge, rebuilt later for the days before ${formatSession(index.liveFrom)}. It was not traded.`}{' '}
+        After {formatCost(index.costBps)} of charges a trade, added up, not compounded, without leverage.
+        {complete && figures && figures.sessions < ENOUGH_FOR_RATIO && <strong> Too few sessions to judge yet.</strong>}
       </p>
-      {failed.length > 0 ? (
-        <ErrorState message={`Could not load ${failed.map((y) => y.year).join(', ')}, so no figures are shown.`} onRetry={() => setAttempt((n) => n + 1)} />
-      ) : !complete ? (
-        <Skeleton rows={10} />
-      ) : !figures ? (
-        <p className={styles.explain}>No {kind} days yet.</p>
-      ) : (
-        <>
-          <dl className={styles.figures}>
-            <Figure label="Total return" tone={sign(figures.total)} note={`over ${formatQty(figures.sessions)} sessions`}>{formatPercent(figures.total)}</Figure>
-            <Figure label="Average day" tone={sign(figures.average)}>{formatPercent(figures.average)}</Figure>
-            <Figure label="Win rate" note={`${formatQty(Math.round(figures.winRate * figures.sessions))} winning days`}>{formatShare(figures.winRate)}</Figure>
-            <Figure label="Maximum drawdown" tone={sign(figures.maxDrop)}>{formatPercent(figures.maxDrop)}</Figure>
-            <Figure label="Sharpe ratio" note={figures.sharpe === undefined ? `needs ${ENOUGH_FOR_RATIO} sessions` : 'yearly, no risk-free rate'}>{figures.sharpe === undefined ? MISSING : figures.sharpe.toFixed(2)}</Figure>
-            <Figure label="Average win and loss">{figures.averageWin === undefined ? MISSING : formatPercent(figures.averageWin)}<small> / {figures.averageLoss === undefined ? MISSING : formatPercent(figures.averageLoss)}</small></Figure>
-          </dl>
-          {figures.sessions < ENOUGH_FOR_RATIO && <p className={styles.few}>Too few sessions to judge yet.</p>}
-          <div className={styles.panel}>
-            <h3>Growth, after charges</h3>
-            <Curve key={`${kind}|${span}`} points={curveOf(days)} label={`Total return ${formatPercent(figures.total)}, largest fall ${formatPercent(figures.maxDrop)}`} />
-          </div>
-          <div className={styles.panel}>
-            <h3>Monthly returns, %</h3>
-            <Months days={days} />
-          </div>
-          <div className={styles.pair}>
-            <div className={styles.panel}>
-              <h3>How the days are spread</h3>
-              <Spread days={days} />
-              <p className={styles.extremes}>
-                <span>Best day <Link to={dayHref(figures.best.session)}>{formatSession(figures.best.session)}</Link> <b data-sign={sign(figures.best.net)}>{formatPercent(figures.best.net)}</b></span>
-                <span>Worst day <Link to={dayHref(figures.worst.session)}>{formatSession(figures.worst.session)}</Link> <b data-sign={sign(figures.worst.net)}>{formatPercent(figures.worst.net)}</b></span>
-              </p>
+      <div className={`${screen.columns} ${styles.columns}`} data-detail>
+        <section aria-label="Performance" className={styles.charts}>
+          {waiting || !figures ? (
+            <div className={`${screen.panel} ${screen.loading}`}>{waiting}</div>
+          ) : (
+            <>
+              <div className={`${screen.panel} ${styles.growth}`}>
+                <h2>Growth</h2>
+                <Curve key={`${kind}|${span}`} points={curveOf(days)} label={`Total return ${formatPercent(figures.total)}, largest fall ${formatPercent(figures.maxDrop)}`} />
+              </div>
+              <div className={`${screen.panel} ${styles.monthly}`}>
+                <h2>Monthly returns, %</h2>
+                <Months days={days} />
+              </div>
+            </>
+          )}
+        </section>
+        <section aria-label="Details" className={screen.panel}>
+          <div className={screen.panelHead}><Tabs label="Details" tabs={TABS} value={tab} onChange={setTab} /></div>
+          {tab === 'days' && !waiting ? (
+            <Days key={`${kind}|${span}`} days={days} />
+          ) : (
+            <div className={`${screen.body} ${styles.body}`}>
+              {tab === 'method' ? (
+                <>
+                  <p className={styles.lead}>{WHAT}</p>
+                  <Method index={index} />
+                </>
+              ) : tab === 'tools' ? tools : waiting || !figures ? null : (
+                <>
+                  <p className={styles.quiet}>How many days ended at each result.</p>
+                  <Spread days={days} />
+                  <Extremes figures={figures} />
+                </>
+              )}
             </div>
-            <div className={styles.panel}>
-              <h3>Latest sessions</h3>
-              <ol className={styles.recent}>
-                {days.slice(-RECENT).reverse().map((d) => (
-                  <li key={d.session}>
-                    <Link to={dayHref(d.session)}>
-                      <span>{formatSession(d.session)}</span>
-                      <span>{sessionWeekday(d.session)}</span>
-                      <b data-sign={sign(d.net)}>{formatPercent(d.net)}</b>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-              <Link to="/predictions/history" className={styles.more}>See every past day<ArrowRight {...ICON} /></Link>
-            </div>
-          </div>
-        </>
-      )}
-    </section>
+          )}
+        </section>
+      </div>
+    </div>
   )
+}
+
+export function RecordTitle({ children }: { children?: ReactNode }) {
+  return <div className={styles.title}><h1>Track record</h1>{children}</div>
 }

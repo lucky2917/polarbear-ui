@@ -1,21 +1,20 @@
-// UI-SPEC 7.10 (D-124): the Track record. The Morning Edge's record as a fund would show it, backtest and live apart and
-// never added together, and the method in core's own words; then how each other tool has done. Never how a tool is
-// built, where it runs or what it is called inside (design section 11).
+// UI-SPEC 7.10 (D-124, D-131): the Track record. The Morning Edge's record on one screen, and how each other tool has done in
+// a tab beside it. Never how a tool is built, where it runs or what it is called inside (design section 11).
 
 import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BrainLine } from '../components/AiControls.tsx'
-import { Hero } from '../components/Hero.tsx'
+import screen from '../components/Screen.module.css'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { useBrain } from '../data/brain.ts'
 import { fetchAlertPage, fetchEdgeHistory, fetchTrackRecord } from '../data/models.ts'
 import { fetchStrategyLibrary } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { formatQty, formatShare, MISSING } from '../format.ts'
-import { Loaded, Method } from '../predictions/History.tsx'
+import { Loaded } from '../predictions/History.tsx'
 import { EXAMS } from './facts.ts'
-import { Performance } from './Performance.tsx'
+import { Performance, RecordTitle } from './Performance.tsx'
 import styles from './TrackRecord.module.css'
 
 const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
@@ -30,36 +29,13 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function MorningEdge() {
-  const history = useRequest('edge-history', fetchEdgeHistory)
-  return (
-    <section aria-label="Morning Edge" className={styles.section}>
-      <header className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>Morning Edge</h2>
-        <p className={styles.line}>
-          Before the open, ranks the 500 most traded stocks by their chance to beat the market today and names the expected
-          outperformers and underperformers. Backtest days were rebuilt later; live days are the lists as published.
-        </p>
-      </header>
-      <Loaded request={history} texts={HISTORY_TEXTS}>
-        {(index) => (
-          <>
-            <Performance index={index} />
-            <Method index={index} />
-          </>
-        )}
-      </Loaded>
-    </section>
-  )
-}
-
 type ToolProps = { name: string; does: string; children?: ReactNode; fresh?: ReactNode; to?: { href: string; label: string } }
 
 function Tool({ name, does, children, fresh, to }: ToolProps) {
   return (
     <section aria-label={name} className={styles.tool}>
       <div className={styles.toolHead}>
-        <h3 className={styles.toolName}>{name}</h3>
+        <h2 className={styles.toolName}>{name}</h2>
         <p className={styles.line}>{does}</p>
         {to && <Link to={to.href} className={styles.more}>{to.label}<ArrowRight {...ICON} /></Link>}
       </div>
@@ -132,29 +108,33 @@ function StrategyBuilder() {
   )
 }
 
-export function TrackRecord() {
+function Tools() {
   return (
-    <div className={styles.page}>
-      <Hero
-        label="Track record"
-        title="Track record"
-        lede="Every day the Morning Edge has published, losing days included, with what each tool scored on data it had not seen."
+    <div className={styles.tools}>
+      <BigMoves />
+      <ResearchDesk />
+      <StrategyBuilder />
+      <Tool
+        name="AI agents"
+        does="Each amount trades the Morning Edge picks on paper money every trading day, each order with its reason, and its day after charges shows as it happens, losses included."
+        to={{ href: '/predictions/in-action', label: 'Watch the agents' }}
       />
-      <MorningEdge />
-      <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>The other tools</h2>
-        <div className={styles.tools}>
-          <BigMoves />
-          <ResearchDesk />
-          <StrategyBuilder />
-          <Tool
-            name="AI agents"
-            does="Each amount trades the Morning Edge picks on paper money every trading day, each order with its reason, and its day after charges shows as it happens, losses included."
-            to={{ href: '/predictions/in-action', label: 'Watch the agents' }}
-          />
-        </div>
+    </div>
+  )
+}
+
+export function TrackRecord() {
+  const history = useRequest('edge-history', fetchEdgeHistory)
+  if (history.data?.state === 'ready') return <Performance index={history.data.history} tools={<Tools />} />
+  return (
+    <div className={screen.screen}>
+      <header className={screen.headline}><RecordTitle /></header>
+      <div className={screen.columns} data-detail>
+        <section aria-label="Performance" className={`${screen.panel} ${screen.loading}`}>
+          <Loaded request={history} texts={HISTORY_TEXTS}>{() => null}</Loaded>
+        </section>
+        <section aria-label="Details" className={screen.panel}><div className={screen.body}><Tools /></div></section>
       </div>
-      <p className={styles.footnote}>AI predictions, not advice. Each figure is the engine's, as measured.</p>
     </div>
   )
 }

@@ -1,9 +1,21 @@
 .curve {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   min-width: 0;
-  min-height: 446px;
+  min-height: 0;
+}
+
+/* The drawing is laid over its box, so its own size never holds the box open as the screen narrows. */
+.drawing {
+  position: relative;
+  flex: 1;
+  min-height: 180px;
 }
 
 .curve svg {
+  position: absolute;
+  inset: 0;
   display: block;
   fill: none;
   touch-action: pan-y;

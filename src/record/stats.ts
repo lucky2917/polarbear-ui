@@ -67,10 +67,10 @@ export function monthsOf(days: DayResult[]): MonthRow[] {
 }
 
 export const SPANS = [
-  { value: '1m', label: '1 month', months: 1 },
-  { value: '3m', label: '3 months', months: 3 },
-  { value: '6m', label: '6 months', months: 6 },
-  { value: '1y', label: '1 year', months: 12 },
+  { value: '1m', label: '1M', months: 1 },
+  { value: '3m', label: '3M', months: 3 },
+  { value: '6m', label: '6M', months: 6 },
+  { value: '1y', label: '1Y', months: 12 },
   { value: 'all', label: 'All', months: undefined },
 ] as const
 export type Span = (typeof SPANS)[number]['value']

@@ -48,7 +48,7 @@ with a phone check (7.17), shows what PolarBear remembers (7.19), takes payments
 pulse on every page and the agents' mind in the cockpit's dock, removes model ids from every member screen, and
 explains each AI chip from its figures (D-80 to D-96).
 
-Revision T gives PolarBear its own look and one working screen (D-122 to D-127). It replaces the station look of
+Revision T gives PolarBear its own look and one working screen (D-122 to D-131). It replaces the station look of
 revision J: the colours (5.1), the type (5.2), the mark in place of Polar (5.5), the page head (5.3), the words (5.8), the
 overview at `/` (7.0), the Track record as a fact sheet (7.10) and downloads (7.24). Where an older section names a
 colour, Polar, a glow, a contour, bps or an earlier page name, this revision wins.
@@ -790,6 +790,11 @@ No forecast on this screen states a direction for the next 30 or 60 minutes: cor
 no edge there (CORE-SPEC section 1). ▲ and ▼ appear only on price moves that already
 happened. A chance always says what it is a chance of ("chance to beat the 500 today").
 
+**Revision T (D-129)** supersedes the hero, the board and the rail below. The page is the working screen of 7.0: the head
+holds the one number, the score's figures and the session stepper; the left panel's tabs are `Picks` (two short lists,
+with search and filters), `How they were chosen` (the funnel), `Results` (every scored session) and `Agents`; the chosen
+stock's price chart, reasons and alerts stand beside them. What each part may show, and to whom, is unchanged.
+
 **Revision O (D-102).** The page opens like the landing: a hero over the trading day's glow holds `Morning Edge`, the
 Shadow chip and its line, the session's date, status chip and stepper, then the one number that matters in the display
 face, with its triangle: the official net after charges once scored, else the live score's (`a trade so far today`, or
@@ -934,6 +939,10 @@ rate, maximum drawdown, Sharpe ratio (from 20 sessions), average win and loss; t
 month in a table; how the days are spread; the latest sessions. A period is the plain sum of its days after charges, not
 compounded and without leverage, and the page says so. It waits for every year's file, since a total with a year missing
 would look right and be wrong. `Daily results` and `All picks` download what is shown.
+
+It fills one screen (D-131): the head holds `Live` or `Backtest`, the total and the key figures; the curve and the months
+stand on the left, without the months no year has; the tabs on the right are `Days` (every day, sorted and filtered,
+each opening its day), `Spread`, `Method` (core's own words) and `Other tools`.
 
 Revision Q (D-110) supersedes the cards below with the page frame: the hero counts the live Morning Edge sessions since
 `liveFrom` (a count, so neither kind reads as the headline, D-97), then the Morning Edge from the history's index
@@ -1104,6 +1113,13 @@ engine is ready, core's log opens with the real step "Waking the research engine
 ("1 min 15 s so far") replace each other on the live line until it closes ("ready after 3 min 52 s").
 
 ### 7.13 Live AI trading (`/live-trading`, formerly Agent at `/agent`)
+
+Revision T (D-130): `AI agents` at `/predictions/in-action` is the working screen of 7.0 and supersedes the cards and the
+stacked panels below. The head holds the agents' day together, the charges, orders, open positions and leverage. Every
+agent is a row of one table (state, own money, today, filled, last session), with the chosen agent's sessions under it.
+Beside them stand the chosen session's figures and, in tabs, `Orders`, `Open now`, `Executed today` (owner only), `Not
+traded` and `AI note`. A skipped day shows its reason in place of figures. The owner adds and removes agents in `Manage
+agents`. Who may watch, and the routes, are unchanged. The AI Trader's page keeps its portfolios as cards.
 
 Revision P (D-105) supersedes this section's access rules and header: the page opens on the hero (5.3) with
 `Live AI trading`, a `Paper trading` chip and, for whoever may watch the agents live (the owner, a plan with
@@ -2053,6 +2069,9 @@ its full design now.
 | D-126 | The mark is a photograph with a drawn chart | Owner, 2027-01-01: realistic, not drawn; public domain, so the brand owes no licence |
 | D-127 | A page's title and its one number share a line on a wide screen | The working area starts higher on every page |
 | D-128 | The overview is a list with its detail beside it, filling one screen, with the person's own settings | Owner, 2027-01-01: rows ran the page's whole width and the page for three screens; half the width and a scroll inside the panel keep a row readable and the chart in view |
+| D-129 | The Morning Edge is two short lists with the chosen stock beside them, the rest in tabs | The same screen as the overview, so a person learns it once |
+| D-130 | The AI agents are one table with the chosen agent's day beside it, and one menu to manage them | Eight cards, four panels and a journal ran for several screens; comparing agents is the page's first job |
+| D-131 | The Track record fits one screen, its method and the other tools in tabs | The total, the curve and the months answer most questions; the rest is one press away |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 
