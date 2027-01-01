@@ -1,5 +1,6 @@
 .heatmap {
-  --cell: 17px;
+  /* A year's 54 weeks fill the panel, whatever its width. */
+  --cell: clamp(8px, calc((100cqw - 66px) / 54), 17px);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -17,15 +18,15 @@
 }
 
 .legendNote {
-  margin-left: 12px;
+  margin-left: 6px;
   color: var(--text-dim);
 }
 
 .band {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-columns: 56px minmax(0, 1fr);
   align-items: end;
-  gap: 12px;
+  gap: 10px;
 }
 
 .bandName {
@@ -156,13 +157,18 @@
   color: var(--surface-1);
 }
 
+.square[aria-current] {
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--text);
+}
+
 .square:hover,
 .square:focus-visible {
   z-index: 1;
   transform: scale(1.35);
 }
 
-.band[data-kind="live"] .square {
+.band[data-kind="live"] .square:not([aria-current]) {
   box-shadow: 0 0 0 1px var(--accent-line);
 }
 
@@ -211,16 +217,6 @@
 .tipNote {
   color: var(--text-dim);
   font-size: 11px;
-}
-
-@media (max-width: 1279px) {
-  .heatmap {
-    --cell: 14px;
-  }
-
-  .band {
-    grid-template-columns: 72px minmax(0, 1fr);
-  }
 }
 
 /* A phone lays each year out by month: a row a month, a square a session. */

@@ -1,145 +1,149 @@
-.section {
+.empty {
+  padding: 20px;
+  color: var(--text-muted);
+}
+
+.quiet {
+  color: var(--text-muted);
+}
+
+@media (min-width: 1024px) {
+  .columns[data-detail] {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+}
+
+.calendar {
+  padding-top: 14px;
+}
+
+.dayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 14px 16px 10px;
+}
+
+.dayHead h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font: 600 16px/24px var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.dayHead p {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.dayHead strong {
+  font: 620 22px/30px var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.facts dt {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.facts dd {
+  font-weight: 560;
+}
+
+.picks tbody tr {
+  cursor: default;
+}
+
+.picks abbr {
+  text-decoration: none;
+  cursor: help;
+}
+
+.rank {
+  display: inline-block;
+  width: 26px;
+  color: var(--text-dim);
+}
+
+.report,
+.market,
+.method {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  min-width: 0;
-  margin: 0 24px 24px;
+  padding-top: 14px;
 }
 
-.blocks {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: var(--gutter);
-}
-
-/* Backtest and live get the same panel and the same figure, so neither reads as the headline (D-97). */
-.block {
-  --hero-figure: 36px;
+.report ol,
+.method ul {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 18px 20px;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
 }
 
-.blockTitle {
-  font-size: var(--text-lg);
-  line-height: 24px;
-  font-weight: 600;
+.report > .quiet,
+.market > .quiet {
+  font-size: var(--text-sm);
+  text-wrap: pretty;
 }
 
-.heading {
+.market h3,
+.method h3 {
   font-size: var(--text-md);
   font-weight: 600;
 }
 
-.line,
-.charges,
-.empty {
-  color: var(--text-muted);
-}
-
-.line {
-  max-width: 80ch;
-}
-
-.empty {
-  padding: 16px;
-}
-
-.extreme {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0 6px;
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
-}
-
-.extreme:hover {
-  text-decoration-color: currentColor;
-}
-
-.extreme [data-sign="1"] {
-  color: var(--up);
-}
-
-.extreme [data-sign="-1"] {
-  color: var(--down);
-}
-
-.method ul,
-.report {
+.sectors {
   display: flex;
   flex-direction: column;
-  gap: 6px;
   margin: 0;
-  padding-left: 20px;
-  max-width: 80ch;
+  padding: 0;
+  list-style: none;
 }
 
-.method {
-  padding: 18px 20px;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-}
-
-.daysHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-}
-
-/* The years scroll inside their row before the page would scroll sideways; the padding keeps the focus ring in view. */
-.years {
-  max-width: 100%;
-  overflow-x: auto;
-  padding: 4px;
-}
-
-.day {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.report li {
-  line-height: 20px;
-}
-
-.pair {
+.sectors li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  margin: 0 24px 24px;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-  overflow: hidden;
+  grid-template-columns: minmax(0, 130px) minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 12px;
+  height: 32px;
+  border-bottom: 1px solid var(--line);
 }
 
-.pair > div + div {
-  border-top: 1px solid var(--line);
+.sectors li > :last-child {
+  text-align: right;
 }
 
-@media (min-width: 1100px) {
-  .pair {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .pair > div + div {
-    border-top: 0;
-    border-left: 1px solid var(--line);
-  }
+.sectors i {
+  position: relative;
+  height: 8px;
+  background: linear-gradient(var(--line-strong) 0 0) center / 1px 100% no-repeat;
 }
 
-@media (max-width: 767px) {
-  .section,
-  .pair {
-    margin: 0 12px 16px;
-  }
+.sectors b {
+  position: absolute;
+  height: 100%;
+  border-radius: 2px;
+}
 
-  .block {
-    --hero-figure: 30px;
-  }
+.sectors b[data-sign="1"] {
+  left: 50%;
+  background: var(--up);
+}
+
+.sectors b[data-sign="-1"] {
+  right: 50%;
+  background: var(--down);
 }

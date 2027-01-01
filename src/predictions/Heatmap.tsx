@@ -22,15 +22,15 @@ function Legend() {
       {[4, 3, 2, 1].map((level) => <span key={`d${level}`} className={styles.swatch} data-sign="-1" data-level={level} />)}
       {[1, 2, 3, 4].map((level) => <span key={`u${level}`} className={styles.swatch} data-sign="1" data-level={level} />)}
       <span>Gain</span>
-      <span className={styles.legendNote}>Stronger tone, bigger day: 0.25%, 0.50% and 1.00% steps after charges</span>
+      <span className={styles.legendNote}>Stronger tone, bigger day: steps at 0.25%, 0.50% and 1.00%</span>
     </div>
   )
 }
 
-export function Heatmap({ bands }: { bands: Band[] }) {
+export function Heatmap({ bands, chosen }: { bands: Band[]; chosen?: string }) {
   const box = useRef<HTMLDivElement>(null)
   const [tip, setTip] = useState<Tip>()
-  const [current, setCurrent] = useState(() => bands[0]?.squares.at(-1)?.session)
+  const [current, setCurrent] = useState(() => chosen ?? bands[0]?.squares.at(-1)?.session)
   const all = new Map(bands.flatMap((b) => b.squares.map((s) => [s.session, s] as const)))
 
   function point(target: EventTarget) {
@@ -83,8 +83,8 @@ export function Heatmap({ bands }: { bands: Band[] }) {
               {firstOfYear && <span className={styles.year}>{band.year}</span>}
               <span className={styles.kind}>{HISTORY_KINDS[band.kind].label}</span>
             </h3>
-            <div className={styles.grid} data-months={firstOfYear || undefined}>
-              {firstOfYear &&
+            <div className={styles.grid} data-months={i === 0 || undefined}>
+              {i === 0 &&
                 band.months.map((m) => (
                   <span key={m.month} className={styles.month} style={{ '--week': m.week + 1 } as CSSProperties} aria-hidden="true">
                     {MONTHS[m.month]}
@@ -105,6 +105,7 @@ export function Heatmap({ bands }: { bands: Band[] }) {
                   data-weekday={s.weekday}
                   data-sign={Math.sign(s.netBps)}
                   data-level={s.level}
+                  aria-current={s.session === chosen ? 'date' : undefined}
                   aria-label={words(s)}
                   tabIndex={s.session === current ? 0 : -1}
                   style={{ '--week': s.week + 1, '--weekday': s.weekday + 2, '--row': s.row + 1, '--nth': s.nth + 2 } as CSSProperties}
