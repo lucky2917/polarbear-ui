@@ -1,28 +1,17 @@
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-height: 100%;
-  padding-bottom: 48px;
-}
-
-/* The question is the hero's one thing: a wide box and the examples beneath it. */
 .ask {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-width: 760px;
-  margin-top: 8px;
+  gap: 14px;
 }
 
 .box {
   height: auto;
   padding: 12px 14px;
   border-radius: var(--radius-panel);
-  background: var(--surface-1);
+  background: var(--surface-2);
   font: inherit;
-  font-size: var(--text-lg);
-  line-height: 26px;
+  font-size: var(--text-md);
+  line-height: 24px;
   resize: vertical;
 }
 
@@ -32,19 +21,17 @@
 
 .try {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .tryLabel {
-  margin-right: 4px;
   color: var(--text-dim);
   font-size: var(--text-xs);
 }
 
 .suggestion {
-  padding: 5px 12px;
+  padding: 9px 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-control);
   background: var(--surface-1);
@@ -83,11 +70,18 @@
   border-left: 2px solid var(--down);
 }
 
-.work {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gutter);
-  margin: 0 24px;
+.terms {
+  margin-top: auto;
+}
+
+/* The newest answer leads; each earlier one stands under a rule of its own. */
+.answers {
+  gap: 24px;
+}
+
+.answers > * + * {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
 }
 
 .panel {
@@ -95,9 +89,27 @@
   flex-direction: column;
   gap: 16px;
   min-width: 0;
-  padding: 20px 24px 24px;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
+}
+
+.none {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 460px;
+  margin: auto;
+}
+
+.none h2 {
+  font: 620 var(--text-lg) / 1.2 var(--font-display);
+}
+
+.none ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-muted);
 }
 
 .question {
@@ -212,28 +224,4 @@
 
 .panel[data-compact] {
   gap: 12px;
-  padding: 0;
-  background: none;
-}
-
-.panel[data-compact] .question {
-  font-size: var(--text-lg);
-}
-
-@media (max-width: 767px) {
-  .page {
-    gap: 16px;
-  }
-
-  .work {
-    margin: 0 12px;
-  }
-
-  .panel {
-    padding: 16px;
-  }
-
-  .box {
-    font-size: var(--text-md);
-  }
 }

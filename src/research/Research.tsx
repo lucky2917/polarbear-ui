@@ -9,6 +9,7 @@ import { BrainLine, DeepThinking, PausedPanel, TASTE_NOTE, useDeepThinking } fro
 import { Button } from '../components/Button.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Hero } from '../components/Hero.tsx'
+import screen from '../components/Screen.module.css'
 import { reducedMotion } from '../components/motion.ts'
 import { useStreamed, type Run } from '../components/useStreamed.ts'
 import { useBrain } from '../data/brain.ts'
@@ -191,7 +192,7 @@ export function Research() {
   const kept = pairs.filter((p) => p.reply !== current)
 
   return (
-    <div className={styles.page}>
+    <div className={screen.screen}>
       <PlanSheet
         sheet={desk.sheet ?? deep.sheet}
         onClose={() => {
@@ -203,9 +204,10 @@ export function Research() {
         label="Research Desk"
         kicker={<BrainLine status={brain.status} />}
         title="Research Desk"
-        lede="Ask about any NSE stock or the market's news. Every figure in an answer is checked against NSE data or the article it came from before you see it, under the sources it came from."
-      >
-        <form className={styles.ask} aria-label="Question" onSubmit={submit}>
+        lede="Ask about any NSE stock or the market's news. Every figure in an answer is checked against NSE data or its article before you see it."
+      />
+      <div className={screen.columns} data-input="">
+        <form className={`${screen.panel} ${screen.scroll} ${styles.ask}`} aria-label="Question" onSubmit={submit}>
           <label className={forms.field}>
             <span className={forms.label}>Your question</span>
             <textarea
@@ -213,11 +215,23 @@ export function Research() {
               className={`${forms.input} ${styles.box}`}
               value={question}
               maxLength={MAX_QUESTION}
-              rows={3}
+              rows={5}
               aria-describedby={noteId}
               onChange={(e) => edit(e.target.value)}
             />
           </label>
+          <div className={styles.actions}>
+            <Button type="submit" variant="primary" disabled={!ready || studying}>
+              {studying ? 'Studying' : 'Ask'}
+            </Button>
+            <DeepThinking on={deep.on} allowed={deep.allowed} taste={deep.taste} onToggle={deep.toggle} />
+          </div>
+          {deep.taste && <p className={styles.note}>{TASTE_NOTE}</p>}
+          {failed && 'reason' in failed && (
+            <p className={`${styles.reason} ${forms.error}`} role="alert">
+              {failed.reason}
+            </p>
+          )}
           <div role="group" aria-label="Try this question" className={styles.try}>
             <span className={styles.tryLabel}>Try this question</span>
             {TRY_QUESTIONS.map((q) => (
@@ -235,36 +249,28 @@ export function Research() {
               </button>
             ))}
           </div>
-          <p id={noteId} className={styles.note}>
+          <p id={noteId} className={`${styles.note} ${styles.terms}`}>
             Answers come only from NSE data and news articles its tools can check, with a link to every article. The desk never
             predicts prices, and it says so when the data cannot answer.
           </p>
-          <div className={styles.actions}>
-            <Button type="submit" variant="primary" disabled={!ready || studying}>
-              {studying ? 'Studying' : 'Ask'}
-            </Button>
-            <DeepThinking on={deep.on} allowed={deep.allowed} taste={deep.taste} onToggle={deep.toggle} />
-          </div>
-          {deep.taste && <p className={styles.note}>{TASTE_NOTE}</p>}
-          {failed && 'reason' in failed && (
-            <p className={`${styles.reason} ${forms.error}`} role="alert">
-              {failed.reason}
-            </p>
-          )}
         </form>
-      </Hero>
-      <div className={styles.work}>
-        {run && <Case question={asked} run={run} waiting={WAITING} />}
-        {run?.state === 'paused' && <PausedPanel onResume={() => void keep(desk.resume(), asked)} />}
-        {failed && 'retry' in failed && (
-          <div className={styles.panel}>
-            <ErrorState message={failed.retry} onRetry={() => ask(asked)} />
-          </div>
-        )}
-        {kept.map((pair) => <Reply key={pair.id} pair={pair} />)}
-        {pairs.length === 0 && !run && (
-          <p className={`${styles.panel} ${styles.note}`}>Answers show here, newest first. Nothing is kept after you leave the page.</p>
-        )}
+        <section className={`${screen.panel} ${screen.scroll} ${styles.answers}`} aria-label="Answers" tabIndex={0}>
+          {run && <Case question={asked} run={run} waiting={WAITING} />}
+          {run?.state === 'paused' && <PausedPanel onResume={() => void keep(desk.resume(), asked)} />}
+          {failed && 'retry' in failed && <ErrorState message={failed.retry} onRetry={() => ask(asked)} />}
+          {kept.map((pair) => <Reply key={pair.id} pair={pair} />)}
+          {pairs.length === 0 && !run && (
+            <div className={styles.none}>
+              <h2>Your answer shows here</h2>
+              <ol>
+                <li>You see each step as the desk looks up prices, filings and news.</li>
+                <li>The sources come first, each with the dates it covers.</li>
+                <li>The answer follows, with a chart when the data makes one.</li>
+              </ol>
+              <p className={styles.note}>The newest answer is on top. Nothing is kept after you leave the page.</p>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   )

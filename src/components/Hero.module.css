@@ -44,8 +44,9 @@
 
 /* A few figures stay beside the number while they fit, and only then move under it. */
 @media (min-width: 768px) and (max-width: 1359px) {
-  .hero .row > dl {
+  .hero .row > dl:last-child {
     flex: 1 1 auto;
+    align-self: flex-end;
     justify-content: start;
   }
 }
