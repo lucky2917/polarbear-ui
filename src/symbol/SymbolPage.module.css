@@ -1,29 +1,18 @@
-.page {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  min-height: 100%;
-  background: var(--surface-1);
-}
-
-.left,
-.right {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.left {
-  border-right: 1px solid var(--line);
-}
-
+/* The chart draws on a canvas to its own edges; the panel cuts them round. */
 .chart {
-  display: flex;
-  height: 520px;
-  border-bottom: 1px solid var(--line);
+  height: 60vh;
+  min-height: 380px;
+  overflow: hidden;
 }
 
 .chart > * {
   flex: 1;
+}
+
+@media (min-width: 1024px) {
+  .chart {
+    height: auto;
+  }
 }
 
 .actions {
@@ -31,54 +20,18 @@
   gap: 8px;
 }
 
-.panel {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-1);
-}
-
-.panelTitle {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
+.title {
+  padding: 12px 16px 8px;
+  font-size: var(--text-md);
+  font-weight: 600;
 }
 
 .stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 0;
 }
 
-.stat {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.stat:nth-child(odd) {
-  border-right: 1px solid var(--line);
-}
-
-.stat dt {
+.quiet {
   color: var(--text-muted);
-}
-
-.stat dd {
-  font-family: var(--font-num);
-  white-space: nowrap;
-}
-
-.more {
-  padding: 8px;
 }
 
 .missing {
@@ -103,28 +56,4 @@
 .link {
   color: var(--text);
   text-decoration: underline;
-}
-
-/* Stacked below desktop: chart, key stats, depth, then announcements. */
-@media (max-width: 1279px) {
-  .page {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .left,
-  .right {
-    display: contents;
-  }
-
-  .news {
-    order: 1;
-  }
-}
-
-@media (max-width: 767px) {
-  .chart {
-    height: 60vh;
-    min-height: 320px;
-  }
 }

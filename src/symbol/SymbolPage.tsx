@@ -1,13 +1,15 @@
-// UI-SPEC 7.4 Symbol: the Terminal's chart and header with Add to watchlist, Buy and Sell; then
-// announcements on the left, key stats and market depth on the right.
+// UI-SPEC 7.4 Symbol: the Terminal's chart and header with Add to watchlist, Buy and Sell, and at its side the
+// market depth over key stats and announcements.
 
+import { ArrowRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '../components/Button.tsx'
 import { DepthLadder } from '../components/DepthLadder.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
+import screen from '../components/Screen.module.css'
 import { Skeleton } from '../components/Skeleton.tsx'
-import table from '../components/Table.module.css'
+import { Tabs } from '../components/Tabs.tsx'
 import { toast } from '../components/Toast.tsx'
 import { useSelectedAccount } from '../data/accounts.ts'
 import { ApiError } from '../data/api.ts'
@@ -17,6 +19,7 @@ import { useRequest } from '../data/useRequest.ts'
 import { fetchNews, fetchStats } from '../data/trading.ts'
 import { loadWatchlists, MAX_SYMBOLS, saveWatchlists, watchlists } from '../data/watchlists.ts'
 import { formatMoneyCompact, formatPrice, formatShare, formatVolume, MISSING } from '../format.ts'
+import side from '../overview/SidePanel.module.css'
 import { INDICES } from '../shell/Indicators.tsx'
 import { ChartPanel } from '../terminal/ChartPanel.tsx'
 import { NewsList } from '../trading/NewsList.tsx'
@@ -81,13 +84,8 @@ function KeyStats({ stats: s }: { stats: Stats }) {
   ]
   if (s.marketCap !== undefined) rows.push(['Market cap', formatMoneyCompact(s.marketCap)])
   return (
-    <dl className={styles.stats}>
-      {rows.map(([label, value]) => (
-        <div key={label} className={styles.stat}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
+    <dl className={`${side.facts} ${styles.stats}`}>
+      {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
   )
 }
@@ -107,8 +105,7 @@ function Announcements({ symbol }: { symbol: string }) {
 
   const next = later ? later.next : first.data?.next
   return (
-    <section className={`${styles.panel} ${styles.news}`} aria-label="Announcements">
-      <h2 className={styles.panelTitle}>Announcements</h2>
+    <section aria-label="Announcements">
       {first.failed ? (
         <ErrorState message="Could not load the announcements." onRetry={first.retry} />
       ) : !first.data ? (
@@ -116,16 +113,14 @@ function Announcements({ symbol }: { symbol: string }) {
       ) : (
         <>
           <NewsList items={[...first.data.items, ...(later?.items ?? [])]} empty={`No announcements for ${symbol}.`} />
-          {next && (
-            <div className={styles.more}>
-              <Button variant="secondary" size={28} disabled={busy} onClick={() => loadMore(next)}>Load more</Button>
-            </div>
-          )}
+          {next && <Button variant="secondary" size={28} disabled={busy} onClick={() => loadMore(next)}>Load more</Button>}
         </>
       )}
     </section>
   )
 }
+
+const TABS = [{ value: 'stats', label: 'Key stats' }, { value: 'news', label: 'Announcements' }] as const
 
 function SymbolBody({ symbol }: { symbol: string }) {
   const account = useSelectedAccount()
@@ -133,6 +128,7 @@ function SymbolBody({ symbol }: { symbol: string }) {
   const unknown = stats.error instanceof ApiError && stats.error.code === 'unknown_symbol'
   // The rest of the page waits for the first answer, so an unknown symbol asks the engine nothing more.
   const [known, setKnown] = useState(false)
+  const [tab, setTab] = useState<(typeof TABS)[number]['value']>('stats')
   if (!known && !unknown && (stats.data !== undefined || stats.failed)) setKnown(true)
   useTopics(known ? [`quote:${symbol}`, `depth:${symbol}`] : [])
 
@@ -148,30 +144,38 @@ function SymbolBody({ symbol }: { symbol: string }) {
   if (!known) return <Skeleton rows={6} />
 
   return (
-    <div className={styles.page}>
-      <div className={styles.left}>
-        <div className={styles.chart}>
+    <div className={screen.screen}>
+      <div className={screen.columns} data-side="">
+        <div className={`${screen.panel} ${styles.chart}`}>
           <ChartPanel symbol={symbol} accountId={account?.id} toolbarExtra={<Actions symbol={symbol} />} />
         </div>
-        <Announcements symbol={symbol} />
-      </div>
-      <div className={styles.right}>
-        <section className={styles.panel} aria-label="Key stats">
-          <h2 className={styles.panelTitle}>Key stats</h2>
-          {stats.failed ? (
-            <ErrorState message="Could not load the key stats." onRetry={stats.retry} />
-          ) : !stats.data ? (
-            <Skeleton rows={6} />
-          ) : hasStats(stats.data) ? (
-            <KeyStats stats={stats.data} />
-          ) : (
-            <p className={table.empty}>No key stats for {symbol} yet.</p>
-          )}
-        </section>
-        <section className={styles.panel} aria-label="Market depth">
-          <h2 className={styles.panelTitle}>Market depth</h2>
-          <DepthLadder symbol={symbol} />
-        </section>
+        <div className={screen.detail}>
+          <section className={screen.panel} aria-label="Market depth">
+            <h2 className={styles.title}>Market depth</h2>
+            <DepthLadder symbol={symbol} />
+          </section>
+          <section className={screen.panel} aria-label="About this symbol">
+            <div className={screen.panelHead}><Tabs label="About this symbol" tabs={TABS} value={tab} onChange={setTab} /></div>
+            <div key={tab} className={screen.scroll} tabIndex={0}>
+              {tab === 'news' ? (
+                <Announcements symbol={symbol} />
+              ) : stats.failed ? (
+                <ErrorState message="Could not load the key stats." onRetry={stats.retry} />
+              ) : !stats.data ? (
+                <Skeleton rows={6} />
+              ) : hasStats(stats.data) ? (
+                <KeyStats stats={stats.data} />
+              ) : (
+                <p className={styles.quiet}>No key stats for {symbol} yet.</p>
+              )}
+              {!INDICES.includes(symbol) && tab === 'stats' && (
+                <nav aria-label="More about this" className={side.links}>
+                  <Link to={`/predictions/${encodeURIComponent(symbol)}`}>AI analysis of {symbol}<ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" /></Link>
+                </nav>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   )

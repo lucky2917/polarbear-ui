@@ -1,54 +1,3 @@
-/* Panels butt against each other with hairlines (UI-SPEC 3): the gaps show the line colour. */
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-height: 100%;
-  padding-bottom: 48px;
-}
-
-/* The dense working area under the hero: panels butt against each other with hairlines (UI-SPEC 3). */
-.work {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  margin: 0 24px;
-  border-radius: var(--radius-panel);
-  background: var(--line);
-  overflow: hidden;
-}
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--surface-1);
-}
-
-.panelHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  min-height: 48px;
-  padding: 8px 16px;
-}
-
-.panelTitle {
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 600;
-}
-
-.accounts tr[aria-current="true"] {
-  background: var(--surface-3);
-}
-
-.accounts tr[aria-current="true"] td:first-child {
-  box-shadow: inset 2px 0 0 var(--aurora-a);
-  font-weight: 500;
-}
-
 .profile {
   text-transform: capitalize;
 }
@@ -63,37 +12,17 @@
   stroke-width: 1.5;
 }
 
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 1px;
-}
-
-.tile {
-  container-type: inline-size;
+.curveHead {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px;
-  background: var(--surface-1);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 12px 16px 4px;
 }
 
-.tile dt {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-/* UI-SPEC 5.2 big metric, shrunk when a narrow tile could not hold the exact amount. */
-.tile dd {
-  font: 500 min(40px, 11cqi) / 1.1 var(--font-num);
-  white-space: nowrap;
-}
-
-.curveRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 1px;
+.curveHead h2 {
+  font-size: var(--text-md);
+  font-weight: 600;
 }
 
 .legend {
@@ -101,7 +30,7 @@
   align-items: center;
   gap: 6px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .legend::before {
@@ -119,27 +48,38 @@
   margin-left: auto;
 }
 
-.curve {
-  min-height: 320px;
+.curve,
+.chart {
+  height: 220px;
 }
 
-.chart {
-  height: 320px;
+.quiet {
+  padding: 24px 16px;
+  color: var(--text-muted);
+}
+
+.list {
+  padding-top: 4px;
+}
+
+.detail {
+  min-height: 200px;
+  padding-top: 4px;
 }
 
 .bars {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   margin: 0;
-  padding: 16px;
+  padding: 12px 4px;
   list-style: none;
 }
 
 .bars li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 8px;
+  gap: 5px 8px;
 }
 
 .barName {
@@ -149,15 +89,21 @@
 }
 
 .barValue {
-  font-family: var(--font-num);
+  font-weight: 560;
   text-align: right;
+}
+
+.barValue small {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
 }
 
 .track {
   grid-column: 1 / -1;
   display: block;
   height: 6px;
-  border-radius: var(--radius-control);
+  border-radius: 3px;
   background: var(--surface-3);
   overflow: hidden;
 }
@@ -165,6 +111,7 @@
 .fill {
   display: block;
   height: 100%;
+  border-radius: 3px;
   background: var(--text-muted);
 }
 
@@ -176,88 +123,26 @@
   background: var(--down);
 }
 
-.usage {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.usage .track {
-  width: 120px;
-}
-
-.tabs {
-  padding: 0 4px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-2);
-}
-
 .funds {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 16px;
-}
-
-.fundList {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 24px;
-}
-
-.fundList div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.fundList dt {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.fundList dd {
-  font: 500 16px/24px var(--font-num);
+  padding: 0 1px 4px;
 }
 
 .reset {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 8px 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+  margin-top: 16px;
   color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 
-@media (max-width: 1279px) {
-  .tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .curveRow {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.reset > p {
+  flex: 1 1 220px;
 }
 
 @media (max-width: 767px) {
-  .page {
-    gap: 16px;
-  }
-
-  .work {
-    margin: 0 12px;
-  }
-
-  .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .fundList {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .range {
     margin-left: 0;
   }

@@ -1,28 +1,23 @@
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-height: 100%;
-  padding-bottom: 48px;
+/* The builder stays mounted behind the playbook, and each input behind the other; display would otherwise beat the attribute. */
+.builder[hidden],
+.form[hidden] {
+  display: none;
 }
 
-/* The idea is the hero's one thing: a wide box, the worked examples, and the button that writes the rule. */
-.idea {
+.form {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 980px;
-  margin-top: 8px;
 }
 
 .ideaText {
   height: auto;
   padding: 12px 14px;
   border-radius: var(--radius-panel);
-  background: var(--surface-1);
+  background: var(--surface-2);
   font: inherit;
-  font-size: var(--text-lg);
-  line-height: 26px;
+  font-size: var(--text-md);
+  line-height: 24px;
   resize: vertical;
 }
 
@@ -37,18 +32,18 @@
 }
 
 .start {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: var(--gutter);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .example {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
+  gap: 3px;
+  padding: 10px 14px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-panel);
+  border-radius: 10px;
   background: var(--surface-1);
   text-align: left;
   cursor: pointer;
@@ -88,46 +83,6 @@
   border-left: 2px solid var(--down);
 }
 
-.work {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gutter);
-  margin: 0 24px;
-}
-
-.views {
-  padding: 0 8px;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-}
-
-/* The rule beside what the backtester makes of it; the report then takes the whole width. */
-.builder {
-  display: grid;
-  grid-template-columns: 420px minmax(0, 1fr);
-  align-items: start;
-  gap: var(--gutter);
-}
-
-/* The builder stays mounted behind the playbook; display: grid would otherwise beat the attribute. */
-.builder[hidden] {
-  display: none;
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  padding: 20px 24px 24px;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-}
-
-.formTitle {
-  font: 640 var(--text-lg) / 1.1 var(--font-display);
-}
-
 .entry {
   height: auto;
   padding: 6px 8px;
@@ -141,8 +96,7 @@
 }
 
 .hint,
-.caption,
-.source {
+.caption {
   color: var(--text-muted);
   font-size: 12px;
   line-height: 18px;
@@ -169,45 +123,65 @@
   gap: 8px;
 }
 
-.results {
+/* The form is longer than a low screen; its buttons stay in reach. */
+.sticky {
+  position: sticky;
+  bottom: -20px;
+  margin: 0 -20px -20px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  background: var(--surface-1);
+}
+
+.results,
+.setup {
   display: flex;
   flex-direction: column;
-  gap: var(--gutter);
-  min-width: 0;
+  gap: 16px;
 }
 
 .report {
-  display: flex;
-  flex-direction: column;
-  grid-column: 1 / -1;
-  gap: var(--gutter);
   animation: reveal var(--dur-acquire) var(--ease-out);
 }
 
-.panel {
+.reportBody {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  padding-bottom: 8px;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-  overflow: hidden;
+  gap: 14px;
+  padding-top: 14px;
 }
 
-.panel:has(> section[aria-label="Live log"]) {
-  padding: 20px 24px;
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.panelHead {
-  padding: 16px 16px 0;
+.partTitle {
+  font-size: var(--text-md);
+  font-weight: 600;
 }
 
-.panelTitle {
-  font: 640 var(--text-lg) / 1.1 var(--font-display);
+.none {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 460px;
+  margin: auto;
 }
 
-.panel > .caption {
-  padding: 4px 16px 12px;
+.none h2 {
+  font: 620 var(--text-lg) / 1.2 var(--font-display);
+}
+
+.none ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-muted);
 }
 
 /* The rule as a card: its name, its code, and what the backtester reads in it. */
@@ -215,14 +189,14 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 20px 24px 24px;
-  border-radius: var(--radius-panel);
-  background: linear-gradient(120deg, var(--aurora-a-weak), transparent 60%), var(--surface-1);
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: linear-gradient(120deg, var(--aurora-a-weak), transparent 60%), var(--surface-2);
   box-shadow: inset 3px 0 var(--aurora-a);
 }
 
 .card[data-refused] {
-  background: var(--surface-1);
+  background: var(--surface-2);
   box-shadow: inset 3px 0 var(--down);
 }
 
@@ -242,7 +216,7 @@
   max-width: 100%;
   padding: 4px 8px;
   border-radius: var(--radius-control);
-  background: var(--surface-2);
+  background: var(--surface-3);
   font: 13px/20px var(--font-num);
   overflow-wrap: anywhere;
 }
@@ -257,14 +231,14 @@
 .verdict {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 20px 24px 16px;
+  gap: 4px;
+  padding: 14px 16px 10px;
 }
 
 /* Core's verdict in a word or two, the report's one bold moment. */
 .word {
-  font: 640 clamp(26px, 3.2vw, 41px) / 1.08 var(--font-display);
-  letter-spacing: -0.01em;
+  font: 640 26px/32px var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 .word[data-tone="up"] {
@@ -284,17 +258,8 @@
 }
 
 .verdictLine {
-  font-size: var(--text-lg);
-  line-height: 26px;
-  font-weight: 600;
+  font-weight: 560;
   text-wrap: balance;
-}
-
-.curve {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 0 24px 20px;
 }
 
 /* Eleven years fit beside each other in the report's width. */
@@ -302,140 +267,56 @@
   --period-min: 88px;
 }
 
-.curveTitle {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-/* Flex rather than grid so the last row stretches instead of leaving empty line-coloured cells. */
-.tiles {
+.tiles,
+.counts,
+.skipped {
   display: flex;
   flex-wrap: wrap;
-  gap: 1px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: var(--line);
+  gap: 8px 22px;
 }
 
-.tile {
-  flex: 1 1 150px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 16px;
-  background: var(--surface-1);
+.tiles {
+  margin-top: 8px;
 }
 
-.tile dt {
+.counts {
+  padding: 14px 16px 4px;
+}
+
+.tiles dt,
+.counts dt,
+.skipped dt {
   color: var(--text-muted);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--text-xs);
 }
 
-.tile dd {
-  font: 500 20px/28px var(--font-num);
-  white-space: nowrap;
+.tiles dd,
+.counts dd,
+.skipped dd {
+  font-size: 16px;
+  font-weight: 560;
 }
 
-.tile dd[data-sign="1"] {
-  color: var(--up);
-}
-
-.tile dd[data-sign="-1"] {
-  color: var(--down);
-}
-
-.playbookLine {
-  padding: 16px;
-  text-wrap: pretty;
-}
-
-.tiles + .caption {
-  padding: 8px 16px;
-}
-
-.setup {
+.setupHead {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 280px;
-  max-width: 560px;
-  padding: 8px 0;
-  white-space: normal;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .setupName {
-  font-weight: 500;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.terms {
+  margin-top: auto;
 }
 
 .chart {
-  height: 320px;
-}
-
-.trades,
-.stress {
-  max-height: 480px;
-}
-
-.skipped {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px 24px;
-  padding: 12px 16px 16px;
-}
-
-.skipped div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.skipped dt {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.skipped dd {
-  font: 500 16px/24px var(--font-num);
-}
-
-@media (max-width: 1279px) {
-  .builder {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 767px) {
-  .page {
-    gap: 16px;
-  }
-
-  .work {
-    margin: 0 12px;
-  }
-
-  .form,
-  .card {
-    padding: 16px;
-  }
-
-  .verdict {
-    padding: 16px 16px 12px;
-  }
-
-  .curve {
-    padding: 0 16px 16px;
-  }
-
-  .ideaText {
-    font-size: var(--text-md);
-  }
-
-  .skipped {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  height: 220px;
 }
 
 @keyframes reveal {

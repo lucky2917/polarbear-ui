@@ -1,147 +1,125 @@
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-height: 100%;
-  padding-bottom: 48px;
-}
-
-/* The dense working area under the hero: tabs, filters and the paged list in one panel. */
-.work {
-  display: flex;
-  flex-direction: column;
-  margin: 0 24px;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-  overflow: hidden;
-}
-
-.bar {
-  padding: 0 4px;
-  border-bottom: 1px solid var(--line);
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.symbol {
-  width: 144px;
-  text-transform: uppercase;
-}
-
-.symbol::placeholder {
-  color: var(--text-dim);
-  text-transform: none;
-}
-
-.export {
+.range {
   margin-left: auto;
 }
 
-.select {
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
-  background: var(--surface-2);
+.none {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 420px;
+  margin: auto;
+  padding: 32px 20px;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+.none h2 {
   color: var(--text);
-  font: inherit;
+  font: 620 var(--text-lg) / 1.2 var(--font-display);
 }
 
-.list {
+.orderHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 20px 0;
+}
+
+.orderHead > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.orderHead h2 {
+  font: 620 var(--text-lg) / 1.2 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.life {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-}
-
-.mono {
-  font-family: var(--font-num);
-}
-
-.lifecycle {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 16px;
+  flex: none;
+  margin-top: 0;
 }
 
-.facts div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.facts dt {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.panelTitle {
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
+.facts dd {
+  overflow-wrap: anywhere;
 }
 
 .events {
-  display: flex;
-  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* A line of steps: each event is a point on it, coloured only when it says how the order ended. */
 .events li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 0 8px 12px;
-  border-left: 2px solid var(--line-strong);
+  position: relative;
+  padding: 0 0 16px 22px;
 }
 
-.events li[data-kind="filled"] {
-  border-left-color: var(--up);
+.events li::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--text-muted);
 }
 
-.events li[data-kind="rejected"] {
-  border-left-color: var(--down);
+.events li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 19px;
+  bottom: -2px;
+  left: 4px;
+  width: 1px;
+  background: var(--line-strong);
 }
 
-.events li[data-kind="partial"] {
-  border-left-color: var(--warn);
+.events li:last-child {
+  padding-bottom: 0;
+}
+
+.events li[data-kind="filled"]::before {
+  background: var(--up);
+}
+
+.events li[data-kind="rejected"]::before {
+  background: var(--down);
+}
+
+.events li[data-kind="partial"]::before {
+  background: var(--warn);
 }
 
 .eventHead {
   display: flex;
   justify-content: space-between;
   gap: 8px;
+  font-weight: 560;
 }
 
-.eventKind {
-  font-weight: 500;
-}
-
-.eventValues {
+.eventHead time {
   color: var(--text-muted);
-  font: 12px/18px var(--font-num);
+  font-size: var(--text-sm);
+  font-weight: 400;
 }
 
+.eventValues,
 .reason {
   color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 
 .events li[data-kind="rejected"] .reason {
@@ -149,11 +127,7 @@
 }
 
 @media (max-width: 767px) {
-  .page {
-    gap: 16px;
-  }
-
-  .work {
-    margin: 0 12px;
+  .range {
+    margin-left: 0;
   }
 }

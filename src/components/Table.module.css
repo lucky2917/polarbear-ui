@@ -65,10 +65,6 @@
   color: var(--text-muted);
 }
 
-.clickable {
-  cursor: pointer;
-}
-
 .actions {
   display: flex;
   justify-content: flex-end;

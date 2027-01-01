@@ -42,7 +42,7 @@ type Layout = { width: number; height: number; wide: boolean; boxes: Map<NodeId,
 // Boxes in the order the eye reads them, column by column, so Tab moves through the map the same way.
 const READING = [...NODES].sort((a, b) => a.column - b.column || ROW[a.id] - ROW[b.id])
 
-const WIDE = { width: 1120, box: 148, height: 58, trader: 120, row: 84, top: 32 }
+const WIDE = { width: 1120, box: 148, height: 54, trader: 108, row: 70, top: 28 }
 const NARROW = { width: 360, height: 52, trader: 60, row: 100, top: 20, gap: 6, most: 150 }
 
 function layoutMap(wide: boolean): Layout {

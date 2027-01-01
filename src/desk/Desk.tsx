@@ -3,22 +3,26 @@
 // with rupees per lot after charges, a review before the trade, what the price did after the trigger, spoken alerts
 // and a test of every script on recent sessions. It never places an order. Anyone else is sent home.
 
+import { Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
 import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
-import { Hero } from '../components/Hero.tsx'
+import { Figure, Hero, HeroFigure } from '../components/Hero.tsx'
 import { NumberInput } from '../components/NumberInput.tsx'
+import screen from '../components/Screen.module.css'
 import { Segmented } from '../components/Segmented.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import table from '../components/Table.module.css'
+import { Tabs } from '../components/Tabs.tsx'
 import { ApiError } from '../data/api.ts'
 import type { DeskBacktest, DeskCall, DeskCallRequest, DeskContracts, DeskOutcome, DeskScriptId } from '../data/contract.ts'
 import { deskAnalyse, deskBacktest, deskContracts } from '../data/platform.ts'
 import { useRequest } from '../data/useRequest.ts'
-import { MISSING, formatMoney, formatTime } from '../format.ts'
+import { MISSING, formatMoney, formatSession, formatTime } from '../format.ts'
 import { toast } from '../components/Toast.tsx'
+import forms from '../trading/forms.module.css'
 import { alerts, NOTHING_SEEN, seen, speak, type Seen } from './alerts.ts'
 import { DeskChart, type DeskLine } from './DeskChart.tsx'
 import styles from './Desk.module.css'
@@ -32,6 +36,15 @@ const SCRIPTS: { value: DeskScriptId; label: string }[] = [
   { value: 'vwap', label: 'VWAP reclaim' },
   { value: 'manual', label: 'Your own entry' },
 ]
+const INPUTS = [{ value: 'option', label: 'Option' }, { value: 'rule', label: 'Entry rule' }] as const
+const PARTS = [
+  { value: 'levels', label: 'Levels' },
+  { value: 'before', label: 'Before the trade' },
+  { value: 'after', label: 'After the trigger' },
+  { value: 'test', label: 'Script test' },
+] as const
+const ROWS = `${table.table} ${screen.table}`
+const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const HOW: Record<string, string> = { target: 'at the target', stop: 'at the stop', time: 'at 15:15', open: 'still open' }
 
 // A scalper reads minutes, not seconds.
@@ -41,18 +54,6 @@ const signed = (r: number) => (r > 0 ? `+${rupees(r)}` : rupees(r))
 const price = (r: number | null | undefined) => (r === null || r === undefined ? MISSING : r.toFixed(2))
 const share = (f: number | null | undefined) => (f === null || f === undefined ? MISSING : `${Math.round(f * 100)}%`)
 const sign = (n: number) => (n === 0 ? undefined : n > 0 ? 1 : -1)
-
-function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <section className={styles.section} aria-label={title}>
-      <div className={styles.head}>
-        <h2 className={styles.heading}>{title}</h2>
-        {aside}
-      </div>
-      {children}
-    </section>
-  )
-}
 
 function atTheMoney(data: DeskContracts, kind: 'CE' | 'PE') {
   return data.options.find((o) => o.strike === data.atm && o.kind === kind)
@@ -75,10 +76,7 @@ function Contracts({ data, token, onPick, onExpiry }: { data: DeskContracts; tok
   }
   return (
     <div className={styles.contracts}>
-      <p className={styles.line}>
-        NIFTY {data.spot.toFixed(2)} · at the money {data.atm} · lot {data.options[0]?.lot ?? MISSING}
-      </p>
-      <Segmented label="Expiry" options={data.expiries.map((e) => ({ value: e, label: e }))} value={data.expiry} onChange={onExpiry} />
+      <Segmented label="Expiry" options={data.expiries.map((e) => ({ value: e, label: formatSession(e).slice(0, 6) }))} value={data.expiry} onChange={onExpiry} />
       <div className={styles.quick}>
         {atmCall && (
           <Button variant={atmCall.token === token ? 'primary' : 'secondary'} onClick={() => onPick(atmCall.token)}>
@@ -91,8 +89,7 @@ function Contracts({ data, token, onPick, onExpiry }: { data: DeskContracts; tok
           </Button>
         )}
       </div>
-      <div className={`${table.wrap} ${styles.strikes}`}>
-        <table className={table.table}>
+      <table className={`${ROWS} ${screen.plain}`} aria-label="Strikes">
           <thead>
             <tr>
               <th className={table.num}>Call</th>
@@ -110,51 +107,66 @@ function Contracts({ data, token, onPick, onExpiry }: { data: DeskContracts; tok
             ))}
           </tbody>
         </table>
-      </div>
     </div>
   )
 }
 
 /** The call's state in one line a trader reads at a glance: where the price is against the entry and what is next. */
-function Now({ call }: { call: DeskCall }) {
+function stateOf(call: DeskCall) {
   const plan = call.plan
   const last = call.ltp ?? call.last?.price ?? null
   if (!plan || !call.levels || last === null) return null
   const o = call.outcome
   const hits = o?.filled ? o.hits.map((h) => h.label) : []
-  const next = call.review?.targets.find((t) => !hits.includes(t.label))
-  const base = o?.filled ? o.fill : plan.entry
-  const move = last / base - 1
-  const state = !o?.filled
+  const over = Boolean(o?.filled && o.stoppedAt)
+  const words = !o?.filled
     ? last >= plan.entry
       ? 'Above the entry: waiting for a fill'
       : `Waiting: entry above ${price(plan.entry)}, ${share(plan.entry / last - 1)} away`
     : o.stoppedAt
       ? `Stopped at ${price(plan.stop)}${hits.length ? ` after ${hits.length} target${hits.length === 1 ? '' : 's'}` : ''}`
       : `In the trade from ${price(o.fill)}: ${hits.length} of ${call.levels.length} targets hit`
+  return { last, words, hits: hits.length, move: last / (o?.filled ? o.fill : plan.entry) - 1, from: o?.filled ? 'the fill' : 'the entry', next: over ? undefined : call.review?.targets.find((t) => !hits.includes(t.label)) }
+}
+
+function DeskHero({ call, actions }: { call: DeskCall | undefined; actions?: ReactNode }) {
+  const state = call && stateOf(call)
+  const last = state?.last ?? call?.ltp ?? null
   return (
-    <div className={styles.now} role="status">
-      <div>
-        <span className={styles.small}>Last</span>
-        <b className={styles.big}>{price(last)}</b>
-        <span className={styles.small} data-sign={sign(move)}>
-          {move > 0 ? '+' : ''}
-          {share(move)} from {o?.filled ? 'the fill' : 'the entry'}
-        </span>
-      </div>
-      <div className={styles.state}>
-        <b>{state}</b>
-        {next && !(o?.filled && o.stoppedAt) && (
-          <span className={styles.small}>
-            Next: {next.label} at {price(next.price)}, {share(next.price / last - 1)} away
-            {next.indexPoints !== null ? `, NIFTY ${next.indexPoints > 0 ? '+' : ''}${next.indexPoints} pts` : ''} · {signed(next.money.net)} a lot
-          </span>
-        )}
-      </div>
-      <Button variant="secondary" onClick={() => void copyLevels(call)}>
-        Copy levels
-      </Button>
-    </div>
+    <Hero
+      label="Options desk"
+      kicker={
+        <>
+          <Chip tone="aurora">NIFTY options</Chip>
+          {call && <Chip tone="muted">{call.live ? 'Live' : 'Session closed'}</Chip>}
+        </>
+      }
+      title="Options desk"
+      figure={
+        call && (
+          <HeroFigure
+            value={price(last)}
+            words={<>{call.contract.symbol}{state && <>, <span data-sign={sign(state.move)}>{state.move > 0 ? '+' : ''}{share(state.move)}</span> from {state.from}</>}</>}
+          />
+        )
+      }
+      figures={
+        call && (
+          <>
+            <Figure label="Entry" note={call.script.name}>{price(call.plan?.entry)}</Figure>
+            <Figure label="Stop" note={call.review ? `${signed(call.review.risk.net)} if hit` : 'below the entry'}>{price(call.plan?.stop)}</Figure>
+            {state?.next ? (
+              <Figure label={`Next target, ${state.next.label}`} note={`${signed(state.next.money.net)}, ${share(state.next.price / state.last - 1)} away`}>{price(state.next.price)}</Figure>
+            ) : (
+              <Figure label="Targets hit" note="before the stop">{state ? `${state.hits} of ${call.levels?.length ?? 0}` : MISSING}</Figure>
+            )}
+            <Figure label="NIFTY" note={call.bid !== null && call.ask !== null ? `bid ${price(call.bid)}, ask ${price(call.ask)}` : 'at the last price'}>{price(call.spot)}</Figure>
+          </>
+        )
+      }
+      lede={<span role="status">{state ? `${state.words}.` : call ? `${call.script.name}: ${call.waiting}.` : 'Choose an option and an entry rule. PolarBear works out the entry, the stop and six targets in rupees after charges.'} It never places an order.</span>}
+      aside={actions}
+    />
   )
 }
 
@@ -190,59 +202,57 @@ function Ladder({ call }: { call: DeskCall }) {
   if (!call.plan || !review) return null
   const hitAt = (label: string) => (outcome?.filled ? outcome.hits.find((h) => h.label === label)?.at : undefined)
   return (
-    <div className={table.wrap}>
-      <table className={table.table}>
-        <thead>
-          <tr>
-            <th>Level</th>
-            <th className={table.num}>Price</th>
-            <th className={table.num}>NIFTY move</th>
-            <th className={table.num}>Per {call.lots === 1 ? 'lot' : `${call.lots} lots`} after charges</th>
-            <th className={table.num}>Reward : risk</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              <b>ENTRY</b>
-            </td>
-            <td className={table.num}>{price(call.plan.entry)}</td>
-            <td className={table.num}>{MISSING}</td>
-            <td className={table.num}>{MISSING}</td>
-            <td className={table.num}>{MISSING}</td>
-            <td>{outcome?.filled ? `filled ${price(outcome.fill)} at ${hhmm(outcome.filledAt)}` : call.plan.atClose ? 'at the bar close' : 'waiting for the break'}</td>
-          </tr>
-          {review.targets.map((t) => {
-            const at = hitAt(t.label)
-            return (
-              <tr key={t.label} className={at ? styles.hit : undefined}>
-                <td>{t.label}</td>
-                <td className={table.num}>{price(t.price)}</td>
-                <td className={table.num}>{t.indexPoints === null ? MISSING : `${t.indexPoints > 0 ? '+' : ''}${t.indexPoints} pts${t.reach ? ` · ${t.reach}` : ''}`}</td>
-                <td className={table.num} data-sign={sign(t.money.net)}>
-                  {signed(t.money.net)}
-                </td>
-                <td className={table.num}>{t.rewardToRisk === null ? MISSING : `${t.rewardToRisk} : 1`}</td>
-                <td>{at ? <Chip tone="up">hit {hhmm(at)}</Chip> : MISSING}</td>
-              </tr>
-            )
-          })}
-          <tr className={outcome?.filled && outcome.stoppedAt ? styles.stopped : undefined}>
-            <td>
-              <b>SL</b> −{share(review.stopFraction)}
-            </td>
-            <td className={table.num}>{price(call.plan.stop)}</td>
-            <td className={table.num}>{MISSING}</td>
-            <td className={table.num} data-sign={-1}>
-              {signed(review.risk.net)}
-            </td>
-            <td className={table.num}>{MISSING}</td>
-            <td>{outcome?.filled && outcome.stoppedAt ? <Chip tone="down">hit {hhmm(outcome.stoppedAt)}</Chip> : MISSING}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <table className={`${ROWS} ${screen.plain}`} aria-label="Levels">
+      <thead>
+        <tr>
+          <th>Level</th>
+          <th className={table.num}>Price</th>
+          <th className={table.num} data-hide="small">NIFTY move</th>
+          <th className={table.num}>Per {call.lots === 1 ? 'lot' : `${call.lots} lots`} after charges</th>
+          <th className={table.num} data-hide="narrow">Reward : risk</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <b>ENTRY</b>
+          </td>
+          <td className={table.num}>{price(call.plan.entry)}</td>
+          <td className={table.num} data-hide="small">{MISSING}</td>
+          <td className={table.num}>{MISSING}</td>
+          <td className={table.num} data-hide="narrow">{MISSING}</td>
+          <td>{outcome?.filled ? `filled ${price(outcome.fill)} at ${hhmm(outcome.filledAt)}` : call.plan.atClose ? 'at the bar close' : 'waiting for the break'}</td>
+        </tr>
+        {review.targets.map((t) => {
+          const at = hitAt(t.label)
+          return (
+            <tr key={t.label} className={at ? styles.hit : undefined}>
+              <td>{t.label}</td>
+              <td className={table.num}>{price(t.price)}</td>
+              <td className={table.num} data-hide="small">{t.indexPoints === null ? MISSING : `${t.indexPoints > 0 ? '+' : ''}${t.indexPoints} pts${t.reach ? `, ${t.reach}` : ''}`}</td>
+              <td className={table.num} data-sign={sign(t.money.net)}>
+                {signed(t.money.net)}
+              </td>
+              <td className={table.num} data-hide="narrow">{t.rewardToRisk === null ? MISSING : `${t.rewardToRisk} : 1`}</td>
+              <td>{at ? <Chip tone="up">hit {hhmm(at)}</Chip> : MISSING}</td>
+            </tr>
+          )
+        })}
+        <tr className={outcome?.filled && outcome.stoppedAt ? styles.stopped : undefined}>
+          <td>
+            <b>SL</b> −{share(review.stopFraction)}
+          </td>
+          <td className={table.num}>{price(call.plan.stop)}</td>
+          <td className={table.num} data-hide="small">{MISSING}</td>
+          <td className={table.num} data-sign={-1}>
+            {signed(review.risk.net)}
+          </td>
+          <td className={table.num} data-hide="narrow">{MISSING}</td>
+          <td>{outcome?.filled && outcome.stoppedAt ? <Chip tone="down">hit {hhmm(outcome.stoppedAt)}</Chip> : MISSING}</td>
+        </tr>
+      </tbody>
+    </table>
   )
 }
 
@@ -285,33 +295,31 @@ function Outcome({ outcome, lots }: { outcome: DeskOutcome | undefined; lots: nu
         Filled {price(outcome.fill)} at {hhmm(outcome.filledAt)}. Best after the fill {share(outcome.bestRun)} ({price(outcome.highAfter)}), worst {share(outcome.worstDip)} (
         {price(outcome.lowAfter)}){outcome.stoppedAt ? `; stop hit at ${hhmm(outcome.stoppedAt)}` : ''}.
       </p>
-      <div className={table.wrap}>
-        <table className={table.table}>
-          <thead>
-            <tr>
-              <th>Book everything at</th>
-              <th className={table.num}>Out at</th>
-              <th>How</th>
-              <th className={table.num}>Per {lots === 1 ? 'lot' : `${lots} lots`} after charges</th>
+      <table className={`${ROWS} ${screen.plain}`} aria-label="Exits">
+        <thead>
+          <tr>
+            <th>Book everything at</th>
+            <th className={table.num}>Out at</th>
+            <th>How</th>
+            <th className={table.num}>Per {lots === 1 ? 'lot' : `${lots} lots`} after charges</th>
+          </tr>
+        </thead>
+        <tbody>
+          {outcome.exits.map((e) => (
+            <tr key={e.label} className={e.label === outcome.bestExit ? styles.best : undefined}>
+              <td>
+                {e.label}
+                {e.label === outcome.bestExit && ' (best)'}
+              </td>
+              <td className={table.num}>{price(e.exit)}</td>
+              <td>{HOW[e.how]}</td>
+              <td className={table.num} data-sign={sign(e.money.net)}>
+                {signed(e.money.net)}
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {outcome.exits.map((e) => (
-              <tr key={e.label} className={e.label === outcome.bestExit ? styles.best : undefined}>
-                <td>
-                  {e.label}
-                  {e.label === outcome.bestExit && ' (best)'}
-                </td>
-                <td className={table.num}>{price(e.exit)}</td>
-                <td>{HOW[e.how]}</td>
-                <td className={table.num} data-sign={sign(e.money.net)}>
-                  {signed(e.money.net)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </>
   )
 }
@@ -327,44 +335,41 @@ function Backtest({ data }: { data: DeskBacktest }) {
           {best.filled} trades. A small sample: read it as a guide, not a promise.
         </p>
       )}
-      <div className={table.wrap}>
-        <table className={table.table}>
-          <thead>
-            <tr>
-              <th>Script</th>
-              <th className={table.num}>Triggered</th>
-              <th className={table.num}>Stop before a target</th>
-              {labels.map((l) => (
-                <th key={l} className={table.num}>
-                  {l}
-                </th>
+      <table className={`${ROWS} ${screen.plain} ${styles.test}`} aria-label="Script test">
+        <thead>
+          <tr>
+            <th>Script</th>
+            <th className={table.num}>Triggered</th>
+            <th className={table.num}>Stop first</th>
+            {labels.map((l) => (
+              <th key={l} className={table.num}>
+                {l}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {data.scripts.map((s) => (
+            <tr key={s.id}>
+              <td title={s.rule}>
+                <b>{s.name}</b>
+              </td>
+              <td className={table.num}>
+                {s.filled} of {s.tested}
+              </td>
+              <td className={table.num}>{share(s.stopFirstRate)}</td>
+              {s.levels.map((l) => (
+                <td key={l.label} className={`${table.num} ${l.label === s.bestLevel ? styles.bestCell : ''}`}>
+                  <span>{share(l.hitRate)}</span>
+                  <span className={styles.small} data-sign={l.averageNet === null ? undefined : sign(l.averageNet)}>
+                    {l.averageNet === null ? MISSING : signed(l.averageNet)}
+                  </span>
+                </td>
               ))}
             </tr>
-          </thead>
-          <tbody>
-            {data.scripts.map((s) => (
-              <tr key={s.id}>
-                <td>
-                  <b>{s.name}</b>
-                  <span className={styles.small}>{s.rule}</span>
-                </td>
-                <td className={table.num}>
-                  {s.filled} of {s.tested}
-                </td>
-                <td className={table.num}>{share(s.stopFirstRate)}</td>
-                {s.levels.map((l) => (
-                  <td key={l.label} className={`${table.num} ${l.label === s.bestLevel ? styles.bestCell : ''}`}>
-                    <span>reached {share(l.hitRate)}</span>
-                    <span className={styles.small} data-sign={l.averageNet === null ? undefined : sign(l.averageNet)}>
-                      {l.averageNet === null ? MISSING : `${signed(l.averageNet)} a lot`}
-                    </span>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
       <p className={styles.small}>
         Each cell: how often the target came before the stop, and the average result per lot after charges of booking everything there. {data.note} Stop{' '}
         {share(data.stopPct)} below the entry.
@@ -402,6 +407,8 @@ export function Desk() {
   const [manual, setManual] = useState<Pick<DeskCallRequest, 'entry' | 'stop' | 'calledAt'>>()
   const [voice, setVoice] = useState(false)
   const [testing, setTesting] = useState<number>()
+  const [input, setInput] = useState<(typeof INPUTS)[number]['value']>('option')
+  const [part, setPart] = useState<(typeof PARTS)[number]['value']>('levels')
 
   const contracts = useRequest(`contracts|${expiry ?? ''}`, () => deskContracts(expiry), 60_000)
   const request: DeskCallRequest | undefined =
@@ -420,113 +427,107 @@ export function Desk() {
   if (contracts.error instanceof ApiError && contracts.error.status === 404) return <Navigate to="/" replace />
   const set = (changes: Record<string, string>) => setParams({ ...Object.fromEntries(params), ...changes }, { replace: true })
   const data = call.data
-  const chosen = contracts.data?.options.find((o) => o.token === token)
+
+  const callView = () => {
+    if (!token) return <p className={styles.line}>Choose a call or put from the strikes to work out its call.</p>
+    if (call.failed) return <ErrorState message={call.error instanceof ApiError ? call.error.message : 'Could not work out this call.'} onRetry={call.retry} />
+    if (!data) return script === 'manual' && !manual ? <p className={styles.line}>Set your entry and stop, then press Work it out.</p> : <Skeleton rows={6} />
+    if (!data.plan) return <p className={styles.line}>{data.script.name}: {data.waiting}.</p>
+    if (part === 'levels') return <Ladder call={data} />
+    return part === 'before' ? <Review call={data} /> : <Outcome outcome={data.outcome} lots={data.lots} />
+  }
 
   return (
-    <div className={styles.page}>
-      <Hero
-        label="Options desk"
-        kicker={<Chip tone="aurora">NIFTY options</Chip>}
-        title="Options desk"
-        lede="Pick the option and a script, and PolarBear works out the call: entry, stop, and targets at 10, 16.66, 25, 50, 75 and 100% above the entry, with each in rupees after charges, a review, and what happened since. It never places an order."
-      />
-      <div className={styles.work}>
-        <div className={styles.top}>
-          <Section title="Contract">
-            {contracts.failed ? (
-              <ErrorState message={contracts.error instanceof ApiError ? contracts.error.message : 'Could not load the NIFTY options.'} onRetry={contracts.retry} />
-            ) : contracts.data ? (
-              <Contracts data={contracts.data} token={token} onPick={(t) => set({ token: t })} onExpiry={setExpiry} />
-            ) : (
-              <Skeleton rows={8} />
-            )}
-          </Section>
-          <Section title="Script">
-            <Segmented label="Script" options={SCRIPTS} value={script} onChange={(s) => set({ script: s })} />
-            <p className={styles.small}>{SCRIPTS.find((s) => s.value === script)?.label}: {RULES[script]}</p>
-            <div className={styles.inputs}>
-              <NumberInput label="Stop below entry (%)" value={stopPct} onChange={setStopPct} step={1} min={2} />
-              <NumberInput label="Lots" value={lots} onChange={setLots} step={1} min={1} />
-            </div>
-            {script === 'manual' && (
-              <form
-                className={styles.inputs}
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (entry !== undefined && stop !== undefined) setManual({ entry: entry / 100, stop: stop / 100, calledAt })
-                }}
-              >
-                <NumberInput label="Entry above" value={entry} onChange={setEntry} step={TICK_PAISE} paise />
-                <NumberInput label="Stop" value={stop} onChange={setStop} step={TICK_PAISE} paise />
-                <label className={styles.field}>
-                  <span>Called at</span>
-                  <input type="time" value={calledAt} min="09:15" max="15:30" onChange={(e) => setCalledAt(e.target.value)} />
-                </label>
-                <Button variant="primary" type="submit" disabled={entry === undefined || stop === undefined || stop >= entry}>
-                  Work it out
-                </Button>
-              </form>
-            )}
-            <label className={styles.toggle}>
-              <input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} />
-              Speak alerts: entry, each target and the stop as they happen
-            </label>
-          </Section>
-        </div>
-        {!token ? (
-          <Section title="The call">
-            <p className={styles.line}>Pick a call or put from the strikes to work out its call.</p>
-          </Section>
-        ) : call.failed ? (
-          <ErrorState message={call.error instanceof ApiError ? call.error.message : 'Could not work out this call.'} onRetry={call.retry} />
-        ) : !data ? (
-          script === 'manual' && !manual ? null : <Skeleton rows={10} />
-        ) : (
-          <>
-            <Section
-              title={`${data.contract.symbol} · ${data.session}`}
-              aside={
-                <span className={styles.small}>
-                  {data.live ? `Live, every ${REFRESH_MS / 1000} s` : 'Session closed'} · last {price(data.ltp)}
-                  {data.bid !== null && data.ask !== null ? ` · bid ${price(data.bid)} ask ${price(data.ask)}` : ''} · NIFTY {price(data.spot)}
-                </span>
-              }
-            >
-              <Now call={data} />
-              <DeskChart symbol={data.contract.symbol} bars={data.bars} lines={lines(data)} />
-              {data.plan ? <Ladder call={data} /> : <p className={styles.line}>{data.script.name}: {data.waiting}.</p>}
-            </Section>
-            {data.plan && (
-              <div className={styles.pair}>
-                <Section title="Review before the trade">
-                  <Review call={data} />
-                </Section>
-                <Section title="Review after the trigger">
-                  <Outcome outcome={data.outcome} lots={data.lots} />
-                </Section>
-              </div>
-            )}
-          </>
-        )}
-        <Section
-          title="Which script works best"
-          aside={
-            <Button variant="secondary" onClick={() => setTesting(Date.now())} disabled={backtest.data === undefined && testing !== undefined && !backtest.failed}>
-              Test on the last {SESSIONS} sessions
+    <div className={screen.screen}>
+      <DeskHero
+        call={data}
+        actions={
+          <div className={screen.buttons}>
+            <Button variant="secondary" aria-pressed={voice} onClick={() => setVoice(!voice)}>
+              {voice ? <Volume2 {...ICON} /> : <VolumeX {...ICON} />}{voice ? 'Voice alerts on' : 'Voice alerts off'}
             </Button>
-          }
-        >
-          {testing === undefined ? (
-            <p className={styles.line}>Runs every script on each recent session's at-the-money call and put, with your stop, and scores every target. The first run takes about a minute.</p>
-          ) : backtest.failed ? (
-            <ErrorState message={backtest.error instanceof ApiError ? backtest.error.message : 'Could not run the test.'} onRetry={backtest.retry} />
-          ) : backtest.data ? (
-            <Backtest data={backtest.data} />
+            {data?.plan && <Button variant="primary" onClick={() => void copyLevels(data)}>Copy levels</Button>}
+          </div>
+        }
+      />
+      <div className={screen.columns} data-input="">
+        <section className={screen.panel} aria-label="What to trade">
+          <div className={screen.panelHead}><Tabs label="What to trade" tabs={INPUTS} value={input} onChange={setInput} /></div>
+          {input === 'option' ? (
+            <div key="option" className={screen.scroll} tabIndex={0}>
+              {contracts.failed ? (
+                <ErrorState message={contracts.error instanceof ApiError ? contracts.error.message : 'Could not load the NIFTY options.'} onRetry={contracts.retry} />
+              ) : contracts.data ? (
+                <Contracts data={contracts.data} token={token} onPick={(t) => set({ token: t })} onExpiry={setExpiry} />
+              ) : (
+                <Skeleton rows={8} />
+              )}
+            </div>
           ) : (
-            <Skeleton rows={4} />
+            <div key="rule" className={`${screen.scroll} ${styles.rule}`} tabIndex={0}>
+              <div role="radiogroup" aria-label="Script" className={styles.scripts}>
+                {SCRIPTS.map((s) => (
+                  <label key={s.value} className={styles.script}>
+                    <input type="radio" name="script" checked={s.value === script} onChange={() => set({ script: s.value })} />
+                    <span>{s.label}<small>{RULES[s.value]}</small></span>
+                  </label>
+                ))}
+              </div>
+              <div className={styles.inputs}>
+                <NumberInput label="Stop below entry (%)" value={stopPct} onChange={setStopPct} step={1} min={2} />
+                <NumberInput label="Lots" value={lots} onChange={setLots} step={1} min={1} />
+              </div>
+              {script === 'manual' && (
+                <form
+                  className={styles.inputs}
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (entry !== undefined && stop !== undefined) setManual({ entry: entry / 100, stop: stop / 100, calledAt })
+                  }}
+                >
+                  <NumberInput label="Entry above" value={entry} onChange={setEntry} step={TICK_PAISE} paise />
+                  <NumberInput label="Stop" value={stop} onChange={setStop} step={TICK_PAISE} paise />
+                  <label className={forms.field}>
+                    <span className={forms.label}>Called at</span>
+                    <input className={forms.input} type="time" value={calledAt} min="09:15" max="15:30" onChange={(e) => setCalledAt(e.target.value)} />
+                  </label>
+                  <Button variant="primary" type="submit" disabled={entry === undefined || stop === undefined || stop >= entry}>
+                    Work it out
+                  </Button>
+                </form>
+              )}
+            </div>
           )}
-        </Section>
-        {chosen && <p className={styles.small}>Chosen: {chosen.symbol}, lot {chosen.lot}.</p>}
+        </section>
+        <div className={screen.detail}>
+          {data && (
+            <section className={`${screen.panel} ${styles.chartPanel}`} aria-label={`${data.contract.symbol}, ${formatSession(data.session)}`}>
+              <DeskChart symbol={data.contract.symbol} bars={data.bars} lines={lines(data)} />
+            </section>
+          )}
+          <section className={screen.panel} aria-label="The call">
+            <div className={screen.panelHead}><Tabs label="The call" tabs={PARTS} value={part} onChange={setPart} /></div>
+            <div key={part} className={`${screen.body} ${styles.part}`} tabIndex={0}>
+              {part !== 'test' ? callView() : (
+                <>
+                  <div className={styles.testHead}>
+                    <p>Runs every script on each recent session's at-the-money call and put, with your stop, and scores every target. The first run takes about a minute.</p>
+                    <Button variant="secondary" onClick={() => setTesting(Date.now())} disabled={backtest.data === undefined && testing !== undefined && !backtest.failed}>
+                      Test on the last {SESSIONS} sessions
+                    </Button>
+                  </div>
+                  {testing === undefined ? null : backtest.failed ? (
+                    <ErrorState message={backtest.error instanceof ApiError ? backtest.error.message : 'Could not run the test.'} onRetry={backtest.retry} />
+                  ) : backtest.data ? (
+                    <Backtest data={backtest.data} />
+                  ) : (
+                    <Skeleton rows={4} />
+                  )}
+                </>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   )

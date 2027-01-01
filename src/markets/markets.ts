@@ -1,9 +1,4 @@
-// The Markets page's intraday read and the arithmetic behind its heatmap and index lines
-// (UI-SPEC 7.3).
-
-import { request } from '../data/api.ts'
-import type { Bar, CandleHistory } from '../data/contract.ts'
-import { istDayStart } from '../data/live.ts'
+// The arithmetic behind the Markets page's heatmap (UI-SPEC 7.3).
 
 /** UI-SPEC 7.3: the colour scale stops at plus or minus 4%. */
 const HEAT_CLAMP_PCT = 4
@@ -44,36 +39,4 @@ export function heat(changePct: number, palette: HeatPalette): { fill: string; i
   const fill = mid.map((c, i) => Math.round(c + (end[i] - c) * Math.abs(t))) as Rgb
   const ink = contrast(fill, parseHex(palette.text)) >= contrast(fill, parseHex(palette.bg)) ? palette.text : palette.bg
   return { fill: `rgb(${fill.join(', ')})`, ink }
-}
-
-/** The bars of the latest session in a history: today's while the market trades, else the last day's. */
-export function lastSession(bars: Bar[]): Bar[] {
-  const last = bars.at(-1)
-  if (!last) return []
-  const start = istDayStart(last.t)
-  return bars.filter((b) => b.t >= start)
-}
-
-const round = (n: number) => Math.round(n * 100) / 100
-
-/** SVG polyline points for these values in a `width` by `height` box, the lowest at the bottom. */
-export function linePoints(values: number[], width: number, height: number): string {
-  if (values.length === 0) return ''
-  const series = values.length === 1 ? [values[0], values[0]] : values
-  const low = Math.min(...series)
-  const span = Math.max(...series) - low
-  const step = width / (series.length - 1)
-  return series.map((v, i) => `${round(i * step)},${round(span > 0 ? height - ((v - low) / span) * height : height / 2)}`).join(' ')
-}
-
-// Enough to reach the last session across a long weekend without pulling weeks of bars.
-const LINE_LOOKBACK_MS = 7 * 86_400_000
-
-/** Each symbol's 5-minute bars for its latest session. */
-export async function fetchIntraday(symbols: readonly string[]): Promise<Record<string, Bar[]>> {
-  const from = Date.now() - LINE_LOOKBACK_MS
-  const histories = await Promise.all(
-    symbols.map((s) => request<CandleHistory>('GET', `/v0/candles/${encodeURIComponent(s)}?interval=5m&from=${from}`)),
-  )
-  return Object.fromEntries(symbols.map((s, i) => [s, lastSession(histories[i].bars)]))
 }

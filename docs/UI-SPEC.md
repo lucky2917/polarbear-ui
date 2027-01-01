@@ -53,6 +53,10 @@ revision J: the colours (5.1), the type (5.2), the mark in place of Polar (5.5),
 overview at `/` (7.0), the Track record as a fact sheet (7.10) and downloads (7.24). Where an older section names a
 colour, Polar, a glow, a contour, bps or an earlier page name, this revision wins.
 
+Revision U puts every other page on that same working screen (D-132 to D-140): one compact head, a list or the person's
+input on the left, its detail or answer on the right, and tabs for the rest. Where a section below describes stacked
+panels under a hero, its Revision U paragraph wins; what the page reads, says and refuses is unchanged.
+
 Revision L rebuilds the Terminal as the cockpit (7.2a): a market pulse, AI chips and smart lists in the
 watchlist, chart overlays from the engine and core, a ticket that shows the round trip's charges and the
 order's status, Trades and Alerts in the dock with the day's loss budget, and the Ask PolarBear drawer, where
@@ -219,8 +223,11 @@ All numbers use `font-variant-numeric: tabular-nums` and right-align in tables. 
 - Radius: two only, `--radius-control` 6 px for controls and chips, `--radius-panel` 14 px for panels, cards,
   popovers and modals. The disclaimer board keeps its look (D-50).
 - Panels sit apart on `--bg` by an 8 px gutter (`--gutter`); depth comes from surface tone, not shadows.
-- Each page's head carries the trading day's glow and the survey contours (`src/assets/contours.svg`, a mask over
-  `--line-strong`, so it follows the theme), as the landing's hero does.
+- Each page in the app opens with one compact head (`Hero`, D-132): the name and state chips, one number with what it is,
+  up to five ruled figures, the page's actions at the far side and one quiet line under them.
+- From 1024 px a page fills the screen and its lists scroll inside their panels (`Screen.module.css`). It has one of
+  three layouts: a list with its detail, the person's input (400 px) with the answer, or one wide thing with its facts at
+  its side. Under 1024 px the panels stack.
 - Elevation: none on docked panels. Popovers, menus and modals use
   `0 12px 32px rgba(0,0,0,.45)` (dark) or `0 12px 32px rgba(10,18,32,.14)` (light)
   and a 1 px `--line-strong` border.
@@ -681,6 +688,9 @@ market closed every price shows its last close and no row flashes.
 
 ### 7.3 Markets (`/markets`)
 
+Revision U (D-133): the head holds the NIFTY 50 and the breadth. On the left the market by sector, a map whose tiles open
+a sector's stocks; on the right the chosen symbol's chart over the day's lists (gainers, losers, most active, breadth) in tabs.
+
 Revision R (D-117): the page opens on the hero with the NIFTY 50's change today, live, and a line of the breadth (risen,
 fallen and unchanged across the symbols streaming); the panels below keep their hairline grid in one rounded panel.
 
@@ -704,6 +714,9 @@ Every block shows only engine data; a block whose data is missing shows its empt
 
 ### 7.4 Symbol (`/symbol/:symbol`)
 
+Revision U (D-133): the head holds the price and its day; the chart fills the wide side, and market depth, key stats and
+announcements stand beside it.
+
 Header as the chart header, plus `Add to watchlist`, `Buy` and `Sell` buttons (Buy and
 Sell open the Terminal with this symbol and the ticket on that side). Body, two
 columns (left 2/3, right 1/3):
@@ -716,6 +729,9 @@ columns (left 2/3, right 1/3):
 
 ### 7.5 Orders (`/orders`)
 
+Revision U (D-134): the list with its filters is on the left and the chosen order's life on the right, in the page rather
+than in a panel over it. The date range is a select.
+
 Revision R (D-117): the hero counts the selected account's orders still open (working or partly filled) out of those
 placed today, from the stream; the tabs, filters and list sit in one panel under it.
 
@@ -727,6 +743,9 @@ full lifecycle (placed, modified, partially filled, filled, cancelled or rejecte
 each with time and values) from `GET /v0/orders/:id`. Paged, 50 rows per page.
 
 ### 7.6 Portfolio (`/portfolio`)
+
+Revision U (D-134): the head holds the chosen account's P&L and figures; positions, holdings and the trade
+history are tabs on the left; on the right stands the equity curve over `Sectors`, `Risk limits`, `Funds` and `Accounts`.
 
 Revision R (D-117): the hero shows the selected account's total P&L with its starting capital; the rest keeps its order
 in one rounded panel under it.
@@ -890,6 +909,9 @@ topics.
 
 ### 7.9a Morning Edge history (`/predictions/history`)
 
+Revision U (D-132): `Daily results` opens as a calendar of every session, or as a list, with the chosen day beside it. The
+chart of each year left the page: the Track record draws it.
+
 Every past session of the Morning Edge as core wrote it (the record from `GET /v0/public/edge-history`, which needs no
 session, and each year's days from `GET /v0/edge/history/:year`), so anyone can check the record day by day. It opens
 from `See every past day` beside the Track record on Predictions and on the Track record's Morning Edge card. The
@@ -968,6 +990,8 @@ inside, or its safeguards' internals. The architecture stays in the docs.
 `/models` sends old links here. The nav label is `Record`.
 
 ### 7.11 Strategy Builder (`/strategies`)
+
+Revision U (D-135): the rule and its settings are on the left; the draft, the report and its parts are on the right.
 
 Revision R (D-112): the page opens on the hero with the research engine's status, `Describe your idea`, and `Start here`,
 three worked examples that only fill the box: an honest idea (core's surviving gap-up fade), one it refuses (a trap from
@@ -1056,6 +1080,9 @@ error state with `Retry`.
 
 ### 7.12 Research Desk (`/research`)
 
+Revision U (D-135): the question, deep thinking and the questions to try are on the left; the investigation and the answer are
+on the right.
+
 Revision Q (D-111): the page opens on the hero with the research engine's status line, and the question box with its
 note, `Ask`, deep thinking and `Try this question`, three questions of the kinds core's exam asks, which fill the box
 and ask nothing. The question being worked on is a panel headed by it: the investigation board, where each of core's
@@ -1113,6 +1140,9 @@ engine is ready, core's log opens with the real step "Waking the research engine
 ("1 min 15 s so far") replace each other on the live line until it closes ("ready after 3 min 52 s").
 
 ### 7.13 Live AI trading (`/live-trading`, formerly Agent at `/agent`)
+
+Revision U (D-132): `AI Trader` is the same screen: its books in a list and the chosen book's day, tickets and evidence
+beside it.
 
 Revision T (D-130): `AI agents` at `/predictions/in-action` is the working screen of 7.0 and supersedes the cards and the
 stacked panels below. The head holds the agents' day together, the charges, orders, open positions and leverage. Every
@@ -1242,6 +1272,9 @@ in 7.11; the agent list failing "Could not load the agents.". Each failure is th
 with `Retry`.
 
 ### 7.14 Trade check (`/trades`)
+
+Revision U (D-135): the page is named `Trade review`. The file and its settings are on the left; the report is on the
+right in tabs, and its region says `Checking`, `Not checked` or `Your report`.
 
 Revision R (D-113): the page opens on the hero with the drop zone in it; once a report arrives the hero's figure is the
 net after charges. Core now reads stocks, futures and options from Zerodha, Upstox, Angel One, Dhan and Groww exports
@@ -1424,6 +1457,9 @@ follows, then the chosen screen.
 
 ### 7.19 Your PolarBear (`/you`)
 
+Revision U (D-139): the credits and the plan are on the left; on the right, in tabs, `What PolarBear remembers`, `Credit
+history`, `Emails` and, for an admin, `Shared login`.
+
 Revision R (D-116): the page opens on the hero with the balance; then `Your credits`, the month gauge (8b) with the next
 grant and `Manage plan` (the plan line, `Cancel plan` as in the wallet, or `See Pro and the credit packs`), beside the
 wallet's `History`, every change to the balance with refunds and bonuses; then what PolarBear remembers as below; then
@@ -1463,6 +1499,10 @@ India. They are drafts for the owner's lawyer; they claim no certification or co
 
 ### 7.21 Analytics (`/analytics`)
 
+Revision U (D-137): the head's figures follow one period (today, 7 days, 30 days, all time) and lead with revenue. Users
+and Payments are tabs on the left, users with a filter and a sort. The right holds the Funnel until a user is chosen,
+then that user: their facts over `Plan and credits`, `Activity`, `Orders` and `Payments`.
+
 The owner's view, for emails in the engine's `PB_ADMIN_EMAILS`. Anyone else gets the engine's 404 and is sent to `/`,
 so the page never shows it exists; it has no link in the navigation. It reloads every minute and shows: Numbers
 (sign-ups, sign-ins, paper orders, Trade checks and revenue today, in 7 and 30 days and ever, and users paying now),
@@ -1471,6 +1511,11 @@ or email, team accounts marked), and Payments. Choosing a user opens them above 
 accounts, credits by product, when their Trade checks ran, latest orders and payments. Never what they asked or tested.
 
 ### 7.22 Call desk (`/desk`)
+
+Revision U (D-136): the page is named `Options desk`. The head holds the option's price, entry, stop and targets, the
+state of the call, `Voice alerts` and `Copy levels`. On the left are `Option` (expiry and strikes) and `Entry rule` (the
+script, stop, lots and your own entry); on the right the chart over `Levels`, `Before the trade`, `After the trigger` and
+`Script test`.
 
 An academy's NIFTY options method, for the engine's `PB_ADMIN_EMAILS` and `PB_DESK_EMAILS`; anyone else gets the 404
 and is sent to `/`. The rail shows Call desk (and Analytics) only to the accounts `GET /v0/admin/access` allows. The
@@ -1484,6 +1529,13 @@ and after the trigger (the fill, each target's time, the stop, and booking every
 every 20 seconds and can speak the fill, each target and the stop as they happen. "Which script works best" runs every
 script on the last 10 sessions' at-the-money call and put and shows each target's hit rate and average result per
 lot. The desk never places an order.
+
+### 7.22a Live accounts (`/fyers`)
+
+The owner's own Fyers and Zerodha accounts, for `PB_ADMIN_EMAILS`; anyone else gets the 404 and is sent to `/`. The head
+adds up only the brokers that answered and names them (D-138). Both brokers stand on the left, each with its login,
+balance, day P&L, what it copies, its notices, and `Connect`, `Send test order` and `Stop`, so a stop is never behind a
+tab. The test order and the stop ask first. On the right are the chosen broker's orders sent, positions and log.
 
 ### 7.23 Guides and search (`/brokerage-calculator`, `/paper-trading`, `/tradebook-analyzer`, `/backtesting`)
 
@@ -1564,6 +1616,8 @@ price with Pro's struck through while seats remain), the packs, and one link to 
 is false the sheet says "We are choosing a payment provider. Until then, everything runs on free credits." No
 countdown, no guilt. `/pricing` in the app shows the person's plan and balance above the landing's plan table, with
 `Take a founding seat` (or `Get Pro`), `Pay yearly` and each pack's `Buy` once payments open (8d).
+
+Revision U (D-140): `/pricing` puts the plan table first, then the credits as a month beside how paying works.
 
 Revision R (D-115): `/pricing` opens on the hero with Pro's price and its credits a paid month, and the free plan's
 credits and the packs in the lede; then the person's plan, balance and the month gauge, a bar from today to the paid
@@ -2072,6 +2126,15 @@ its full design now.
 | D-129 | The Morning Edge is two short lists with the chosen stock beside them, the rest in tabs | The same screen as the overview, so a person learns it once |
 | D-130 | The AI agents are one table with the chosen agent's day beside it, and one menu to manage them | Eight cards, four panels and a journal ran for several screens; comparing agents is the page's first job |
 | D-131 | The Track record fits one screen, its method and the other tools in tabs | The total, the curve and the months answer most questions; the rest is one press away |
+| D-132 | Every page uses one compact head and fills one screen, its lists scrolling inside their panels | The owner asked for organised pages with short rows; one frame learned once works everywhere |
+| D-133 | Markets pairs a map of sectors with the chosen symbol's chart; Symbol keeps its chart with its facts at the side | A mover is read next to its chart, without leaving the page |
+| D-134 | Orders and Portfolio show the chosen row's detail beside the list, not in a panel over it | The list stays in view while rows are compared |
+| D-135 | The three research tools keep what the person gives on the left and the answer on the right | The input stays in view to change and run again |
+| D-136 | The Options desk keeps the call's state and levels in its head, and its reviews in tabs | In a live session the levels must stay in view |
+| D-137 | Analytics reads one period at a time and opens a user beside the list | Four periods in every tile were hard to compare |
+| D-138 | Live accounts keeps both brokers and their stops on screen and never adds up a broker that did not answer | A stop must be one press away; a partial sum must say so |
+| D-139 | Your PolarBear keeps credits and plan in view and the rest in tabs | The balance and the plan are why most people open it |
+| D-140 | The plan table gives Pro the widest column, and the credits follow it | The features then read a line each, and the page fits one screen |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

@@ -47,12 +47,9 @@ function ExitsForm({ position, onDone }: { position: Position; onDone: () => voi
   )
 }
 
-function PositionRow({ p, charges }: { p: Position; charges?: Map<string, number> }) {
+/** Exits and a market exit for a position that is still open; nothing for one that is closed. */
+export function PositionActions({ p }: { p: Position }) {
   const [editing, setEditing] = useState(false)
-  const live = livePosition(p)
-  const closed = p.qty === 0
-  const cost = Math.abs(p.avgPrice * p.qty)
-  const pnl = closed ? p.realisedPnl : live.pnl
   const exitId = `exit-${positionKey(p).replace(/[^a-zA-Z0-9-]/g, '-')}`
 
   async function exit() {
@@ -73,6 +70,28 @@ function PositionRow({ p, charges }: { p: Position; charges?: Map<string, number
     }
   }
 
+  if (p.qty === 0) return null
+  return (
+    <div className={table.actions}>
+      <Button variant="ghost" size={28} onClick={() => setEditing(true)}>Modify</Button>
+      <Button variant="ghost" size={28} popoverTarget={exitId}>Exit</Button>
+      <Popover id={exitId} label={`Exit ${p.symbol}`}>
+        <p className={forms.confirm}>Exit {formatQty(Math.abs(p.qty))} {p.symbol} at market?</p>
+        <Button variant="danger" size={28} onClick={() => void exit()}>Exit position</Button>
+      </Popover>
+      <Modal open={editing} title={`Exits for ${p.symbol}`} onClose={() => setEditing(false)}>
+        <ExitsForm position={p} onDone={() => setEditing(false)} />
+      </Modal>
+    </div>
+  )
+}
+
+function PositionRow({ p, charges }: { p: Position; charges?: Map<string, number> }) {
+  const live = livePosition(p)
+  const closed = p.qty === 0
+  const cost = Math.abs(p.avgPrice * p.qty)
+  const pnl = closed ? p.realisedPnl : live.pnl
+
   return (
     <tr className={closed ? table.muted : undefined}>
       <td>{p.symbol}</td>
@@ -87,19 +106,7 @@ function PositionRow({ p, charges }: { p: Position; charges?: Map<string, number
       <td className={table.num}>{p.stop === undefined ? MISSING : formatPrice(p.stop)}</td>
       <td className={table.num}>{p.target === undefined ? MISSING : formatPrice(p.target)}</td>
       <td>
-        {!closed && (
-          <div className={table.actions}>
-            <Button variant="ghost" size={28} onClick={() => setEditing(true)}>Modify</Button>
-            <Button variant="ghost" size={28} popoverTarget={exitId}>Exit</Button>
-            <Popover id={exitId} label={`Exit ${p.symbol}`}>
-              <p className={forms.confirm}>Exit {formatQty(Math.abs(p.qty))} {p.symbol} at market?</p>
-              <Button variant="danger" size={28} onClick={() => void exit()}>Exit position</Button>
-            </Popover>
-            <Modal open={editing} title={`Exits for ${p.symbol}`} onClose={() => setEditing(false)}>
-              <ExitsForm position={p} onDone={() => setEditing(false)} />
-            </Modal>
-          </div>
-        )}
+        <PositionActions p={p} />
       </td>
     </tr>
   )

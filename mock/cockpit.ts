@@ -3,7 +3,7 @@
 // orders at the touch so the order ticket's status can be seen. Every other session keeps the quiet mock.
 
 import type { WebSocket } from 'ws'
-import type { Account, Alert, Bar, EdgeDay, Feature, Interval, LimitCheck, LimitUsage, Msg, Order, OrderPreview, OrderRequest, Position, SymbolInfo, Trade } from '../src/data/contract.ts'
+import type { Account, Alert, Bar, EdgeDay, Feature, Interval, LimitCheck, LimitUsage, Msg, Order, OrderEvent, OrderPreview, OrderRequest, Position, SymbolInfo, Trade } from '../src/data/contract.ts'
 import { Market, type MarketMode } from './market.ts'
 import { gateAlerts, LATEST_SESSION, mockAlerts, mockAnalyse, mockEdge, mockEdgeLive } from './models.ts'
 import { leg } from './platform.ts'
@@ -241,6 +241,14 @@ export function createCockpit() {
       desk.orders.set(order.id, cancelled)
       send(session, { type: 'order', order: cancelled })
       return { status: 200, body: cancelled }
+    }
+    if (method === 'GET' && path.startsWith('/v0/orders/')) {
+      const order = desk.orders.get(decodeURIComponent(path.slice('/v0/orders/'.length)))
+      if (!order) return fail(404, 'not_found', 'No such order.')
+      const events: OrderEvent[] = [{ t: order.createdT, kind: 'placed', qty: order.qty, filledQty: 0, price: order.price, trigger: order.trigger }]
+      if (order.status === 'filled') events.push({ t: order.updatedT, kind: 'filled', qty: order.qty, filledQty: order.qty, fillQty: order.qty, fillPrice: order.avgFillPrice })
+      if (order.status === 'cancelled') events.push({ t: order.updatedT, kind: 'cancelled', qty: order.qty, filledQty: order.filledQty })
+      return { status: 200, body: { order, events } }
     }
     if (route === 'GET /v0/orders') return { status: 200, body: { items: [...desk.orders.values()].reverse(), next: null } }
     if (route === 'GET /v0/trades') {

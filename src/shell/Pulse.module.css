@@ -152,9 +152,10 @@
   font-weight: 600;
 }
 
-/* The band keeps every figure on one line; the indices' sparklines give way first. */
+/* The band keeps every figure on one line; the indices' sparklines and the breadth's bar give way first. */
 @media (max-width: 1679px) {
-  .index > :last-child {
+  .index > :last-child,
+  .bar {
     display: none;
   }
 }
@@ -174,10 +175,6 @@
 
   .breadth {
     padding-left: 12px;
-  }
-
-  .bar {
-    width: 64px;
   }
 
   .spacer {
