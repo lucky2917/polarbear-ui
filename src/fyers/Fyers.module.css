@@ -1,7 +1,7 @@
 /* Wide enough that a broker's three buttons sit in one row, so both stops show without a scroll. */
 @media (min-width: 1024px) {
   .columns {
-    grid-template-columns: 450px minmax(0, 1fr);
+    grid-template-columns: 464px minmax(0, 1fr);
   }
 }
 
@@ -41,7 +41,7 @@
   margin-top: 0;
 }
 
-.broker .facts > div:last-child {
+.broker .facts > div:last-child:nth-child(odd) {
   grid-column: auto;
 }
 

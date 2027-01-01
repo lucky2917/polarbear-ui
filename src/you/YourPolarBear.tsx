@@ -10,9 +10,11 @@ import { Ledger, PlanControl, planLine, walletOpen } from '../billing/Wallet.tsx
 import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
-import { Hero, HeroFigure } from '../components/Hero.tsx'
+import { Figure, Hero, HeroFigure } from '../components/Hero.tsx'
 import { NewsChoice } from '../components/NewsChoice.tsx'
+import screen from '../components/Screen.module.css'
 import { Skeleton } from '../components/Skeleton.tsx'
+import { Tabs } from '../components/Tabs.tsx'
 import { toast } from '../components/Toast.tsx'
 import { ApiError } from '../data/api.ts'
 import type { Billing, Memory, MemoryTradeCheck } from '../data/contract.ts'
@@ -30,7 +32,7 @@ import {
   saveSharedLogin,
 } from '../data/platform.ts'
 import { useRequest } from '../data/useRequest.ts'
-import { formatDate, formatMoneyChange, formatQty, formatSession, formatShare } from '../format.ts'
+import { MISSING, formatDate, formatMoneyChange, formatQty, formatSession, formatShare } from '../format.ts'
 import { STEPS } from '../onboarding/steps.ts'
 import styles from './YourPolarBear.module.css'
 
@@ -40,10 +42,11 @@ function answerWords(field: 'trades' | 'experience' | 'firstWant', value: string
   return (step?.choices as { value: string; label: string }[] | undefined)?.find((c) => c.value === value)?.label ?? 'Not said'
 }
 
+/** A tab's content: the tab names it, so its heading is for a screen reader only. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={styles.section} aria-label={title}>
-      <h2 className={styles.heading}>{title}</h2>
+      <h2 className={screen.hidden}>{title}</h2>
       {children}
     </section>
   )
@@ -124,7 +127,8 @@ function Remembered({ memory, onCleared }: { memory: Memory; onCleared: () => vo
 /** The balance as a month, the plan with its one-step cancel, and the way to more credits; never a service's cost (D-106). */
 function Credits({ wallet }: { wallet: Billing }) {
   return (
-    <Section title="Your credits">
+    <section className={`${screen.panel} ${styles.credits}`} aria-label="Your credits">
+      <h2>Your credits</h2>
       {wallet.trialPending ? (
         <>
           <p className={styles.line}>Your free credits wait for a phone check.</p>
@@ -143,7 +147,7 @@ function Credits({ wallet }: { wallet: Billing }) {
         {wallet.plan === 'free' ? <Link to="/pricing" className={styles.more}>See Pro and the credit packs</Link> : <PlanControl wallet={wallet} />}
         <RenewalHalted wallet={wallet} />
       </section>
-    </Section>
+    </section>
   )
 }
 
@@ -253,50 +257,72 @@ function SharedLoginBox() {
 
 const planName = (wallet: Billing) => wallet.plans.find((p) => p.id === wallet.plan)?.name ?? wallet.plan
 
+function MemoryTab() {
+  const memory = useRequest('memory', fetchMemory)
+  return (
+    <Section title="What PolarBear remembers">
+      <p className={styles.line}>PolarBear knows your style, your watchlist and your strategies.</p>
+      <p className={styles.note}>
+        Answers use these facts to fit you, and every figure is still checked against NSE data. Your name, phone, balances and holdings
+        are never part of it.
+      </p>
+      {memory.failed ? (
+        <ErrorState message="Could not load what PolarBear remembers." onRetry={memory.retry} />
+      ) : memory.data ? (
+        <Remembered memory={memory.data} onCleared={memory.retry} />
+      ) : (
+        <Skeleton rows={6} />
+      )}
+    </Section>
+  )
+}
+
+type Tab = 'history' | 'memory' | 'emails' | 'login'
+
 export function YourPolarBear() {
   const wallet = useValue(billing)
   const walletFailed = useValue(billingFailed)
-  const memory = useRequest('memory', fetchMemory)
   const admin = useRequest('access', fetchAccess).data?.analytics
+  const [tab, setTab] = useState<Tab>('memory')
+  const tabs: { value: Tab; label: string }[] = [
+    { value: 'memory', label: 'What PolarBear remembers' },
+    ...(wallet ? [{ value: 'history' as const, label: 'Credit history' }] : []),
+    { value: 'emails', label: 'Emails' },
+    ...(admin ? [{ value: 'login' as const, label: 'Shared login' }] : []),
+  ]
   return (
-    <div className={styles.page}>
+    <div className={screen.screen}>
       <Hero
         label="Your PolarBear"
         kicker={wallet && <Chip tone={wallet.plan === 'free' ? 'muted' : 'aurora'}>{planName(wallet)}</Chip>}
         title="Your PolarBear"
         figure={wallet && <HeroFigure value={formatQty(wallet.balance)} words={`credits left. ${planLine(wallet)}.`} />}
+        figures={
+          wallet && (
+            <>
+              <Figure label="Credits last until" note="at your pace this week">{wallet.runsOutAt === null ? MISSING : formatSession(wallet.runsOutAt)}</Figure>
+              <Figure label="Next credits" note={wallet.nextGrantAt === null ? 'with Pro or a credit pack' : `on ${formatSession(wallet.nextGrantAt)}`}>
+                {wallet.nextGrantAt === null ? MISSING : `+${formatQty(wallet.monthlyGrant)}`}
+              </Figure>
+            </>
+          )
+        }
         lede="Your credits and plan, what PolarBear remembers about how you trade, and the emails you get."
       />
-      <div className={styles.work}>
-        {wallet ? (
-          <div className={styles.pair}>
-            <Credits wallet={wallet} />
-            <div className={`${styles.section} ${styles.ledger}`}>
-              <Ledger key={wallet.history.items.length} first={wallet.history} />
-            </div>
-          </div>
-        ) : wallet === undefined && (
-          <div className={styles.section}>
+      <div className={screen.columns} data-input={wallet === null ? undefined : ''}>
+        {wallet ? <Credits wallet={wallet} /> : wallet === undefined && (
+          <div className={`${screen.panel} ${styles.credits}`}>
             {walletFailed ? <ErrorState message="Could not load your credits." onRetry={() => void refreshBilling()} /> : <Skeleton rows={4} />}
           </div>
         )}
-        <section className={styles.section} aria-label="What PolarBear remembers">
-          <h2 className={styles.heading}>What PolarBear remembers</h2>
-          <p className={styles.line}>PolarBear knows your style, your watchlist and your strategies.</p>
-          <p className={styles.note}>
-            Answers use these facts to fit you, and every figure is still checked against NSE data. Your name, phone, balances and holdings
-            are never part of it.
-          </p>
-          {memory.failed ? (
-            <ErrorState message="Could not load what PolarBear remembers." onRetry={memory.retry} />
-          ) : memory.data ? (
-            <Remembered memory={memory.data} onCleared={memory.retry} />
-          ) : (
-            <Skeleton rows={6} />
-          )}
-        </section>
-        <Emails />
-        {admin && <SharedLoginBox />}
+        <div className={screen.panel}>
+          <div className={screen.panelHead}><Tabs label="Your PolarBear" tabs={tabs} value={tab} onChange={setTab} /></div>
+          <div key={tab} className={screen.scroll} tabIndex={0}>
+            {tab === 'history' && wallet ? (
+              <div className={styles.ledger}><Ledger key={wallet.history.items.length} first={wallet.history} /></div>
+            ) : tab === 'emails' ? <Emails /> : tab === 'login' && admin ? <SharedLoginBox /> : <MemoryTab />}
+          </div>
+        </div>
       </div>
     </div>
   )

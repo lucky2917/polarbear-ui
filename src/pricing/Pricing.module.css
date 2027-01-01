@@ -1,44 +1,36 @@
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding-bottom: 48px;
+.work,
+.pair {
+  display: grid;
+  gap: 10px;
 }
 
-.work {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gutter);
-  max-width: 1120px;
-  margin: 0 24px;
+@media (min-width: 1024px) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .panel {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px 24px 24px;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
+  gap: 12px;
+  padding: 16px 20px 18px;
 }
 
-.current {
+.panel h2 {
+  font: 620 var(--text-lg) / 1.2 var(--font-display);
+}
+
+.panel > p {
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+.panel > .current {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  color: var(--text);
   font-size: var(--text-md);
-}
-
-.policies {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 24px;
-  padding: 4px 4px 0;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
 }
 
 .links {
@@ -56,18 +48,4 @@
 
 .links a:hover {
   text-decoration-color: currentColor;
-}
-
-@media (max-width: 767px) {
-  .page {
-    gap: 16px;
-  }
-
-  .work {
-    margin: 0 12px;
-  }
-
-  .panel {
-    padding: 16px;
-  }
 }

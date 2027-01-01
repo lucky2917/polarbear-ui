@@ -272,6 +272,12 @@
   -webkit-line-clamp: 2;
 }
 
+/* Beside a chip there is no room to wrap: one line, cut cleanly. */
+.chips + .name {
+  word-break: break-all;
+  -webkit-line-clamp: 1;
+}
+
 .quote {
   display: flex;
   flex-direction: column;
