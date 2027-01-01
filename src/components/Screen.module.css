@@ -175,6 +175,11 @@
     grid-template-columns: 400px minmax(0, 1fr);
   }
 
+  /* One wide thing, such as a chart, with its facts at its side. */
+  .columns[data-side] {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  }
+
   .detail > :last-child {
     flex: 1;
   }
@@ -294,6 +299,15 @@
   font-size: var(--text-xs);
   font-weight: 400;
   line-height: 16px;
+}
+
+/* Words only a screen reader needs. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* A table nothing opens from. */
@@ -435,7 +449,8 @@
 
   .body {
     flex: none;
-    height: 420px;
+    min-height: 0;
+    max-height: 420px;
     padding: 0 12px 10px;
   }
 }
