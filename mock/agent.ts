@@ -17,7 +17,7 @@ const inr = (rupees: number): AgentConfig => ({ id: `inr-${rupees}`, name: `Agen
 const senior = (rupees: number): AgentConfig => ({ id: `st-inr-${rupees}`, name: `Senior Trader ₹${rupees.toLocaleString('en-IN')}`, capital: rupees * 100 })
 const BUDGETS = [10_000, 15_000, 25_000, 50_000, 100_000, 250_000, 500_000]
 
-/** What the engine serves before the owner saves a list: the Morning Edge agents, then the Senior Trader's slots. */
+/** What the engine serves before the owner saves a list: the Morning Edge agents, then the AI Trader's slots. */
 export const DEFAULT_AGENTS: AgentConfig[] = [
   { id: MAIN, name: 'Morning Edge agent', capital: 100_000_000 },
   ...BUDGETS.map(inr),

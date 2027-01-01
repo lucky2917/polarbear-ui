@@ -22,7 +22,7 @@ function Legend() {
       {[4, 3, 2, 1].map((level) => <span key={`d${level}`} className={styles.swatch} data-sign="-1" data-level={level} />)}
       {[1, 2, 3, 4].map((level) => <span key={`u${level}`} className={styles.swatch} data-sign="1" data-level={level} />)}
       <span>Gain</span>
-      <span className={styles.legendNote}>Stronger tone, bigger day: 25, 50 and 100 bps steps after charges</span>
+      <span className={styles.legendNote}>Stronger tone, bigger day: 0.25%, 0.50% and 1.00% steps after charges</span>
     </div>
   )
 }

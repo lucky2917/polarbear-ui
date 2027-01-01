@@ -1,6 +1,6 @@
 // One streamed action's life (UI-SPEC 8a): its live log, then the result, a pause for credits with a way to
 // resume, or a failure; a 402 or a Pro feature also opens the plan sheet (8b). Shared by the Ask drawer, the
-// Research Desk, the Strategy Builder and Trade check.
+// Research Desk, the Strategy Builder and Trade review.
 
 import { useState } from 'react'
 import { sheetFor, type Sheet } from '../billing/Sheets.tsx'

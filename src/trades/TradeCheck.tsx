@@ -1,4 +1,4 @@
-// UI-SPEC 7.14 Trade check: a person drops a broker's tradebook CSV and polarbear-core, through the
+// UI-SPEC 7.14 Trade review: a person drops a broker's tradebook CSV and polarbear-core, through the
 // engine, matches its fills into round trips, stocks, futures and options, prices each at standard Indian
 // charges and says plainly what the trades did: a money waterfall from before charges to after them, and on
 // Pro what each costly habit cost and the months one by one. The browser reads the file and sends its text;
@@ -340,8 +340,8 @@ export function TradeCheck() {
   return (
     <div className={styles.page}>
       <Hero
-        label="Trade check"
-        title="Trade check"
+        label="Trade review"
+        title="Trade review"
         figure={
           report &&
           file && (

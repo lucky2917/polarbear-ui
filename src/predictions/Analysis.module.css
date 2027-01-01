@@ -159,6 +159,7 @@
 }
 
 .kind {
+  text-transform: capitalize;
   color: var(--text-dim);
   font-size: 11px;
 }

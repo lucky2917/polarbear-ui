@@ -1,28 +1,29 @@
 /*
- * D-98: the accent follows the Indian market clock: amber before the open, teal in the session, violet after the
- * close and slate on a closed day. Only the accent pair, the session band and each page's hero glow change; the
- * surfaces, text, gain and loss stay steady. Accents are rgb triplets so the chart's canvas can read them as colours.
+ * D-122: PolarBear's colours come from the bear: black skin, ivory fur, ice. Nine tenths of a screen is black, ivory
+ * and warm grey, so the eye goes to the money; ice marks only the AI and where you are, and never changes with the
+ * hour (it replaces D-98's accents, whose amber and teal read as "warning" and "profit"). Accents are rgb triplets so
+ * the chart's canvas can read them as colours.
  */
 :root {
   color-scheme: dark;
-  --bg: #0B0F1C;
-  --surface-1: #11162A;
-  --surface-2: #161C33;
-  --surface-3: #1E2541;
-  --line: #222A46;
-  --line-strong: #313B5E;
-  --text: #E8ECF6;
-  --text-muted: #9AA4BF;
-  --text-dim: #67718F;
-  --up: #3CC48F;
-  --up-weak: rgba(60,196,143,.14);
-  --down: #EE6470;
-  --down-weak: rgba(238,100,112,.14);
-  --warn: #E9A23B;
-  --weak: .16;
-  --glow: .30;
-  --accent-a-rgb: 92, 207, 192;
-  --accent-b-rgb: 168, 152, 240;
+  --bg: #0C0D0E;
+  --surface-1: #141517;
+  --surface-2: #191A1C;
+  --surface-3: #202224;
+  --line: #26282A;
+  --line-strong: #3C3F42;
+  --text: #F2EFE8;
+  --text-muted: #A8A59D;
+  --text-dim: #8C8982;
+  --up: #62C08F;
+  --up-weak: rgba(98,192,143,.13);
+  --down: #E8776C;
+  --down-weak: rgba(232,119,108,.13);
+  --warn: #DDAE52;
+  --weak: .14;
+  --glow: 0;
+  --accent-a-rgb: 156, 203, 224;
+  --accent-b-rgb: 207, 223, 230;
   --aurora-a: rgb(var(--accent-a-rgb));
   --aurora-b: rgb(var(--accent-b-rgb));
   --aurora: linear-gradient(90deg, var(--aurora-a), var(--aurora-b));
@@ -32,13 +33,13 @@
   --accent-glow-b: rgba(var(--accent-b-rgb), var(--glow));
   --accent-line: rgba(var(--accent-a-rgb), .42);
   --accent-wash: rgba(var(--accent-a-rgb), .08);
-  --warn-weak: rgba(233,162,59,.12);
-  --scrim: rgba(4,6,14,.72);
-  --shadow-pop: 0 16px 40px rgba(2,4,12,.5);
+  --warn-weak: rgba(221,174,82,.11);
+  --scrim: rgba(6,6,7,.74);
+  --shadow-pop: 0 16px 40px rgba(0,0,0,.55);
 
-  --font-sans: 'Geist', system-ui, sans-serif;
-  --font-num: 'Geist', system-ui, sans-serif;
-  --font-display: 'Big Shoulders Display', 'Geist', system-ui, sans-serif;
+  --font-sans: 'Archivo', system-ui, sans-serif;
+  --font-num: 'Archivo', system-ui, sans-serif;
+  --font-display: 'Archivo Expanded', 'Archivo', system-ui, sans-serif;
 
   --text-xs: 12px;
   --text-sm: 13px;
@@ -61,22 +62,6 @@
   --dur-count: 1200ms;
 }
 
-:root[data-session="dawn"] {
-  --accent-a-rgb: 243, 176, 98;
-  --accent-b-rgb: 240, 138, 126;
-}
-
-:root[data-session="dusk"] {
-  --accent-a-rgb: 168, 152, 240;
-  --accent-b-rgb: 111, 168, 240;
-}
-
-:root[data-session="closed"] {
-  --accent-a-rgb: 147, 163, 201;
-  --accent-b-rgb: 168, 152, 240;
-  --glow: .22;
-}
-
 /* UI-SPEC 5.6: zeroing the durations makes every token-driven transition still by construction. */
 @media (prefers-reduced-motion: reduce) {
   :root {
@@ -88,87 +73,55 @@
   }
 }
 
-/* Keep these light blocks and the System blocks below identical. */
+/* Keep this light block and the System block below identical. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #F4F6FA;
+  --bg: #F3F4F4;
   --surface-1: #FFFFFF;
-  --surface-2: #F8F9FC;
-  --surface-3: #EDF0F6;
-  --line: #E1E5EE;
-  --line-strong: #C9D0DE;
-  --text: #141A2E;
-  --text-muted: #4D5873;
-  --text-dim: #7D87A0;
-  --up: #0E9468;
-  --up-weak: rgba(14,148,104,.12);
-  --down: #D13447;
-  --down-weak: rgba(209,52,71,.10);
-  --warn: #A86A12;
-  --warn-weak: rgba(168,106,18,.10);
-  --weak: .12;
-  --glow: .20;
-  --accent-a-rgb: 13, 138, 126;
-  --accent-b-rgb: 106, 85, 216;
-  --scrim: rgba(16,22,40,.32);
-  --shadow-pop: 0 16px 40px rgba(16,22,40,.12);
-}
-
-:root[data-theme="light"][data-session="dawn"] {
-  --accent-a-rgb: 176, 104, 14;
-  --accent-b-rgb: 196, 82, 70;
-}
-
-:root[data-theme="light"][data-session="dusk"] {
-  --accent-a-rgb: 106, 85, 216;
-  --accent-b-rgb: 44, 110, 196;
-}
-
-:root[data-theme="light"][data-session="closed"] {
-  --accent-a-rgb: 84, 99, 140;
-  --accent-b-rgb: 106, 85, 216;
-  --glow: .16;
+  --surface-2: #F8F9F9;
+  --surface-3: #EAECEC;
+  --line: #E0E3E3;
+  --line-strong: #C3C8C9;
+  --text: #151617;
+  --text-muted: #53585B;
+  --text-dim: #61676A;
+  --up: #0A7550;
+  --up-weak: rgba(10,117,80,.10);
+  --down: #BE3830;
+  --down-weak: rgba(190,56,48,.09);
+  --warn: #875808;
+  --warn-weak: rgba(135,88,8,.10);
+  --weak: .11;
+  --glow: 0;
+  --accent-a-rgb: 27, 106, 138;
+  --accent-b-rgb: 64, 98, 112;
+  --scrim: rgba(21,22,23,.34);
+  --shadow-pop: 0 16px 40px rgba(21,22,23,.14);
 }
 
 @media (prefers-color-scheme: light) {
   :root[data-theme="system"] {
     color-scheme: light;
-    --bg: #F4F6FA;
+    --bg: #F3F4F4;
     --surface-1: #FFFFFF;
-    --surface-2: #F8F9FC;
-    --surface-3: #EDF0F6;
-    --line: #E1E5EE;
-    --line-strong: #C9D0DE;
-    --text: #141A2E;
-    --text-muted: #4D5873;
-    --text-dim: #7D87A0;
-    --up: #0E9468;
-    --up-weak: rgba(14,148,104,.12);
-    --down: #D13447;
-    --down-weak: rgba(209,52,71,.10);
-    --warn: #A86A12;
-    --warn-weak: rgba(168,106,18,.10);
-    --weak: .12;
-    --glow: .20;
-    --accent-a-rgb: 13, 138, 126;
-    --accent-b-rgb: 106, 85, 216;
-    --scrim: rgba(16,22,40,.32);
-    --shadow-pop: 0 16px 40px rgba(16,22,40,.12);
-  }
-
-  :root[data-theme="system"][data-session="dawn"] {
-    --accent-a-rgb: 176, 104, 14;
-    --accent-b-rgb: 196, 82, 70;
-  }
-
-  :root[data-theme="system"][data-session="dusk"] {
-    --accent-a-rgb: 106, 85, 216;
-    --accent-b-rgb: 44, 110, 196;
-  }
-
-  :root[data-theme="system"][data-session="closed"] {
-    --accent-a-rgb: 84, 99, 140;
-    --accent-b-rgb: 106, 85, 216;
-    --glow: .16;
+    --surface-2: #F8F9F9;
+    --surface-3: #EAECEC;
+    --line: #E0E3E3;
+    --line-strong: #C3C8C9;
+    --text: #151617;
+    --text-muted: #53585B;
+    --text-dim: #61676A;
+    --up: #0A7550;
+    --up-weak: rgba(10,117,80,.10);
+    --down: #BE3830;
+    --down-weak: rgba(190,56,48,.09);
+    --warn: #875808;
+    --warn-weak: rgba(135,88,8,.10);
+    --weak: .11;
+    --glow: 0;
+    --accent-a-rgb: 27, 106, 138;
+    --accent-b-rgb: 64, 98, 112;
+    --scrim: rgba(21,22,23,.34);
+    --shadow-pop: 0 16px 40px rgba(21,22,23,.14);
   }
 }

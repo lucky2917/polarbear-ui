@@ -23,13 +23,13 @@ export function edgeRanks(edge: EdgeDay | null | undefined, today: string): Map<
 
 /** Glass box: how the chip was worked out, from the Morning Edge's own figures. Never Buy or Sell. */
 export function rankWords({ side, rank, of, chance, weight }: EdgeRank): string {
-  const list = side === 'leader' ? 'likely leaders' : 'likely laggards'
-  const money = weight === undefined ? '' : `, ${(weight * 100).toFixed(1)}% of the ${side === 'leader' ? "leaders'" : "laggards'"} money`
+  const list = side === 'leader' ? 'outperformers' : 'underperformers'
+  const money = weight === undefined ? '' : `, ${(weight * 100).toFixed(1)}% of the ${side === 'leader' ? "outperformers'" : "underperformers'"} money`
   return `${rank} of ${of} ${list} in today's Morning Edge: a ${(chance * 100).toFixed(1)}% chance to beat the 500 most traded stocks today${money}. AI prediction, not advice.`
 }
 
-/** "Leader 3", "Laggard 7". */
-export const rankLabel = ({ side, rank }: EdgeRank) => `${side === 'leader' ? 'Leader' : 'Laggard'} ${rank}`
+/** "Outperform 3", "Underperform 7". */
+export const rankLabel = ({ side, rank }: EdgeRank) => `${side === 'leader' ? 'Outperform' : 'Underperform'} ${rank}`
 
 /** Symbols with a big-move warning today, newest first, each with its latest chance. */
 export function moveRisks(alerts: readonly Alert[], todayStart: number): Map<string, number> {
@@ -46,8 +46,8 @@ export type SmartList = { id: 'leaders' | 'laggards' | 'moves'; name: string; ta
 export function smartLists(edge: EdgeDay | null | undefined, today: string, risks: Map<string, number>): SmartList[] {
   const call = edge?.session === today ? edge.call : undefined
   return [
-    { id: 'leaders', name: 'Likely leaders', tab: 'Leaders', symbols: call?.buy.map((p) => p.symbol) ?? [], locked: call?.lockedBuy ?? 0, empty: 'No Morning Edge lists for today yet.' },
-    { id: 'laggards', name: 'Likely laggards', tab: 'Laggards', symbols: call?.sell.map((p) => p.symbol) ?? [], locked: call?.lockedSell ?? 0, empty: 'No Morning Edge lists for today yet.' },
+    { id: 'leaders', name: 'Outperformers', tab: 'Outperform', symbols: call?.buy.map((p) => p.symbol) ?? [], locked: call?.lockedBuy ?? 0, empty: 'No Morning Edge lists for today yet.' },
+    { id: 'laggards', name: 'Underperformers', tab: 'Underperform', symbols: call?.sell.map((p) => p.symbol) ?? [], locked: call?.lockedSell ?? 0, empty: 'No Morning Edge lists for today yet.' },
     { id: 'moves', name: 'Big-move watch', tab: 'Big moves', symbols: [...risks.keys()], locked: 0, empty: 'No big-move warnings today.' },
   ]
 }

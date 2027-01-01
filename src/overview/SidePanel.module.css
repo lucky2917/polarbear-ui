@@ -1,0 +1,204 @@
+.side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+
+.head {
+  flex: none;
+  padding: 4px 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* The panel is as tall as the chart and the trades beside it, and no taller: its own list scrolls. */
+.body {
+  flex: 1 1 0;
+  min-height: 180px;
+  container-type: inline-size;
+  padding: 16px 20px 20px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.insight h2 {
+  font: 600 18px/24px var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.insight > p {
+  margin-top: 6px;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: 16px;
+  border-radius: 10px;
+  background: var(--line);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.facts > div {
+  padding: 10px 12px;
+  background: var(--surface-1);
+}
+
+.facts > div:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.facts dt {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.facts dd {
+  font-size: var(--text-md);
+  font-weight: 560;
+}
+
+.facts .note {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.aiNote {
+  margin-top: 16px;
+  padding-left: 12px;
+  border-left: 2px solid var(--aurora-a);
+}
+
+.aiNote h3 {
+  font-weight: 600;
+}
+
+.aiNote p {
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  color: var(--aurora-a);
+  font-weight: 560;
+}
+
+.links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+  line-height: 19px;
+}
+
+.list li:first-child {
+  padding-top: 0;
+}
+
+.list li:last-child {
+  border-bottom: 0;
+}
+
+.list li > a,
+.list li > span {
+  grid-column: 1 / -1;
+}
+
+.list span {
+  color: var(--text-muted);
+}
+
+.list a:hover,
+.list button:hover {
+  color: var(--aurora-a);
+}
+
+.list button {
+  justify-self: start;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.list small {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+}
+
+.mine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.empty {
+  color: var(--text-muted);
+}
+
+@container (min-width: 440px) {
+  .facts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .facts > div:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+
+  .facts > div:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+
+  .facts > div:last-child:nth-child(3n + 2) {
+    grid-column: span 2;
+  }
+
+  .links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .body {
+    flex: none;
+    height: 380px;
+  }
+}

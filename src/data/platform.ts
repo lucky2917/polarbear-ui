@@ -1,7 +1,7 @@
 // Plans and credits, the onboarding profile and the public charges calculator (UI-SPEC revision J).
 
 import { ApiError, request } from './api.ts'
-import type { AdminAccess, AdminAnalytics, AdminCreditsRequest, AdminPlanRequest, AdminUserDetail, Billing, LiveStatus, LiveStop, LiveTestOrder, ChargesQuote, EmailPrefs, Feature, MeProfile, Memory, PhoneCodeSent, PhoneVerified, PublicPlans, DeskBacktest, DeskCall, DeskCallRequest, DeskContracts } from './contract.ts'
+import type { AdminAccess, AdminAnalytics, AdminCreditsRequest, AdminPlanRequest, AdminUserDetail, Billing, LiveBrokerId, LiveStatus, LiveStop, LiveTestOrder, ChargesQuote, EmailPrefs, Feature, MeProfile, Memory, PhoneCodeSent, PhoneVerified, PublicPlans, DeskBacktest, DeskCall, DeskCallRequest, DeskContracts, SharedLogin, SharedLoginRequest } from './contract.ts'
 import { useValue } from './live.ts'
 import { ValueStore } from './store.ts'
 
@@ -57,6 +57,9 @@ export const clearHistory = () => request<void>('DELETE', '/v0/me/memory')
 export const fetchEmailPrefs = () => request<EmailPrefs>('GET', '/v0/me/email-prefs')
 
 export const fetchAccess = () => request<AdminAccess>('GET', '/v0/admin/access')
+export const fetchSharedLogin = () => request<SharedLogin>('GET', '/v0/admin/shared-login')
+export const saveSharedLogin = (body: SharedLoginRequest) => request<SharedLogin>('PUT', '/v0/admin/shared-login', body)
+export const removeSharedLogin = () => request<void>('DELETE', '/v0/admin/shared-login')
 export const fetchAnalytics = () => request<AdminAnalytics>('GET', '/v0/admin/analytics')
 export const fetchAnalyticsUser = (id: string) => request<AdminUserDetail>('GET', `/v0/admin/analytics/users/${encodeURIComponent(id)}`)
 export const setUserPlan = (id: string, body: AdminPlanRequest) =>
@@ -64,9 +67,9 @@ export const setUserPlan = (id: string, body: AdminPlanRequest) =>
 export const addUserCredits = (id: string, body: AdminCreditsRequest) =>
   request<AdminUserDetail>('POST', `/v0/admin/users/${encodeURIComponent(id)}/credits`, body)
 export const fetchLive = () => request<LiveStatus>('GET', '/v0/admin/live')
-export const connectFyers = () => request<{ url: string }>('POST', '/v0/admin/live/connect', {})
-export const sendLiveTestOrder = () => request<LiveTestOrder>('POST', '/v0/admin/live/test-order', {})
-export const stopLive = () => request<LiveStop>('POST', '/v0/admin/live/stop', {})
+export const connectBroker = (broker: LiveBrokerId) => request<{ url: string }>('POST', `/v0/admin/live/connect?broker=${broker}`, {})
+export const sendLiveTestOrder = (broker: LiveBrokerId) => request<LiveTestOrder>('POST', `/v0/admin/live/test-order?broker=${broker}`, {})
+export const stopLive = (broker: LiveBrokerId) => request<LiveStop>('POST', `/v0/admin/live/stop?broker=${broker}`, {})
 export const saveEmailPrefs = (body: EmailPrefs) => request<EmailPrefs>('PUT', '/v0/me/email-prefs', body)
 
 export const deskContracts = (expiry?: string) => request<DeskContracts>('POST', '/v0/desk/contracts', expiry ? { expiry } : {})

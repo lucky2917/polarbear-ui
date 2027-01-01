@@ -9,7 +9,6 @@ import { GUIDES, PolicyLinks } from '../legal/SiteFooter.tsx'
 import styles from './Guides.module.css'
 
 const nav = <PolicyLinks label="Guides" links={GUIDES} className={styles.links} />
-const ignore = () => {}
 
 function Start({ label }: { label: string }) {
   return (
@@ -80,7 +79,7 @@ export function BrokerageCalculator() {
       ]}
     >
       <div className={styles.tool}>
-        <Calculator onEditing={ignore} onAnswer={ignore} />
+        <Calculator />
       </div>
     </PolicyPage>
   )
@@ -208,7 +207,7 @@ export function TradebookAnalyzer() {
         {
           id: 'cost',
           title: 'What it costs',
-          body: <p>Your first Trade check is free. After that, each check uses credits, and the free plan starts you with credits to spend.</p>,
+          body: <p>Your first Trade review is free. After that, each check uses credits, and the free plan starts you with credits to spend.</p>,
         },
       ]}
     >

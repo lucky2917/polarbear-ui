@@ -2,7 +2,9 @@
 // account's orders, or its fills, over a date range, paged by the engine. A row opens the order's lifecycle
 // in a side panel.
 
+import { Download } from 'lucide-react'
 import { useState } from 'react'
+import { Button } from '../components/Button.tsx'
 import { Hero, HeroFigure } from '../components/Hero.tsx'
 import { Modal } from '../components/Modal.tsx'
 import { Segmented } from '../components/Segmented.tsx'
@@ -12,6 +14,7 @@ import { useSelectedAccount } from '../data/accounts.ts'
 import type { Account, Order, OrderStatus, Side } from '../data/contract.ts'
 import { istDayStart, orders, useAll, useNow } from '../data/live.ts'
 import { fetchOrders, fetchTrades, type OrdersQuery, type TradesQuery } from '../data/trading.ts'
+import { ExportDialog } from '../export/ExportDialog.tsx'
 import { formatQty } from '../format.ts'
 import forms from '../trading/forms.module.css'
 import { OrderHead, OrderRow } from '../trading/OrdersTable.tsx'
@@ -100,6 +103,7 @@ export function Orders() {
   const [side, setSide] = useState<'' | Side>('')
   const [status, setStatus] = useState<'' | OrderStatus>('')
   const [openId, setOpenId] = useState<string>()
+  const [exporting, setExporting] = useState(false)
 
   const today = istDayStart(now)
   const from = rangeStart(Number(days), now)
@@ -131,7 +135,9 @@ export function Orders() {
                 {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             )}
+            <Button variant="secondary" className={styles.export} onClick={() => setExporting(true)}><Download size={16} strokeWidth={1.5} aria-hidden="true" />Download trades</Button>
           </div>
+          <ExportDialog open={exporting} onClose={() => setExporting(false)} sources={[{ id: account.id, name: account.name, accountId: account.id, journal: false }]} />
           <section className={styles.list} aria-label={TABS.find((t) => t.value === tab)?.label}>
             {tab === 'executed' ? (
               <TradeList query={{ account: account.id, from, symbol }} today={today} onOpen={setOpenId} />

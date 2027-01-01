@@ -425,9 +425,9 @@ export function Desk() {
   return (
     <div className={styles.page}>
       <Hero
-        label="Call desk"
+        label="Options desk"
         kicker={<Chip tone="aurora">NIFTY options</Chip>}
-        title="Call desk"
+        title="Options desk"
         lede="Pick the option and a script, and PolarBear works out the call: entry, stop, and targets at 10, 16.66, 25, 50, 75 and 100% above the entry, with each in rupees after charges, a review, and what happened since. It never places an order."
       />
       <div className={styles.work}>

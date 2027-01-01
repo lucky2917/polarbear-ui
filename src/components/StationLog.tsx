@@ -1,14 +1,14 @@
-// UI-SPEC 8a: the live log beside Polar. It renders only the lines core sent: the live line pulses, finished
+// UI-SPEC 8a: the live log beside the mark. It renders only the lines core sent: the live line pulses, finished
 // lines tick with their detail, failed lines say so plainly, skipped lines are muted, and checks show their
-// counts. When the answer arrives the log folds into one line and Polar nods, tilts or looks down.
+// counts. When the answer arrives the log folds into one line and the mark shows how it ended.
 
 import { Check, CircleSlash, ShieldCheck, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Log, Step } from '../data/steps.ts'
-import { Polar, type PolarState } from './Polar.tsx'
+import { Mark, type MarkState } from './Logo.tsx'
 import styles from './StationLog.module.css'
 
-// A real step this long (the research engine waking) gets Polar's calm waiting pose.
+// A real step this long (the research engine waking) gets the mark's calm waiting state.
 const LONG_STEP_MS = 10_000
 const TICK_MS = 100
 
@@ -37,8 +37,8 @@ export function elapsed(ms: number): string {
 /** "4 of 4 match". */
 export const matchText = (passed: number, total: number) => `${passed} of ${total} match`
 
-/** Polar's state for the log: thinking while it runs, waiting through a long step, then the outcome. */
-export function polarFor(log: Log | undefined, outcome: Outcome | undefined, now: number): PolarState {
+/** The mark's state for the log: thinking while it runs, waiting through a long step, then the outcome. */
+export function markFor(log: Log | undefined, outcome: Outcome | undefined, now: number): MarkState {
   if (outcome === 'paused') return 'waiting'
   if (outcome) return outcome
   const live = log?.steps.find((s) => s.state === 'running')
@@ -78,16 +78,14 @@ export function StationLog({ log, outcome, waiting, at }: Props) {
   const now = at ?? ticking
   const [open, setOpen] = useState(false)
   const steps = log?.steps ?? []
-  const live = steps.findIndex((s) => s.state === 'running')
   const total = log ? (log.steps.at(-1)?.endedT ?? now) - log.startedT : 0
-  const look = live < 0 ? { x: 1, y: 0 } : { x: 1, y: steps.length > 1 ? (live / (steps.length - 1)) * 1.6 - 0.8 : 0 }
   // A finished answer folds to one line; a failure, a refused step or a pause keeps every line in view, said plainly.
   const folded = (outcome === 'found' || outcome === 'unsure') && !steps.some((s) => s.state === 'failed') && !open
   const checks = log?.checks ?? []
 
   return (
     <section className={styles.station} aria-label="Live log" data-outcome={outcome}>
-      <Polar state={polarFor(log, outcome, now)} size={64} look={look} className={styles.polar} />
+      <Mark state={markFor(log, outcome, now)} size={40} className={styles.mark} />
       <div className={styles.body}>
         <p className={styles.head} role="status">
           <span className={styles.work}>{outcome === undefined ? waiting : HEADS[outcome]}</span>

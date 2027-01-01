@@ -101,7 +101,7 @@
 }
 
 .question {
-  font: 700 var(--text-xl) / 1.15 var(--font-display);
+  font: 640 var(--text-lg) / 1.15 var(--font-display);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }

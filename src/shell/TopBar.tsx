@@ -1,6 +1,8 @@
 import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { Chip } from '../components/Chip.tsx'
+import { Logo } from '../components/Logo.tsx'
 import { formatTime } from '../format.ts'
 import { AccountSwitcher } from './AccountSwitcher.tsx'
 import { Credits } from './Credits.tsx'
@@ -35,7 +37,7 @@ export function TopBar({ name }: { name: string }) {
   // D-92: the indices and the session live in the pulse under the bar, on every page.
   return (
     <header className={styles.bar}>
-      <span className={styles.wordmark}>PolarBear</span>
+      <Link to="/" aria-label="PolarBear overview" className={styles.brand}><Logo size={36} /></Link>
       <AccountSwitcher />
       <Chip tone="warn">Paper</Chip>
       <span className={styles.mode} data-tour="mode">

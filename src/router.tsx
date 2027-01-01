@@ -3,12 +3,7 @@ import { Home } from './home/Home.tsx'
 import { Markets } from './markets/Markets.tsx'
 import { Orders } from './orders/Orders.tsx'
 import { Portfolio } from './portfolio/Portfolio.tsx'
-import { AnalysisPage, analysisLoader } from './predictions/Analysis.tsx'
-import { EdgeHistory } from './predictions/History.tsx'
-import { InAction } from './predictions/InAction.tsx'
-import { Predictions, PredictionsError, predictionsLoader } from './predictions/Predictions.tsx'
 import { Pricing } from './pricing/Pricing.tsx'
-import { TrackRecord } from './record/TrackRecord.tsx'
 import { YourPolarBear } from './you/YourPolarBear.tsx'
 import { Research } from './research/Research.tsx'
 import { Senior } from './senior/Senior.tsx'
@@ -31,7 +26,7 @@ function ToLiveTrading() {
   return <Navigate to={`${toAgents(search) ? '/predictions/in-action' : '/live-trading'}${search}`} replace />
 }
 
-/** The Senior Trader's page, which keeps this address; the agents' old links on it go on to their page. */
+/** The AI Trader's page, which keeps this address; the agents' old links on it go on to their page. */
 function LiveTrading() {
   const { search } = useLocation()
   return toAgents(search) ? <Navigate to={`/predictions/in-action${search}`} replace /> : <Senior />
@@ -41,6 +36,16 @@ function LiveTrading() {
 const legal = () => import('./legal/Legal.tsx')
 const guides = () => import('./guides/Guides.tsx')
 const NoFallback = () => null
+
+// The data pages are large and a visit opens one or two, so each loads when it is opened (UI-SPEC P-1).
+const edge = async () => {
+  const page = await import('./predictions/Predictions.tsx')
+  return { Component: page.Predictions, loader: page.predictionsLoader, ErrorBoundary: page.PredictionsError }
+}
+const analysis = async () => {
+  const [page, { PredictionsError }] = await Promise.all([import('./predictions/Analysis.tsx'), import('./predictions/Predictions.tsx')])
+  return { Component: page.AnalysisPage, loader: page.analysisLoader, ErrorBoundary: PredictionsError }
+}
 
 export const router = createBrowserRouter([
   { path: '/signin', Component: SignIn },
@@ -65,11 +70,11 @@ export const router = createBrowserRouter([
       { path: 'symbol/:symbol', Component: SymbolPage },
       { path: 'orders', Component: Orders },
       { path: 'portfolio', Component: Portfolio },
-      { path: 'predictions', Component: Predictions, loader: predictionsLoader, ErrorBoundary: PredictionsError },
-      { path: 'predictions/history', Component: EdgeHistory },
-      { path: 'predictions/in-action', Component: InAction },
-      { path: 'predictions/:symbol', Component: AnalysisPage, loader: analysisLoader, ErrorBoundary: PredictionsError },
-      { path: 'track-record', Component: TrackRecord },
+      { path: 'predictions', lazy: edge, HydrateFallback: NoFallback },
+      { path: 'predictions/history', lazy: async () => ({ Component: (await import('./predictions/History.tsx')).EdgeHistory }), HydrateFallback: NoFallback },
+      { path: 'predictions/in-action', lazy: async () => ({ Component: (await import('./predictions/InAction.tsx')).InAction }), HydrateFallback: NoFallback },
+      { path: 'predictions/:symbol', lazy: analysis, HydrateFallback: NoFallback },
+      { path: 'track-record', lazy: async () => ({ Component: (await import('./record/TrackRecord.tsx')).TrackRecord }), HydrateFallback: NoFallback },
       // The models page became the Track record (design section 11); old links still arrive.
       { path: 'models', element: <Navigate to="/track-record" replace /> },
       { path: 'strategies', Component: Strategies },

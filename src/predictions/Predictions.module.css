@@ -5,19 +5,13 @@
   padding-bottom: 40px;
 }
 
-.note,
-.caption,
-.hint {
+.caption {
   color: var(--text-muted);
 }
 
 .caption {
   font-size: 12px;
   line-height: 18px;
-}
-
-.hint {
-  padding: 16px;
 }
 
 .mock {
@@ -33,49 +27,6 @@
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-control);
   color: var(--text-muted);
-}
-
-/* Panels of their own on the page, with depth from surface tone alone. */
-.layout {
-  display: grid;
-  grid-template:
-    "edge rail" auto
-    "record record" auto
-    / minmax(0, 1fr) 340px;
-  gap: 28px 24px;
-  padding: 0 24px;
-}
-
-.edge {
-  grid-area: edge;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  min-width: 0;
-}
-
-.rail {
-  grid-area: rail;
-  align-self: start;
-  min-width: 0;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-  overflow: hidden;
-}
-
-.record {
-  grid-area: record;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-}
-
-.session {
-  color: var(--text);
-  font-weight: 600;
 }
 
 .stepper {
@@ -126,36 +77,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-.score {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 380px;
-  max-width: 100%;
-  padding: 16px 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-}
-
-.scoreHead,
-.recordHead,
-.railHead {
+.recordHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
 }
 
-.scoreHead h3,
 .dropped h3 {
   font-size: var(--text-md);
   font-weight: 600;
 }
 
-.recordHead h2,
-.railHead h2 {
-  font: 800 28px/32px var(--font-display);
+.recordHead h2 {
+  font: 640 18px / 25px var(--font-display);
 }
 
 .num[data-sign="1"],
@@ -166,14 +101,6 @@
 .num[data-sign="-1"],
 .scoreFacts dd[data-sign="-1"] {
   color: var(--down);
-}
-
-.waiting {
-  color: var(--text-muted);
-}
-
-.railLock {
-  margin: 12px;
 }
 
 .tableWrap {
@@ -191,12 +118,6 @@
   font-size: var(--text-md);
   font-weight: 600;
   text-align: left;
-}
-
-.subtitle {
-  margin-left: 4px;
-  color: var(--text-dim);
-  font-weight: 400;
 }
 
 .table th {
@@ -292,19 +213,6 @@ a.symbol:hover {
   color: var(--text-muted);
 }
 
-.railHead {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
 .alerts {
   margin: 0;
   padding: 0;
@@ -350,50 +258,12 @@ a.symbol:hover {
   line-height: 18px;
 }
 
-.recordBody {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 16px;
-  align-items: start;
-}
-
-.recordBody .table th:first-child,
-.recordBody .table td:first-child {
-  padding-left: 8px;
-}
-
 .chart {
   height: 240px;
   min-width: 0;
 }
 
-@media (max-width: 1279px) {
-  .layout {
-    grid-template:
-      "edge" auto
-      "rail" auto
-      "record" auto
-      / minmax(0, 1fr);
-  }
-
-  .recordBody {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 767px) {
-  .layout {
-    padding: 0 12px;
-  }
-
-  .hero {
-    padding: 20px 4px 4px;
-  }
-
-  .header {
-    padding: 20px 16px 16px;
-  }
-
   .stepper {
     margin-left: 0;
   }

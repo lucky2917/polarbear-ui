@@ -2,6 +2,7 @@
 // the footer of the public pages: the landing and the policies.
 
 import { NavLink } from 'react-router'
+import { Logo } from '../components/Logo.tsx'
 import styles from './SiteFooter.module.css'
 
 const POLICIES = [
@@ -41,7 +42,7 @@ export function SiteFooter() {
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
-        <span className={styles.wordmark}>PolarBear</span>
+        <Logo size={32} />
         <p>AI predictions, not advice. Paper trading only. Investments in the securities market are subject to market risks.</p>
         <p className={styles.fine}>PolarBear never places real orders. Charges are estimates at standard Indian rates, not your broker's contract notes.</p>
         <p className={styles.fine}><Operator /></p>

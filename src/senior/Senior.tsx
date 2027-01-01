@@ -1,10 +1,11 @@
-// D-118: the Senior Trader's page. It trades its own paper book on 8 budget slots, and the page shows the desk at work
+// D-118: the AI Trader's page. It trades its own paper book on 8 budget slots, and the page shows the desk at work
 // from the events core writes: the live map first, then the plan, the tickets, the product receipts, the slots and the
-// desk wisdom, each as core wrote it. Moves are in percent; no exchange price is shown (design 4.12).
+// trading principles, each as core wrote it. Moves are in percent; no exchange price is shown (design 4.12).
 
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
-import { Agents, boardOf } from '../agent/Agent.tsx'
+import { AgentCards } from '../agent/AgentCards.tsx'
+import { boardOf } from '../agent/board.tsx'
 import { isSenior, wholeRupees } from '../agent/describe.ts'
 import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
@@ -16,9 +17,10 @@ import table from '../components/Table.module.css'
 import type { AgentConfig } from '../data/contract.ts'
 import { fetchAgentAccounts, fetchAgents } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
-import { formatQty, formatShare, formatTime, MISSING } from '../format.ts'
+import { formatQty, formatShare, formatTime, MISSING, plainReport } from '../format.ts'
 import { istToday } from '../predictions/describe.ts'
 import { ArchitectureMap } from './ArchitectureMap.tsx'
+import { LegendAgents } from './LegendAgents.tsx'
 import { NODES, seniorState, type NodeId, type ReceiptView, type SeniorState, type TicketView } from './model.ts'
 import { useSenior, type SeniorFeed } from './useSenior.ts'
 import styles from './Senior.module.css'
@@ -28,7 +30,7 @@ const BOARD_MS = 15_000
 const ACTIVITY_MAX = 8
 const RECEIPTS_MAX = 50
 const LEDE =
-  "PolarBear's Senior Trader runs its own paper book on 8 budget slots at 5x. Its desks read the market, it asks PolarBear's products and keeps a receipt of each answer, and every action it takes carries a ticket that is scored after the close."
+  "PolarBear's AI Trader manages 8 paper portfolios at 5x leverage. It reads the market, asks PolarBear's research tools, logs the evidence, and writes a ticket for every trade, scored after the close."
 const NOTHING = seniorState([])
 const LABEL = new Map<string, string>(NODES.map((n) => [n.id, n.label]))
 const label = (id: NodeId) => LABEL.get(id) ?? id
@@ -57,9 +59,9 @@ function DayChip({ state, live }: { state: SeniorState; live: boolean }) {
 function SeniorHero({ chip }: { chip?: ReactNode }) {
   return (
     <Hero
-      label="Senior Trader"
+      label="AI Trader"
       kicker={<><Chip tone="warn">Paper trading</Chip>{chip}</>}
-      title="Senior Trader"
+      title="AI Trader"
       lede={LEDE}
     >
       <p className={styles.compliance}>{COMPLIANCE}</p>
@@ -90,9 +92,9 @@ function Desk({ state, loaded, live, selected, onSelect, children }: DeskProps) 
   const last = state.flows.at(-1)
   const shown = state.flows.filter((f) => selected === undefined || f.from === selected || f.to === selected).slice(-ACTIVITY_MAX).reverse()
   return (
-    <section className={styles.panel} aria-label="The Senior Trader at work">
+    <section className={styles.panel} aria-label="The AI Trader at work">
       <div className={styles.deskHead}>
-        <h2 className={styles.panelTitle}>The desk at work</h2>
+        <h2 className={styles.panelTitle}>How it is working</h2>
         {last && <p className={styles.status} data-live={live || undefined}>{live ? 'Live' : 'Recorded'}<span>last flow {formatTime(last.t)}</span></p>}
       </div>
       <div className={styles.map}>
@@ -101,14 +103,14 @@ function Desk({ state, loaded, live, selected, onSelect, children }: DeskProps) 
       {children}
       {loaded && state.flows.length === 0 && (
         <p className={styles.empty}>
-          {live ? 'The Senior Trader starts at 08:40 on trading days; its desk lights up here as it works.' : 'The Senior Trader wrote nothing for this session.'}
+          {live ? 'The AI Trader starts at 08:40 on trading days; its activity shows here as it works.' : 'The AI Trader wrote nothing for this session.'}
         </p>
       )}
       {state.flows.length > 0 && (
         <>
           <div className={styles.filter}>
             {selected === undefined ? (
-              <p>Choose a part of the desk to see only what passed through it.</p>
+              <p>Choose a part of the map to see only what passed through it.</p>
             ) : (
               <>
                 <p>Showing what passed through <strong>{label(selected)}</strong>.</p>
@@ -138,33 +140,33 @@ function Plan({ plan }: { plan: SeniorState['plan'] }) {
   return (
     <Panel title="The plan">
       {plain ? (
-        <p className={styles.empty}>{plan.note ?? 'The plan is written by 09:06.'}</p>
+        <p className={styles.empty}>{plan.note ?? 'The plan is ready by 09:06.'}</p>
       ) : (
         <div className={styles.plan}>
           <dl className={styles.facts}>
             <div>
-              <dt>Core size</dt>
-              <dd>{plan.multiplier === null ? MISSING : `${plan.multiplier.toLocaleString('en-IN', { maximumFractionDigits: 2 })} of the 4x core`}</dd>
+              <dt>Core allocation</dt>
+              <dd>{plan.multiplier === null ? MISSING : `${plan.multiplier.toLocaleString('en-IN', { maximumFractionDigits: 2 })} of the 4x core portfolio`}</dd>
             </div>
             <div>
-              <dt>Vetoes</dt>
+              <dt>Exclusions</dt>
               <dd>{plan.vetoes.length}</dd>
             </div>
             <div>
-              <dt>Sleeve calls</dt>
+              <dt>Satellite trades</dt>
               <dd>{plan.sleeve.length}</dd>
             </div>
           </dl>
           {plan.note && <p className={styles.note}>{plan.note}</p>}
           {plan.vetoes.length > 0 && (
-            <ul className={styles.calls} aria-label="Vetoes">
+            <ul className={styles.calls} aria-label="Exclusions">
               {plan.vetoes.map((v) => (
                 <li key={v.symbol}><strong>{v.symbol}</strong><span>{v.reason || MISSING}</span></li>
               ))}
             </ul>
           )}
           {plan.sleeve.length > 0 && (
-            <ul className={styles.calls} aria-label="Sleeve calls">
+            <ul className={styles.calls} aria-label="Satellite trades">
               {plan.sleeve.map((c) => (
                 <li key={`${c.symbol}-${c.side}`}>
                   <strong>{c.symbol}</strong>
@@ -186,7 +188,7 @@ function Why({ why, receipts }: { why: TicketView['why']; receipts: ReadonlyMap<
     <ul className={styles.why}>
       {why.map((reason, i) => {
         const receipt = reason.receipt === undefined ? undefined : receipts.get(reason.receipt)
-        return <li key={`${i}-${reason.text}`}>{receipt ? <a href={`#receipt-${receipt.id}`}>{productOf(receipt)} receipt</a> : reason.text}</li>
+        return <li key={`${i}-${reason.text}`}>{receipt ? <a href={`#receipt-${receipt.id}`}>{productOf(receipt)} evidence</a> : reason.text}</li>
       })}
     </ul>
   )
@@ -197,26 +199,26 @@ type TicketProps = { ticket: TicketView; receipts: ReadonlyMap<string, ReceiptVi
 function Ticket({ ticket: t, receipts, slotName }: TicketProps) {
   // Core tickets carry no sleeve risk, and a sleeve's risk is each slot's own, so it is given for the slot shown.
   const risk = t.part !== 'sleeve' ? undefined
-    : typeof t.riskUsed === 'number' ? `${formatShare(t.riskUsed, 0)} of the daily sleeve loss limit on ${slotName(t.slot)}` : (t.riskUsed ?? MISSING)
+    : typeof t.riskUsed === 'number' ? `${formatShare(t.riskUsed, 0)} of the daily satellite loss limit on ${slotName(t.slot)}` : (t.riskUsed ?? MISSING)
   return (
     <article className={styles.ticket} aria-label={`Ticket ${t.ticketId ?? t.id}`} data-deviation={t.deviation ? '' : undefined}>
       <header className={styles.ticketHead}>
         <span className={styles.action}>{t.action ? capitalised(t.action) : 'Ticket'}</span>
         {t.symbol && <strong>{t.symbol}</strong>}
-        {t.part && <Chip tone={t.part === 'sleeve' ? 'aurora' : 'muted'}>{t.part === 'sleeve' ? 'Sleeve' : 'Core'}</Chip>}
-        {t.deviation && <Chip tone="warn">Deviation</Chip>}
-        <span className={styles.slots}>on {formatQty(t.slots)} slot{t.slots === 1 ? '' : 's'}</span>
+        {t.part && <Chip tone={t.part === 'sleeve' ? 'aurora' : 'muted'}>{t.part === 'sleeve' ? 'Satellite' : 'Core'}</Chip>}
+        {t.deviation && <Chip tone="warn">Rule override</Chip>}
+        <span className={styles.slots}>on {formatQty(t.slots)} portfolio{t.slots === 1 ? '' : 's'}</span>
         <time>{formatTime(t.t)}</time>
       </header>
       <p className={styles.what}>{t.what ?? MISSING}</p>
       <dl className={styles.ticketFacts}>
         <div><dt>Why</dt><dd><Why why={t.why} receipts={receipts} /></dd></div>
-        <div><dt>Expect</dt><dd>{t.expect ?? MISSING}</dd></div>
-        <div><dt>Wrong if</dt><dd>{t.wrongIf ?? MISSING}</dd></div>
-        <div><dt>Size</dt><dd>{t.sizeReason ?? MISSING}</dd></div>
+        <div><dt>Expected outcome</dt><dd>{t.expect ?? MISSING}</dd></div>
+        <div><dt>Invalidated if</dt><dd>{t.wrongIf ?? MISSING}</dd></div>
+        <div><dt>Position size</dt><dd>{t.sizeReason ?? MISSING}</dd></div>
         {risk !== undefined && <div><dt>Risk used</dt><dd>{risk}</dd></div>}
-        {t.deviation && <div data-deviation=""><dt>Deviation</dt><dd>{t.deviation}</dd></div>}
-        <div><dt>Result</dt><dd>{t.result ?? 'Waiting for the gate'}</dd></div>
+        {t.deviation && <div data-deviation=""><dt>Rule override</dt><dd>{t.deviation}</dd></div>}
+        <div><dt>Result</dt><dd>{t.result ?? 'Awaiting the risk check'}</dd></div>
       </dl>
     </article>
   )
@@ -227,9 +229,9 @@ type TicketsProps = { tickets: TicketView[]; receipts: ReceiptView[]; slots: Sen
 function Tickets({ tickets, receipts, slots, empty }: TicketsProps) {
   const byId = new Map(receipts.map((r) => [r.id, r]))
   const names = new Map(slots.map((s) => [s.agent, s.label]))
-  const slotName = (agent?: string) => (agent && names.get(agent)) ?? 'its slot'
+  const slotName = (agent?: string) => (agent && names.get(agent)) ?? 'its portfolio'
   return (
-    <Panel title="Tickets">
+    <Panel title="Trade tickets">
       {tickets.length === 0 ? <p className={styles.empty}>{empty}</p> : (
         <div className={styles.tickets}>
           {tickets.map((t) => <Ticket key={t.id} ticket={t} receipts={byId} slotName={slotName} />)}
@@ -242,11 +244,11 @@ function Tickets({ tickets, receipts, slots, empty }: TicketsProps) {
 function Receipts({ receipts, empty }: { receipts: ReceiptView[]; empty: string }) {
   const shown = receipts.slice(0, RECEIPTS_MAX)
   return (
-    <Panel title="Product receipts">
+    <Panel title="Evidence log">
       {receipts.length > RECEIPTS_MAX && <p className={styles.caption}>Showing the latest {RECEIPTS_MAX} of {formatQty(receipts.length)}.</p>}
       {receipts.length === 0 ? <p className={styles.empty}>{empty}</p> : (
         <div className={table.wrap}>
-          <table className={`${table.table} ${styles.receipts}`} aria-label="Receipts">
+          <table className={`${table.table} ${styles.receipts}`} aria-label="Evidence">
             <thead>
               <tr>
                 <th className={table.num}>Time</th>
@@ -278,13 +280,13 @@ function Receipts({ receipts, empty }: { receipts: ReceiptView[]; empty: string 
 
 function Wisdom({ lines }: { lines: SeniorState['wisdom'] }) {
   return (
-    <Panel title="Desk wisdom">
-      {lines.length === 0 ? <p className={styles.empty}>The desk wisdom arrives with the day's plan at 08:40.</p> : (
+    <Panel title="Trading principles">
+      {lines.length === 0 ? <p className={styles.empty}>The trading principles arrives with the day's plan at 08:40.</p> : (
         <>
-          <p className={styles.caption}>What our own tests say worked. Acting against a line needs a deviation on the ticket, and it is scored as one.</p>
+          <p className={styles.caption}>What our own tests say worked. A trade against a principle needs a rule override on its ticket, and is scored as one.</p>
           <ol className={styles.wisdom}>
             {lines.map((w) => (
-              <li key={w.id}><span>{w.text}</span>{w.evidence && <span className={styles.evidence}>{w.evidence}</span>}</li>
+              <li key={w.id}><span>{plainReport(w.text)}</span>{w.evidence && <span className={styles.evidence}>{w.evidence}</span>}</li>
             ))}
           </ol>
         </>
@@ -302,7 +304,7 @@ function Day({ feed, selected }: { feed: SeniorFeed; selected?: NodeId }) {
     <>
       <Plan plan={state.plan} />
       <Tickets tickets={state.tickets.filter(passed)} receipts={state.receipts} slots={state.slots} empty={none('tickets')} />
-      <Receipts receipts={state.receipts.filter(passed)} empty={none('receipts')} />
+      <Receipts receipts={state.receipts.filter(passed)} empty={none('evidence')} />
     </>
   )
 }
@@ -316,13 +318,14 @@ function Live({ session, agents }: { session: string; agents: AgentConfig[] }) {
     <div className={styles.page}>
       <SeniorHero chip={feed.loaded && !feed.failed && <DayChip state={feed.state} live={feed.live} />} />
       <div className={styles.work}>
+        <AgentCards title="Portfolios" agents={agents.filter((a) => isSenior(a.id))} board={board} />
         <Desk state={feed.state} loaded={feed.loaded && !feed.failed} live={feed.live} selected={selected} onSelect={setSelected}>
-          {feed.failed && <ErrorState message="Could not load the Senior Trader's events." onRetry={feed.retry} />}
+          {feed.failed && <ErrorState message="Could not load the AI Trader's events." onRetry={feed.retry} />}
           {!feed.failed && feed.error !== undefined && <p className={styles.behind} role="status">Not updated; trying again every 3 s.</p>}
         </Desk>
         <Day feed={feed} selected={selected} />
-        <Agents title="Slots" selected="" loaded={agents} editable={false} board={board} shows={isSenior} />
         <Wisdom lines={feed.state.wisdom} />
+        <LegendAgents />
       </div>
     </div>
   )
@@ -352,12 +355,12 @@ export function Senior() {
       <Outside>
         <section aria-label="What Pro shows" className={styles.panel}>
           <ProLock
-            what="Watch the Senior Trader work live"
+            what="Watch the AI Trader work live"
             holds={[
-              'The desk lit up as it works: every source, desk and PolarBear product it uses',
+              'Every source and tool it uses, live as it works',
               'Every ticket with its reason, what it expects and what would prove it wrong',
-              "Each product's receipt: what was asked and what came back",
-              "The 8 slots' day after charges, and the desk wisdom behind each call",
+              "The evidence log: what it asked and what came back",
+              "The 8 portfolios' day after charges, and the trading principles behind each call",
             ]}
           />
         </section>

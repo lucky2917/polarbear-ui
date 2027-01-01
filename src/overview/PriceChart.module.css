@@ -1,0 +1,152 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 16px 10px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.symbol {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.price {
+  font: 620 20px/28px var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.move {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.move[data-sign="1"] {
+  color: var(--up);
+}
+
+.move[data-sign="-1"] {
+  color: var(--down);
+}
+
+.views label {
+  padding: 0 8px;
+}
+
+.views {
+  align-self: center;
+  margin-left: auto;
+}
+
+.plot {
+  min-height: 230px;
+}
+
+.reading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  height: 18px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.chart {
+  display: block;
+  fill: none;
+  touch-action: pan-y;
+}
+
+.grid {
+  stroke: var(--line);
+}
+
+.tick {
+  fill: var(--text-dim);
+  font-size: 12px;
+}
+
+.candles line {
+  stroke: currentColor;
+}
+
+.candles rect {
+  fill: currentColor;
+}
+
+.up {
+  color: var(--up);
+}
+
+.down {
+  color: var(--down);
+}
+
+.line {
+  stroke: var(--text);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+.area {
+  fill: var(--text);
+  opacity: 0.06;
+}
+
+.cross {
+  stroke: var(--line-strong);
+  pointer-events: none;
+}
+
+/* A new entry draws its line across the day, then names itself: the page's one moment. */
+.entry line {
+  stroke: var(--text);
+  stroke-dasharray: 1;
+  opacity: 0.55;
+  animation: draw 900ms var(--ease-out) both;
+}
+
+.entry > g {
+  animation: appear var(--dur-panel) var(--ease-out) 520ms both;
+}
+
+.entry rect,
+.last rect {
+  fill: var(--text);
+}
+
+.entry text,
+.last text {
+  fill: var(--bg);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.last line {
+  stroke: var(--text);
+}
+
+.empty {
+  padding: 48px 0;
+  color: var(--text-muted);
+}
+
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}

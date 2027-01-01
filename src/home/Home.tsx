@@ -1,9 +1,9 @@
-// Classic's first screen (`/`): what matters today at a glance, in the landing's language. The hero carries the day's
-// one number from the Morning Edge; under it, quietly, the top picks, the agents' paper trading, the person's credits
-// and a way into every service. Every figure is the engine's.
+// The dashboard's first screen (`/`). Whoever may watch the accounts opens on the overview, one account at a time; everyone
+// else opens on the day's one number from the Morning Edge. Under it, quietly, the picks, the person's credits and a way
+// into every service. Every figure is the engine's.
 
 import { ArrowRight } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router'
 import { lastsLine, planLine, walletOpen } from '../billing/Wallet.tsx'
 import { Button } from '../components/Button.tsx'
@@ -12,15 +12,16 @@ import { ErrorState } from '../components/ErrorState.tsx'
 import { Hero, HeroFigure } from '../components/Hero.tsx'
 import { ProLock } from '../components/ProLock.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
-import type { EdgeDay, EdgeLive, EdgePick, SessionScore } from '../data/contract.ts'
+import type { AgentList, EdgeDay, EdgeLive, EdgePick, SessionScore } from '../data/contract.ts'
 import { useIstDay, useValue } from '../data/live.ts'
 import { fetchEdge, fetchEdgeLive, fetchTrackRecord } from '../data/models.ts'
 import { billing, useFeature } from '../data/platform.ts'
 import { useSymbolInfo } from '../data/symbols.ts'
-import { fetchAgentAccounts, fetchAgents } from '../data/trading.ts'
-import { agentTotals, isSenior } from '../agent/describe.ts'
-import { useRequest } from '../data/useRequest.ts'
-import { arrow, formatBps, formatMoney, formatMoneyChange, formatPercent, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
+import { fetchAgents } from '../data/trading.ts'
+import { isSenior } from '../agent/describe.ts'
+import { useRequest, type RequestState } from '../data/useRequest.ts'
+import { Overview } from '../overview/Overview.tsx'
+import { arrow, formatBps, formatPercent, formatQty, formatSession, formatShare, MISSING, sessionWeekday } from '../format.ts'
 import { EDGE_LISTS, headline, istToday, picksCount, STATUS_CHIP, statusLine } from '../predictions/describe.ts'
 import { mode } from '../shell/mode.ts'
 import { shortName } from '../terminal/Watchlist.tsx'
@@ -28,21 +29,20 @@ import styles from './Home.module.css'
 
 const EDGE_MS = 60_000
 const LIVE_MS = 30_000
-const AGENTS_MS = 15_000
 const SHOWN = 5
 
 const SERVICES = [
   { to: '/research', name: 'Research Desk', line: 'Ask about any NSE stock. Every figure in an answer is checked against NSE data.' },
   { to: '/strategies', name: 'Strategy Builder', line: 'Write a trading rule in plain words and test it on past prices, after charges.' },
-  { to: '/trades', name: 'Trade check', line: "Upload your broker's tradebook and see what your habits cost you." },
-  { to: '/predictions', name: 'Morning Edge', line: "Each morning's likely leaders and laggards, and how they are doing." },
-  { to: '/live-trading', name: 'Senior Trader', line: 'Our AI trader runs its own paper book, and every move carries a ticket with its reason.' },
-  { to: '/predictions/history', name: 'History', line: 'Every past session of the Morning Edge after charges, one square a day.' },
+  { to: '/trades', name: 'Trade review', line: "Upload your broker's tradebook and see what your habits cost you." },
+  { to: '/predictions', name: 'Morning Edge', line: "Each morning's expected outperformers and underperformers, and how they are doing." },
+  { to: '/live-trading', name: 'AI Trader', line: 'An AI portfolio manager on paper money. Every trade carries a ticket with its reason.' },
+  { to: '/predictions/history', name: 'Daily results', line: 'Every past session of the Morning Edge after charges, one square a day.' },
   { to: '/track-record', name: 'Track record', line: 'Backtest and live results side by side, never added together.' },
-  { to: '/cockpit', name: 'Cockpit', line: 'Paper trading on one screen: watchlist, chart, order ticket and positions.' },
+  { to: '/cockpit', name: 'Terminal', line: 'Paper trading on one screen: watchlist, chart, order ticket and positions.' },
 ] as const
 
-/** `/`: Home in Classic; Cockpit opens its terminal instead. */
+/** `/`: the dashboard; someone who chose the terminal layout goes there instead. */
 export function Home() {
   if (useValue(mode) === 'cockpit') return <Navigate to="/cockpit" replace />
   return <Today />
@@ -59,9 +59,19 @@ function Today() {
   const liveSession = day?.call && !official && day.session === today && allowed ? day.session : undefined
   const live = useRequest(liveSession ? `home-live|${liveSession}` : undefined, () => fetchEdgeLive(liveSession ?? ''), LIVE_MS).data
   const scored = liveSession && live?.state === 'ready' && live.live.waiting === undefined ? live.live : undefined
+  const list = useRequest('home-agent-list', fetchAgents)
+  // Whoever may watch the accounts opens on them; everyone else opens on the day's picks (D-63).
+  const watched = list.data && (list.data.editable || list.data.public) ? list.data : undefined
+  if (watched) {
+    const call = day?.call
+    const picks = call && { count: picksCount(call).total, content: <div className={styles.picksTab}><PicksHead day={day} today={today} official={official} live={scored} /><Picks day={day} live={scored} /></div> }
+    return <Overview agents={watched.items} editable={watched.editable} edge={day} picks={picks} />
+  }
   return (
     <div className={styles.page}>
-      {day ? <DayHero day={day} today={today} official={official} live={scored} /> : <Hero label="Today" title="Today on PolarBear" />}
+      {!list.data && !list.failed ? (
+        <div className={styles.waiting}><Skeleton rows={6} /></div>
+      ) : day ? <DayHero day={day} today={today} official={official} live={scored} /> : <Hero label="Today" title="Today on PolarBear" />}
       <div className={styles.today}>
         <section aria-label="Today's picks" className={styles.picks}>
           {day?.call ? (
@@ -75,7 +85,7 @@ function Today() {
           )}
         </section>
         <div className={styles.aside}>
-          <AgentsToday />
+          <AgentsToday list={list} />
           <YourCredits />
         </div>
       </div>
@@ -112,6 +122,19 @@ function DayHero({ day, today, official, live }: { day: EdgeDay; today: string; 
       title={words}
       figure={picks && <HeroFigure value={formatQty(picks.total)} words={`${picks.words} Our models' predictions, not advice.`} />}
     />
+  )
+}
+
+/** The day's picks named over their lists, with their score once there is one, when the accounts lead the page. */
+function PicksHead({ day, today, official, live }: { day: EdgeDay; today: string; official?: SessionScore; live?: EdgeLive }) {
+  const chip = STATUS_CHIP[day.status]
+  const { figure, words } = headline(day, official, live, today)
+  return (
+    <header className={styles.picksHead}>
+      <h2>Morning Edge, {day.session === today ? 'today' : `${sessionWeekday(day.session)} ${formatSession(day.session)}`}</h2>
+      <Chip tone={chip.tone}>{chip.label}</Chip>
+      {figure !== undefined && <p><strong data-sign={Math.sign(figure)}>{formatBps(figure)}</strong> {words}</p>}
+    </header>
   )
 }
 
@@ -166,83 +189,29 @@ function Picks({ day, live }: { day: EdgeDay; live?: EdgeLive }) {
   )
 }
 
-/**
- * Today's paper trading for whoever may watch it live; everyone else sees what Pro holds, from the list of agents alone,
- * so Home never asks for what the plan would refuse (D-63). The Morning Edge agents and the Senior Trader trade
- * different books, so each has its own day and they are never added together.
- */
-function AgentsToday() {
-  const list = useRequest('home-agent-list', fetchAgents)
-  const watches = list.data && (list.data.editable || list.data.public)
-  const board = useRequest(watches ? 'home-agents' : undefined, fetchAgentAccounts, AGENTS_MS).data
+/** What Pro holds for someone who may not watch the agents, from the list of agents alone, so Home never asks for what the plan would refuse (D-63). */
+function AgentsToday({ list }: { list: RequestState<AgentList> }) {
+  const edge = list.data?.items.filter((a) => !isSenior(a.id)).length ?? 0
+  const trader = list.data?.items.filter((a) => isSenior(a.id)).length ?? 0
   return (
-    <section aria-label="Live AI trading" className={styles.block}>
+    <section aria-label="AI trading" className={styles.block}>
       <div className={styles.blockHead}>
-        <h2>Live AI trading</h2>
+        <h2>AI trading</h2>
         <Chip tone="warn">Paper trading</Chip>
       </div>
       {list.failed ? (
         <p className={styles.quiet}>Could not load the agents.</p>
-      ) : list.data && !watches ? (
-        <>
-          <p className={styles.line}>Our {formatQty(list.data.items.filter((a) => !isSenior(a.id)).length)} AI agents trade the Morning Edge picks on paper money every trading day.</p>
-          <ProLock what="Watch them trade live" detail="Every order as it happens, with its reason, and the day's profit or loss after charges." />
-          <SeniorDay slots={list.data.items.filter((a) => isSenior(a.id)).length} />
-        </>
-      ) : board === undefined ? (
+      ) : !list.data ? (
         <Skeleton rows={3} />
-      ) : board.state === 'ready' ? (
-        <>
-          <AgentsDay totals={agentTotals(board.accounts.items.filter((a) => !isSenior(a.agentId)))} />
-          <SeniorDay slots={board.accounts.items.filter((a) => isSenior(a.agentId)).length} totals={agentTotals(board.accounts.items.filter((a) => isSenior(a.agentId)))} />
-        </>
       ) : (
-        <p className={styles.quiet}>{board.state === 'missing' ? 'Live numbers are not available yet.' : 'Could not load the agents. Trying again in 15 s.'}</p>
+        <>
+          <p className={styles.line}>
+            {formatQty(edge)} AI agents trade the Morning Edge picks on paper money every trading day
+            {trader > 0 && `, and the AI Trader runs ${formatQty(trader)} paper portfolios of its own`}.
+          </p>
+          <ProLock what="Watch them trade live" detail="Every order as it happens, with its reason, and the day's profit or loss after charges." />
+        </>
       )}
-    </section>
-  )
-}
-
-function AgentsDay({ totals }: { totals: ReturnType<typeof agentTotals> }) {
-  if (totals.placed === 0) {
-    return (
-      <>
-        <p className={styles.line}>No paper orders yet today from our {formatQty(totals.agents)} agents.</p>
-        <Link to="/predictions/in-action" className={styles.more}>Open Predictions in action<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
-      </>
-    )
-  }
-  return (
-    <>
-      <p className={styles.pnl} data-sign={Math.sign(totals.dayPnl)}>
-        {arrow(totals.dayPnl)} {formatMoneyChange(totals.dayPnl)}
-      </p>
-      <p className={styles.line}>
-        Today across {formatQty(totals.agents)} agents, after {formatMoney(totals.charges)} of charges. {formatQty(totals.placed)} paper orders, {formatQty(totals.filled)} filled.
-      </p>
-      <Link to="/predictions/in-action" className={styles.more}>Watch them live<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
-    </>
-  )
-}
-
-/** The Senior Trader's own day, apart from the Morning Edge agents', or for a plan that may not watch it, what it is. */
-function SeniorDay({ slots, totals }: { slots: number; totals?: ReturnType<typeof agentTotals> }) {
-  if (slots === 0) return null
-  let line: ReactNode = `The Senior Trader runs its own paper book on ${formatQty(slots)} slots.`
-  if (totals && totals.placed === 0) line = `No paper orders yet today across its ${formatQty(slots)} slots.`
-  else if (totals) {
-    line = (
-      <>
-        <strong data-sign={Math.sign(totals.dayPnl)}>{arrow(totals.dayPnl)} {formatMoneyChange(totals.dayPnl)}</strong> today across its {formatQty(slots)} slots,
-        after {formatMoney(totals.charges)} of charges.
-      </>
-    )
-  }
-  return (
-    <section aria-label="Senior Trader" className={styles.senior}>
-      <h3>Senior Trader</h3>
-      <p className={styles.line}>{line}</p>
-      <Link to="/live-trading" className={styles.more}>Watch the Senior Trader<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
     </section>
   )
 }

@@ -728,7 +728,7 @@ export type AgentAccount = {
 
 export type AgentAccounts = { items: AgentAccount[]; asOfT: number }
 
-// Trade check (engine `POST /v0/trades/analyse`): core reads a broker's tradebook CSV in memory, matches its
+// Trade review (engine `POST /v0/trades/analyse`): core reads a broker's tradebook CSV in memory, matches its
 // fills into round trips, stocks, futures and options, and prices each at the engine's Indian charges. Nothing is
 // stored. Money is paise.
 
@@ -842,7 +842,7 @@ export type CostRange = { min: number; max: number }
 
 /**
  * Credits each action costs the caller now (contract sections 9 and 10): questions and drafts are paid by effort and
- * show a range; backtests and Trade checks are fixed on every plan. Members never see these (D-69); whether the caller
+ * show a range; backtests and Trade reviews are fixed on every plan. Members never see these (D-69); whether the caller
  * may think deeply is in `features`.
  */
 export type CreditCosts = {
@@ -852,7 +852,7 @@ export type CreditCosts = {
   draftThinking: CostRange
   backtest: number
   tradeCheck: number
-  /** The first Trade check ever is free for everyone (the hook). */
+  /** The first Trade review ever is free for everyone (the hook). */
   firstTradeCheckFree: boolean
   /** Whether the next Research Desk question thinks deeply on any plan, each account's one taste of it. */
   firstQuestionDeep: boolean
@@ -954,7 +954,7 @@ export type ChargesQuote = {
 /** One question the person asked lately, as PolarBear remembers it (contract section 10). */
 export type MemoryQuestion = { t: number; question: string; topic: string }
 
-/** A Trade check as remembered: never the file, only its span and result. Money is paise; `winRate` 0 to 1. */
+/** A Trade review as remembered: never the file, only its span and result. Money is paise; `winRate` 0 to 1. */
 export type MemoryTradeCheck = { t: number; broker: string | null; from: string; to: string; roundTrips: number; netPnl: number; winRate: number }
 
 /**
@@ -1045,13 +1045,19 @@ export type AdminUserDetail = {
   accounts: AdminAccount[]
   orders: AdminOrder[]
   uses: AdminUse[]
-  /** When the latest 20 Trade checks ran, newest first. */
+  /** When the latest 20 Trade reviews ran, newest first. */
   tradeChecks: number[]
   payments: AdminPayment[]
 }
 
 /** Which of the owner's pages this session may open (engine `GET /v0/admin/access`). */
 export type AdminAccess = { analytics: boolean; desk: boolean }
+
+/** `GET` and `PUT /v0/admin/shared-login`: the admin's shared login ID, null when they have none. */
+export type SharedLogin = { id: string | null }
+
+/** `PUT /v0/admin/shared-login`: an ID of 3 to 32 of a-z, 0-9, `.`, `_`, `-` and a password of 12 to 128 characters. */
+export type SharedLoginRequest = { id: string; password: string }
 
 /** One order the live day sent to Fyers (or, in shadow, worked out): core's journal, rupees as Fyers takes them. */
 export type LiveOrder = {
@@ -1102,19 +1108,27 @@ export type FyersOrder = {
   orderTag?: string
 }
 
-/** `GET /v0/admin/live`: the owner's live trading on their Fyers account, as core reports it. */
-export type LiveStatus = {
-  day: string
-  mode: 'off' | 'shadow' | 'live'
-  lossStop: number
+export type LiveBrokerId = 'fyers' | 'zerodha'
+
+/** One broker's live day as core reports it. Zerodha's account comes in Fyers' row shapes, under the same `fyers` key. */
+export type LiveBroker = {
   configured: boolean
   connected: boolean
   connectedUntil: string | null
+  /** Stopped from the admin page for the rest of today; each broker stops on its own. */
   stopRequested: boolean
   journal: ({ t: string; kind: string } & Record<string, unknown>)[]
   today: LiveDay | null
   fyers: { balance: number; positions: FyersPosition[]; overall: { pl_total?: number; count_open?: number }; orders: FyersOrder[] } | null
   fyersError?: string
+}
+
+/** `GET /v0/admin/live`: the owner's live trading, Fyers at the top level and Zerodha (once core reports it) beside it. */
+export type LiveStatus = LiveBroker & {
+  day: string
+  mode: 'off' | 'shadow' | 'live'
+  lossStop: number
+  zerodha?: LiveBroker
 }
 
 export type LiveTestOrder = {
@@ -1124,7 +1138,7 @@ export type LiveTestOrder = {
   cancelled: { s: string; code?: number; message?: string } | null
 }
 
-export type LiveStop = { stopped: boolean; why?: string }
+export type LiveStop = { stopped: boolean; broker: LiveBrokerId; why?: string }
 
 /** `POST /v0/admin/users/{id}/plan`: a paid plan free for `days`, or `free` to end the plans admins gave. */
 export type AdminPlanRequest = { plan: PlanId; days?: number }

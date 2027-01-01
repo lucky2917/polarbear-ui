@@ -36,7 +36,7 @@
 }
 
 .year {
-  font: 800 28px/28px var(--font-display);
+  font: 640 18px / 22px var(--font-display);
 }
 
 .kind {
@@ -197,7 +197,7 @@
 }
 
 .tipNet {
-  font: 700 22px/24px var(--font-display);
+  font: 640 15px / 20px var(--font-display);
 }
 
 .tipNet[data-sign="1"] {

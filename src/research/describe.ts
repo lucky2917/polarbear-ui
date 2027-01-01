@@ -49,13 +49,13 @@ export function sourceDays({ from, to }: AskSource): string | undefined {
   return day === undefined ? undefined : formatSession(day)
 }
 
-/** What Polar does when an answer arrives (UI-SPEC 8a): nods on a checked answer, tilts on a decline. */
+/** How the mark shows an arriving answer (UI-SPEC 8a). */
 export function answerOutcome(reply: Pick<AskAnswer, 'answer'>, log: { checks: { passed: number; total: number }[] } | undefined): 'found' | 'unsure' {
   const fullPass = (log?.checks ?? []).every((c) => c.passed === c.total)
   return reply.answer !== undefined && fullPass ? 'found' : 'unsure'
 }
 
-/** How a question's run ended, for the board's head and Polar; undefined while it works. */
+/** How a question's run ended, for the board's head and the mark; undefined while it works. */
 export function runOutcome(run: Run<AskAnswer>): Outcome | undefined {
   if (run.state === 'done') return answerOutcome(run.result, run.log)
   if (run.state === 'paused') return 'paused'

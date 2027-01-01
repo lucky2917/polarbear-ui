@@ -8,12 +8,9 @@
   background: var(--bg);
 }
 
-.wordmark {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
+.brand {
+  display: inline-flex;
+  border-radius: var(--radius-control);
 }
 
 .spacer {
@@ -150,6 +147,11 @@
     gap: 12px;
   }
 
+  /* The name gives way to the account and the balance; the mark stays. */
+  .brand span > span {
+    display: none;
+  }
+
   .feed {
     display: none;
   }
@@ -177,11 +179,6 @@
   /* A phone switches in More, beside the pages it does not keep in its tab bar. */
   .mode {
     display: none;
-  }
-
-  .wordmark {
-    font-size: 13px;
-    letter-spacing: 0.12em;
   }
 
   .help {

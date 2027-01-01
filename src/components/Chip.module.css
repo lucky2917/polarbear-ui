@@ -8,24 +8,24 @@
   border-radius: var(--radius-control);
   font-size: 12px;
   line-height: 18px;
-  font-weight: 500;
+  font-weight: 560;
   white-space: nowrap;
 }
 
 .warn {
-  border-color: var(--warn);
+  border-color: transparent;
   background: var(--warn-weak);
   color: var(--warn);
 }
 
 .up {
-  border-color: var(--up);
+  border-color: transparent;
   background: var(--up-weak);
   color: var(--up);
 }
 
 .down {
-  border-color: var(--down);
+  border-color: transparent;
   background: var(--down-weak);
   color: var(--down);
 }
@@ -37,7 +37,7 @@
 
 /* The accent marks model output and the AI (UI-SPEC 3). */
 .aurora {
-  border-color: var(--accent-line);
+  border-color: transparent;
   background: var(--aurora-a-weak);
   color: var(--text);
 }

@@ -1,4 +1,4 @@
-// The two ways to use the same app: Classic, one website-style page per service with Home at `/`, and Cockpit, the
+// The two ways to use the same app: Classic, one website-style page per service with Home at `/`, and Terminal, the
 // trading terminal at `/cockpit`, which `/` then opens. Classic is everyone's first; the choice is remembered in
 // this browser.
 

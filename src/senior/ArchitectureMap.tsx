@@ -1,4 +1,4 @@
-// The Senior Trader's desk as a live map, drawn with SVG and Web Animations like the Agent Mind (D-78): every flow
+// The AI Trader's desk as a live map, drawn with SVG and Web Animations like the Agent Mind (D-78): every flow
 // core writes sends a dot along its edge, and a part of the desk that moved data in the last minute glows.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -18,7 +18,7 @@ const MAX_PARTICLES = 24
 // Below this width the columns turn into rows.
 const WIDE_MIN = 900
 
-const COLUMNS = ['Sources', 'Desks', "PolarBear's products", 'The trader', 'Gate and engine', 'Evidence']
+const COLUMNS = ['Sources', 'Analysis', 'Research tools', 'Decision', 'Risk and execution', 'Evidence']
 // Each node's place down its column, in rows of the wide map, set so the busiest edges pass between boxes.
 const ROW: Record<NodeId, number> = {
   src_world: 0.5, src_nse: 1.5, src_news: 2.5, src_prices: 3.5,

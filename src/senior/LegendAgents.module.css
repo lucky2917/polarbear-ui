@@ -1,0 +1,206 @@
+/* The legend agents' panel: one quiet card per account, then the data flow and the news. Tokens only. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 16px 16px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.head h2 {
+  margin-right: 4px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.plan,
+.empty {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.agents {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--gutter);
+}
+
+.agent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-2);
+}
+
+.agentHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.agentHead h3 {
+  margin-right: auto;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.figure dt {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.figure dd {
+  font-family: var(--font-num);
+  font-size: var(--text-sm);
+}
+
+.status,
+.evidence,
+.journal,
+.rules ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.status li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.inputs,
+.source {
+  color: var(--text-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.inputs[data-stale] {
+  color: var(--warn);
+}
+
+.sub {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.journal li {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.journal time {
+  color: var(--text-muted);
+  font-family: var(--font-num);
+  font-size: 12px;
+}
+
+.journal li[data-kind="refused"] span,
+.journal li[data-kind="stand-aside"] span {
+  color: var(--text-muted);
+}
+
+.journal a {
+  color: inherit;
+}
+
+.rules summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.rules ul {
+  margin-top: 8px;
+}
+
+.rules li {
+  display: flex;
+  flex-direction: column;
+}
+
+.evidence {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.checks li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.caption {
+  padding-bottom: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.staleList {
+  color: var(--warn);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+[data-sign="1"] {
+  color: var(--up);
+}
+
+[data-sign="-1"] {
+  color: var(--down);
+}
+
+/* a rising delay is bad, so the house up/down colours would read the wrong way round */
+.delay svg[data-sign] {
+  stroke: var(--text-dim);
+}

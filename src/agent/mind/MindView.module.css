@@ -2,3 +2,10 @@
   margin-left: auto;
   align-self: center;
 }
+
+@media (max-width: 767px) {
+  .switch {
+    margin-left: 0;
+    align-self: flex-start;
+  }
+}

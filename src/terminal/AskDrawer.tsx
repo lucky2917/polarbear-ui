@@ -1,4 +1,4 @@
-// UI-SPEC 7.2a and 8a: the Research Desk inside the cockpit. Polar beside the live log of core's real steps, the
+// UI-SPEC 7.2a and 8a: the Research Desk inside the cockpit. The mark beside the live log of core's real steps, the
 // research engine's status and warm-up (7.12a), deep thinking for Pro, and a pause when credits run out that can be
 // resumed from the same step (contract sections 1, 5, 8 and 10).
 
@@ -126,7 +126,7 @@ export function AskDrawer({ symbol, open, seed, start, onClose }: Props) {
         ) : (
           <p className={`${styles.note} ${forms.error}`} role="alert">{run.failed.reason}</p>
         ))}
-        {!run && <p className={styles.empty}>Ask about {symbol} or any NSE stock. Polar shows every step it takes while it works.</p>}
+        {!run && <p className={styles.empty}>Ask about {symbol} or any NSE stock. PolarBear shows every step it takes while it works.</p>}
       </div>
       <PlanSheet
         sheet={ask.sheet ?? deep.sheet}

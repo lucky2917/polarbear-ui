@@ -1,26 +1,27 @@
-// The Senior Trader's events, read into what its page shows. Core writes them as Mind lines; a line that moves data
+// The AI Trader's events, read into what its page shows. Core writes them as Mind lines; a line that moves data
 // between two parts of the desk names them in `data.flow`. Anything this page does not know is left out, never thrown on.
 
+import { agentName } from '../agent/describe.ts'
 import { mergeLines, type MindData, type MindLine, type MindNode, type MindNodes, type MindState } from '../agent/mind/events.ts'
 
 export const NODES = [
   { id: 'src_nse', label: 'NSE', column: 0 },
   { id: 'src_news', label: 'News', column: 0 },
   { id: 'src_prices', label: 'Market prices', column: 0 },
-  { id: 'src_world', label: 'World cues', column: 0 },
-  { id: 'desk_premarket', label: 'Pre-market desk', column: 1 },
-  { id: 'desk_news', label: 'News desk', column: 1 },
-  { id: 'desk_market', label: 'Market desk', column: 1 },
-  { id: 'desk_positions', label: 'Position desk', column: 1 },
-  { id: 'desk_risk', label: 'Risk watch', column: 1 },
+  { id: 'src_world', label: 'Global markets', column: 0 },
+  { id: 'desk_premarket', label: 'Pre-market', column: 1 },
+  { id: 'desk_news', label: 'News reader', column: 1 },
+  { id: 'desk_market', label: 'Market reader', column: 1 },
+  { id: 'desk_positions', label: 'Positions', column: 1 },
+  { id: 'desk_risk', label: 'Risk monitor', column: 1 },
   { id: 'p_edge', label: 'Morning Edge', column: 2 },
   { id: 'p_research', label: 'Research Desk', column: 2 },
   { id: 'p_strategy', label: 'Strategy Builder', column: 2 },
-  { id: 'p_tradecheck', label: 'Trade check', column: 2 },
+  { id: 'p_tradecheck', label: 'Trade review', column: 2 },
   { id: 'p_alerts', label: 'Alerts', column: 2 },
-  { id: 'trader', label: 'Senior Trader', column: 3 },
-  { id: 'gate', label: 'Trade gate', column: 4 },
-  { id: 'engine', label: 'Paper engine', column: 4 },
+  { id: 'trader', label: 'AI Trader', column: 3 },
+  { id: 'gate', label: 'Risk check', column: 4 },
+  { id: 'engine', label: 'Paper execution', column: 4 },
   { id: 'evidence', label: 'Evidence', column: 5 },
 ] as const satisfies readonly { id: string; label: string; column: 0 | 1 | 2 | 3 | 4 | 5 }[]
 
@@ -212,7 +213,7 @@ export function seniorState(lines: readonly MindLine[]): SeniorState {
     plan: planOf(of('decision').findLast((n) => n.data.kind === 'plan')),
     tickets: [...decisions.values()].map((lines) => ticketOf(lines, [...new Set(lines.flatMap(nodesOf))], merged, answers)).reverse(),
     receipts: of('receipt').map((n) => receiptOf(n, nodesOf(n))).reverse(),
-    slots: [...new Map(of('slot').flatMap((n) => (n.agent ? [[n.agent, { agent: n.agent, label: n.label ?? n.agent }] as const] : []))).values()],
+    slots: [...new Map(of('slot').flatMap((n) => (n.agent ? [[n.agent, { agent: n.agent, label: agentName(n.label ?? n.agent) }] as const] : []))).values()],
     wisdom: records(root?.data.wisdom).flatMap((w) => {
       const [id, line, evidence] = [text(w.id), text(w.text), text(w.evidence)]
       return id && line ? [{ id, text: line, evidence: evidence ?? '' }] : []

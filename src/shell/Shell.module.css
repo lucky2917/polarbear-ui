@@ -1,7 +1,7 @@
 .shell {
   display: grid;
   grid-template:
-    "top top" 52px
+    "top top" 60px
     "nav pulse" auto
     "nav page" minmax(0, 1fr)
     "nav footer" auto
@@ -73,7 +73,7 @@
 @media (max-width: 767px) {
   .shell {
     grid-template:
-      "top" 48px
+      "top" 52px
       "pulse" auto
       "page" minmax(0, 1fr)
       "footer" auto

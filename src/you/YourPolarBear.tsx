@@ -2,7 +2,7 @@
 // balance, what PolarBear remembers about them with a way to clear it, and the emails they get. Memory holds only
 // non-identifying facts: never a name, phone, balance or holding in rupees.
 
-import type { ReactNode } from 'react'
+import { type FormEvent, type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import { CreditsGauge } from '../billing/CreditsGauge.tsx'
 import { RenewalHalted } from '../billing/usePurchase.tsx'
@@ -12,12 +12,23 @@ import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { Hero, HeroFigure } from '../components/Hero.tsx'
 import { NewsChoice } from '../components/NewsChoice.tsx'
-import { Polar } from '../components/Polar.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { toast } from '../components/Toast.tsx'
+import { ApiError } from '../data/api.ts'
 import type { Billing, Memory, MemoryTradeCheck } from '../data/contract.ts'
 import { useValue } from '../data/live.ts'
-import { billing, billingFailed, clearHistory, fetchEmailPrefs, fetchMemory, refreshBilling } from '../data/platform.ts'
+import {
+  billing,
+  billingFailed,
+  clearHistory,
+  fetchAccess,
+  fetchEmailPrefs,
+  fetchMemory,
+  fetchSharedLogin,
+  refreshBilling,
+  removeSharedLogin,
+  saveSharedLogin,
+} from '../data/platform.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { formatDate, formatMoneyChange, formatQty, formatSession, formatShare } from '../format.ts'
 import { STEPS } from '../onboarding/steps.ts'
@@ -48,7 +59,7 @@ function Fact({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** One remembered Trade check in a line: who, the span, the round trips and what they made after charges. */
+/** One remembered Trade review in a line: who, the span, the round trips and what they made after charges. */
 function checkLine(c: MemoryTradeCheck): string {
   const parts = [c.broker, `${formatSession(c.from)} to ${formatSession(c.to)}`, `${formatQty(c.roundTrips)} round trips`, `${formatMoneyChange(c.netPnl)} net`, `${formatShare(c.winRate)} won`]
   return parts.filter((part) => part !== null).join(' · ')
@@ -94,7 +105,7 @@ function Remembered({ memory, onCleared }: { memory: Memory; onCleared: () => vo
             </ul>
           )}
         </Fact>
-        <Fact title="Trade checks">
+        <Fact title="Trade reviews">
           {memory.tradeChecks.length === 0 ? <p className={styles.note}>No checks yet. A file is never kept, only its span and result.</p> : (
             <ul className={styles.list}>{memory.tradeChecks.map((c) => <li key={c.t}><span className={styles.when}>{formatDate(c.t)}</span>{checkLine(c)}</li>)}</ul>
           )}
@@ -153,12 +164,100 @@ function Emails() {
   )
 }
 
+/** The owner's ID and password for family, who sign in as this account without its Google login (engine 6.2). */
+function SharedLoginBox() {
+  const current = useRequest('shared-login', fetchSharedLogin)
+  const [id, setId] = useState<string>()
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [refusal, setRefusal] = useState<string>()
+  const shownId = id ?? current.data?.id ?? ''
+
+  async function run(action: () => Promise<unknown>, done: string) {
+    setBusy(true)
+    setRefusal(undefined)
+    try {
+      await action()
+      toast(done)
+      setPassword('')
+      setId(undefined)
+      current.retry()
+    } catch (error) {
+      setRefusal(error instanceof ApiError && error.status < 500 ? error.message : 'Could not save. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function save(event: FormEvent) {
+    event.preventDefault()
+    void run(() => saveSharedLogin({ id: shownId, password }), 'Shared login saved. Every other device was signed out.')
+  }
+
+  return (
+    <Section title="Shared login">
+      <p className={styles.line}>
+        An ID and password your family can sign in with instead of Google. They get this whole account, the live trading page
+        included.
+      </p>
+      {current.failed ? (
+        <ErrorState message="Could not load your shared login." onRetry={current.retry} />
+      ) : !current.data ? (
+        <Skeleton rows={2} />
+      ) : (
+        <form className={styles.form} onSubmit={save} aria-label="Set the shared login">
+          <p className={styles.line}>{current.data.id ? <>Signing in with the ID <strong>{current.data.id}</strong> is on.</> : 'Off.'}</p>
+          <label className={styles.field}>
+            ID
+            <input
+              value={shownId}
+              onChange={(e) => setId(e.target.value)}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              minLength={3}
+              maxLength={32}
+            />
+          </label>
+          <label className={styles.field}>
+            New password
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+              required
+              minLength={12}
+              maxLength={128}
+            />
+          </label>
+          {refusal && <p role="alert" className={styles.refusal}>{refusal}</p>}
+          <div className={styles.buttons}>
+            <Button type="submit" variant="primary" disabled={busy}>{current.data.id ? 'Change password' : 'Turn on'}</Button>
+            {current.data.id && (
+              <Button variant="secondary" disabled={busy} onClick={() => void run(removeSharedLogin, 'Shared login turned off. Every other device was signed out.')}>
+                Turn off
+              </Button>
+            )}
+          </div>
+        </form>
+      )}
+      <p className={styles.note}>
+        The ID is 3 to 32 letters, digits, dots, dashes or underscores; the password at least 12 characters. Saving or turning it off
+        signs out every other device on this account, so sign in again there.
+      </p>
+    </Section>
+  )
+}
+
 const planName = (wallet: Billing) => wallet.plans.find((p) => p.id === wallet.plan)?.name ?? wallet.plan
 
 export function YourPolarBear() {
   const wallet = useValue(billing)
   const walletFailed = useValue(billingFailed)
   const memory = useRequest('memory', fetchMemory)
+  const admin = useRequest('access', fetchAccess).data?.analytics
   return (
     <div className={styles.page}>
       <Hero
@@ -167,7 +266,6 @@ export function YourPolarBear() {
         title="Your PolarBear"
         figure={wallet && <HeroFigure value={formatQty(wallet.balance)} words={`credits left. ${planLine(wallet)}.`} />}
         lede="Your credits and plan, what PolarBear remembers about how you trade, and the emails you get."
-        aside={<span className={styles.polar}><Polar state="idle" size={96} /></span>}
       />
       <div className={styles.work}>
         {wallet ? (
@@ -184,7 +282,7 @@ export function YourPolarBear() {
         )}
         <section className={styles.section} aria-label="What PolarBear remembers">
           <h2 className={styles.heading}>What PolarBear remembers</h2>
-          <p className={styles.line}>Polar knows your style, your watchlist and your strategies.</p>
+          <p className={styles.line}>PolarBear knows your style, your watchlist and your strategies.</p>
           <p className={styles.note}>
             Answers use these facts to fit you, and every figure is still checked against NSE data. Your name, phone, balances and holdings
             are never part of it.
@@ -198,6 +296,7 @@ export function YourPolarBear() {
           )}
         </section>
         <Emails />
+        {admin && <SharedLoginBox />}
       </div>
     </div>
   )

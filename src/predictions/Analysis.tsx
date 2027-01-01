@@ -10,7 +10,8 @@ import { fetchAlerts, fetchAnalysis, fetchEdge, type AnalysisResult } from '../d
 import { useFeature } from '../data/platform.ts'
 import { formatPercent, formatPrice, formatShare, formatTime, MISSING } from '../format.ts'
 import { ANALYSIS_TEXT, EDGE_LISTS } from './describe.ts'
-import { AlertList, MockNote, SHADOW_NOTE } from './Predictions.tsx'
+import { AlertList } from './AlertList.tsx'
+import { MockNote, SHADOW_NOTE } from './shared.tsx'
 import styles from './Analysis.module.css'
 
 // Runs through the engine took 13 to 20 s on 2026-10-30 at a past bar; live runs also refresh filings first.
@@ -158,7 +159,7 @@ export function AnalysisPage() {
         kicker={
           <>
             <Link to="/predictions" className={styles.back}><ArrowLeft {...ICON} />All predictions</Link>
-            <Chip tone="warn">Shadow</Chip>
+            <Chip tone="warn">Signals only</Chip>
           </>
         }
         title={symbol}

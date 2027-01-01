@@ -4,7 +4,7 @@
 
 import type { ReactNode } from 'react'
 import { Link, ScrollRestoration } from 'react-router'
-import { Polar } from '../components/Polar.tsx'
+import { Logo } from '../components/Logo.tsx'
 import { usePageMeta } from '../seo.ts'
 import { Operator, PolicyLinks, SiteFooter } from './SiteFooter.tsx'
 import styles from './Legal.module.css'
@@ -36,7 +36,7 @@ export function PolicyPage({ title, lede, path, searchTitle, description, nav, u
   return (
     <div className={styles.page}>
       <header className={styles.nav}>
-        <Link to="/" className={styles.wordmark} aria-label="PolarBear home">PolarBear</Link>
+        <Link to="/" aria-label="PolarBear home"><Logo size={36} /></Link>
         {nav ?? <PolicyLinks label="Policies" className={styles.links} />}
       </header>
       <main>
@@ -84,7 +84,7 @@ const TERMS: Section[] = [
           <li><strong>Morning Edge</strong>: each trading day's lists of stocks our models think are likely to lead or lag the market.</li>
           <li><strong>Live AI trading</strong>: AI agents that trade on paper money, for you to watch.</li>
           <li><strong>Strategy Builder</strong>: write a trading rule and test it on past prices, after charges.</li>
-          <li><strong>Trade check</strong>: a reading of your own broker tradebook.</li>
+          <li><strong>Trade review</strong>: a reading of your own broker tradebook.</li>
         </ul>
         <p>Everything on PolarBear is paper trading. PolarBear places no real orders, does not handle your money or your securities, and is not a broker.</p>
         <p><Operator /></p>
@@ -126,7 +126,7 @@ const TERMS: Section[] = [
           <li><strong>Pro</strong>: ₹899 a month, GST included, with 1,000 credits for each paid month. A month's credits end with that month; they do not roll over.</li>
           <li><strong>Credit packs</strong>, on any plan: 60 credits for ₹99, 250 for ₹299 and 600 for ₹599. Pack credits never expire.</li>
         </ul>
-        <p>Credits pay for work PolarBear does for you: answering questions, drafting strategies, running backtests, and Trade checks after your first, which is free. Watching the predictions, their history and the AI agents uses no credits.</p>
+        <p>Credits pay for work PolarBear does for you: answering questions, drafting strategies, running backtests, and Trade reviews after your first, which is free. Watching the predictions, their history and the AI agents uses no credits.</p>
         <p>An account can use up to 300 credits a day. For every 200 credits you use, 20 bonus credits come back to you, and they last 60 days. If a question fails on our side, or the data cannot answer it, its credits come back automatically.</p>
       </>
     ),
@@ -182,19 +182,19 @@ const PRIVACY: Section[] = [
         <ul>
           <li>From Google, when you sign in: your name and email address.</li>
           <li>Your answers when you join (what you trade, how much you have traded and what you wanted to see first) and your watchlists.</li>
-          <li>What you do on PolarBear: your paper trading accounts and trades, the questions you ask, the strategies you test and your Trade check readings.</li>
+          <li>What you do on PolarBear: your paper trading accounts and trades, the questions you ask, the strategies you test and your Trade review readings.</li>
           <li>Your credits: every credit you receive and use.</li>
           <li>Payment records from our payment provider: what you paid for, when, and its reference. We never see your full card or UPI details.</li>
           <li>A mobile number, only if you confirm one to claim the free credits. We keep it only as a salted hash, a scrambled form that cannot be turned back into the number, so that each number gets one free trial.</li>
         </ul>
-        <p>Your tradebook file is read to build your Trade check report and is not stored. We keep only its reading: the broker, the dates it covers, the number of round trips, the net result and the win rate.</p>
+        <p>Your tradebook file is read to build your Trade review report and is not stored. We keep only its reading: the broker, the dates it covers, the number of round trips, the net result and the win rate.</p>
       </>
     ),
   },
   {
     id: 'remember',
     title: 'What PolarBear remembers, and clearing it',
-    body: <p>So that answers fit how you trade, PolarBear remembers your last 20 questions, the last 5 rules you backtested and your last 20 Trade check readings. You can see all of it on the You page in the app and clear it there at any time. Your answers from joining and your watchlists stay until you change them.</p>,
+    body: <p>So that answers fit how you trade, PolarBear remembers your last 20 questions, the last 5 rules you backtested and your last 20 Trade review readings. You can see all of it on the You page in the app and clear it there at any time. Your answers from joining and your watchlists stay until you change them.</p>,
   },
   {
     id: 'use',
@@ -230,7 +230,7 @@ const PRIVACY: Section[] = [
   {
     id: 'cookies',
     title: 'Cookies',
-    body: <p>PolarBear sets two cookies: one keeps you signed in, for up to 30 days, and one protects your requests against forgery (CSRF). There are no advertising or tracking cookies. Your browser also remembers your theme and your choice of Classic or Cockpit, on your own device only.</p>,
+    body: <p>PolarBear sets two cookies: one keeps you signed in, for up to 30 days, and one protects your requests against forgery (CSRF). There are no advertising or tracking cookies. Your browser also remembers your theme and your choice of Classic or Terminal, on your own device only.</p>,
   },
   {
     id: 'where',
@@ -324,7 +324,6 @@ export function Contact() {
       ]}
     >
       <div className={styles.contact}>
-        <Polar state="idle" size={88} />
         <a href={`mailto:${SUPPORT}`} className={styles.email}>{SUPPORT}</a>
       </div>
     </PolicyPage>

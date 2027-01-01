@@ -54,7 +54,7 @@ function Numbers({ data }: { data: AdminAnalytics }) {
       <Stat label="Sign-ups" window={data.signups} />
       <Stat label="Sign-ins" window={data.signIns} />
       <Stat label="Paper orders" window={data.paperOrders} />
-      <Stat label="Trade checks" window={data.tradeChecks} />
+      <Stat label="Trade reviews" window={data.tradeChecks} />
       <Stat label="Revenue" window={data.revenuePaise} money />
       <div className={styles.stat}>
         <span className={styles.label}>Paying now</span>
@@ -125,7 +125,7 @@ function Users({ users, today, selected, onSelect }: UsersProps) {
               <th className={table.num}>Orders</th>
               <th className={table.num}>Trades</th>
               <th className={table.num}>Paper P&amp;L</th>
-              <th className={table.num}>Trade checks</th>
+              <th className={table.num}>Trade reviews</th>
               <th className={table.num}>Credits used</th>
               <th className={table.num}>Paid</th>
             </tr>
@@ -327,7 +327,7 @@ function Detail({ detail, today, onChanged }: { detail: AdminUserDetail; today: 
             ))
           )}
         </Part>
-        <Part title="Trade checks">
+        <Part title="Trade reviews">
           {detail.tradeChecks.length === 0 ? (
             <p className={styles.empty}>None yet.</p>
           ) : (

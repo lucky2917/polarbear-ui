@@ -29,7 +29,7 @@
 }
 
 .title {
-  font: 700 20px/24px var(--font-display);
+  font: 640 15px / 20px var(--font-display);
   background: var(--aurora);
   -webkit-background-clip: text;
   background-clip: text;

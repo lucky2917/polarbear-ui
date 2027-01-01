@@ -34,17 +34,44 @@
 }
 
 .wordmark {
-  /* Letter-spacing trails the last letter; matching left padding keeps the word centered. */
-  padding-left: 0.32em;
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 600;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
+  font: 650 24px/32px var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 .tagline {
   color: var(--text-muted);
+}
+
+.or {
+  margin-top: 8px;
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.field input {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
 }
 
 .error {

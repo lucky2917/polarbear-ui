@@ -1,27 +1,22 @@
-// UI-SPEC 7.10 (revision Q): the Track record, in the landing's language. The Morning Edge's record as the history
-// keeps it, backtest and live apart and never added together, each year a tile that opens its days, and the method
-// in core's own words; then how each other tool has done. Never how a tool is built, where it runs or what it is
-// called inside (design section 11).
+// UI-SPEC 7.10 (D-124, D-131): the Track record. The Morning Edge's record on one screen, and how each other tool has done in
+// a tab beside it. Never how a tool is built, where it runs or what it is called inside (design section 11).
 
 import { ArrowRight } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BrainLine } from '../components/AiControls.tsx'
-import { Hero, HeroFigure } from '../components/Hero.tsx'
+import screen from '../components/Screen.module.css'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { useBrain } from '../data/brain.ts'
-import type { EdgeHistoryIndex, EdgeHistoryKind } from '../data/contract.ts'
 import { fetchAlertPage, fetchEdgeHistory, fetchTrackRecord } from '../data/models.ts'
 import { fetchStrategyLibrary } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
-import { arrow, formatBps, formatQty, formatSession, formatShare, MISSING } from '../format.ts'
-import { HISTORY_KINDS } from '../predictions/describe.ts'
-import { levelOf } from '../predictions/heatmap.ts'
-import { Loaded, Method, Record } from '../predictions/History.tsx'
+import { formatQty, formatShare, MISSING } from '../format.ts'
+import { Loaded } from '../predictions/History.tsx'
 import { EXAMS } from './facts.ts'
+import { Performance, RecordTitle } from './Performance.tsx'
 import styles from './TrackRecord.module.css'
 
-const HISTORY = '/predictions/history'
 const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const HISTORY_TEXTS = { failed: 'Could not load the history.', missing: 'No history yet.', unreadable: 'The history could not be read.' }
 
@@ -34,83 +29,13 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-type Tile = { year: number; kind: EdgeHistoryKind; sessions: number; netBps: number }
-
-/** Each year's days by kind, newest first, live before backtest: the heatmap's bands at a glance, each opening its year. */
-function yearTiles(index: EdgeHistoryIndex): Tile[] {
-  return [...index.years]
-    .sort((a, b) => b.year - a.year)
-    .flatMap((y) => (['live', 'backtest'] as const).flatMap((kind) => {
-      const { sessions, netBps } = y[kind]
-      return sessions > 0 && netBps !== undefined ? [{ year: y.year, kind, sessions, netBps }] : []
-    }))
-}
-
-function EveryYear({ index }: { index: EdgeHistoryIndex }) {
-  const total = index.backtest.sessions + index.live.sessions
-  return (
-    <section aria-label="Every session" className={styles.entry}>
-      <div className={styles.entryHead}>
-        <h3 className={styles.entryTitle}>Every session, one square a day</h3>
-        <p className={styles.line}>
-          {formatQty(total)} sessions in the history, each with its lists, what every stock did and the result after charges.
-        </p>
-        <Link to={HISTORY} className={styles.more}>See every past day<ArrowRight {...ICON} /></Link>
-      </div>
-      <ul className={styles.years} aria-label="Each year's average day">
-        {yearTiles(index).map((t, i) => (
-          <li key={`${t.year}|${t.kind}`} style={{ '--i': i } as CSSProperties}>
-            <Link
-              to={`${HISTORY}?year=${t.year}`}
-              className={styles.year}
-              data-kind={t.kind}
-              data-sign={Math.sign(t.netBps)}
-              data-level={levelOf(t.netBps)}
-              aria-label={`${t.year}, ${HISTORY_KINDS[t.kind].label.toLowerCase()}: ${arrow(t.netBps)} ${formatBps(t.netBps)} a day over ${formatQty(t.sessions)} sessions`}
-            >
-              <span className={styles.yearName}>{t.year}</span>
-              <span className={styles.kind}>{HISTORY_KINDS[t.kind].label}</span>
-              <span className={styles.yearNet} data-move>{arrow(t.netBps)} {formatBps(t.netBps)}</span>
-              <span className={styles.kind}>a day, {formatQty(t.sessions)} sessions</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-function MorningEdge() {
-  const history = useRequest('edge-history', fetchEdgeHistory)
-  return (
-    <section aria-label="Morning Edge" className={styles.section}>
-      <header className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>Morning Edge</h2>
-        <p className={styles.line}>
-          Before the open, ranks the 500 most traded stocks by their chance to beat the market today and names the likely leaders and
-          laggards. Backtest days were rebuilt later; live days are the lists as published.
-        </p>
-      </header>
-      <Loaded request={history} texts={HISTORY_TEXTS}>
-        {(index) => (
-          <>
-            <Record index={index} />
-            <EveryYear index={index} />
-            <Method index={index} />
-          </>
-        )}
-      </Loaded>
-    </section>
-  )
-}
-
 type ToolProps = { name: string; does: string; children?: ReactNode; fresh?: ReactNode; to?: { href: string; label: string } }
 
 function Tool({ name, does, children, fresh, to }: ToolProps) {
   return (
     <section aria-label={name} className={styles.tool}>
       <div className={styles.toolHead}>
-        <h3 className={styles.toolName}>{name}</h3>
+        <h2 className={styles.toolName}>{name}</h2>
         <p className={styles.line}>{does}</p>
         {to && <Link to={to.href} className={styles.more}>{to.label}<ArrowRight {...ICON} /></Link>}
       </div>
@@ -183,40 +108,33 @@ function StrategyBuilder() {
   )
 }
 
-export function TrackRecord() {
-  const history = useRequest('edge-history', fetchEdgeHistory).data
-  const index = history?.state === 'ready' ? history.history : undefined
+function Tools() {
   return (
-    <div className={styles.page}>
-      <Hero
-        label="Track record"
-        kicker={<span>Losing days included</span>}
-        title="Track record"
-        figure={
-          index && (
-            <HeroFigure
-              value={formatQty(index.live.sessions)}
-              words={`live Morning Edge sessions since ${formatSession(index.liveFrom)}, each published before the open and scored after charges.`}
-            />
-          )
-        }
-        lede="How each tool has done, measured on data it had not seen. Backtest and live results are kept apart and never added together, and a losing day counts the same as a winning one."
+    <div className={styles.tools}>
+      <BigMoves />
+      <ResearchDesk />
+      <StrategyBuilder />
+      <Tool
+        name="AI agents"
+        does="Each amount trades the Morning Edge picks on paper money every trading day, each order with its reason, and its day after charges shows as it happens, losses included."
+        to={{ href: '/predictions/in-action', label: 'Watch the agents' }}
       />
-      <MorningEdge />
-      <div className={styles.section}>
-        <h2 className={styles.sectionTitle}>The other tools</h2>
-        <div className={styles.tools}>
-          <BigMoves />
-          <ResearchDesk />
-          <StrategyBuilder />
-          <Tool
-            name="Predictions in action"
-            does="Each amount trades the Morning Edge picks on paper money every trading day, each order with its reason, and its day after charges shows as it happens, losses included."
-            to={{ href: '/predictions/in-action', label: 'Watch the agents' }}
-          />
-        </div>
+    </div>
+  )
+}
+
+export function TrackRecord() {
+  const history = useRequest('edge-history', fetchEdgeHistory)
+  if (history.data?.state === 'ready') return <Performance index={history.data.history} tools={<Tools />} />
+  return (
+    <div className={screen.screen}>
+      <header className={screen.headline}><RecordTitle /></header>
+      <div className={screen.columns} data-detail>
+        <section aria-label="Performance" className={`${screen.panel} ${screen.loading}`}>
+          <Loaded request={history} texts={HISTORY_TEXTS}>{() => null}</Loaded>
+        </section>
+        <section aria-label="Details" className={screen.panel}><div className={screen.body}><Tools /></div></section>
       </div>
-      <p className={styles.footnote}>AI predictions, not advice. Each figure is the engine's, as measured.</p>
     </div>
   )
 }

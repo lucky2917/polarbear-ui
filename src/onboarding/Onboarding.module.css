@@ -36,7 +36,7 @@
 }
 
 .question {
-  font: 700 40px/44px var(--font-display);
+  font: 640 26px / 34px var(--font-display);
   letter-spacing: -0.005em;
 }
 

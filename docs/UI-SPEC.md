@@ -48,6 +48,11 @@ with a phone check (7.17), shows what PolarBear remembers (7.19), takes payments
 pulse on every page and the agents' mind in the cockpit's dock, removes model ids from every member screen, and
 explains each AI chip from its figures (D-80 to D-96).
 
+Revision T gives PolarBear its own look and one working screen (D-122 to D-131). It replaces the station look of
+revision J: the colours (5.1), the type (5.2), the mark in place of Polar (5.5), the page head (5.3), the words (5.8), the
+overview at `/` (7.0), the Track record as a fact sheet (7.10) and downloads (7.24). Where an older section names a
+colour, Polar, a glow, a contour, bps or an earlier page name, this revision wins.
+
 Revision L rebuilds the Terminal as the cockpit (7.2a): a market pulse, AI chips and smart lists in the
 watchlist, chart overlays from the engine and core, a ticket that shows the round trip's charges and the
 order's status, Trades and Alerts in the dock with the day's loss budget, and the Ask PolarBear drawer, where
@@ -165,81 +170,48 @@ Define every token on `:root` (dark is the default). Light values apply under
 `[data-theme="light"]`, and under `@media (prefers-color-scheme: light)` when the
 theme setting is "System". Components use tokens only, never literal colors.
 
+The colours come from the bear: black skin, ivory fur, ice (D-122). Nine tenths of a screen is black, ivory and warm
+grey, so the eye goes to the money. Ice marks only the AI and where you are, and it never changes with the hour.
+
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `--bg` | `#0B0F1C` | `#F4F6FA` | App background, the TopBar, the session band and the nav rail |
-| `--surface-1` | `#11162A` | `#FFFFFF` | Panels |
-| `--surface-2` | `#161C33` | `#F8F9FC` | Raised parts of a panel, inputs, cards on hover |
-| `--surface-3` | `#1E2541` | `#EDF0F6` | Hover, selected row, the chosen segment |
-| `--line` | `#222A46` | `#E1E5EE` | Hairlines inside panels |
-| `--line-strong` | `#313B5E` | `#C9D0DE` | Input borders, dividers that must read, the contour lines |
-| `--text` | `#E8ECF6` | `#141A2E` | Primary text and numbers |
-| `--text-muted` | `#9AA4BF` | `#4D5873` | Labels, secondary text |
-| `--text-dim` | `#67718F` | `#7D87A0` | Disabled, axis text, quiet notes |
-| `--up` | `#3CC48F` | `#0E9468` | Price up, profit, Buy |
-| `--up-weak` | `rgba(60,196,143,.14)` | `rgba(14,148,104,.12)` | Up flash, Buy hover, bid depth bars |
-| `--down` | `#EE6470` | `#D13447` | Price down, loss, Sell, errors |
-| `--down-weak` | `rgba(238,100,112,.14)` | `rgba(209,52,71,.10)` | Down flash, Sell hover, ask depth bars |
-| `--warn` | `#E9A23B` | `#A86A12` | Stale, reconnecting, PAPER badge, big-move risk |
-| `--warn-weak` | `rgba(233,162,59,.12)` | `rgba(168,106,18,.10)` | Behind a warning chip |
-| `--aurora-a`, `--aurora-b` | the accent pair of the trading day | the same, darkened | Focus ring, selection, the active nav item, everything the AI does |
-| `--aurora` | `linear-gradient(90deg, var(--aurora-a), var(--aurora-b))` | same | The session band's edge |
-| `--aurora-a-weak`, `--aurora-b-weak` | the pair at .16 | at .12 | AI chips, the chosen nav item, glows behind AI work |
-| `--accent-glow`, `--accent-glow-b` | the pair at .30 (.22 closed) | at .20 (.16 closed) | The hero glow behind each page's head |
-| `--accent-line` | `--aurora-a` at .42 | same | Borders of AI chips, locks and the session clock |
-| `--accent-wash` | `--aurora-a` at .08 | same | The session band's left wash |
-| `--scrim` | `rgba(4,6,14,.72)` | `rgba(16,22,40,.32)` | Behind the tour's spotlight and sheets |
+| `--bg` | `#0C0D0E` | `#F3F4F4` | App background |
+| `--surface-1` | `#141517` | `#FFFFFF` | Panels |
+| `--surface-2` | `#191A1C` | `#F8F9F9` | Raised parts of a panel, inputs, row hover |
+| `--surface-3` | `#202224` | `#EAECEC` | The chosen account, menus' hover |
+| `--line` | `#26282A` | `#E0E3E3` | Hairlines inside panels |
+| `--line-strong` | `#3C3F42` | `#C3C8C9` | Button borders, the chosen segment |
+| `--text` | `#F2EFE8` | `#151617` | Text and numbers, primary buttons |
+| `--text-muted` | `#A8A59D` | `#53585B` | Labels, secondary text |
+| `--text-dim` | `#8C8982` | `#61676A` | Axis text, quiet notes; still 4.5:1 or more on panels |
+| `--up`, `--up-weak` | `#62C08F`, at .13 | `#0A7550`, at .10 | Profit, price up, Buy |
+| `--down`, `--down-weak` | `#E8776C`, at .13 | `#BE3830`, at .09 | Loss, price down, Sell, errors, Stop |
+| `--warn`, `--warn-weak` | `#DDAE52`, at .11 | `#875808`, at .10 | Paper, stale, warnings |
+| `--aurora-a` (ice) | `#9CCBE0` | `#1B6A8A` | The AI, focus, the current page, links |
+| `--aurora-b` | `#CFDFE6` | `#406270` | The second stop of ice gradients |
+| `--scrim` | `rgba(6,6,7,.74)` | `rgba(21,22,23,.34)` | Behind sheets |
 
-The accent pair (D-98), as `r, g, b` for `--aurora-a` then `--aurora-b`:
-
-| Part of the day | When | Dark | Light |
-|---|---|---|---|
-| Dawn, amber | From midnight to the open on a day the market opens, and the pre-open | `243,176,98` / `240,138,126` | `176,104,14` / `196,82,70` |
-| Session, teal (the landing's) | Open | `92,207,192` / `168,152,240` | `13,138,126` / `106,85,216` |
-| Dusk, violet (the landing's) | After the close until midnight on a day it opened | `168,152,240` / `111,168,240` | `106,85,216` / `44,110,196` |
-| Closed, slate | Weekends and NSE holidays | `147,163,201` / `168,152,240` | `84,99,140` / `106,85,216` |
-
-The shell sets `data-session` on the root from the engine's phase and next change (`sessionTone`, D-98); signed out, the
-landing keeps the session pair. Only the accent pair, the session band and the hero glow change with the hour.
+The shell still sets `data-session` from the engine's phase, for tests and the terminal; no colour depends on it.
 
 Up and down are never conveyed by color alone: values carry a sign (`+1.24%`,
 `-0.80%`) and change cells carry a triangle glyph (U+25B2 up, U+25BC down).
 
 ### 5.2 Typography
 
-| Role | Face | Size / line height | Weight |
-|---|---|---|---|
-| Wordmark | Geist | 14 / 20, uppercase, letter-spacing 0.32em | 600 |
-| Page title | Geist | 20 / 28 | 600 |
-| Panel title | Geist | 15 / 20, sentence case | 600 |
-| Body | Geist | 13 / 20 | 400 |
-| Label | Geist | 12 / 16 | 400, `--text-muted` |
-| Table cell text | Geist | 13 / 20 | 400 |
-| Numbers (all) | Geist, tabular figures (`--font-num`) | as the surrounding role | 400; 500 or 600 for LTP |
-| Hero price (chart header) | Big Shoulders Display | 44 / 40 | 700 |
-| Big metric (Portfolio) | Geist, tabular figures | 40 / 44 | 500 |
-
-All numbers use `font-variant-numeric: tabular-nums`. Numbers right-align in tables.
-Headings use `text-wrap: balance`.
-
-The display face, Big Shoulders Display (variable, 500 to 900, from Google Fonts with
-`display=swap`, `--font-display`), is for heroes only: never in tables, controls or body text (D-38).
+One family, Archivo (SIL OFL, self-hosted in `src/assets/fonts`), in two widths. It has plain equal-width digits and the
+rupee sign; faces whose tabular zero is slashed, or that lack the sign, were refused (D-122).
 
 | Role | Face | Size / line height | Weight |
 |---|---|---|---|
-| Landing hero line | Big Shoulders Display | `clamp(56px, 8vw, 112px)` / 0.92, sentence case, letter-spacing -0.01em | 800 |
-| Landing section title | Big Shoulders Display | `clamp(36px, 5vw, 64px)` / 0.95 | 700 |
-| Landing readout (a true number set inside its sentence) | Big Shoulders Display | `clamp(96px, 16vw, 208px)` / 0.85 | 800 |
-| Onboarding question, sign-in title | Big Shoulders Display | 40 / 44 | 700 |
-| Page title in the app | Big Shoulders Display | 40 / 44 | 800 |
-| Page headline (a page's hero, 7.9, 7.9a) | Big Shoulders Display | `clamp(40px, 5.4vw, 72px)` / 0.94 | 800 |
-| Hero number (the session's net, a record's average) | Big Shoulders Display | `clamp(64px, 8vw, 104px)` / 0.86 | 800 |
+| Body, table cells | Archivo | 14 / 20 | 400 |
+| Labels, column heads | Archivo | 12 to 13 | 400, `--text-muted` |
+| Panel title | Archivo | 15 to 17 / 24 | 600 |
+| Page title | Archivo Expanded | `clamp(24px, 2.3vw, 34px)` | 640 |
+| The page's one number | Archivo Expanded | `clamp(36px, 3.6vw, 52px)`; the overview's money to 80 px | 620 to 640 |
+| Wordmark | Archivo Expanded, `PolarBear` as written | .6 of the mark's height | 650 |
 
-No label is set in tracked capitals and none in a monospace face; the wordmark is the one exception. Type scale for
-everything else: 12, 13, 15, 18, 24, 36 and 56 px (`--text-xs` to `--text-hero`).
-
-Landing body copy is Geist 17 / 28 in `--text-muted` with lines under 64 characters; labels on the
-landing are sentence case, never tracked capitals.
+All numbers use `font-variant-numeric: tabular-nums` and right-align in tables. No label is set in capitals, except the
+`REAL` and `PAPER` badges.
 
 ### 5.3 Spacing, radius, elevation
 
@@ -273,26 +245,12 @@ The engine sends prices and money as integer paise. Convert at render time only.
 ### 5.5 Iconography and brand
 
 - Icons: lucide-react, 1.5 px stroke, 16 px in tables and controls, 20 px in the nav rail.
-- Brand: the wordmark `POLARBEAR` set per 5.2. No logo glyph in this revision.
-  Favicon: the letters `PB` in Geist 600 on `--bg`.
-- Polar, the AI's face: a geometric polar bear, head and shoulders, drawn in 1.5 px line art in
-  `--text` with an aurora rim light along one side of the head (an SVG gradient whose stops are the
-  aurora tokens). It is an SVG component animated with CSS and a few lines of JS, never a runtime.
-  Its states and poses:
-
-  | State | When | Motion | Reduced-motion pose |
-  |---|---|---|---|
-  | `idle` | Nothing is happening | Breathes: rises 1.5 px over 4 s; blinks every 7 s | Still, eyes open |
-  | `listening` | The person is typing or choosing | Ears lift and turn forward | Ears lifted |
-  | `thinking` | The AI is working | Eyes follow the live log line; the rim light travels | Eyes on the live line |
-  | `waiting` | A long real step is running (the research engine waking) | Slow breath, slow blink, rim light glows and fades every 3 s | Eyes half closed, rim lit |
-  | `found` | Every check passed | One small nod (2 dips, 640 ms), rim light brightens | Rim lit, head level |
-  | `unsure` | The desk declined, or a rule or idea was refused | Head tilts 9 degrees and holds | Tilted |
-  | `error` | The request failed | Looks down, rim light dims | Looking down, rim dim |
-
-  Polar appears once per screen, never in lists: the landing hero, sign-in, onboarding, the
-  Research Desk and Strategy Builder logs, empty states that invite an action, and the agent's
-  "Coming soon" panel. The disclaimer board stays exactly as built, without Polar (D-50).
+- Brand: the mark (`Mark` in `src/components/Logo.tsx`), a polar bear with a rising chart through its middle whose arrow
+  breaks out above its back, and the name beside it (`Logo`). The bear is cut from a public domain photograph, "Polar bear
+  walking along the coast", Susanne Miller, U.S. Fish and Wildlife Service. The favicon, `logo.png` and `og.png` carry it.
+- The chart draws itself when the mark appears and again every 9 s; it redraws without pause while the AI works
+  (`thinking`), fades slowly while a long step runs (`waiting`), and turns grey when the AI declines (`unsure`) or red on
+  a failure (`error`). With reduced motion it stands complete.
 
 ### 5.6 Motion
 
@@ -328,6 +286,27 @@ With `prefers-reduced-motion: reduce` every duration token is 0, nothing loops, 
 and product scenes are still frames of their final state, numbers show their value at once, and
 Polar holds its state's pose (5.5). A tick instead sets a 2 px left border on the row in `--up` or
 `--down` for 450 ms.
+
+### 5.8 Words
+
+The words a trader or investor already uses, never our internal names (D-125). A result is a percent with two decimals,
+never basis points; charges take three (`0.106%`). Core's own sentences pass through `plainReport` for the same.
+
+| Say | Not |
+|---|---|
+| Overview, Dashboard, Terminal | Home, Classic, Cockpit |
+| AI agents, AI Trader | Predictions in action, Senior Trader |
+| Outperformers, underperformers | Leaders, laggards |
+| Portfolio, core and satellite, exclusions | Slot, sleeve, vetoes |
+| Trade ticket: expected outcome, invalidated if, rule override | Expect, wrong if, deviation |
+| Evidence log, trading principles | Product receipts, desk wisdom |
+| Daily loss limit, executed trades, not traded | Loss stop, fills, left out |
+| Signals only, dry run | Shadow |
+| Trade review, Options desk, Live accounts, Daily results | Trade check, Call desk, Fyers live, History |
+| Rule-based agents, data engine, heartbeat | Legend agents, Layer 2, pulse |
+
+The engine keeps its stored agent names; `agentName` changes only what is shown, because the owner's list is saved back
+whole.
 
 ## 6. Layout
 
@@ -421,6 +400,29 @@ Routes: `/signin`, `/` (Home in Classic, the cockpit in Cockpit, or the landing 
 `/backtesting` (7.23). All routes except `/signin`, the signed-out `/`, the policies and the guides require a session,
 and show nothing until onboarding is done (7.17) and the day's disclaimer is accepted (7.15).
 
+### 7.0 Overview (`/`)
+
+For whoever may watch the accounts (D-63), one account at a time on one screen (D-123, D-128). From 1024 px wide the
+page fills the screen and its lists scroll inside their panels, so no number of rows makes it longer.
+
+- *Head*: the account's name is the title and opens the account picker, grouped and searchable, where a pin makes an
+  account the one the page opens on; `REAL` or `PAPER`; its result, and under it what the result is: today before or after
+  charges, or the last session, dated, before today's first order. Then five figures: return, capital, open positions,
+  winning and losing, and what is left before the daily loss limit. On the right, hide amounts, `Customise`, and for the
+  owner each broker with `Connect` or `Stop`; a stop asks first and then calls the same route as Live accounts.
+- *List*, left: `Positions`, `Orders`, `All accounts` and the day's `Picks` as tabs of one panel. A stock can be searched,
+  the list narrowed to long or short and to winning or losing, and every column sorts. Positions show as a table or as
+  tiles tinted by their move. `Download` opens 7.24. Narrow panels drop the columns the insight repeats.
+- *Detail*, right: the chosen stock's chart (5m, 15m, 1h, Day, candles or a line) with the entry drawn in, over `Insight`,
+  `News` and `Alerts`. The insight says only what the engine recorded.
+
+`Customise` sets table or tiles, row size, chart style and which panels show, kept in this browser (`pb-overview`) and read
+value by value, so an older store never breaks the page. `All live accounts` appears only when both brokers report, and
+accounts are never added together otherwise. Long and short take no colour, because green and red mean a result. The
+brokers are read every 20 s, the agents every 15 s; a broker reading that fails says so and is tried again.
+
+Everyone else opens on the day's picks, the credits and the services.
+
 ### 7.1 Sign in (`/signin`)
 
 Full-screen `--bg` with the aurora field (7.16) behind, its contours still. Centered column, 360 px:
@@ -428,6 +430,9 @@ Full-screen `--bg` with the aurora field (7.16) behind, its contours still. Cent
 - Polar, `idle` (`unsure` beside a sign-in error), 72 px; the wordmark at 20 px, a link back to the landing page;
 - line "Paper trading for NSE." in `--text-muted`;
 - `Continue with Google` button (primary style, Google "G" mark);
+- "or with a shared ID", then a form with `ID` and `Password` fields and a secondary `Sign in with ID` button: a plain
+  form post to `/v0/auth/password`, which the engine answers like the Google callback (engine 6.2), so browsers offer to
+  save the password;
 - under it, 11 px dim: "PolarBear is a paper trading platform. No real orders are placed.".
 
 Sign-in is Google OAuth run entirely by the engine: the button navigates to
@@ -439,8 +444,9 @@ creates the user and their first paper account. In development and tests only, t
 mock adds a `Continue as demo user` button that signs in without Google, `Continue as a new user`,
 who has not been through onboarding (7.17), and `Look around as a guest` (`/v0/auth/dev?guest=1`), which signs
 in a new guest user each time when the engine runs with `PB_DEV_GUESTS=1`. `error=session_ended` shows "Your
-session ended. Sign in again.", and `error=too_many_signups` (the engine's limit on new free accounts a day from one
-network) shows "Too many new accounts from this network today. Try again tomorrow."
+session ended. Sign in again.", `error=too_many_signups` (the engine's limit on new free accounts a day from one
+network) shows "Too many new accounts from this network today. Try again tomorrow.", `error=wrong_login` shows "That
+ID and password do not match." and `error=too_many_tries` shows "Too many wrong passwords. Try again in 15 minutes."
 
 ### 7.2 Terminal (`/`)
 
@@ -784,6 +790,11 @@ No forecast on this screen states a direction for the next 30 or 60 minutes: cor
 no edge there (CORE-SPEC section 1). ▲ and ▼ appear only on price moves that already
 happened. A chance always says what it is a chance of ("chance to beat the 500 today").
 
+**Revision T (D-129)** supersedes the hero, the board and the rail below. The page is the working screen of 7.0: the head
+holds the one number, the score's figures and the session stepper; the left panel's tabs are `Picks` (two short lists,
+with search and filters), `How they were chosen` (the funnel), `Results` (every scored session) and `Agents`; the chosen
+stock's price chart, reasons and alerts stand beside them. What each part may show, and to whom, is unchanged.
+
 **Revision O (D-102).** The page opens like the landing: a hero over the trading day's glow holds `Morning Edge`, the
 Shadow chip and its line, the session's date, status chip and stepper, then the one number that matters in the display
 face, with its triangle: the official net after charges once scored, else the live score's (`a trade so far today`, or
@@ -921,6 +932,17 @@ date with no session "The history has no session on 2025-03-08.". No figure is c
 running totals (D-18). A signed-out year request (401) is the error state; the page is only reached signed in.
 
 ### 7.10 Track record (`/track-record`)
+
+Revision T (D-124) lays the Morning Edge's record out as a fund's fact sheet and supersedes the blocks and year tiles
+below. `Live` or `Backtest`, never both in one figure, over 1, 3, 6 or 12 months or all: total return, average day, win
+rate, maximum drawdown, Sharpe ratio (from 20 sessions), average win and loss; the growth curve over its drawdown; every
+month in a table; how the days are spread; the latest sessions. A period is the plain sum of its days after charges, not
+compounded and without leverage, and the page says so. It waits for every year's file, since a total with a year missing
+would look right and be wrong. `Daily results` and `All picks` download what is shown.
+
+It fills one screen (D-131): the head holds `Live` or `Backtest`, the total and the key figures; the curve and the months
+stand on the left, without the months no year has; the tabs on the right are `Days` (every day, sorted and filtered,
+each opening its day), `Spread`, `Method` (core's own words) and `Other tools`.
 
 Revision Q (D-110) supersedes the cards below with the page frame: the hero counts the live Morning Edge sessions since
 `liveFrom` (a count, so neither kind reads as the headline, D-97), then the Morning Edge from the history's index
@@ -1091,6 +1113,13 @@ engine is ready, core's log opens with the real step "Waking the research engine
 ("1 min 15 s so far") replace each other on the live line until it closes ("ready after 3 min 52 s").
 
 ### 7.13 Live AI trading (`/live-trading`, formerly Agent at `/agent`)
+
+Revision T (D-130): `AI agents` at `/predictions/in-action` is the working screen of 7.0 and supersedes the cards and the
+stacked panels below. The head holds the agents' day together, the charges, orders, open positions and leverage. Every
+agent is a row of one table (state, own money, today, filled, last session), with the chosen agent's sessions under it.
+Beside them stand the chosen session's figures and, in tabs, `Orders`, `Open now`, `Executed today` (owner only), `Not
+traded` and `AI note`. A skipped day shows its reason in place of figures. The owner adds and removes agents in `Manage
+agents`. Who may watch, and the routes, are unchanged. The AI Trader's page keeps its portfolios as cards.
 
 Revision P (D-105) supersedes this section's access rules and header: the page opens on the hero (5.3) with
 `Live AI trading`, a `Paper trading` chip and, for whoever may watch the agents live (the owner, a plan with
@@ -1402,6 +1431,14 @@ wallet's `History`, every change to the balance with refunds and bonuses; then w
 back with a plain line when the engine refuses, and the line that account emails (the welcome, receipts, and notices
 about the plan and credits) always come.
 
+For an admin (`/v0/admin/access` `analytics`) alone, `Shared login` comes last (engine 6.2): the ID and password the
+owner's family signs in with instead of Google, with the owner's full access. It reads `GET /v0/admin/shared-login`
+(`{ id }`), says "Off." or that signing in with the ID is on, and holds an `ID` field (the current ID filled in) and a
+`New password` field; `Turn on` (or `Change password`) sends `PUT` with `{ id, password }`, and `Turn off` sends
+`DELETE`. Each success toasts that every other device was signed out and empties the password; a refusal shows the
+engine's reason under the fields. A note gives the rules (ID 3 to 32 letters, digits, dots, dashes or underscores;
+password at least 12 characters) and says saving or turning it off signs out every other device.
+
 What PolarBear remembers about the person, in full and newest first (`GET /v0/me/memory`, contract section 10): their
 style (the onboarding answers in the words they chose), up to 30 watchlist symbols, `Rules you tested` (the last 5
 backtested rules in plain words), `Recent questions` (each question's topic, the question itself on hover) and
@@ -1463,6 +1500,13 @@ it restores `index.html`'s (`src/seo.ts`); sign-in is `noindex`. The landing's t
 (`og.png`, 1200 by 630) and the Organization, WebSite and WebApplication data, since previews read only that file.
 `public/robots.txt` keeps crawlers out of the session-only routes and the API except `/v0/public/`, and
 `public/sitemap.xml` lists the landing, the guides and the policies; a new public page joins both.
+
+### 7.24 Downloads
+
+`Download trades` (Overview, AI agents, Orders) makes a CSV in the browser from the engine's own routes: an account, a
+period (today, 7, 30 or 90 days, 1 year, or two dates) and a report. `Tradebook` is every executed trade, for an account
+the person owns; `Orders and results` and `Daily P&L` come from an agent's journal. Files open in Excel with the rupee
+sign intact, times are IST, amounts are plain rupees, and a text cell that a spreadsheet would run as a formula is quoted.
 
 ### 7.18 Shell tour
 
@@ -1854,6 +1898,7 @@ End-to-end tests (Playwright, against the mock engine, both themes, at 1440 x 90
 | E-33 | The Mind view grows the tree as the mock replays its lines, ends with every agent sealed and tells the session in numbers; a node opens its real data by click or Enter and Escape returns to it; one agent shows its orders as leaves with rank, chance and status; the agent's panel focuses it; no lines says when the agents start; a failed first read offers Retry and a failed poll keeps the tree with its time; reduced motion runs no animation and the tree uses only tokens; a public guest watches it too |
 | E-38 | From Predictions and the Track record, `See every past day` opens the history: backtest and live in their own blocks with the charges line and core's method; the newest year first with its backtest and live figures apart, and a year without live days shows no live block; another year's days as tiles; a losing day opens at its top and shows its kind, model, net, the report in order, both lists, the gap check's drops and the market, with no Buy or Sell; `Back to 2025` returns to the year; a live day shows when it was published and no model id; a year or a day without history says so |
 | E-34 | The funnel shows the ranked count, the gap check's drops with their gaps, 25 tiles a list and the live score; a refresh moves the net, the counts, the time and each tile's colour; `waiting` shows its reason and a scored session its official score; a free plan sees 5 tiles a list and a count of the rest |
+| E-40 | Your PolarBear's `Shared login` (admins only) turns on with an ID and password and says so; signing out and in with that ID (any case) lands signed in; a wrong password shows "That ID and password do not match."; `Turn off` says "Off."; a guest has no such box. Runs in one project, as the mock keeps one shared login |
 
 Engine suite (`npm run e2e:engine`, against a local engine in sim mode, D-14): E-2, E-3,
 E-4, E-5, E-7, E-12 and E-15 on a dedicated `E2E` paper account reset before each test,
@@ -2017,6 +2062,16 @@ its full design now.
 | D-118 | The agent layer's Senior Trader page is in scope from 9 Nov 2026, at the owner's request. `/live-trading` becomes the Senior Trader's page: a live map of its desk (sources, desks, PolarBear's products, the trader, the gate and engine, the evidence) drawn from its own events, `GET /v0/agent/events?stream=senior`, then its plan, tickets, product receipts, slots and desk wisdom. The Morning Edge agents' journal and Mind move to `/predictions/in-action`; the rest of Appendix A stays out of scope | The owner wants the new agent's work shown by action, not words. The page carries "PolarBear's AI, paper trading. Not investment advice.", shows no exchange price and puts moves in percent (Senior Trader design 4.12) |
 | D-119 | Predictions in action is in scope from 9 Nov 2026, at the owner's request: the Morning Edge page shows a panel, after the picks, with each Morning Edge agent's day as its card, and `/predictions/in-action` holds their journal and Mind. The nav's Live AI trading item becomes `Senior Trader` (icon unchanged), the command palette finds both pages, and Home shows the Morning Edge agents' day and the Senior Trader's day on separate lines | The two trade different books: the agents trade the morning's picks at the open and close them at the end of the day, the Senior Trader runs its own book, so their figures are never added together |
 | D-120 | Search gets four public guides, each on one intent with real content, and every public page names its own title, summary and canonical address from the client | The app is a single page, so the landing alone could rank for little; Google renders the client's head, and serving pages prerendered would need the engine to serve `/path` from a folder without its trailing-slash redirect |
+| D-122 | Colours and type from the bear, black skin, ivory fur and ice, with Archivo; one accent at every hour, supersedes D-98's accents, D-38 and Polar | Owner, 2027-01-01: the navy looked like an LCD. Teal read as profit and amber as a warning, so an accent that moved with the clock said the wrong thing |
+| D-123 | `/` is one working screen, an account at a time, real money first | Owner, 2027-01-01: one unified dashboard. Accounts of different sizes and kinds are never added up |
+| D-124 | The Track record reads as a fund's fact sheet, with downloads | An investor knows how to read one; plain sums keep every figure checkable by hand |
+| D-125 | The words of 5.8, percent for basis points | Owner, 2027-01-01: terms the real world understands |
+| D-126 | The mark is a photograph with a drawn chart | Owner, 2027-01-01: realistic, not drawn; public domain, so the brand owes no licence |
+| D-127 | A page's title and its one number share a line on a wide screen | The working area starts higher on every page |
+| D-128 | The overview is a list with its detail beside it, filling one screen, with the person's own settings | Owner, 2027-01-01: rows ran the page's whole width and the page for three screens; half the width and a scroll inside the panel keep a row readable and the chart in view |
+| D-129 | The Morning Edge is two short lists with the chosen stock beside them, the rest in tabs | The same screen as the overview, so a person learns it once |
+| D-130 | The AI agents are one table with the chosen agent's day beside it, and one menu to manage them | Eight cards, four panels and a journal ran for several screens; comparing agents is the page's first job |
+| D-131 | The Track record fits one screen, its method and the other tools in tabs | The total, the curve and the months answer most questions; the rest is one press away |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

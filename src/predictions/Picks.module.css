@@ -1,0 +1,170 @@
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+.pair[data-one] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.list {
+  min-width: 0;
+}
+
+/* The list's name stays while its rows scroll under it. */
+.list header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 2px 0 8px;
+  background: var(--surface-1);
+}
+
+.list h3 {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.list h3 span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.list header p {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+.list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.head,
+.row button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 0 8px;
+  width: 100%;
+}
+
+.list[data-live] .head {
+  grid-template-columns: 20px minmax(0, 1fr) 46px 86px;
+}
+
+.list[data-live] .row button {
+  grid-template-columns: 20px minmax(0, 1fr) 46px 66px 14px;
+  gap: 0 6px;
+}
+
+.head {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.head span:nth-child(n + 3) {
+  text-align: right;
+}
+
+.list[data-live] .head {
+  gap: 0 6px;
+}
+
+.list[data-live] .head span:last-child {
+  padding-right: 20px;
+}
+
+.row {
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.row[data-sign] {
+  color: var(--text);
+}
+
+.row button {
+  height: 40px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-state) var(--ease-out);
+}
+
+.row button:hover,
+.row button[aria-pressed="true"] {
+  background: var(--surface-2);
+}
+
+.row button[aria-pressed="true"] strong {
+  color: var(--aurora-a);
+}
+
+.rank {
+  color: var(--text-dim);
+  text-align: right;
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 17px;
+}
+
+.name strong,
+.name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name strong {
+  font-weight: 580;
+}
+
+.name small {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 15px;
+}
+
+.chance,
+.move {
+  font-size: var(--text-sm);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.move[data-sign="1"] {
+  color: var(--up);
+}
+
+.move[data-sign="-1"] {
+  color: var(--down);
+}
+
+/* Right or wrong is the model's result, not the price's, so it takes the AI's colour and not green or red. */
+.verdict {
+  display: grid;
+  color: var(--text-dim);
+}
+
+.row[data-right="true"] .verdict {
+  color: var(--aurora-a);
+}
+
+.lock {
+  margin-top: 12px;
+}
+
+@container (max-width: 520px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}

@@ -1,0 +1,91 @@
+.curve {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The drawing is laid over its box, so its own size never holds the box open as the screen narrows. */
+.drawing {
+  position: relative;
+  flex: 1;
+  min-height: 180px;
+}
+
+.curve svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  fill: none;
+  touch-action: pan-y;
+}
+
+.reading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  min-height: 20px;
+  margin-bottom: 8px;
+  color: var(--text-muted);
+}
+
+.reading strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.reading strong[data-sign="1"] {
+  color: var(--up);
+}
+
+.reading strong[data-sign="-1"] {
+  color: var(--down);
+}
+
+.grid {
+  stroke: var(--line);
+}
+
+.zero {
+  stroke: var(--line-strong);
+}
+
+.tick {
+  fill: var(--text-dim);
+  font-size: 12px;
+}
+
+.line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: draw 1400ms var(--ease-in-out) both;
+}
+
+.area {
+  fill: var(--text);
+  opacity: 0.06;
+}
+
+.fall {
+  fill: var(--down);
+  opacity: 0.55;
+}
+
+.cross line {
+  stroke: var(--line-strong);
+}
+
+.cross circle {
+  fill: var(--text);
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}

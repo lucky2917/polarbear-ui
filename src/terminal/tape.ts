@@ -22,7 +22,7 @@ export function tapeItems({ marks, journal, alerts, news, watched }: Sources): T
     const order = orders.get(mark.symbol)
     const net = order?.outcome?.net
     const note = mark.opens
-      ? order && `likely ${order.side === 'buy' ? 'leader' : 'laggard'} ${order.rank}`
+      ? order && `${order.side === 'buy' ? 'outperformer' : 'underperformer'} ${order.rank}`
       : net !== undefined ? `${[arrow(net), formatMoneyChange(net)].filter(Boolean).join(' ')} on the day` : undefined
     return { key: `agent-${mark.orderId}`, t: mark.t, kind: 'agent', symbol: mark.symbol, label: 'Our agent', text: markTitle(mark), note, sign: mark.opens || net === undefined ? undefined : Math.sign(net) }
   })

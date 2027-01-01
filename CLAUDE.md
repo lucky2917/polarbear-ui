@@ -31,8 +31,8 @@ record the choice in the pull request description.
 
 React 19 + TypeScript (strict) + Vite 8, react-router 8, KLineChart 10 for price
 charts, Apache ECharts 6 for all other charts (import only the modules used), CSS
-Modules plus the tokens in spec section 5, Geist and Geist Mono via the `geist`
-package, lucide-react icons, @tanstack/react-virtual for long lists, `ws` (dev only)
+Modules plus the tokens in spec section 5, Archivo self-hosted (spec 5.2),
+lucide-react icons, @tanstack/react-virtual for long lists, `ws` (dev only)
 for the mock engine, Vitest, Playwright. Package manager: npm.
 
 Any other dependency needs a one-line reason in the PR description. Never use

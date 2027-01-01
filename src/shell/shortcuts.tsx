@@ -51,7 +51,7 @@ const KEYS: [string, string][] = [
   ['Esc', 'Close; otherwise clear the ticket'],
   ['Up / Down, Enter', 'Move and select in the watchlist'],
   ['1 to 6', 'Chart interval'],
-  ['G then H, T, M, O, P', 'Home, Cockpit, Markets, Orders, Portfolio'],
+  ['G then H, T, M, O, P', 'Overview, Terminal, Markets, Orders, Portfolio'],
   ['?', 'This help'],
 ]
 

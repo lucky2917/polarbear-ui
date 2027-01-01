@@ -1,13 +1,13 @@
 // The live log as an investigation board (redesign plan, section 4), one look for every streamed answer: the Research
-// Desk's questions, the strategy draft and backtest, and Trade check. Each of core's real steps lands on the board as a
+// Desk's questions, the strategy draft and backtest, and Trade review. Each of core's real steps lands on the board as a
 // card pinned to one thread as it happens, the live one lit, and the figure checks land as a stamp. Nothing is folded
 // away once the answer arrives: the board is the record of how it was found. Only the lines core sent are shown
 // (UI-SPEC 8a).
 
 import { ShieldCheck } from 'lucide-react'
 import type { CSSProperties } from 'react'
-import { Polar } from './Polar.tsx'
-import { elapsed, HEADS, matchText, polarFor, useTicker, type Outcome } from './StationLog.tsx'
+import { Mark } from './Logo.tsx'
+import { elapsed, HEADS, matchText, markFor, useTicker, type Outcome } from './StationLog.tsx'
 import type { Log } from '../data/steps.ts'
 import styles from './Investigation.module.css'
 
@@ -28,7 +28,7 @@ export function Investigation({ log, outcome, waiting, compact = false }: Props)
   return (
     <section className={styles.board} aria-label="Live log" data-outcome={outcome} data-compact={compact || undefined}>
       <div className={styles.head}>
-        <Polar state={polarFor(log, outcome, now)} size={compact ? 32 : 44} />
+        <Mark state={markFor(log, outcome, now)} size={compact ? 24 : 32} />
         <p className={styles.status} role="status">
           <span className={styles.work}>{outcome === undefined ? waiting : HEADS[outcome]}</span>
           {log && <span className={styles.clock}>{elapsed(outcome === undefined ? now - log.startedT : total)}</span>}

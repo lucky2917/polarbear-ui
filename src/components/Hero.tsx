@@ -1,16 +1,13 @@
-// The landing's identity carried into the app (D-98): a page opens on a display headline over the trading day's glow
-// and the faint survey contours, then the working area underneath. Every Classic page uses this frame:
+// D-98, restyled by D-122: a page opens on its headline and its one number, then the working area underneath. Every
+// page uses this frame:
 //
 //   <Hero
-//     label="Live AI trading"
+//     label="AI trader"
 //     kicker={<Chip tone="warn">Paper trading</Chip>}
-//     title="Live AI trading"
+//     title="AI trader"
 //     figure={<HeroFigure value={formatMoneyChange(pnl)} sign={Math.sign(pnl)} words="today, after charges" />}
 //     lede="One plain sentence."
 //   />
-//
-// Spend the page's boldness here, on its one number, and keep the working area below quiet. A panel elsewhere that
-// borrows the glow composes `glow` (and `contour`) from Hero.module.css.
 
 import type { ReactNode } from 'react'
 import { arrow } from '../format.ts'
@@ -31,10 +28,10 @@ type Props = {
 export function Hero({ label, kicker, title, figure, lede, aside, children }: Props) {
   return (
     <header aria-label={label} className={styles.hero}>
-      <div className={styles.main}>
+      <div className={styles.main} data-split={(figure && !aside) || undefined}>
         {kicker && <div className={styles.kicker}>{kicker}</div>}
         <h1 className={styles.title}>{title}</h1>
-        {figure}
+        {figure && <div className={styles.number}>{figure}</div>}
         {lede && <p className={styles.lede}>{lede}</p>}
         {children}
       </div>

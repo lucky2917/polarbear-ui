@@ -30,7 +30,7 @@
 }
 
 .heading {
-  font: 700 var(--text-xl) / 1.1 var(--font-display);
+  font: 640 var(--text-lg) / 1.1 var(--font-display);
 }
 
 /* The wallet's own ledger, headed like the panels beside it. */
@@ -41,7 +41,7 @@
 
 .ledger h3 {
   color: var(--text);
-  font: 700 var(--text-xl) / 1.1 var(--font-display);
+  font: 640 var(--text-lg) / 1.1 var(--font-display);
 }
 
 .title {
@@ -155,14 +155,45 @@
   gap: 8px 16px;
 }
 
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 360px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.field input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.refusal {
+  color: var(--down);
+  font-size: var(--text-xs);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 @media (max-width: 767px) {
   .page {
     gap: 16px;
-  }
-
-  /* On a phone the bear would take a row of its own under the lede. */
-  .polar {
-    display: none;
   }
 
   .work {

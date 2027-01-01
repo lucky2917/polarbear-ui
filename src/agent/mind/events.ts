@@ -105,7 +105,7 @@ async function fetchPage(session: string, after: string, stream?: string): Promi
 
 /**
  * Every line written after the cursor, asking again at once while the engine sends full pages. Without a `stream` the
- * lines are the agents'; `senior` reads the Senior Trader's own.
+ * lines are the agents'; `senior` reads the AI Trader's own.
  */
 export async function fetchLines(session: string, after: string, stream?: 'senior'): Promise<MindPage> {
   const lines: MindLine[] = []

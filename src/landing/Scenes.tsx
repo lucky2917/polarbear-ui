@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Chip } from '../components/Chip.tsx'
 import { reducedMotion, useSeen } from '../components/motion.ts'
-import { Polar } from '../components/Polar.tsx'
+import { Mark } from '../components/Logo.tsx'
 import { StationLog } from '../components/StationLog.tsx'
 import type { Log } from '../data/steps.ts'
 import { formatBps, formatMoney, formatMoneyChange, formatQty, formatShare, MISSING } from '../format.ts'
@@ -134,8 +134,8 @@ function PredictionList({ title, line, rows, t }: { title: string; line: string;
 function PredictionsStage({ t }: { t: number }) {
   return (
     <div className={styles.lists} role="group" aria-label="Example predictions">
-      <PredictionList title="Likely leaders" line="may do better than the market today" rows={PREDICTIONS.leaders} t={t} />
-      <PredictionList title="Likely laggards" line="may do worse than the market today" rows={PREDICTIONS.laggards} t={t} />
+      <PredictionList title="Outperformers" line="expected to beat the market today" rows={PREDICTIONS.leaders} t={t} />
+      <PredictionList title="Underperformers" line="expected to trail the market today" rows={PREDICTIONS.laggards} t={t} />
       <p className={`${styles.caption} ${styles.wide}`}>Each pick's chance to beat the 500 most traded stocks today. Symbols are for members.</p>
     </div>
   )
@@ -144,7 +144,7 @@ function PredictionsStage({ t }: { t: number }) {
 function AgentStage() {
   return (
     <div className={styles.soon}>
-      <Polar state="idle" size={88} />
+      <Mark size={56} />
       <div>
         <p className={styles.soonTitle}>AI trading agent</p>
         <p className={styles.caption}>The agent is being tested on paper money and opens once it has a verified track record.</p>
@@ -158,7 +158,7 @@ type Product = { id: string; name: string; title: string; line: string; cost: st
 const PRODUCTS: Product[] = [
   {
     id: 'trade-check',
-    name: 'Trade check',
+    name: 'Trade review',
     title: 'Drop your tradebook. See what charges took.',
     line: 'Your real P&L after every charge, and the habits that cost you. The file is read in memory and never stored.',
     cost: 'Your first check is free',
@@ -183,7 +183,7 @@ const PRODUCTS: Product[] = [
   {
     id: 'predictions',
     name: 'Predictions',
-    title: 'Likely leaders and laggards, every morning.',
+    title: 'Outperformers and underperformers, every morning.',
     line: 'Before the open, our models rank the 500 most traded stocks by their chance to beat the market today. AI predictions, not advice, with every losing day kept in the record.',
     cost: 'The top 5 of each list free; every pick with Pro',
     Stage: PredictionsStage,

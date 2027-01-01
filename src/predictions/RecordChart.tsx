@@ -53,7 +53,7 @@ export default function RecordChart({ sessions }: { sessions: Day[] }) {
         },
         yAxis: {
           type: 'value',
-          axisLabel: { ...axis, formatter: (v: number) => `${v}` },
+          axisLabel: { ...axis, formatter: (v: number) => `${v / 100}%` },
           splitLine: { lineStyle: { color: token('--line') } },
         },
         series: lines.map(({ kind, data }) => {

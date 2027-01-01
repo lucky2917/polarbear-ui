@@ -20,7 +20,7 @@ export type SeniorFeed = {
 
 const NONE: MindLine[] = []
 
-/** The Senior Trader's events for an IST session, from `GET /v0/agent/events?stream=senior`. */
+/** The AI Trader's events for an IST session, from `GET /v0/agent/events?stream=senior`. */
 export function useSenior(session: string): SeniorFeed {
   const [today] = useState(() => istToday(Date.now()))
   const live = session >= today

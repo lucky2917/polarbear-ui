@@ -1,175 +1,92 @@
-/* Revision O: the page opens on its hero, then panels sit apart on the background by the gutter. */
-.page {
+.title {
   display: flex;
-  flex-direction: column;
-  gap: var(--gutter);
-  min-height: 100%;
-  padding-bottom: 40px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-.page > :not(header) {
-  margin-inline: 24px;
+.title h1 {
+  font: 620 20px/32px var(--font-display);
+  letter-spacing: -0.02em;
 }
 
-.views {
-  display: flex;
-  justify-content: flex-end;
+.basis {
+  margin: -6px 0 12px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-wrap: pretty;
 }
 
-.layout {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 260px minmax(0, 1fr);
-  align-items: start;
-  gap: var(--gutter);
+/* The day's tables are wider than the agents' table, so the detail takes the larger share here. */
+@media (min-width: 1024px) {
+  .columns[data-detail] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr);
+  }
+
+  .sessions {
+    min-height: 120px;
+  }
+
+  .mind {
+    flex: 1;
+  }
 }
 
-.sessions {
-  min-width: 0;
-  overflow: hidden;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
+.mind {
+  overflow: auto;
+}
+
+.sessions h2 {
+  padding: 10px 16px 6px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
 }
 
 .sessionList {
   margin: 0;
-  padding: 0;
+  padding: 0 8px 8px;
+  overflow: auto;
   list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 .session {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 12px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-  color: var(--text);
-  text-decoration: none;
+  grid-template-columns: 108px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
 }
 
 .session:hover,
 .session[aria-current="true"] {
-  background: var(--surface-3);
-}
-
-.session[aria-current="true"] {
-  box-shadow: inset 2px 0 0 var(--aurora-a);
-}
-
-.sessionDate {
-  font-weight: 500;
-}
-
-.sessionState {
-  grid-column: 1;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.sessionPnl {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  align-self: center;
-  font-family: var(--font-num);
-  white-space: nowrap;
-}
-
-.day {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gutter);
-  min-width: 0;
-}
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-}
-
-.panelTitle {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 12px 16px 4px;
-  font-size: var(--text-md);
-  line-height: 20px;
-  font-weight: 600;
-}
-
-.dayHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  padding: 16px 16px 0;
-}
-
-.dayHead h2 {
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 600;
-}
-
-.weekday,
-.account {
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  padding: 12px 16px;
-}
-
-.fact {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.fact dt {
-  color: var(--text-dim);
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.fact dd {
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.line {
-  padding: 0 16px 12px;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-
-/* Calm on purpose: a skipped day is the agent's risk rules working. */
-.skipped {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 16px;
-  padding: 12px 16px;
-  border-left: 2px solid var(--line-strong);
   background: var(--surface-2);
 }
 
-.skippedLead {
-  font-weight: 600;
+.session[aria-current="true"] .sessionDate {
+  color: var(--aurora-a);
 }
 
-.whole {
-  flex: 1;
-  margin-top: 24px;
+.sessionDate {
+  font-weight: 560;
+}
+
+.sessionState,
+.quiet {
+  color: var(--text-muted);
+}
+
+.quiet {
+  padding: 4px 16px 16px;
+}
+
+.sessionPnl {
+  font-weight: 560;
+  white-space: nowrap;
 }
 
 /* What Pro shows, beside the outline of the map it would draw. */
@@ -212,320 +129,22 @@
   fill: var(--surface-3);
 }
 
-.note {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: 800px;
-  padding: 12px 16px;
-}
-
-.caption {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.symbol {
-  font-weight: 500;
-}
-
-/* Core's error text is long; it wraps under its order instead of widening the table. */
-.errorRow td {
-  height: auto;
-  padding: 4px 8px 8px;
-  color: var(--down);
-  font-family: var(--font-num);
-  font-size: 12px;
-  line-height: 18px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.leftOut {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 8px 0;
-  list-style: none;
-}
-
-.leftOut li {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 12px;
-  padding: 4px 16px;
-}
-
-.agentsHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-height: 52px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.agentsHead h2 {
-  font-size: var(--text-md);
-  line-height: 20px;
-  font-weight: 600;
-}
-
-.add {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.addRow {
-  display: flex;
-  gap: 8px;
-}
-
-.budget {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  height: 32px;
-  padding-left: 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
-  background: var(--surface-3);
-  color: var(--text-muted);
-}
-
-.budget:focus-within {
-  outline: 2px solid var(--aurora-a);
-  outline-offset: 2px;
-}
-
-.budget[data-invalid] {
-  border-color: var(--down);
-}
-
-.budget input {
-  width: 136px;
-  min-width: 0;
-  height: 100%;
-  padding: 0 8px 0 4px;
-  color: var(--text);
-  font-family: var(--font-num);
-  outline: none;
-}
-
-.problem {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-/* Right and bottom hairlines, so a short last row leaves plain surface instead of line-coloured cells. */
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.card {
-  position: relative;
-  min-width: 0;
-  box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line);
-}
-
-.cardLink {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  height: 100%;
-  padding: 10px 12px;
-  color: var(--text);
-}
-
-.cardLink:hover,
-.cardLink[aria-current="true"] {
-  background: var(--surface-3);
-}
-
-.cardLink[aria-current="true"] {
-  box-shadow: inset 0 2px 0 var(--aurora-a);
-}
-
-.cardName {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-[data-removable] .cardName {
-  padding-right: 28px;
-}
-
-.cardCapital,
-.cardStatus {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.cardStatus {
-  padding-bottom: 8px;
-}
-
-.cardCapital,
-.cardPnl {
-  font-family: var(--font-num);
-  white-space: nowrap;
-}
-
-/* The live day under each card's journal line, set off by a hairline and lined up along the row's bottom. */
-.today {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-
-.todayPnl {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 8px;
-  font: 500 15px/20px var(--font-num);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.todayPnl span {
-  font-size: 12px;
-}
-
-.spark {
-  display: block;
-  width: 100%;
-  height: 24px;
-  color: var(--text-dim);
-  fill: none;
-}
-
-.spark[data-sign="1"] {
-  color: var(--up);
-}
-
-.spark[data-sign="-1"] {
-  color: var(--down);
-}
-
-.spark polyline {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-}
-
-.todayFacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
-}
-
-.todayState {
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.boardNote {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
-  color: var(--text-muted);
-}
-
-.leverage {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 360px;
-  padding: 14px 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-  color: var(--text-muted);
-}
-
-.leverage strong {
-  color: var(--text);
-  font: 800 28px/1 var(--font-display);
-}
-
-.liveDay {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  align-items: start;
-  gap: var(--gutter);
-}
-
-.more {
-  padding: 8px 12px;
-}
-
-.remove {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-}
-
 @media (max-width: 1279px) {
-  .liveDay {
-    grid-auto-flow: row;
-  }
-
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-  }
-
-  .sessions {
-    max-height: 240px;
-    overflow: auto;
-  }
-
   .teaser {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* One row that scrolls sideways, so a phone reaches the journal without passing every card. */
 @media (max-width: 767px) {
-  .page > :not(header) {
-    margin-inline: 12px;
+  .session {
+    min-height: 44px;
+  }
+
+  .sessionList {
+    max-height: 220px;
   }
 
   .teaser {
     padding: 16px;
-  }
-
-  .leverage {
-    max-width: none;
-  }
-
-  .cards {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 156px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-  }
-
-  .card {
-    scroll-snap-align: start;
   }
 }

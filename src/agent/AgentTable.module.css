@@ -1,0 +1,146 @@
+/* As tall as its rows while they fit, so the sessions below take the rest of the column. */
+.panel {
+  flex: 0 1 auto;
+}
+
+.body {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding-top: 4px;
+}
+
+.table {
+  --row-height: 48px;
+}
+
+.table small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.table small[data-sign="1"] {
+  color: var(--up);
+}
+
+.table small[data-sign="-1"] {
+  color: var(--down);
+}
+
+.table svg[role="img"] {
+  width: 72px;
+}
+
+/* The longest state, a loss limit with its time, wraps rather than widening the table. */
+.table td:first-child small {
+  max-width: 190px;
+  white-space: normal;
+}
+
+.result {
+  font-weight: 580;
+}
+
+.note {
+  padding: 10px 16px 0;
+  color: var(--text-muted);
+}
+
+.menu {
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  padding: 14px 16px 10px;
+  overflow-y: auto;
+}
+
+.menu h2 {
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.menu form {
+  margin-bottom: 16px;
+}
+
+.menu form p {
+  margin-top: 6px;
+}
+
+.add {
+  display: flex;
+  gap: 8px;
+}
+
+.budget {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 32px;
+  padding-left: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-3);
+  color: var(--text-muted);
+}
+
+.budget:focus-within {
+  outline: 2px solid var(--aurora-a);
+  outline-offset: 2px;
+}
+
+.budget[data-invalid] {
+  border-color: var(--down);
+}
+
+.budget input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px 0 4px;
+  color: var(--text);
+  font-family: var(--font-num);
+  outline: none;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 60px;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  border-top: 1px solid var(--line);
+}
+
+.list li > :last-child {
+  justify-self: end;
+}
+
+.list span + span,
+.list small {
+  color: var(--text-muted);
+}
+
+.list small {
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 767px) {
+  .menu {
+    width: auto;
+  }
+
+  .body {
+    height: auto;
+  }
+}

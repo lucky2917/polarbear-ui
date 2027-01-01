@@ -39,14 +39,25 @@ export function formatShare(p: number, decimals = 1): string {
   return `${(p * 100).toFixed(decimals)}%`
 }
 
-const bps = new Intl.NumberFormat('en-IN', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-  signDisplay: 'exceptZero',
-})
-
+/** The engine's basis points as the percent people read: 12.3 becomes `+0.12%`. */
 export function formatBps(n: number): string {
-  return `${bps.format(n)} bps`
+  return formatPercent(n / 100)
+}
+
+/** A round trip's charges, finer than a price move: 10.63 becomes `0.106%`. */
+export function formatCost(bps: number): string {
+  return `${(bps / 100).toFixed(3)}%`
+}
+
+/** Core's report lines in the words the screens use: percent only, outperformers and underperformers. */
+export function plainReport(line: string): string {
+  return line
+    // The verb before it says made or lost, so the figure drops its sign.
+    .replace(/\d+(?:\.\d+)? bps after charges \([+-]?(\d+(?:\.\d+)?%)\)/g, '$1 after charges')
+    .replace(/([+-]?\d+(?:\.\d+)?) bps/g, (_, n: string) => `${n.startsWith('+') ? '+' : ''}${Number((Number(n) / 100).toFixed(3))}%`)
+    .replace(/\blaggard(s?)\b/g, 'underperformer$1')
+    .replace(/\bleader(s?)\b/g, 'outperformer$1')
+    .replace(/\ba (outperformer|underperformer)/g, 'an $1')
 }
 
 const price = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
