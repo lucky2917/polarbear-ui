@@ -327,3 +327,15 @@
 .picksHead strong[data-sign="-1"] {
   color: var(--down);
 }
+
+/* Inside the overview's panel the picks are rows like its other lists. */
+.picksTab {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px;
+}
+
+.picksTab .pick {
+  padding: 6px 0;
+}

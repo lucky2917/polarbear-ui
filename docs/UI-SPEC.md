@@ -402,20 +402,26 @@ and show nothing until onboarding is done (7.17) and the day's disclaimer is acc
 
 ### 7.0 Overview (`/`)
 
-For whoever may watch the accounts (D-63), one account at a time on one screen (D-123):
+For whoever may watch the accounts (D-63), one account at a time on one screen (D-123, D-128). From 1024 px wide the
+page fills the screen and its lists scroll inside their panels, so no number of rows makes it longer.
 
-- *Head*: the account's result today and `REAL` or `PAPER`; its balance or capital, open positions, and what is left
-  before the daily loss limit. An account with no order today shows its last session's result, dated. The owner also sees
-  each broker with `Connect` or `Stop`; a stop asks first and then calls the same route as Live accounts.
-- *Left*: every account in groups, live, Morning Edge agents, AI Trader portfolios, never added together, then the
-  newest market alerts. `All live accounts` appears only when both brokers report.
-- *Centre*: the chosen stock's candles (5 min, 15 min, 1 hour, day) with the entry drawn in, then `Positions` and
-  `Orders`; choosing a row changes the chart and the reasons. `Download trades` opens 7.24.
-- *Right*, the AI's column behind a line of ice: what is held, why (rank, probability, sector), planned against actual
-  price, the AI's note for the day and the latest news. It says only what the engine recorded.
+- *Head*: the account's name is the title and opens the account picker, grouped and searchable, where a pin makes an
+  account the one the page opens on; `REAL` or `PAPER`; its result, and under it what the result is: today before or after
+  charges, or the last session, dated, before today's first order. Then five figures: return, capital, open positions,
+  winning and losing, and what is left before the daily loss limit. On the right, hide amounts, `Customise`, and for the
+  owner each broker with `Connect` or `Stop`; a stop asks first and then calls the same route as Live accounts.
+- *List*, left: `Positions`, `Orders`, `All accounts` and the day's `Picks` as tabs of one panel. A stock can be searched,
+  the list narrowed to long or short and to winning or losing, and every column sorts. Positions show as a table or as
+  tiles tinted by their move. `Download` opens 7.24. Narrow panels drop the columns the insight repeats.
+- *Detail*, right: the chosen stock's chart (5m, 15m, 1h, Day, candles or a line) with the entry drawn in, over `Insight`,
+  `News` and `Alerts`. The insight says only what the engine recorded.
 
-The brokers are read every 20 s, the agents every 15 s. A broker reading that fails says so and is tried again. Under it,
-and for everyone else at the top: the day's picks, the credits and the services.
+`Customise` sets table or tiles, row size, chart style and which panels show, kept in this browser (`pb-overview`) and read
+value by value, so an older store never breaks the page. `All live accounts` appears only when both brokers report, and
+accounts are never added together otherwise. Long and short take no colour, because green and red mean a result. The
+brokers are read every 20 s, the agents every 15 s; a broker reading that fails says so and is tried again.
+
+Everyone else opens on the day's picks, the credits and the services.
 
 ### 7.1 Sign in (`/signin`)
 
@@ -2046,6 +2052,7 @@ its full design now.
 | D-125 | The words of 5.8, percent for basis points | Owner, 2027-01-01: terms the real world understands |
 | D-126 | The mark is a photograph with a drawn chart | Owner, 2027-01-01: realistic, not drawn; public domain, so the brand owes no licence |
 | D-127 | A page's title and its one number share a line on a wide screen | The working area starts higher on every page |
+| D-128 | The overview is a list with its detail beside it, filling one screen, with the person's own settings | Owner, 2027-01-01: rows ran the page's whole width and the page for three screens; half the width and a scroll inside the panel keep a row readable and the chart in view |
 
 ## Appendix A. Later: the agent layer (not in scope, not to be built)
 

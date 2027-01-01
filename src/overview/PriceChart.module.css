@@ -2,28 +2,32 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  padding: 14px 16px 10px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
 }
 
 .head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 14px;
+  gap: 4px 10px;
 }
 
 .symbol {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 24px;
 }
 
 .price {
-  font: 620 26px/32px var(--font-display);
+  font: 620 20px/28px var(--font-display);
   letter-spacing: -0.02em;
 }
 
 .move {
   color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 
 .move[data-sign="1"] {
@@ -34,14 +38,17 @@
   color: var(--down);
 }
 
+.views label {
+  padding: 0 8px;
+}
+
 .views {
   align-self: center;
   margin-left: auto;
 }
 
 .plot {
-  min-height: 402px;
-  margin-top: 4px;
+  min-height: 230px;
 }
 
 .reading {
@@ -84,6 +91,17 @@
 
 .down {
   color: var(--down);
+}
+
+.line {
+  stroke: var(--text);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+.area {
+  fill: var(--text);
+  opacity: 0.06;
 }
 
 .cross {

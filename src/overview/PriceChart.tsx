@@ -6,25 +6,26 @@ import { Segmented } from '../components/Segmented.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { candleHistory } from '../data/candles.ts'
 import type { Bar, Interval } from '../data/contract.ts'
-import { istDayStart, useQuote, useQuotesOf } from '../data/live.ts'
+import { istDayStart, useQuote, useQuotesOf, useValue } from '../data/live.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { formatDate, formatPercent, formatPrice, formatTime } from '../format.ts'
 import { priceTicks, shownBars, timeTicks, withLast } from './chart.ts'
+import { prefs } from './prefs.ts'
 import styles from './PriceChart.module.css'
 
 const VIEWS = [
-  { value: '5m', label: '5 min' },
-  { value: '15m', label: '15 min' },
-  { value: '1h', label: '1 hour' },
+  { value: '5m', label: '5m' },
+  { value: '15m', label: '15m' },
+  { value: '1h', label: '1h' },
   { value: '1d', label: 'Day' },
 ] as const
 type View = (typeof VIEWS)[number]['value']
 
 const REFRESH_MS = 60_000
-const HEIGHT = 380
+const HEIGHT = 212
 const AXIS_X = 72
 const AXIS_Y = 28
-const TOP = 16
+const TOP = 12
 
 type Props = { symbol: string; entry?: { price: number; side: 'Bought' | 'Sold short' } }
 
@@ -41,6 +42,7 @@ function useWidth() {
 
 function Drawing({ bars, view, width, entry }: { bars: Bar[]; view: View; width: number; entry?: Props['entry'] }) {
   const [at, setAt] = useState<number>()
+  const { chart } = useValue(prefs)
   const plot = width - AXIS_X
   const step = plot / bars.length
   const low = Math.min(...bars.map((b) => b.l), entry?.price ?? Infinity)
@@ -51,8 +53,9 @@ function Drawing({ bars, view, width, entry }: { bars: Bar[]; view: View; width:
   const x = (i: number) => (i + 0.5) * step
   const body = Math.max(1, Math.min(step * 0.62, 12))
   const last = bars.at(-1)!
+  const closes = bars.map((b, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(b.c).toFixed(1)}`).join('')
   const hovered = at === undefined ? undefined : bars[at]
-  const clear = (p: number) => Math.abs(y(p) - y(last.c)) > 16
+  const clear = (p: number) => Math.abs(y(p) - y(last.c)) > 20
   const entryY = entry && y(entry.price)
   const entryText = entry ? `${entry.side} at ${formatPrice(entry.price)}` : ''
 
@@ -79,19 +82,26 @@ function Drawing({ bars, view, width, entry }: { bars: Bar[]; view: View; width:
           </g>
         ))}
         {timeTicks(bars, view, plot).map(({ i, label }) => <text key={i} className={styles.tick} x={x(i)} y={HEIGHT - 6} textAnchor="middle">{label}</text>)}
-        <g className={styles.candles}>
-          {bars.map((b, i) => (
-            <g key={b.t} className={b.c >= b.o ? styles.up : styles.down}>
-              <line x1={x(i)} x2={x(i)} y1={y(b.h)} y2={y(b.l)} />
-              <rect x={x(i) - body / 2} width={body} y={y(Math.max(b.o, b.c))} height={Math.max(1, Math.abs(y(b.o) - y(b.c)))} />
-            </g>
-          ))}
-        </g>
+        {chart === 'line' ? (
+          <>
+            <path className={styles.area} d={`${closes}L${x(bars.length - 1)} ${bottom}L${x(0)} ${bottom}Z`} />
+            <path className={styles.line} d={closes} />
+          </>
+        ) : (
+          <g className={styles.candles}>
+            {bars.map((b, i) => (
+              <g key={b.t} className={b.c >= b.o ? styles.up : styles.down}>
+                <line x1={x(i)} x2={x(i)} y1={y(b.h)} y2={y(b.l)} />
+                <rect x={x(i) - body / 2} width={body} y={y(Math.max(b.o, b.c))} height={Math.max(1, Math.abs(y(b.o) - y(b.c)))} />
+              </g>
+            ))}
+          </g>
+        )}
         {entry && entryY !== undefined && (
           <g key={entry.price} className={styles.entry}>
             <line pathLength={1} x1={0} x2={plot} y1={entryY} y2={entryY} />
             <g transform={`translate(8 ${entryY + (entryY > bottom - 40 ? -32 : 8)})`}>
-              <rect width={entryText.length * 7 + 20} height={24} rx={6} />
+              <rect width={entryText.length * 6.5 + 18} height={24} rx={6} />
               <text x={10} y={16.5}>{entryText}</text>
             </g>
           </g>
@@ -123,7 +133,7 @@ export function PriceChart({ symbol, entry }: Props) {
       <header className={styles.head}>
         <h2 className={styles.symbol}>{symbol}</h2>
         {last && <span className={styles.price}>{formatPrice(last.c)}</span>}
-        {move !== undefined && <span className={styles.move} data-sign={Math.sign(move)}>{formatPercent(move)} {entry ? 'since entry' : 'since the last close'}</span>}
+        {move !== undefined && <span className={styles.move} data-sign={Math.sign(move) * (entry?.side === 'Sold short' ? -1 : 1)}>{formatPercent(move)} {entry ? 'since entry' : 'since the last close'}</span>}
         <span className={styles.views}><Segmented label="Candle size" options={VIEWS} value={view} onChange={setView} /></span>
       </header>
       <div ref={ref} className={styles.plot}>

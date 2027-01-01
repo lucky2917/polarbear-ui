@@ -62,16 +62,18 @@ function Today() {
   const list = useRequest('home-agent-list', fetchAgents)
   // Whoever may watch the accounts opens on them; everyone else opens on the day's picks (D-63).
   const watched = list.data && (list.data.editable || list.data.public) ? list.data : undefined
+  if (watched) {
+    const call = day?.call
+    const picks = call && { count: picksCount(call).total, content: <div className={styles.picksTab}><PicksHead day={day} today={today} official={official} live={scored} /><Picks day={day} live={scored} /></div> }
+    return <Overview agents={watched.items} editable={watched.editable} edge={day} picks={picks} />
+  }
   return (
     <div className={styles.page}>
-      {watched ? (
-        <Overview agents={watched.items} editable={watched.editable} edge={day} />
-      ) : !list.data && !list.failed ? (
+      {!list.data && !list.failed ? (
         <div className={styles.waiting}><Skeleton rows={6} /></div>
       ) : day ? <DayHero day={day} today={today} official={official} live={scored} /> : <Hero label="Today" title="Today on PolarBear" />}
       <div className={styles.today}>
         <section aria-label="Today's picks" className={styles.picks}>
-          {watched && day?.call && <PicksHead day={day} today={today} official={official} live={scored} />}
           {day?.call ? (
             <Picks day={day} live={scored} />
           ) : edge.failed ? (
@@ -83,7 +85,7 @@ function Today() {
           )}
         </section>
         <div className={styles.aside}>
-          {!watched && <AgentsToday list={list} />}
+          <AgentsToday list={list} />
           <YourCredits />
         </div>
       </div>
