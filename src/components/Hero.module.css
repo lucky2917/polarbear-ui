@@ -1,59 +1,27 @@
 .hero {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px 48px;
-  padding: 28px 32px 24px;
-}
-
-.main {
-  display: flex;
-  flex: 1 1 520px;
   flex-direction: column;
-  gap: 10px;
-  min-width: 0;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
-.aside {
-  flex: 0 1 auto;
-  min-width: 0;
+.hero .row {
+  margin-bottom: 0;
 }
 
-.kicker {
+.name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 4px 8px;
   color: var(--text-muted);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
 }
 
-.title {
-  font: 640 clamp(24px, 2.3vw, 34px) / 1.08 var(--font-display);
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-
-.headline {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-/* A panel that repeats the figure at its own scale (the history's record blocks) sets `--hero-figure`. */
-.figure {
-  font: 640 var(--hero-figure, clamp(36px, 3.6vw, 52px)) / 1.08 var(--font-display);
-  letter-spacing: -0.025em;
-  white-space: nowrap;
-}
-
-.figure[data-sign="1"] {
-  color: var(--up);
-}
-
-.figure[data-sign="-1"] {
-  color: var(--down);
+.name h1 {
+  color: var(--text);
+  font: 620 20px/32px var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 /* The triangle in the text face, sized to sit beside the numerals rather than tower over them. */
@@ -64,46 +32,12 @@
 }
 
 .words {
-  color: var(--text-muted);
-  font: 400 var(--text-md) / 22px var(--font-sans);
+  max-width: 64ch;
   text-wrap: pretty;
 }
 
 .lede {
-  max-width: 64ch;
   color: var(--text-muted);
-  font-size: var(--text-md);
-  line-height: 24px;
+  font-size: var(--text-sm);
   text-wrap: pretty;
-}
-
-/* On a wide screen the page's number stands across from its name, so the working area starts one screen earlier. */
-@media (min-width: 1024px) {
-  .main[data-split] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    column-gap: 48px;
-  }
-
-  .main[data-split] > * {
-    grid-column: 1;
-  }
-
-  .main[data-split] > .number {
-    grid-row: 1 / span 3;
-    grid-column: 2;
-    max-width: 460px;
-    text-align: right;
-  }
-}
-
-@media (max-width: 767px) {
-  .hero {
-    padding: 24px 16px 20px;
-  }
-
-  .figure {
-    white-space: normal;
-  }
 }

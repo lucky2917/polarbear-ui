@@ -23,14 +23,14 @@ const MENU = 'manage-agents'
 // The journal changes twice a day, at the morning orders and after the close, and the engine reads it from files.
 export const JOURNAL_MS = 60_000
 
-type RowProps = { agent: AgentConfig; selected: boolean; board: Board; today: string }
+type RowProps = { agent: AgentConfig; selected: boolean; board: Board; today?: string }
 
 function AgentRow({ agent, selected, board, today }: RowProps) {
   const navigate = useNavigate()
-  const days = useRequest(`agent-days|${agent.id}`, () => fetchAgentDays(agent.id), JOURNAL_MS)
+  const days = useRequest(today && `agent-days|${agent.id}`, () => fetchAgentDays(agent.id), JOURNAL_MS)
   const latest = days.data?.items[0]
   // Asked for only once the journal lists today, so a day core has not written yet is never a failed request.
-  const journal = useRequest(latest?.session === today ? `agent-today|${agent.id}|${today}` : undefined, () => fetchAgentDay(agent.id, today), JOURNAL_MS)
+  const journal = useRequest(today && latest?.session === today ? `agent-today|${agent.id}|${today}` : undefined, () => fetchAgentDay(agent.id, today ?? ''), JOURNAL_MS)
   const live = board.items?.find((a) => a.agentId === agent.id)
   return (
     <tr aria-selected={selected} onClick={() => navigate(agentHref(agent.id))}>
@@ -48,23 +48,34 @@ function AgentRow({ agent, selected, board, today }: RowProps) {
         {live ? `${formatQty(live.ordersFilled)} of ${formatQty(live.ordersPlaced)}` : MISSING}
         <small>{show(live?.openPositions, formatQty)} open</small>
       </td>
-      <td className={table.num}>
-        <span data-sign={sign(latest?.dayPnl)}>{show(latest?.dayPnl, formatMoneyChange)}</span>
-        <small>{days.failed ? 'Journal not loaded' : days.data ? agentStatus(latest) : '\u00a0'}</small>
-      </td>
+      {today && (
+        <td className={table.num}>
+          <span data-sign={sign(latest?.dayPnl)}>{show(latest?.dayPnl, formatMoneyChange)}</span>
+          <small>{days.failed ? 'Journal not loaded' : days.data ? agentStatus(latest) : '\u00a0'}</small>
+        </td>
+      )}
     </tr>
   )
 }
 
-export function AgentTable({ agents, selected, board, today }: { agents: AgentConfig[]; selected: string; board: Board; today: string }) {
+type Props = {
+  label?: string
+  agents: AgentConfig[]
+  selected?: string
+  board: Board
+  /** The day whose journal is read; left out for agents that keep none. */
+  today?: string
+}
+
+export function AgentTable({ label = 'Agents', agents, selected, board, today }: Props) {
   const [sort, setSort] = useState<Sort<BookKey>>({ key: 'capital', direction: 'desc' })
   const head = { sort, onSort: (key: BookKey) => setSort(nextSort(sort, key, ['name'])) }
   const books = shownBooks(agents.map((a) => paperBook(a, board.items?.find((x) => x.agentId === a.id), board.asOfT ?? 0)), '', sort)
   return (
-    <section className={`${screen.panel} ${styles.panel}`} aria-label="Agents">
+    <section className={`${screen.panel} ${styles.panel}`} aria-label={label}>
       {board.note !== undefined && <p className={styles.note}>{board.note}</p>}
       <div className={`${screen.body} ${styles.body}`}>
-        <table className={`${table.table} ${screen.table} ${styles.table}`} aria-label="Agents">
+        <table className={`${table.table} ${screen.table} ${styles.table}`} aria-label={label}>
           <thead>
             <tr>
               <SortHead column="name" {...head}>Agent</SortHead>
@@ -72,7 +83,7 @@ export function AgentTable({ agents, selected, board, today }: { agents: AgentCo
               <th scope="col" data-hide="small">Trend</th>
               <SortHead column="pnl" num {...head}>Today</SortHead>
               <th scope="col" className={table.num} data-hide="phone">Filled</th>
-              <th scope="col" className={table.num}>Last session</th>
+              {today && <th scope="col" className={table.num}>Last session</th>}
             </tr>
           </thead>
           <tbody>

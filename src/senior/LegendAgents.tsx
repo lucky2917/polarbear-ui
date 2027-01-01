@@ -1,12 +1,14 @@
 // The rule-based agents on paper: three accounts with what each reads and is waiting for, what it did and the evidence,
 // then the health of the data they trade on (Layer 2's own timing and checks) and the news.
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
+import screen from '../components/Screen.module.css'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { Sparkline } from '../components/Sparkline.tsx'
 import table from '../components/Table.module.css'
+import { Tabs } from '../components/Tabs.tsx'
 import { useRequest } from '../data/useRequest.ts'
 import { arrow, formatMoney, formatMoneyChange, formatTime, MISSING } from '../format.ts'
 import { webLink } from '../research/describe.ts'
@@ -155,10 +157,8 @@ function Heart({ board, pulse }: { board: Board; pulse: PulseState }) {
   const stale = sources.filter((s) => s.stale)
   const checks = heart?.checks.length ? heart.checks : (flow.checks ?? [])
   const markets = Object.entries(heart?.markets ?? {})
-  const m = flow.market
   return (
     <div className={styles.flow}>
-      <h3 className={styles.sub}>Market data health</h3>
       <PulseLine pulse={pulse} />
       {heart && !pulse.late && heart.alerts.length > 0 && (
         <ul className={styles.checks} aria-label="Open alerts">
@@ -244,24 +244,6 @@ function Heart({ board, pulse }: { board: Board; pulse: PulseState }) {
       {stale.length > 0 && (
         <p className={styles.staleList}>Stale: {stale.map((s) => `${s.source}${s.detail ? ` (${s.detail})` : ''}`).join(', ')}</p>
       )}
-      {heart && !pulse.late && (
-        <>
-          <h3 className={styles.sub}>From the exchange to the agents</h3>
-          {heart.inside
-            ? <Inside view={heart.inside} agents={board.agents} />
-            : <p className={styles.empty}>This run does not send the detailed view.</p>}
-        </>
-      )}
-      <h3 className={styles.sub}>The market now</h3>
-      <dl className={styles.figures}>
-        <Figure label="India VIX">{m?.vix == null ? MISSING : `${m.vix}${m.vix_change == null ? '' : ` (${percent(m.vix_change)})`}`}</Figure>
-        <Figure label="NIFTY" signed={m?.nifty_change ?? undefined}>{percent(m?.nifty_change)}</Figure>
-        <Figure label="Advances / declines">{m ? `${m.advances} / ${m.declines}` : MISSING}</Figure>
-        <Figure label="NIFTY ATM IV, front expiry">{m?.nifty_atm_iv == null ? MISSING : `${(m.nifty_atm_iv * 100).toFixed(1)}%`}</Figure>
-        {Object.entries(flow.world ?? {}).map(([name, [last, move]]) => (
-          <Figure key={name} label={name} signed={move}>{`${last} (${percent(move)})`}</Figure>
-        ))}
-      </dl>
       <details className={styles.rules}>
         <summary>Every source</summary>
         <ul>
@@ -277,10 +259,39 @@ function Heart({ board, pulse }: { board: Board; pulse: PulseState }) {
   )
 }
 
+/** Each step a price takes from the exchange to an agent, while the data engine is alive. */
+function Path({ board, pulse }: { board: Board; pulse: PulseState }) {
+  const { heart } = pulse
+  return (
+    <div className={styles.flow}>
+      {!heart || pulse.late ? <PulseLine pulse={pulse} />
+        : heart.inside ? <Inside view={heart.inside} agents={board.agents} />
+        : <p className={styles.empty}>This run does not send the detailed view.</p>}
+    </div>
+  )
+}
+
+function MarketNow({ flow }: { flow: Board['flow'] }) {
+  const m = flow.market
+  return (
+    <section aria-label="The market now" className={styles.flow}>
+      <h3 className={styles.sub}>The market now</h3>
+      <dl className={styles.figures}>
+        <Figure label="India VIX">{m?.vix == null ? MISSING : `${m.vix}${m.vix_change == null ? '' : ` (${percent(m.vix_change)})`}`}</Figure>
+        <Figure label="NIFTY" signed={m?.nifty_change ?? undefined}>{percent(m?.nifty_change)}</Figure>
+        <Figure label="Advances / declines">{m ? `${m.advances} / ${m.declines}` : MISSING}</Figure>
+        <Figure label="NIFTY ATM IV, front expiry">{m?.nifty_atm_iv == null ? MISSING : `${(m.nifty_atm_iv * 100).toFixed(1)}%`}</Figure>
+        {Object.entries(flow.world ?? {}).map(([name, [last, move]]) => (
+          <Figure key={name} label={name} signed={move}>{`${last} (${percent(move)})`}</Figure>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
 function News({ items, read }: { items: NewsItem[]; read?: number }) {
   return (
     <div className={styles.flow}>
-      <h3 className={styles.sub}>Market news it reads</h3>
       <p className={styles.empty}>{`${read ?? MISSING} items read since the run started; shown are those linked to a tradable market, or major.`}</p>
       {items.length === 0 ? <p className={styles.empty}>None yet.</p> : (
         <ol className={styles.journal}>
@@ -312,34 +323,61 @@ async function loadHeart() {
   return heart && { heart, late: Date.now() - Date.parse(heart.at) > HEART_LATE_MS }
 }
 
+type Tab = 'agent' | 'health' | 'path' | 'news'
+const TABS = [{ value: 'agent', label: 'Agent' }, { value: 'health', label: 'Market data health' }, { value: 'path', label: 'Exchange to agent' }, { value: 'news', label: 'News' }] as const
+
+/** The three accounts and the market on the left; on the right the chosen one, and the data and news they trade on. */
 export function LegendAgents() {
   const answer = useRequest('legend-board', load, REFRESH_MS)
-  const board = { ...answer, data: answer.data === undefined ? undefined : (answer.data?.board ?? null) }
-  const data = board.data
+  const data = answer.data === undefined ? undefined : (answer.data?.board ?? null)
   const late = answer.data?.late ?? false
   const beat = useRequest('legend-heart', loadHeart, HEART_MS)
   const pulse = { heart: beat.data === undefined ? undefined : (beat.data?.heart ?? null), late: beat.data?.late ?? false, failed: beat.failed, retry: beat.retry, boardLive: !late }
+  const [picked, setPicked] = useState<string>()
+  const [tab, setTab] = useState<Tab>('agent')
+  const agent = data?.agents.find((a) => a.id === picked) ?? data?.agents.find((a) => a.trading) ?? data?.agents[0]
   return (
-    <section className={styles.panel} aria-label="Rule-based agents">
-      <header className={styles.head}>
-        <h2>Rule-based agents</h2>
-        <Chip tone="warn">Paper trading</Chip>
-        {data && (late ? <Chip tone="muted">{`Not updated since ${clock(data.at)}`}</Chip> : <Chip tone="aurora">{`Live · ${clock(data.at)}`}</Chip>)}
-      </header>
-      <p className={styles.plan}>
-        Three paper accounts that trade published rules from famous traders' books. A rule trades only after it passed a test, with charges and slippage, on years it was not chosen on. Without one, the account sits out and shows why.
-      </p>
-      {board.failed && <ErrorState message="Could not load the rule-based agents." onRetry={board.retry} />}
-      {!board.failed && data === undefined && <Skeleton rows={3} />}
-      {data === null && <p className={styles.empty}>Paper trading starts at 08:20 on market days.</p>}
+    <section className={screen.columns} data-detail={data ? '' : undefined} aria-label="Rule-based agents">
+      <div className={`${screen.panel} ${styles.list}`}>
+        <header className={styles.head}>
+          <h2>Rule-based agents</h2>
+          {data && (late ? <Chip tone="muted">{`Not updated since ${clock(data.at)}`}</Chip> : <Chip tone="aurora">{`Live · ${clock(data.at)}`}</Chip>)}
+        </header>
+        <p className={styles.plan}>
+          Three paper accounts that trade published rules from famous traders' books. A rule trades only after it passed a test, with charges and slippage, on years it was not chosen on. Without one, the account sits out and shows why.
+        </p>
+        {answer.failed && <ErrorState message="Could not load the rule-based agents." onRetry={answer.retry} />}
+        {!answer.failed && data === undefined && <Skeleton rows={3} />}
+        {data === null && <p className={styles.empty}>Paper trading starts at 08:20 on market days.</p>}
+        {data && (
+          <>
+            <table className={`${table.table} ${screen.table}`} aria-label="Rule-based accounts">
+              <thead><tr><th scope="col">Account</th><th scope="col" className={table.num}>Own money</th><th scope="col" className={table.num}>Today</th><th scope="col">State</th></tr></thead>
+              <tbody>
+                {data.agents.map((a) => (
+                  <tr key={a.id} aria-selected={a === agent} onClick={() => { setPicked(a.id); setTab('agent') }}>
+                    <td><button type="button" className={screen.pick}>{a.title}</button></td>
+                    <td className={table.num}>{rupees(a.capital)}</td>
+                    <td className={table.num} data-sign={sign(a.today)}>{change(a.today)}</td>
+                    <td>{a.trading ? 'Trading' : 'Sitting out'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <MarketNow flow={data.flow} />
+          </>
+        )}
+      </div>
       {data && (
-        <>
-          <div className={styles.agents}>
-            {data.agents.map((a) => <Agent key={a.id} agent={a} />)}
+        <div className={`${screen.panel} ${styles.side}`}>
+          <div className={screen.panelHead}><Tabs label="Rule-based details" tabs={TABS} value={tab} onChange={setTab} /></div>
+          <div className={styles.reading} tabIndex={0}>
+            {tab === 'agent' && agent && <Agent agent={agent} />}
+            {tab === 'health' && <Heart board={data} pulse={pulse} />}
+            {tab === 'path' && <Path board={data} pulse={pulse} />}
+            {tab === 'news' && <News items={data.news} read={data.news_read} />}
           </div>
-          <Heart board={data} pulse={pulse} />
-          <News items={data.news} read={data.news_read} />
-        </>
+        </div>
       )}
     </section>
   )
