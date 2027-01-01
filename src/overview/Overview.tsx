@@ -27,6 +27,7 @@ import { PriceChart } from './PriceChart.tsx'
 import { returnOf } from './rows.ts'
 import { INDEX, SidePanel } from './SidePanel.tsx'
 import { Workspace } from './Workspace.tsx'
+import screen from '../components/Screen.module.css'
 import styles from './Overview.module.css'
 
 const LIVE_MS = 20_000
@@ -38,10 +39,10 @@ const readLive = () => fetchLive().catch(() => null)
 
 function Fact({ label, children, note }: { label: string; children: ReactNode; note?: ReactNode }) {
   return (
-    <div className={styles.fact}>
+    <div className={screen.figure}>
       <dt>{label}</dt>
       <dd>{children}</dd>
-      {note && <dd className={styles.note}>{note}</dd>}
+      {note && <dd className={screen.note}>{note}</dd>}
     </div>
   )
 }
@@ -72,7 +73,7 @@ function Money({ pnl }: { pnl?: number }) {
   // The paise stand back from the rupees, when there are any on screen.
   const split = pnl !== undefined && !hidden
   return (
-    <p className={styles.big} data-sign={hidden ? undefined : sign(pnl)}>
+    <p className={screen.big} data-sign={hidden ? undefined : sign(pnl)}>
       <span>{split ? text.slice(0, -3) : text}</span>{split && <small>{text.slice(-3)}</small>}
     </p>
   )
@@ -87,18 +88,18 @@ function Figures({ book, pnl, past }: { book: Book; pnl?: number; past: boolean 
   const down = book.held.filter((p) => p.pnl < 0).length
   const change = returnOf({ ...book, pnl })
   return (
-    <dl className={styles.facts}>
+    <dl className={screen.figures}>
       <Fact label={past ? 'Return that day' : 'Return today'} note="of its own money"><span data-sign={sign(change)}>{show(change, formatPercent)}</span></Fact>
       <Fact label={book.real ? 'Balance' : 'Capital'} note={book.charges === undefined ? undefined : `${cash(book.charges, formatMoney)} charges today`}>{cash(book.capital, formatRupees)}</Fact>
       <Fact label="Open positions" note={book.held.length > 0 ? `${formatQty(long)} long, ${formatQty(book.held.length - long)} short` : undefined}>{formatQty(book.held.length)}</Fact>
       <Fact
         label="Winning and losing"
-        note={book.held.length > 0 && <span className={styles.split}><i style={{ flexGrow: up }} /><b style={{ flexGrow: down }} /></span>}
+        note={book.held.length > 0 && <span className={screen.ratio}><i style={{ flexGrow: up }} /><b style={{ flexGrow: down }} /></span>}
       >
         {book.held.length > 0 ? <>{formatQty(up)}<small> / {formatQty(down)}</small></> : show(undefined, formatQty)}
       </Fact>
       {book.lossLimit !== undefined && (
-        <Fact label="Daily loss limit left" note={share !== undefined && <span className={styles.gauge} data-low={share < 0.4 || undefined}><i style={{ width: `${share * 100}%` }} /></span>}>
+        <Fact label="Daily loss limit left" note={share !== undefined && <span className={screen.gauge} data-low={share < 0.4 || undefined}><i style={{ width: `${share * 100}%` }} /></span>}>
           {cash(room, (n) => formatRupees(Math.round(n / 100) * 100))}
         </Fact>
       )}
@@ -132,7 +133,7 @@ export function Overview({ agents, editable, edge, picks }: Props) {
   const day = useRequest(journaled && latest && `overview-day|${journaled}|${latest.session}`, () => fetchAgentDay(journaled ?? '', latest?.session ?? ''), JOURNAL_MS).data
 
   // Which broker reads the owner's money decides the first screen, so it waits rather than jump from paper to real.
-  if (!book || !board || (owner && live.data === undefined)) return <div className={styles.loading}><Skeleton rows={10} /></div>
+  if (!book || !board || (owner && live.data === undefined)) return <div className={screen.loading}><Skeleton rows={10} /></div>
 
   const sent = book.sent ?? journalOrders(day)
   const past = !book.real && latest && latest.session !== today ? `${sessionWeekday(latest.session)} ${formatSession(latest.session)}` : undefined
@@ -151,16 +152,16 @@ export function Overview({ agents, editable, edge, picks }: Props) {
   const detail = panels.chart || panels.side
 
   return (
-    <div className={styles.overview}>
-      <header className={styles.headline} aria-label="Overview">
-        <div className={styles.money}>
+    <div className={screen.screen}>
+      <header className={screen.headline} aria-label="Overview">
+        <div className={screen.money}>
           <AccountPicker books={books} book={book} onSelect={setPicked} />
           <Money pnl={pnl} />
-          <p className={styles.when}>{when}</p>
+          <p className={screen.when}>{when}</p>
         </div>
         {panels.figures && <Figures book={book} pnl={pnl} past={lastResult !== undefined} />}
-        <div className={styles.controls}>
-          <div className={styles.buttons}>
+        <div className={screen.controls}>
+          <div className={screen.buttons}>
             <Button variant="secondary" aria-pressed={hidden} aria-label={hidden ? 'Show amounts' : 'Hide amounts'} title={hidden ? 'Show amounts' : 'Hide amounts'} onClick={() => setPrefs({ hidden: !hidden })}>
               <Hide size={16} strokeWidth={1.5} aria-hidden="true" />
             </Button>
@@ -175,10 +176,10 @@ export function Overview({ agents, editable, edge, picks }: Props) {
         </div>
       </header>
       {owner && live.data === null && <p className={styles.behind} role="status">Your live accounts did not answer. Trying again every 20 seconds.</p>}
-      <div className={styles.grid} data-detail={detail || undefined}>
+      <div className={screen.columns} data-detail={detail || undefined}>
         <Workspace book={book} books={books} sent={sent} past={past} symbol={symbol} onSymbol={choose} onBook={setPicked} picks={picks} onDownload={sources.length > 0 ? () => setExporting(true) : undefined} />
         {detail && (
-          <div className={styles.detail}>
+          <div className={screen.detail}>
             {panels.chart && <PriceChart symbol={symbol} entry={position && { price: position.entry, side: position.qty > 0 ? 'Bought' : 'Sold short' }} />}
             {panels.side && <SidePanel book={book} symbol={symbol} held={position} sent={order} edge={edge} note={latest?.session === today ? day?.brainNote : undefined} past={position ? undefined : past} onSymbol={choose} />}
           </div>

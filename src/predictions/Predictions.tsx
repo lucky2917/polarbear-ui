@@ -1,21 +1,30 @@
-import { ArrowRight, ChevronLeft, ChevronRight, CircleX } from 'lucide-react'
+// The Morning Edge (UI-SPEC 7.9, D-129): a session's picks as two short lists with the chosen stock beside them. How the
+// lists were made, every scored session and the agents that trade them are the panel's other tabs.
+
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useLoaderData, useNavigate, useRevalidator, type LoaderFunctionArgs } from 'react-router'
 import { Button } from '../components/Button.tsx'
 import { Chip } from '../components/Chip.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
-import { Hero, HeroFigure } from '../components/Hero.tsx'
 import { ProLock } from '../components/ProLock.tsx'
-import { Segmented } from '../components/Segmented.tsx'
-import type { Alert, EdgeDay, EdgeLive, GapDrop, SessionScore, TrackRecord } from '../data/contract.ts'
+import screen from '../components/Screen.module.css'
+import table from '../components/Table.module.css'
+import { Tabs } from '../components/Tabs.tsx'
+import type { EdgeDay, SessionScore, TrackRecord } from '../data/contract.ts'
 import { fetchAlertPage, fetchEdge, fetchEdgeLive, fetchTrackRecord, type EdgeLiveResult } from '../data/models.ts'
 import { useFeature } from '../data/platform.ts'
 import { useRequest } from '../data/useRequest.ts'
 import { formatBps, formatPercent, formatQty, formatSession, formatShare, formatTime, MISSING, sessionWeekday } from '../format.ts'
-import { Board } from './Board.tsx'
+import { PriceChart } from '../overview/PriceChart.tsx'
+import { headline, istToday, picksCount, showsLive, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
 import { Funnel } from './funnel/Funnel.tsx'
 import { InActionPanel } from './InAction.tsx'
-import { EDGE_LISTS, headline, istToday, picksCount, showsLive, STATUS_CHIP, statusLine, stepSession, TOO_FEW_SESSIONS } from './describe.ts'
+import { PickDetail } from './PickDetail.tsx'
+import { Picks } from './Picks.tsx'
+import { pickRows, type PickSide } from './picks.ts'
+import { MockNote, SHADOW_NOTE, show, signOf, Unreadable } from './shared.tsx'
+import edgeStyles from './Edge.module.css'
 import styles from './Predictions.module.css'
 
 const RecordChart = lazy(() => import('./RecordChart.tsx'))
@@ -52,16 +61,6 @@ function useEdgeLive(edge: EdgeDay | null, official: SessionScore | undefined): 
 
 const movePercent = (move: number) => formatPercent(move * 100)
 
-export function Unreadable({ children }: { children: ReactNode }) {
-  return <p className={styles.unreadable}><CircleX {...ICON} />{children}</p>
-}
-
-export const SHADOW_NOTE = "Our models' predictions. They place no orders. Forecast, not advice."
-
-export function MockNote() {
-  return <p className={styles.mock}>Mock data from the development server. These numbers are invented.</p>
-}
-
 function SessionStepper({ session, today }: { session: string; today: string }) {
   const navigate = useNavigate()
   const go = (s: string) => navigate(`/predictions?session=${s}`)
@@ -85,181 +84,100 @@ function SessionStepper({ session, today }: { session: string; today: string }) 
   )
 }
 
-type HeroProps = { edge: EdgeDay; today: string; official?: SessionScore; live?: EdgeLive; mock: boolean; score?: ReactNode }
-
-/** D-102: the session's one number over the trading day's glow: its score once there is one, else how many picks it made. */
-function EdgeHero({ edge, today, official, live, mock, score }: HeroProps) {
-  const chip = STATUS_CHIP[edge.status]
-  const call = edge.call
-  const { figure, words } = headline(edge, official, live, today)
-  const picks = call && picksCount(call)
-  return (
-    <Hero
-      label="Morning Edge"
-      kicker={
-        <>
-          <Chip tone="warn">Signals only</Chip>
-          <span className={styles.session}>{sessionWeekday(edge.session)} {formatSession(edge.session)}</span>
-          <Chip tone={chip.tone}>{chip.label}</Chip>
-          <SessionStepper session={edge.session} today={today} />
-        </>
-      }
-      title={edge.session === today ? "Today's Morning Edge" : `${sessionWeekday(edge.session)}'s Morning Edge`}
-      figure={
-        figure !== undefined ? (
-          <HeroFigure value={formatBps(figure)} sign={Math.sign(figure)} words={words} />
-        ) : (
-          picks && <HeroFigure value={formatQty(picks.total)} words={picks.words} />
-        )
-      }
-      lede={`${statusLine(edge).replace(/\.?$/, '.')} ${SHADOW_NOTE}`}
-      aside={score}
-    >
-      {mock && <MockNote />}
-      {call && (
-        <dl className={styles.facts}>
-          <div><dt>NSE data through</dt><dd>{formatSession(call.dataThrough)}</dd></div>
-          <div><dt>Filings through</dt><dd>{call.filingsThroughT === undefined ? MISSING : formatTime(call.filingsThroughT)}</dd></div>
-          <div><dt>Ranked</dt><dd>{call.stocks} stocks</dd></div>
-          <div><dt>Fund units skipped</dt><dd>{call.fundsSkipped ?? MISSING}</dd></div>
-        </dl>
-      )}
-    </Hero>
-  )
-}
-
-function OfficialScore({ official }: { official: SessionScore }) {
-  return (
-    <section aria-label="Score" className={styles.score}>
-      <div className={styles.scoreHead}><h3>Score</h3><Chip tone="aurora">Official</Chip></div>
-      <dl className={styles.scoreFacts}>
-        <div><dt>Outperformers above the market</dt><dd>{formatShare(official.buysBeat, 0)}</dd></div>
-        <div><dt>Underperformers below the market</dt><dd>{formatShare(official.sellsLagged, 0)}</dd></div>
-        <div><dt>Model said</dt><dd>{formatShare(official.said)}</dd></div>
-      </dl>
-      <p className={styles.caption}>From NSE's official open and close.</p>
-    </section>
-  )
-}
-
 const LIVE_STATE_TEXT = {
   missing: 'Live score is not available yet',
   unreadable: 'The live score could not be read.',
   failed: 'Could not load the live score. Trying again in 30 s.',
 } as const
 
-export const show = (value: number | undefined, format: (n: number) => string) => (value === undefined ? MISSING : format(value))
-export const signOf = (value: number | undefined) => (value === undefined ? undefined : Math.sign(value))
+function Figure({ label, children, note, sign }: { label: string; children: ReactNode; note?: string; sign?: number }) {
+  return <div className={screen.figure}><dt>{label}</dt><dd><span data-sign={sign}>{children}</span></dd>{note && <dd className={screen.note}>{note}</dd>}</div>
+}
 
-function LiveFigures({ live }: { live: EdgeLive | undefined }) {
+/** The session's score in figures: official once it exists, else live, else why there is none yet. */
+function Score({ official, result }: { official?: SessionScore; result?: EdgeLiveResult }) {
+  if (official) {
+    return (
+      <section aria-label="Score" className={edgeStyles.score}>
+        <dl className={screen.figures}>
+          <Figure label="Score" note="from NSE's open and close">Official</Figure>
+          <Figure label="Outperformers" note="above the market">{formatShare(official.buysBeat, 0)}</Figure>
+          <Figure label="Underperformers" note="below the market">{formatShare(official.sellsLagged, 0)}</Figure>
+          <Figure label="Model said" note="average chance">{formatShare(official.said)}</Figure>
+        </dl>
+      </section>
+    )
+  }
+  const live = result?.state === 'ready' ? result.live : undefined
+  const why = result && result.state !== 'ready' && result.state !== 'locked' ? LIVE_STATE_TEXT[result.state] : live?.waiting
   return (
-    <>
-      <dl className={styles.scoreFacts}>
-        <div><dt>Outperformers' move</dt><dd data-sign={signOf(live?.leadersMove)}>{show(live?.leadersMove, movePercent)}</dd></div>
-        <div><dt>Underperformers' move</dt><dd data-sign={signOf(live?.laggardsMove)}>{show(live?.laggardsMove, movePercent)}</dd></div>
-        <div><dt>The 500's average</dt><dd data-sign={signOf(live?.average)}>{show(live?.average, movePercent)}</dd></div>
-        <div><dt>Outperformers ahead</dt><dd>{show(live?.leadersBeating, (p) => formatShare(p, 0))}</dd></div>
-        <div><dt>Underperformers behind</dt><dd>{show(live?.laggardsLagging, (p) => formatShare(p, 0))}</dd></div>
-      </dl>
-    </>
+    <section aria-label="Live score" className={edgeStyles.score}>
+      {result?.state === 'locked' ? (
+        <ProLock what="The live score, as the market moves" detail="Pro scores today's picks from live prices through the session." />
+      ) : why !== undefined ? (
+        <p className={edgeStyles.waiting}>{why}</p>
+      ) : (
+        <dl className={screen.figures}>
+          <Figure label="Outperformers" sign={signOf(live?.leadersMove)} note={`${show(live?.leadersBeating, (p) => formatShare(p, 0))} ahead`}>{show(live?.leadersMove, movePercent)}</Figure>
+          <Figure label="Underperformers" sign={signOf(live?.laggardsMove)} note={`${show(live?.laggardsLagging, (p) => formatShare(p, 0))} behind`}>{show(live?.laggardsMove, movePercent)}</Figure>
+          <Figure label="Market average" sign={signOf(live?.average)} note="of the 500">{show(live?.average, movePercent)}</Figure>
+          <Figure label="Priced" note={live ? `as of ${formatTime(live.asOfT)}` : undefined}>{live?.priced === undefined || live.picks === undefined ? MISSING : `${live.priced} of ${live.picks}`}</Figure>
+        </dl>
+      )}
+      {live?.waiting !== undefined && <p className={screen.when}>as of {formatTime(live.asOfT)}</p>}
+    </section>
   )
 }
 
-function LiveBody({ result }: { result: EdgeLiveResult | undefined }) {
-  if (result === undefined) return <LiveFigures live={undefined} />
-  if (result.state === 'locked') return <ProLock what="The live score, as the market moves" detail="Pro scores today's picks from live prices through the session." />
-  if (result.state !== 'ready') return <p className={styles.waiting}>{LIVE_STATE_TEXT[result.state]}</p>
-  if (result.live.waiting !== undefined) return <p className={styles.waiting}>{result.live.waiting}</p>
-  return <LiveFigures live={result.live} />
-}
+type HeadProps = { edge: EdgeDay | null; today: string; official?: SessionScore; result?: EdgeLiveResult }
 
-function LiveScore({ result }: { result: EdgeLiveResult | undefined }) {
+function Head({ edge, today, official, result }: HeadProps) {
   const live = result?.state === 'ready' ? result.live : undefined
+  const { figure, words } = edge ? headline(edge, official, live, today) : { figure: undefined, words: '' }
+  const picks = edge?.call && picksCount(edge.call)
+  const chip = edge && STATUS_CHIP[edge.status]
   return (
-    <section aria-label="Live score" className={styles.score}>
-      <div className={styles.scoreHead}>
-        <h3>Live score</h3>
-        {live && (
-          <span className={styles.caption}>
-            {live.priced !== undefined && live.picks !== undefined && `Priced ${live.priced} of ${live.picks}, `}as of {formatTime(live.asOfT)}
-          </span>
+    <header className={screen.headline} aria-label="Morning Edge">
+      <div className={screen.money}>
+        <div className={edgeStyles.title}>
+          <h1>Morning Edge</h1>
+          <Chip tone="warn">Signals only</Chip>
+          {chip && <Chip tone={chip.tone}>{chip.label}</Chip>}
+        </div>
+        {figure !== undefined ? (
+          <>
+            <p className={screen.big} data-sign={Math.sign(figure)} data-move><span>{formatBps(figure)}</span></p>
+            <p className={screen.when}>{words}</p>
+          </>
+        ) : picks ? (
+          <>
+            <p className={screen.big}><span>{formatQty(picks.total)}</span></p>
+            <p className={screen.when}>{picks.words}</p>
+          </>
+        ) : null}
+      </div>
+      {edge?.call && <Score official={official} result={result} />}
+      <div className={screen.controls}>
+        {edge && (
+          <div className={edgeStyles.session}>
+            <span>{sessionWeekday(edge.session)} {formatSession(edge.session)}</span>
+            <SessionStepper session={edge.session} today={today} />
+          </div>
         )}
       </div>
-      <LiveBody result={result} />
-      <p className={styles.caption}>
-        Unofficial, from live prices since the open. The official score uses NSE's official open and close after 17:45.
-      </p>
-    </section>
+    </header>
   )
 }
 
-export function DroppedList({ dropped }: { dropped: GapDrop[] }) {
-  return (
-    <section aria-label="Dropped by the gap check" className={styles.dropped}>
-      <h3>Dropped by the gap check</h3>
-      <ul>
-        {dropped.map((d) => (
-          <li key={d.symbol}>
-            <Link to={`/predictions/${encodeURIComponent(d.symbol)}`} className={styles.symbol}>{d.symbol}</Link>
-            <span>{EDGE_LISTS[d.side].title}</span>
-            <span className={styles.numText}>pre-open gap {formatPercent(d.gapPct)}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-const KINDS = [
-  { value: 'all', label: 'All' },
-  { value: 'risk', label: 'Risk' },
-  { value: 'filing', label: 'Filings' },
-] as const
-
-export function AlertList({ alerts }: { alerts: Alert[] }) {
-  return (
-    <ol className={styles.alerts}>
-      {alerts.map((a, i) => (
-        <li key={`${a.t}-${a.symbol}-${i}`} data-kind={a.kind}>
-          <div className={styles.alertHead}>
-            <time className={styles.numText}>{formatTime(a.t).slice(0, 5)}</time>
-            <Link to={`/predictions/${encodeURIComponent(a.symbol)}`} className={styles.symbol}>{a.symbol}</Link>
-            <span className={styles.alertKind}>
-              {a.kind === 'risk' ? `Big-move risk ${a.risk === undefined ? MISSING : formatShare(a.risk)}` : a.category}
-            </span>
-          </div>
-          <p>{a.text}</p>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-function AlertsRail({ alerts, picks, delayedMinutes }: { alerts: Alert[] | null; picks: Set<string>; delayedMinutes?: number }) {
-  const [kind, setKind] = useState<(typeof KINDS)[number]['value']>('all')
-  const [picksOnly, setPicksOnly] = useState(false)
-  if (alerts === null) return <Unreadable>The alerts could not be read.</Unreadable>
-  const shown = alerts.filter((a) => (kind === 'all' || a.kind === kind) && (!picksOnly || picks.has(a.symbol)))
-  return (
-    <>
-      <div className={styles.railHead}>
-        <h2>Alerts</h2>
-        <Segmented label="Alert kind" options={KINDS} value={kind} onChange={setKind} />
-        <label className={styles.check}>
-          <input type="checkbox" checked={picksOnly} onChange={(e) => setPicksOnly(e.target.checked)} />
-          Picks only
-        </label>
-      </div>
-      {delayedMinutes !== undefined && (
-        <ProLock className={styles.railLock} what="Every alert as it happens" detail={`On your plan each alert arrives ${delayedMinutes} minutes late.`} />
-      )}
-      {shown.length === 0 ? (
-        <p className={styles.hint}>{alerts.length === 0 ? 'No alerts for this session.' : 'No alerts match.'}</p>
-      ) : (
-        <AlertList alerts={shown} />
-      )}
-    </>
-  )
+/** What the lists were made from and when, with what they are not: one quiet line under the head. */
+function Basis({ edge, mock }: { edge: EdgeDay | null; mock: boolean }) {
+  const call = edge?.call
+  const parts = [
+    edge && statusLine(edge).replace(/\.?$/, '.'),
+    call && `NSE data through ${formatSession(call.dataThrough)}${call.filingsThroughT === undefined ? '' : `, filings through ${formatTime(call.filingsThroughT).slice(0, 5)}`}.`,
+    SHADOW_NOTE,
+  ].filter(Boolean)
+  return <div className={edgeStyles.basis}><p>{parts.join(' ')}</p>{mock && <MockNote />}</div>
 }
 
 function Record({ record }: { record: TrackRecord | null }) {
@@ -269,14 +187,14 @@ function Record({ record }: { record: TrackRecord | null }) {
   return (
     <>
       <div className={styles.recordHead}>
-        <h2>Track record</h2>
+        <h2>Scored sessions</h2>
         {record.scoredT !== undefined && <span className={styles.caption}>Scored {formatTime(record.scoredT)} IST</span>}
         <Link to="/predictions/history" className={styles.more}>See every past day<ArrowRight {...ICON} /></Link>
       </div>
       <dl className={styles.metrics}>
         <div><dt>Sessions</dt><dd>{e.sessions}</dd></div>
         <div><dt>Average net per trade</dt><dd>{e.netBpsPerTrade === undefined ? MISSING : formatBps(e.netBpsPerTrade)}</dd></div>
-        <div><dt>t</dt><dd>{e.t === undefined ? MISSING : e.t.toFixed(2)}</dd></div>
+        <div><dt>t-statistic</dt><dd>{e.t === undefined ? MISSING : e.t.toFixed(2)}</dd></div>
         <div><dt>Winning sessions</dt><dd>{share(e.winningSessions)}</dd></div>
         <div><dt>Outperformers ahead</dt><dd>{share(e.buysBeat)}</dd></div>
         <div><dt>Underperformers behind</dt><dd>{share(e.sellsLagged)}</dd></div>
@@ -284,35 +202,32 @@ function Record({ record }: { record: TrackRecord | null }) {
       </dl>
       {e.sessions < TOO_FEW_SESSIONS && <p className={styles.caption}>Too few sessions to judge yet.</p>}
       {e.bySession.length > 0 && (
-        <div className={styles.recordBody}>
+        <div className={edgeStyles.record}>
           <Suspense fallback={<div className={styles.chart} />}>
             <RecordChart sessions={e.bySession} />
           </Suspense>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <caption>Every scored session</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Session</th>
-                  <th scope="col" className={styles.num}>Net per trade</th>
-                  <th scope="col" className={styles.num}>Outperformers ahead</th>
-                  <th scope="col" className={styles.num}>Underperformers behind</th>
-                  <th scope="col" className={styles.num}>Model said</th>
+          <table className={`${table.table} ${screen.table} ${edgeStyles.sessions}`} aria-label="Every scored session">
+            <thead>
+              <tr>
+                <th scope="col">Session</th>
+                <th scope="col" className={table.num}>Net per trade</th>
+                <th scope="col" className={table.num}>Outperformers ahead</th>
+                <th scope="col" className={table.num}>Underperformers behind</th>
+                <th scope="col" className={table.num} data-hide="phone">Model said</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...e.bySession].reverse().map((s) => (
+                <tr key={s.session}>
+                  <td><Link to={`/predictions?session=${s.session}`} className={screen.pick}>{formatSession(s.session)}</Link></td>
+                  <td className={table.num} data-sign={Math.sign(s.netBps)}>{formatBps(s.netBps)}</td>
+                  <td className={table.num}>{formatShare(s.buysBeat, 0)}</td>
+                  <td className={table.num}>{formatShare(s.sellsLagged, 0)}</td>
+                  <td className={table.num} data-hide="phone">{formatShare(s.said)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {[...e.bySession].reverse().map((s) => (
-                  <tr key={s.session}>
-                    <td><Link to={`/predictions?session=${s.session}`}>{formatSession(s.session)}</Link></td>
-                    <td className={styles.num} data-sign={Math.sign(s.netBps)}>{formatBps(s.netBps)}</td>
-                    <td className={styles.num}>{formatShare(s.buysBeat, 0)}</td>
-                    <td className={styles.num}>{formatShare(s.sellsLagged, 0)}</td>
-                    <td className={styles.num}>{formatShare(s.said)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
       {record.bigMove && (
@@ -325,9 +240,13 @@ function Record({ record }: { record: TrackRecord | null }) {
   )
 }
 
+type Tab = 'picks' | 'how' | 'results' | 'agents'
+
 export function Predictions() {
   const { edge, alerts, delayedMinutes, record, now } = useLoaderData<typeof predictionsLoader>()
   const { revalidate } = useRevalidator()
+  const [tab, setTab] = useState<Tab>('picks')
+  const [chosen, setChosen] = useState<{ side: PickSide; symbol: string }>()
 
   useEffect(() => {
     const timer = setInterval(() => void revalidate(), POLL_MS)
@@ -335,53 +254,49 @@ export function Predictions() {
   }, [revalidate])
 
   const official = edge ? record?.edge.bySession.find((s) => s.session === edge.session) : undefined
-  const live = useEdgeLive(edge, official)
-  const livePicks = live?.state === 'ready' ? live.live.byPick : []
-
-  const mock = Boolean(edge?.mock || record?.mock || alerts?.some((a) => a.mock))
-  const picks = new Set([...(edge?.call?.buy ?? []), ...(edge?.call?.sell ?? [])].map((p) => p.symbol))
+  const result = useEdgeLive(edge, official)
   const today = istToday(now)
-  const liveNow = edge && live?.state === 'ready' && showsLive(edge.session, now, official !== undefined) ? live.live : undefined
+  const call = edge?.call
+  // Live prices belong to today's session only; an older one shows its picks without a move.
+  const moves = Boolean(edge && showsLive(edge.session, now, official !== undefined))
+  const liveNow = moves && result?.state === 'ready' ? result.live : undefined
+  const mock = Boolean(edge?.mock || record?.mock || alerts?.some((a) => a.mock))
+  const rows = call ? [...pickRows(call, 'buy', liveNow), ...pickRows(call, 'sell', liveNow)] : []
+  const pick = rows.find((p) => p.symbol === chosen?.symbol && p.side === chosen.side) ?? rows[0]
+  const total = call && picksCount(call).total
+  const tabs: { value: Tab; label: string; count?: number }[] = [
+    { value: 'picks', label: 'Picks', count: total },
+    { value: 'how', label: 'How they were chosen' },
+    { value: 'results', label: 'Results', count: record?.edge.sessions },
+    { value: 'agents', label: 'Agents' },
+  ]
   return (
-    <div className={styles.page}>
-      {edge === null ? (
-        <Hero label="Morning Edge" kicker={<Chip tone="warn">Signals only</Chip>} title="Morning Edge" lede={SHADOW_NOTE}>
-          {mock && <MockNote />}
-        </Hero>
-      ) : (
-        <EdgeHero
-          edge={edge}
-          today={today}
-          official={official}
-          live={live?.state === 'ready' ? live.live : undefined}
-          mock={mock}
-          score={official ? <OfficialScore official={official} /> : edge.call && <LiveScore result={live} />}
-        />
-      )}
-      <div className={styles.layout}>
-        <section aria-label="Picks" className={styles.edge}>
-          {edge === null ? (
+    <div className={screen.screen}>
+      <Head edge={edge} today={today} official={official} result={result} />
+      <Basis edge={edge} mock={mock} />
+      <div className={screen.columns} data-detail={edge ? '' : undefined}>
+        <section aria-label="Morning Edge" className={screen.panel}>
+          <div className={screen.panelHead}><Tabs label="Morning Edge" tabs={tabs} value={tab} onChange={setTab} /></div>
+          {tab === 'results' ? (
+            <div className={`${screen.body} ${edgeStyles.results}`}><Record record={record} /></div>
+          ) : tab === 'agents' ? (
+            <div className={screen.body}><InActionPanel /></div>
+          ) : edge === null ? (
             <Unreadable>The lists could not be read; nothing is shown.</Unreadable>
+          ) : !call ? (
+            <p className={`${screen.body} ${screen.none}`}>There are no lists to show. Use the arrows above to open another session.</p>
+          ) : tab === 'how' ? (
+            <div className={screen.body}><Funnel edge={edge} live={liveNow} official={official} /></div>
           ) : (
-            <>
-              <Board edge={edge} live={edge && showsLive(edge.session, now, official !== undefined) ? livePicks : undefined} average={liveNow?.average} />
-              {edge.call && edge.call.dropped.length > 0 && <DroppedList dropped={edge.call.dropped} />}
-              {edge.call && edge.session !== today && (
-                <Link to={`/predictions/history?session=${edge.session}`} className={styles.more}>
-                  See how each pick did on {sessionWeekday(edge.session)}<ArrowRight {...ICON} />
-                </Link>
-              )}
-              <Funnel edge={edge} live={liveNow} official={official} />
-              <InActionPanel />
-            </>
+            <Picks call={call} live={liveNow} moves={moves} selected={pick?.symbol} onSelect={(p) => setChosen({ side: p.side, symbol: p.symbol })} />
           )}
         </section>
-        <aside aria-label="Alerts" className={styles.rail}>
-          <AlertsRail alerts={alerts} picks={picks} delayedMinutes={delayedMinutes} />
-        </aside>
-        <section aria-label="Track record" className={styles.record}>
-          <Record record={record} />
-        </section>
+        {edge && (
+          <div className={screen.detail}>
+            {pick && <PriceChart symbol={pick.symbol} />}
+            <PickDetail edge={edge} pick={pick} live={moves} past={edge.session !== today} alerts={alerts} picks={new Set(rows.map((p) => p.symbol))} delayedMinutes={delayedMinutes} />
+          </div>
+        )}
       </div>
     </div>
   )

@@ -1,14 +1,19 @@
 // D-119: the Morning Edge's picks traded on paper for each amount. This page is the agents' journal and Mind, and the
-// Morning Edge page shows each one's day in a panel.
+// Morning Edge page lists each one's day in a tab.
 
 import { ArrowRight } from 'lucide-react'
-import { Link } from 'react-router'
-import { Agent, Agents, boardOf } from '../agent/Agent.tsx'
-import { isSenior } from '../agent/describe.ts'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { Agent } from '../agent/Agent.tsx'
+import { agentHref, isSenior } from '../agent/describe.ts'
 import { ProLock } from '../components/ProLock.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
+import { useNow } from '../data/live.ts'
 import { fetchAgentAccounts, fetchAgents } from '../data/trading.ts'
 import { useRequest } from '../data/useRequest.ts'
+import { paperBook } from '../overview/books.ts'
+import { nextSort, shownBooks, type BookKey, type Sort } from '../overview/rows.ts'
+import { AccountsTable } from '../overview/Workspace.tsx'
 import styles from './InAction.module.css'
 
 const BOARD_MS = 15_000
@@ -24,38 +29,29 @@ export function InAction() {
   return <Agent shows={morningEdge} />
 }
 
-function Lede() {
-  return (
-    <div className={styles.lede}>
-      <p>{LEDE}</p>
-      <Link to="/predictions/in-action" className={styles.more}>Open the agents' journal and Mind<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
-    </div>
-  )
-}
-
-/** The Morning Edge page's panel: each amount's day so far, for whoever may watch the agents live (D-63). */
+/** The Morning Edge page's tab: each amount's day so far in one table, for whoever may watch the agents live (D-63). */
 export function InActionPanel() {
+  const navigate = useNavigate()
+  const now = useNow()
+  const [sort, setSort] = useState<Sort<BookKey>>({ key: 'capital', direction: 'desc' })
   const list = useRequest('agents', fetchAgents)
   const watches = list.data !== undefined && (list.data.editable || list.data.public)
-  const board = boardOf(useRequest(watches ? 'agent-accounts' : undefined, fetchAgentAccounts, BOARD_MS).data)
-  if (list.data && watches) {
-    return (
-      <Agents title={TITLE} selected="" loaded={list.data.items} editable={false} board={board} shows={morningEdge}>
-        <Lede />
-      </Agents>
-    )
-  }
+  const result = useRequest(watches ? 'agent-accounts' : undefined, fetchAgentAccounts, BOARD_MS).data
+  const accounts = result?.state === 'ready' ? result.accounts : undefined
+  const books = list.data?.items.filter((a) => morningEdge(a.id)).map((a) => paperBook(a, accounts?.items.find((x) => x.agentId === a.id), accounts?.asOfT ?? now)) ?? []
   return (
     <section aria-label={TITLE} className={styles.panel}>
-      <h2 className={styles.title}>{TITLE}</h2>
-      <Lede />
+      <p className={styles.lede}>{LEDE}</p>
       {list.failed ? (
         <p className={styles.quiet}>Could not load the agents.</p>
-      ) : list.data ? (
+      ) : !list.data ? (
+        <Skeleton rows={3} />
+      ) : !watches ? (
         <ProLock what="Watch each amount trade the picks live" detail="Every order with its reason, and each amount's day after charges, losses included." />
       ) : (
-        <Skeleton rows={3} />
+        <AccountsTable rows={shownBooks(books, '', sort)} chosen="" onChoose={(id) => navigate(agentHref(id))} sort={sort} onSort={(key) => setSort(nextSort(sort, key, ['name', 'kind', 'state']))} />
       )}
+      <Link to="/predictions/in-action" className={styles.more}>Open the AI agents<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
     </section>
   )
 }

@@ -75,7 +75,7 @@ function Insight({ book, symbol, held, sent, edge, note, past }: InsightProps) {
 /** Only a web address becomes a link; the engine passes on whatever the source gave. */
 const isWeb = (url: string) => /^https?:\/\//i.test(url)
 
-function News({ symbol }: { symbol: string }) {
+export function News({ symbol }: { symbol: string }) {
   const news = useRequest(symbol === INDEX ? undefined : `overview-news|${symbol}`, () => fetchNews(symbol), FEED_MS)
   if (symbol === INDEX) return <p className={styles.empty}>Choose a stock to read its news.</p>
   if (news.failed) return <p className={styles.empty}>The news could not be loaded.</p>

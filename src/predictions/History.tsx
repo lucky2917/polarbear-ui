@@ -18,7 +18,7 @@ import { EDGE_LISTS, HISTORY_KINDS, lockedDayLine, sectorName, TOO_FEW_SESSIONS 
 import { Heatmap } from './Heatmap.tsx'
 import { bands } from './heatmap.ts'
 import { useYears, type YearAnswer } from './years.ts'
-import { DroppedList, MockNote, SHADOW_NOTE, show, signOf, Unreadable } from './Predictions.tsx'
+import { DroppedList, MockNote, SHADOW_NOTE, show, signOf, Unreadable } from './shared.tsx'
 import analysis from './Analysis.module.css'
 import shared from './Predictions.module.css'
 import styles from './History.module.css'

@@ -12,6 +12,7 @@ import { ALL_LIVE, type Book, type Held, type Sent } from './books.ts'
 import { Kind, show, sign, SortHead, useCash } from './parts.tsx'
 import { prefs, setPrefs } from './prefs.ts'
 import { moveOf, nextSort, NO_FILTER, returnOf, shownBooks, shownHeld, shownSent, valueOf, type BookKey, type Filter, type HeldKey, type ResultFilter, type SentKey, type SideFilter, type Sort } from './rows.ts'
+import screen from '../components/Screen.module.css'
 import styles from './Workspace.module.css'
 
 type Tab = 'positions' | 'orders' | 'accounts' | 'picks'
@@ -33,7 +34,7 @@ function PositionsTable({ rows, several, selected, onSelect, sort, onSort }: Pic
   const cash = useCash()
   const head = { sort, onSort }
   return (
-    <table className={`${table.table} ${styles.table}`} aria-label="Open positions">
+    <table className={`${table.table} ${screen.table}`} aria-label="Open positions">
       <thead>
         <tr>
           <SortHead column="symbol" {...head}>Symbol</SortHead>
@@ -50,7 +51,7 @@ function PositionsTable({ rows, several, selected, onSelect, sort, onSort }: Pic
       <tbody>
         {rows.map((p) => (
           <tr key={`${p.book}|${p.symbol}`} aria-selected={p.symbol === selected} onClick={() => onSelect(p.symbol)}>
-            <td><button type="button" className={styles.pick} onClick={() => onSelect(p.symbol)}>{p.symbol}</button></td>
+            <td><button type="button" className={screen.pick} onClick={() => onSelect(p.symbol)}>{p.symbol}</button></td>
             <td><Side long={p.qty > 0} /></td>
             {several && <td className={styles.quiet}>{p.book}</td>}
             <td className={table.num} data-hide="phone">{formatQty(Math.abs(p.qty))}</td>
@@ -100,7 +101,7 @@ function OrdersTable({ rows, selected, onSelect, sort, onSort }: PickProps & { r
   const head = { sort, onSort }
   const results = rows.some((o) => o.net !== undefined)
   return (
-    <table className={`${table.table} ${styles.table}`} aria-label="Orders">
+    <table className={`${table.table} ${screen.table}`} aria-label="Orders">
       <thead>
         <tr>
           <SortHead column="symbol" {...head}>Symbol</SortHead>
@@ -114,7 +115,7 @@ function OrdersTable({ rows, selected, onSelect, sort, onSort }: PickProps & { r
       <tbody>
         {rows.map((o, i) => (
           <tr key={`${o.symbol}-${i}`} aria-selected={o.symbol === selected} onClick={() => onSelect(o.symbol)}>
-            <td><button type="button" className={styles.pick} onClick={() => onSelect(o.symbol)}>{o.symbol}</button></td>
+            <td><button type="button" className={screen.pick} onClick={() => onSelect(o.symbol)}>{o.symbol}</button></td>
             <td><Side long={o.side === 'buy'} /></td>
             <td className={styles.status}>{o.status}</td>
             <td className={table.num} data-hide="phone">{formatQty(o.qty)}</td>
@@ -127,11 +128,11 @@ function OrdersTable({ rows, selected, onSelect, sort, onSort }: PickProps & { r
   )
 }
 
-function AccountsTable({ rows, chosen, onChoose, sort, onSort }: { rows: Book[]; chosen: string; onChoose: (id: string) => void; sort: Sort<BookKey>; onSort: (key: BookKey) => void }) {
+export function AccountsTable({ rows, chosen, onChoose, sort, onSort }: { rows: Book[]; chosen: string; onChoose: (id: string) => void; sort: Sort<BookKey>; onSort: (key: BookKey) => void }) {
   const cash = useCash()
   const head = { sort, onSort }
   return (
-    <table className={`${table.table} ${styles.table}`} aria-label="All accounts">
+    <table className={`${table.table} ${screen.table}`} aria-label="All accounts">
       <thead>
         <tr>
           <SortHead column="name" {...head}>Account</SortHead>
@@ -146,7 +147,7 @@ function AccountsTable({ rows, chosen, onChoose, sort, onSort }: { rows: Book[];
       <tbody>
         {rows.map((b) => (
           <tr key={b.id} aria-selected={b.id === chosen} onClick={() => onChoose(b.id)}>
-            <td><button type="button" className={styles.pick} onClick={() => onChoose(b.id)}>{b.name}</button></td>
+            <td><button type="button" className={screen.pick} onClick={() => onChoose(b.id)}>{b.name}</button></td>
             <td><Kind real={b.real} /></td>
             <td className={styles.quiet} data-hide="narrow">{b.state}</td>
             <td className={table.num} data-hide="phone">{formatQty(b.held.length)}</td>
@@ -196,30 +197,30 @@ export function Workspace({ book, books, sent, past, symbol, onSymbol, onBook, p
   const narrowed = filter.query !== '' || (tab !== 'accounts' && (filter.side !== 'all' || filter.result !== 'all'))
 
   return (
-    <section aria-label="Trades and accounts" className={styles.workspace} data-rows={p.rows}>
-      <div className={styles.head}>
+    <section aria-label="Trades and accounts" className={screen.panel} data-rows={p.rows}>
+      <div className={screen.panelHead}>
         <Tabs label="Trades and accounts" tabs={tabs} value={tab} onChange={setTab} />
         {onDownload && <Button variant="ghost" className={styles.download} aria-label="Download trades" onClick={onDownload}><Download {...ICON} />Download</Button>}
       </div>
-      {tab === 'picks' ? <div className={styles.body}>{picks?.content}</div> : (
+      {tab === 'picks' ? <div className={screen.body}>{picks?.content}</div> : (
         <>
-          <div className={styles.tools}>
-            <label className={styles.search}>
+          <div className={screen.tools}>
+            <label className={screen.search}>
               <Search size={15} strokeWidth={1.5} aria-hidden="true" />
               <input type="search" aria-label={tab === 'accounts' ? 'Find an account in the table' : 'Find a stock'} placeholder={tab === 'accounts' ? 'Find an account' : 'Find a stock'} value={filter.query} onChange={(e) => setFilter({ ...filter, query: e.target.value })} />
             </label>
             {tab !== 'accounts' && (
               <>
-                <select aria-label="Side" value={filter.side} onChange={(e) => setFilter({ ...filter, side: e.target.value as SideFilter })}>
+                <select className={screen.select} aria-label="Side" value={filter.side} onChange={(e) => setFilter({ ...filter, side: e.target.value as SideFilter })}>
                   {SIDES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
-                <select aria-label="Result" value={filter.result} onChange={(e) => setFilter({ ...filter, result: e.target.value as ResultFilter })}>
+                <select className={screen.select} aria-label="Result" value={filter.result} onChange={(e) => setFilter({ ...filter, result: e.target.value as ResultFilter })}>
                   {RESULTS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                 </select>
               </>
             )}
             {narrowed && <Button variant="ghost" size={28} onClick={() => setFilter(NO_FILTER)}>Clear</Button>}
-            <span className={styles.count}>
+            <span className={screen.count}>
               {narrowed ? `${formatQty(shown)} of ${formatQty(total)}` : tab === 'orders' && past ? past : ''}
             </span>
             {tab === 'positions' && (
@@ -229,11 +230,11 @@ export function Workspace({ book, books, sent, past, symbol, onSymbol, onBook, p
               </span>
             )}
           </div>
-          <div className={styles.body} tabIndex={-1}>
+          <div className={screen.body} tabIndex={-1}>
             {total === 0 ? (
-              <p className={styles.none}>{tab === 'orders' ? `No orders in ${book.name} yet.` : `No open positions in ${book.name}.`}</p>
+              <p className={screen.none}>{tab === 'orders' ? `No orders in ${book.name} yet.` : `No open positions in ${book.name}.`}</p>
             ) : shown === 0 ? (
-              <p className={styles.none}>Nothing matches these filters.</p>
+              <p className={screen.none}>Nothing matches these filters.</p>
             ) : tab === 'accounts' ? (
               <AccountsTable rows={accounts} chosen={book.id} onChoose={onBook} sort={bookSort} onSort={(key) => setBookSort(nextSort(bookSort, key, ['name', 'kind', 'state']))} />
             ) : tab === 'orders' ? (
